@@ -283,4 +283,19 @@ describe("husky commit-msg", () => {
 
     assert.deepEqual(actualSourcingLines, expectedSourcingLines);
   });
+
+  it("stamps a run's commit with check-scope only where the kit holds it", () => {
+    const hookSource = fileSystem.readFileSync(COMMIT_MSG_PATH, "utf8");
+
+    const expectedLines = [
+      "if [ -f .ai/kit/tooling/scripts/check-scope.mjs ]; then",
+      '  node .ai/kit/tooling/scripts/check-scope.mjs --message "$1" || exit 1',
+    ];
+
+    const actualLines = expectedLines.filter((line) =>
+      hookSource.split("\n").includes(line),
+    );
+
+    assert.deepEqual(actualLines, expectedLines);
+  });
 });

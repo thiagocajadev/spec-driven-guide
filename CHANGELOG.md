@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `src/engine/lib/domain/ceilings.mjs` lists every guarded ceiling, and `ceiling-ratchet.test.mjs` compares each committed value with `origin/main`. A higher one fails unless a commit since `origin/main` carries `Ceiling-Approved: <CONSTANT>`. Without `origin/main` the test says it skipped.
   - Every routed cycle has a byte ceiling now, not only Phase CODE: `routed-load-budget.test.mjs` measures the router plus the files each command's "Load now" line names, for `audit:`, `docs:`, `end:`, `feat:`, `fix:` and `land:`.
   - `.github/CODEOWNERS` names the owner of CI, the hooks, the tooling, the audit and every test; it binds once branch protection requires a Code Owners review.
+- **`git-guard` refuses the discards and side channels it let through, and a run's commits record the impact map they were checked against.**
+  - Always refused now: a `git checkout` or `git restore` of the whole tree, a forced `checkout` or `switch`, `git stash drop` and `clear`, `HUSKY=0` or `GIT_CONFIG_*` set in the environment, a `gh api` call that writes, and an `npm`, `pnpm` or `yarn` script whose body, read from `package.json`, runs a refused command. One-file restores, `git stash list` and `gh api` reads still pass.
+  - During an ai-driven run, also `git pull` and a `git reset` to a revision `git rev-parse` resolves (`git reset main`); `git reset <file>` still passes.
+  - A `-n` or `--no-verify` inside a quoted `-m` message is text, no longer a refused flag.
+  - `check-scope.mjs --message`, run by the shipped `husky/commit-msg`, adds `Scope-Map: sha256:<12 hex>` to each commit of a run: two values mean the map changed mid-run, and a run commit without one was made with the hooks off.
 
 ### Fixed
 

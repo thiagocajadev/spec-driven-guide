@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { CheckScope } from "./check-scope.mjs";
 
-const { judgeScope } = CheckScope;
+const { judgeScope, computeScopeStamp } = CheckScope;
 
 const SCRIPT_PATH = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -272,5 +272,135 @@ describe("check-scope as a pre-commit script", () => {
 
     assert.equal(actualStatus, expectedStatus);
     assert.match(actualStdout, expectedStdout);
+  });
+});
+
+describe("check-scope.computeScopeStamp", () => {
+  it("keeps the stamp when only comments, other sections or line endings change", () => {
+    const reworded = MAP_FIXTURE.replace(
+      "is read, not changed",
+      "is only read",
+    ).replace("<!-- `src/commented/out.mjs` is not in scope -->", "");
+
+    const expectedStamp = computeScopeStamp(MAP_FIXTURE);
+    const expectedStamps = [expectedStamp, expectedStamp];
+    const actualStamps = [
+      computeScopeStamp(reworded),
+      computeScopeStamp(MAP_FIXTURE.replaceAll("\n", "\r\n")),
+    ];
+
+    assert.deepEqual(actualStamps, expectedStamps);
+  });
+
+  it("changes the stamp when ## Changed gains a path", () => {
+    const widened = MAP_FIXTURE.replace(
+      "`./README.md`",
+      "`./README.md`, `src/engine/bin/index.mjs`",
+    );
+
+    const expectedFormat = /^sha256:[0-9a-f]{12}$/;
+    const actualStamp = computeScopeStamp(widened);
+    const isChanged = actualStamp !== computeScopeStamp(MAP_FIXTURE);
+
+    assert.match(actualStamp, expectedFormat);
+    assert.ok(isChanged, "a widened map kept its stamp");
+  });
+});
+
+describe("check-scope as a commit-msg script", () => {
+  function stampMessage(sessionText) {
+    const repositoryDirectory = makeRepository({
+      sessionText,
+      mapText: MAP_FIXTURE,
+      stagedFiles: [],
+    });
+
+    const messagePath = path.join(repositoryDirectory, "COMMIT_MSG");
+    fileSystem.writeFileSync(
+      messagePath,
+      "feat: a change\n\nCo-Authored-By: A <a@example.com>\n",
+    );
+
+    const outcome = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, "--message", messagePath],
+      { cwd: repositoryDirectory, encoding: "utf8" },
+    );
+
+    const message = fileSystem.readFileSync(messagePath, "utf8");
+    fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+
+    const stampOutcome = { status: outcome.status, message };
+    return stampOutcome;
+  }
+
+  it("adds the Scope-Map trailer during a run, once, beside the others", () => {
+    const expectedOutcome = {
+      status: 0,
+      trailers: [
+        "Co-Authored-By: A <a@example.com>",
+        `Scope-Map: ${computeScopeStamp(MAP_FIXTURE)}`,
+      ],
+    };
+
+    const stamped = stampMessage(RUN_SESSION);
+    const actualOutcome = {
+      status: stamped.status,
+      trailers: stamped.message.trim().split("\n").slice(-2),
+    };
+
+    assert.deepEqual(actualOutcome, expectedOutcome);
+  });
+
+  it("writes nothing outside a run", () => {
+    const expectedOutcome = {
+      status: 0,
+      message: "feat: a change\n\nCo-Authored-By: A <a@example.com>\n",
+    };
+
+    const actualOutcome = stampMessage("## Mode\n\n## Active\n");
+
+    assert.deepEqual(actualOutcome, expectedOutcome);
+  });
+
+  it("keeps one Scope-Map line, the latest, when the map changes between tries", () => {
+    const repositoryDirectory = makeRepository({
+      sessionText: RUN_SESSION,
+      mapText: MAP_FIXTURE,
+      stagedFiles: [],
+    });
+
+    const messagePath = path.join(repositoryDirectory, "COMMIT_MSG");
+    const mapPath = path.join(
+      repositoryDirectory,
+      ".ai",
+      "backlog",
+      "impact-map.md",
+    );
+
+    const widenedMap = MAP_FIXTURE.replace(
+      "`./README.md`",
+      "`./README.md`, `src/x.mjs`",
+    );
+
+    const stampWith = () =>
+      spawnSync(process.execPath, [SCRIPT_PATH, "--message", messagePath], {
+        cwd: repositoryDirectory,
+      });
+
+    fileSystem.writeFileSync(messagePath, "feat: a change\n");
+    stampWith();
+    fileSystem.writeFileSync(mapPath, widenedMap);
+    stampWith();
+
+    const expectedLines = [`Scope-Map: ${computeScopeStamp(widenedMap)}`];
+    const actualLines = fileSystem
+      .readFileSync(messagePath, "utf8")
+      .split("\n")
+      .filter((line) => line.startsWith("Scope-Map:"));
+
+    fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+
+    assert.deepEqual(actualLines, expectedLines);
   });
 });

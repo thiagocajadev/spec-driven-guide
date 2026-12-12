@@ -103,12 +103,11 @@ function readSections(text) {
     }
   }
 
-  return sections;
+  const sectionsByHeading = sections;
+  return sectionsByHeading;
 }
 
-const SessionMode = {
+export const SessionMode = {
   isAiDrivenRun,
   isRunInText,
 };
-
-export { SessionMode };

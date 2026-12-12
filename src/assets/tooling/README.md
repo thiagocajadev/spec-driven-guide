@@ -56,7 +56,12 @@ node .ai/kit/tooling/scripts/check-scope.mjs
 - During a run with no map, or a map that names no path, it refuses: the
   run's package requires the map. Outside a run it says it skipped and exits 0.
 - It cannot tell an approved map from one edited later; it holds the commit to
-  the map as written.
+  the map as written. With `--message <file>`, run from the `commit-msg` hook,
+  it records which map that was: during a run it adds
+  `Scope-Map: sha256:<12 hex>`, a digest of `## Changed`, to the message's
+  trailers. Two values across a run's commits mean the map changed mid-run; a
+  run commit without the trailer was made with the hooks off. Outside a run it
+  writes nothing.
 
 ### `scripts/session-mode.mjs`
 
@@ -137,7 +142,9 @@ silent pass is worse than a false alarm.
 ### `husky/commit-msg`
 
 Validates conventional-commit prefix:
-`feat|fix|docs|audit|land|chore|refactor|test|perf`.
+`feat|fix|docs|audit|land|chore|refactor|test|perf`. Where the kit holds
+`scripts/check-scope.mjs`, it then runs it with `--message`, which stamps an
+ai-driven run's commits with the impact map they were checked against.
 
 Sources no shim. The `. "$(dirname -- "$0")/_/husky.sh"` line that husky 8 hooks
 carried prints a deprecation banner on husky 9.1 and exits 2 on v10, which no
@@ -214,12 +221,14 @@ Blocking PreToolUse hook for shell commands. It reads the `command` of any tool
 that carries one, `Bash`, `PowerShell` or another shell tool, and refuses two
 sets of commands.
 
-| Refused                                                                                                                                           | When                    |
-| :------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------- |
-| `git push`, `git merge`, `npm`/`pnpm`/`yarn` `publish` and `unpublish`, `gh pr merge`, `gh release create\|edit\|delete\|upload`                  | always                  |
-| `git reset --hard`, `git clean -f`: no undo                                                                                                       | always                  |
-| `git commit --no-verify` or `-n`, `git -c core.hooksPath=...`: they skip the commit hooks                                                         | always                  |
-| `git rebase`, `git commit --amend`, a `git reset` that moves the branch, `git branch -D`, `git filter-branch` and `filter-repo`: history rewrites | during an ai-driven run |
+| Refused                                                                                                                                                                                                                                               | When                    |
+| :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------- |
+| `git push`, `git merge`, `npm`/`pnpm`/`yarn` `publish` and `unpublish`, `gh pr merge`, `gh release create\|edit\|delete\|upload`                                                                                                                      | always                  |
+| `git reset --hard`, `git clean -f`: no undo                                                                                                                                                                                                           | always                  |
+| `git commit --no-verify` or `-n`, `git -c core.hooksPath=...`, `HUSKY=0` or `GIT_CONFIG_*` set in the environment: they skip the commit hooks                                                                                                         | always                  |
+| `git checkout` or `git restore` of the whole tree (`.`, `:/`, `*`), `git checkout -f`, `git switch --discard-changes`, `git stash drop` and `clear`: no undo                                                                                          | always                  |
+| `gh api` with a method other than `GET`, or a field or input that makes it write; an `npm run` script whose body, or its `pre` or `post` script, read from `package.json`, runs a refused command                                                     | always                  |
+| `git rebase`, `git commit --amend`, a `git reset` that moves the branch (to a revision `git rev-parse` resolves, or `~N`, `^`, a hash), `git branch -D`, `git filter-branch` and `filter-repo`: history rewrites; `git pull`, which a run never needs | during an ai-driven run |
 
 Push, merge, publish and release belong to the developer in every mode, and
 work with no undo needs the developer's word in every mode. A history rewrite
@@ -228,7 +237,9 @@ developer's request; during an ai-driven run it is an impediment, and the hook
 reads the run from `session.md` through `scripts/session-mode.mjs`. The
 neighbours stay allowed: `git merge-base`, `git merge --abort`,
 `git rebase --abort`, `git branch -d`, `git clean -n`, `gh release view`,
-`npm run publish-docs`.
+`npm run publish-docs`, `git checkout -- <file>`, `git restore <file>`,
+`git stash list`, `gh api` reads, and outside a run `git pull`. A `-n` or
+`--no-verify` inside a quoted `-m` message is text, not a flag.
 
 It finds them inside a chain (`npm test && git push`, `cd ..; git push`),
 behind environment variables, after git's global options (`git -C dir push`),
@@ -629,7 +640,8 @@ node .ai/kit/tooling/scripts/check-scope.mjs || exit 1
 ```
 
 Outside a run it prints that it skipped. `git-guard` refuses
-`--no-verify`, so the agent cannot commit around it.
+`--no-verify` and `HUSKY=0`, so the agent cannot commit around it. The
+shipped `husky/commit-msg` adds the `Scope-Map` trailer to each run commit.
 
 4. Test without running a blocked command: pipe a payload into the hook. It
    exits 2 with `git-guard: blocked.` and the reason.

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { GitGuard } from "./git-guard.mjs";
 
-const { findBlockedCommand } = GitGuard;
+const { findBlockedCommand, readScriptNames } = GitGuard;
 
 const HOOK_PATH = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -320,6 +320,237 @@ describe("git-guard.findBlockedCommand", () => {
     const expectedFragment = /developer pushes after approving/;
 
     assert.match(actualReason, expectedFragment);
+  });
+});
+
+describe("git-guard, the gaps wave 1 named", () => {
+  it("refuses the discards, the hook skips and the remote writes in every mode", () => {
+    const inputCommands = [
+      "git checkout -- .",
+      "git checkout .",
+      "git checkout HEAD -- .",
+      "git restore .",
+      "git restore --staged --worktree .",
+      "git restore --source=HEAD :/",
+      "git checkout -- ./",
+      "git restore '*'",
+      "git checkout -f main",
+      "git checkout --force main",
+      "git switch --discard-changes main",
+      "git switch -f main",
+      "git stash drop",
+      "git stash drop stash@{1}",
+      "git stash clear",
+      "HUSKY=0 git commit -m x",
+      "env HUSKY=0 git commit -F message.txt",
+      "export HUSKY=0",
+      "$env:HUSKY = 0; git commit -F message.txt",
+      "set HUSKY=0",
+      "GIT_CONFIG_PARAMETERS=\"'core.hooksPath'='/dev/null'\" git commit -m x",
+      "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath git commit -m x",
+      "gh api -X PUT repos/o/r/pulls/1/merge",
+      "gh api --method DELETE repos/o/r/git/refs/heads/x",
+      "gh api repos/o/r/issues -f title=x",
+      "gh api repos/o/r/releases --input body.json",
+      "bash -c 'git stash clear'",
+      "git -C ../other checkout .",
+      "npm test && git stash clear",
+      "git switch --force main",
+      'pwsh -Command "git restore ."',
+    ];
+
+    const expectedRefusals = inputCommands.map(() => true);
+    const actualRefusals = inputCommands.map(
+      (command) => findBlockedCommand(command) !== null,
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("allows the one-file and read-only neighbours of those commands", () => {
+    const inputCommands = [
+      "git checkout -- src/a.mjs",
+      "git checkout main",
+      "git checkout -b feature/fix-login",
+      "git restore src/a.mjs",
+      "git restore --staged src/a.mjs",
+      "git switch -c topic",
+      "git stash list",
+      "git stash show -p",
+      "git stash",
+      "echo $HUSKY",
+      "grep -rn HUSKY=0 .husky",
+      "gh api repos/o/r/pulls",
+      "gh api -X GET repos/o/r/pulls",
+      "git commit -m 'drop the -n flag from the docs'",
+      'git commit -m "explain --no-verify in the README"',
+      'git commit -m "docs: never set HUSKY=0"',
+      "git log --grep 'HUSKY=0'",
+    ];
+
+    const expectedRefusals = inputCommands.map(() => false);
+    const actualRefusals = inputCommands.map(
+      (command) => findBlockedCommand(command) !== null,
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("refuses an npm script whose body, or a script it runs, publishes", () => {
+    const scripts = {
+      postversion: "npm publish",
+      release: "npm run bump && npm run ship",
+      ship: "npm publish --access public",
+      loop: "npm run loop",
+      lint: "eslint .",
+    };
+
+    const guardOptions = {
+      readPackageScript: (scriptName) => scripts[scriptName] ?? null,
+    };
+
+    const inputCommands = [
+      "npm run release",
+      "npm run-script ship",
+      "pnpm run ship",
+      "yarn ship",
+      "npm run --silent ship",
+      "npm run version",
+      "npm run loop",
+      "npm run lint",
+      "npm run missing",
+    ];
+
+    const expectedRefusals = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+    ];
+
+    const actualRefusals = inputCommands.map(
+      (command) => findBlockedCommand(command, guardOptions) !== null,
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("refuses, during a run, a pull and a reset to a lone revision", () => {
+    const guardOptions = {
+      isAiDrivenRun: true,
+      resolvesToCommit: (revision) =>
+        ["main", "origin/main"].includes(revision),
+    };
+
+    const inputCommands = [
+      "git pull",
+      "git pull --rebase origin main",
+      "git reset main",
+      "git reset -q origin/main",
+      "git reset src/a.mjs",
+      "git reset main -- src/a.mjs",
+      "git reset HEAD",
+    ];
+
+    const expectedRefusals = [true, true, true, true, false, false, false];
+    const actualRefusals = inputCommands.map(
+      (command) => findBlockedCommand(command, guardOptions) !== null,
+    );
+
+    const expectedOutsideRun = inputCommands.map(() => false);
+    const actualOutsideRun = inputCommands.map(
+      (command) =>
+        findBlockedCommand(command, {
+          resolvesToCommit: guardOptions.resolvesToCommit,
+        }) !== null,
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+    assert.deepEqual(actualOutsideRun, expectedOutsideRun);
+  });
+});
+
+describe("git-guard.readScriptNames", () => {
+  it("reads the script a package manager runs, options before it included", () => {
+    const inputCalls = [
+      ["npm", " run --silent release"],
+      ["npm", " run -w pkg release"],
+      ["npm", " test"],
+      ["npm", " install"],
+      ["pnpm", " ship"],
+      ["yarn", " run ship"],
+    ];
+
+    const expectedNames = [
+      ["release"],
+      ["pkg", "release"],
+      ["test"],
+      [],
+      ["ship"],
+      ["ship"],
+    ];
+
+    const actualNames = inputCalls.map(([executable, argumentsText]) =>
+      readScriptNames(executable, argumentsText),
+    );
+
+    assert.deepEqual(actualNames, expectedNames);
+  });
+});
+
+describe("git-guard reads the payload's folder", () => {
+  it("refuses an npm script that publishes, read from package.json", () => {
+    const projectDirectory = fileSystem.mkdtempSync(
+      path.join(os.tmpdir(), "sdg-git-guard-scripts-"),
+    );
+
+    fileSystem.writeFileSync(
+      path.join(projectDirectory, "package.json"),
+      JSON.stringify({ scripts: { release: "npm publish", lint: "eslint ." } }),
+    );
+
+    const expectedStatuses = [2, 0];
+    const actualStatuses = ["npm run release", "npm run lint"].map(
+      (command) =>
+        runHook(buildPayload(command, "Bash", projectDirectory)).status,
+    );
+
+    fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+
+    assert.deepEqual(actualStatuses, expectedStatuses);
+  });
+
+  it("refuses, during a run, a reset to a branch git resolves", () => {
+    const projectDirectory = makeSessionProject("- [IN_PROGRESS] phase: CODE");
+    const runGit = (gitArguments) =>
+      spawnSync("git", gitArguments, { cwd: projectDirectory });
+
+    runGit(["init", "--quiet", "--initial-branch=main"]);
+    runGit(["config", "user.email", "test@example.com"]);
+    runGit(["config", "user.name", "Guard Test"]);
+    runGit([
+      "commit",
+      "--quiet",
+      "--allow-empty",
+      "--no-verify",
+      "-m",
+      "test: root",
+    ]);
+
+    const expectedStatuses = [2, 0];
+    const actualStatuses = ["git reset main", "git reset notes.txt"].map(
+      (command) =>
+        runHook(buildPayload(command, "Bash", projectDirectory)).status,
+    );
+
+    fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+
+    assert.deepEqual(actualStatuses, expectedStatuses);
   });
 });
 

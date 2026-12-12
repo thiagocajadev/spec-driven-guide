@@ -19,12 +19,22 @@
  * Outside a run it says it skipped and exits 0. During a run with no map, or
  * a `## Changed` that names no path, it exits 1: the run's package requires
  * the map, and a check with nothing to compare against has not passed.
+ *
+ * Usage, from a git commit-msg hook, with the message file git passes:
+ *   node .ai/kit/tooling/scripts/check-scope.mjs --message "$1"
+ *
+ * During a run it adds `Scope-Map: sha256:<12 hex>`, a digest of `## Changed`,
+ * to the message's trailers. The map is local and writable, so this cannot
+ * stop a run from widening its own scope; it records it. Two values across a
+ * run's commits mean the map changed mid-run, and a run commit without the
+ * trailer was made with the hooks off. Outside a run it writes nothing.
  */
 
 import fileSystem from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 import { SessionMode } from "./session-mode.mjs";
@@ -52,9 +62,91 @@ const STAGED_ARGUMENTS = [
 // tree, which is no scope at all.
 const MATCH_ALL_SPAN = /^[*./]+$/;
 const SKIPPED_MESSAGE = "check-scope: no ai-driven run in progress, skipped.\n";
+const MESSAGE_FLAG = "--message";
+const STAMP_LENGTH = 12;
 
 function run() {
-  reportProjectScope(process.cwd());
+  routeInvocation();
+}
+
+/**
+ * why: with `--message`, `git interpret-trailers` places the stamp among the
+ * message's other trailers and replaces an earlier one, so a retried commit
+ * carries one value. Outside a run, or with no map, nothing is written.
+ */
+function routeInvocation() {
+  const commandArguments = process.argv.slice(2);
+  const messageIndex = commandArguments.indexOf(MESSAGE_FLAG);
+  const projectDirectory = process.cwd();
+
+  if (messageIndex === -1) {
+    reportProjectScope(projectDirectory);
+    return;
+  }
+
+  const messagePath = commandArguments[messageIndex + 1];
+  const mapText = SessionMode.isAiDrivenRun(projectDirectory)
+    ? readImpactMap(projectDirectory)
+    : null;
+
+  if (mapText === null) {
+    return;
+  }
+
+  if (typeof messagePath !== "string") {
+    process.stderr.write(
+      "check-scope: --message needs the message file git passes.\n",
+    );
+
+    process.exitCode = 1;
+    return;
+  }
+
+  const trailer = `Scope-Map: ${computeScopeStamp(mapText)}`;
+
+  writeTrailer({ projectDirectory, messagePath, trailer });
+}
+
+function writeTrailer({ projectDirectory, messagePath, trailer }) {
+  try {
+    execFileSync(
+      "git",
+      [
+        "interpret-trailers",
+        "--in-place",
+        "--if-exists",
+        "replace",
+        "--trailer",
+        trailer,
+        messagePath,
+      ],
+      { cwd: projectDirectory, stdio: ["ignore", "ignore", "pipe"] },
+    );
+  } catch (error) {
+    process.stderr.write(
+      `check-scope: could not add the Scope-Map trailer (${error.message.split("\n")[0]}).\n`,
+    );
+
+    process.exitCode = 1;
+  }
+}
+
+/**
+ * why: the digest covers `## Changed` only, comments out, line endings and
+ * edge blanks normalized, so a note elsewhere in the map does not read as a
+ * scope change and a Windows checkout stamps the same value.
+ */
+function computeScopeStamp(mapText) {
+  const changedText = (
+    mapText.replace(HTML_COMMENT, "").match(CHANGED_SECTION)?.[1] ?? ""
+  )
+    .replaceAll("\r\n", "\n")
+    .trim();
+
+  const digest = createHash("sha256").update(changedText).digest("hex");
+
+  const scopeStamp = `sha256:${digest.slice(0, STAMP_LENGTH)}`;
+  return scopeStamp;
 }
 
 function reportProjectScope(projectDirectory) {
@@ -237,12 +329,15 @@ function isInScope(stagedPath, scopePatterns) {
   return isMapped;
 }
 
-const CheckScope = {
+export const CheckScope = {
   judgeScope,
+  computeScopeStamp,
+  readScopePatterns,
+  expandBraces,
+  compileScopePattern,
+  isInScope,
   run,
 };
-
-export { CheckScope };
 
 function isDirectInvocation() {
   if (!process.argv[1]) {
