@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { RecallBacklog } from "./recall-backlog.mjs";
 
-const { recallEntries } = RecallBacklog;
+const { recallEntries, OUTPUT_BUDGET_BYTES } = RecallBacklog;
 
 const SCRIPT_PATH = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -174,7 +174,7 @@ describe("recall-backlog.recallEntries", () => {
     );
 
     const actualBytes = Buffer.byteLength(output, "utf8");
-    const isWithinCap = actualBytes <= 2048;
+    const isWithinCap = actualBytes <= OUTPUT_BUDGET_BYTES;
     const expectedAccountedCount = 40;
     const actualAccountedCount = shownCount + leftOutCount;
 

@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Every ceiling is listed once, and a raise the developer did not approve fails the suite.** The byte budgets were plain constants that a commit could raise together with what they guard.
+  - `src/engine/lib/domain/ceilings.mjs` lists every guarded ceiling, and `ceiling-ratchet.test.mjs` compares each committed value with `origin/main`. A higher one fails unless a commit since `origin/main` carries `Ceiling-Approved: <CONSTANT>`. Without `origin/main` the test says it skipped.
+  - Every routed cycle has a byte ceiling now, not only Phase CODE: `routed-load-budget.test.mjs` measures the router plus the files each command's "Load now" line names, for `audit:`, `docs:`, `end:`, `feat:`, `fix:` and `land:`.
+  - `.github/CODEOWNERS` names the owner of CI, the hooks, the tooling, the audit and every test; it binds once branch protection requires a Code Owners review.
+
 ### Fixed
 
 ## [11.5.0] - 2026-12-12

@@ -1,0 +1,87 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { LoadMeasure } from "./load-measure.mjs";
+
+/**
+ * why: Phase CODE was the only load with a ceiling, while `end:`, `land:` and
+ * `docs:` each loaded more. Every routed cycle starts with the router plus
+ * the files its command names on the "Load now" line, so each prefix gets a
+ * ceiling, set at its measured size, rounded up to the next ten, on
+ * 2026-12-12. `fix:` also prints the recall output, which
+ * `OUTPUT_BUDGET_BYTES` caps on its own. A raise needs the developer's
+ * approval by name, in a `Ceiling-Approved:` trailer the ratchet reads.
+ */
+const AUDIT_LOAD_BUDGET_BYTES = 19490;
+const DOCS_LOAD_BUDGET_BYTES = 44210;
+const END_LOAD_BUDGET_BYTES = 48220;
+const FEAT_LOAD_BUDGET_BYTES = 18490;
+const FIX_LOAD_BUDGET_BYTES = 18970;
+const LAND_LOAD_BUDGET_BYTES = 48430;
+
+const ROUTED_LOAD_BUDGETS = {
+  audit: AUDIT_LOAD_BUDGET_BYTES,
+  docs: DOCS_LOAD_BUDGET_BYTES,
+  end: END_LOAD_BUDGET_BYTES,
+  feat: FEAT_LOAD_BUDGET_BYTES,
+  fix: FIX_LOAD_BUDGET_BYTES,
+  land: LAND_LOAD_BUDGET_BYTES,
+};
+
+describe("Routed load budgets", () => {
+  for (const [prefix, budgetBytes] of Object.entries(ROUTED_LOAD_BUDGETS)) {
+    it(`loads at most ${budgetBytes} bytes on \`${prefix}:\``, () => {
+      const expectedMaxBytes = budgetBytes;
+      const actualBytes = LoadMeasure.measureRoutedLoad(prefix);
+
+      const isWithinBudget = actualBytes <= expectedMaxBytes;
+      const budgetMessage = `\`${prefix}:\` loads ${actualBytes} bytes (budget: ${expectedMaxBytes}).`;
+
+      assert.ok(isWithinBudget, budgetMessage);
+    });
+  }
+
+  it("finds workflow.md on every routed command's Load now line", () => {
+    const expectedPrefixes = Object.keys(ROUTED_LOAD_BUDGETS);
+    const actualPrefixes = expectedPrefixes.filter((prefix) =>
+      LoadMeasure.readRoutedFiles(prefix).some((filePath) =>
+        filePath.endsWith("workflow.md"),
+      ),
+    );
+
+    assert.deepEqual(actualPrefixes, expectedPrefixes);
+  });
+
+  it("reads every markdown file a Load now line names, and no script", () => {
+    const commandText =
+      "> **Load now**: `.ai/kit/instructions/templates/workflow.md`, `.ai/kit/skills/versioning.md`, then run `node .ai/kit/tooling/scripts/recall-backlog.mjs <paths>`, which prints from `.ai/kit/tooling/scripts/recall-backlog.mjs`.";
+
+    const expectedFiles = [
+      "instructions/templates/workflow.md",
+      "skills/versioning.md",
+    ];
+
+    const actualFiles = LoadMeasure.readLoadNowFiles(commandText).map(
+      (filePath) =>
+        filePath
+          .split(/[\\/]assets[\\/]/)
+          .at(1)
+          .replaceAll("\\", "/"),
+    );
+
+    assert.deepEqual(actualFiles, expectedFiles);
+  });
+
+  it("maps an installed command path to its source", () => {
+    const commandText = "> **Load now**: `.ai/kit/commands/sdg-end.md`";
+
+    const expectedFile = "instructions/commands/sdg-end.md";
+    const actualFile = LoadMeasure.readLoadNowFiles(commandText)
+      .at(0)
+      .split(/[\\/]assets[\\/]/)
+      .at(1)
+      .replaceAll("\\", "/");
+
+    assert.equal(actualFile, expectedFile);
+  });
+});

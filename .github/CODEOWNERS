@@ -1,0 +1,11 @@
+# why: the files that define or enforce a gate (CI, hooks, the guard, the
+# audit and every test that holds a pin or a ceiling) need the owner's review
+# before a pull request merges. This file binds only when branch protection
+# requires a review from Code Owners, which is a repository setting.
+
+/.github/                @thiagocajadev
+/.husky/                 @thiagocajadev
+/src/assets/tooling/     @thiagocajadev
+/src/engine/bin/audit/   @thiagocajadev
+/src/engine/config/      @thiagocajadev
+*.test.mjs               @thiagocajadev

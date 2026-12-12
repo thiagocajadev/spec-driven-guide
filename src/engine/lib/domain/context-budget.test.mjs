@@ -1,21 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import fileSystem from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-import { InstructionAssembler } from "./instruction-assembler.mjs";
-
-const ASSETS = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../../../assets",
-);
-
-const FLAVORS_DIRECTORY = path.join(ASSETS, "instructions", "flavors");
-const SHARED_PHASE_CODE_FILES = [
-  path.join(ASSETS, "instructions", "templates", "workflow.md"),
-  path.join(ASSETS, "skills", "code-style.md"),
-];
+import { LoadMeasure } from "./load-measure.mjs";
 
 /**
  * why: every Phase CODE starts with the same four files in the agent's
@@ -83,10 +69,7 @@ describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {
     const expectedMaxBytes = PHASE_CODE_BUDGET_BYTES;
     const actualBytes = Math.max(
-      ...fileSystem
-        .readdirSync(FLAVORS_DIRECTORY, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => measurePhaseCodeLoad(entry.name)),
+      ...LoadMeasure.listFlavors().map(LoadMeasure.measurePhaseCodeLoad),
     );
 
     const isWithinBudget = actualBytes <= expectedMaxBytes;
@@ -95,21 +78,3 @@ describe("Phase CODE context budget", () => {
     assert.ok(isWithinBudget, budgetMessage);
   });
 });
-
-function measurePhaseCodeLoad(flavor) {
-  const routerText = InstructionAssembler.buildMasterInstructions({ flavor });
-
-  const loadedFiles = [
-    ...SHARED_PHASE_CODE_FILES,
-    path.join(FLAVORS_DIRECTORY, flavor, "principles.md"),
-  ];
-
-  const loadBytes =
-    Buffer.byteLength(routerText, "utf8") +
-    loadedFiles.reduce(
-      (total, filePath) => total + fileSystem.statSync(filePath).size,
-      0,
-    );
-
-  return loadBytes;
-}

@@ -281,6 +281,7 @@ function byteLength(text) {
 }
 
 const RecallBacklog = {
+  OUTPUT_BUDGET_BYTES,
   recallEntries,
   splitEntries,
   run,
