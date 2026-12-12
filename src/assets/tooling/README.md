@@ -161,9 +161,17 @@ and names every path it tried, because a run that loaded no list proves nothing.
 
 ### `hooks/git-guard.mjs`
 
-Blocking PreToolUse hook for the commands of the `Bash` tool. Refuses `git push` and
-`git reset --hard`, including inside a chain (`npm test && git push`), behind
-environment variables, and after git's global options (`git -C dir push`).
+Blocking PreToolUse hook for shell commands. It reads the `command` of any tool
+that carries one, `Bash`, `PowerShell` or another shell tool, and refuses
+`git push` and `git reset --hard`, including inside a chain (`npm test && git push`,
+`cd ..; git push`), behind environment variables, after git's global options
+(`git -C dir push`), and through PowerShell's call operator or a path to
+`git.exe`. A form it cannot parse, such as `bash -c '...'`, `iex` or
+`Start-Process`, is refused when it names a blocked command: a false refusal
+costs a retry, a false pass costs a push. A search tool (`grep`, `rg`,
+`Select-String`) may still mention them, unless a shell evaluates its output in
+the same line. Quotes are not parsed, so a commit message that names `git push`
+is refused when passed inline; pass it with `git commit -F <file>`.
 
 It is the enforced half of the commit gate in `workflow.md`: the text asks the
 agent to stop before the work leaves its hands, and this hook refuses when the
@@ -496,12 +504,12 @@ holds it. Three pieces make it enforced on Claude Code; take any of them.
 ```json
 {
   "permissions": {
-    "ask": ["Bash(git commit:*)"]
+    "ask": ["Bash(git commit:*)", "PowerShell(git commit:*)"]
   },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
@@ -514,9 +522,18 @@ holds it. Three pieces make it enforced on Claude Code; take any of them.
 }
 ```
 
-- The `PreToolUse` hook refuses `git push` and `git reset --hard`.
+- The `PreToolUse` hook refuses `git push` and `git reset --hard`. A harness or
+  MCP server with another shell tool adds its name to the matcher; the hook
+  reads the `command` of whatever tool it is given.
 - The `ask` permission makes the harness ask you before every `git commit`,
   whatever the agent decided.
+
+The `ask` permission also prompts on each local commit of an ai-driven run,
+which the run's approved package already signs off, so the run stops once per
+epic until you answer. Either answer each prompt, or keep the `ask` rule in
+`.claude/settings.local.json` (yours, unversioned) instead of the shared file
+and take it out for the length of the run. The hook stays in place either way:
+no package covers a push or a hard reset.
 
 2. Optional: a `Stop` hook that runs the test suite each time the agent ends a
    turn, so a turn that broke the build says so before you read it. It costs

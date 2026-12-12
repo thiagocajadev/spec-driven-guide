@@ -22,9 +22,9 @@ function runHook(stdinText) {
   return outcome;
 }
 
-function buildPayload(command) {
+function buildPayload(command, toolName = "Bash") {
   const payload = JSON.stringify({
-    tool_name: "Bash",
+    tool_name: toolName,
     tool_input: { command },
   });
 
@@ -77,6 +77,85 @@ describe("git-guard.findBlockedCommand", () => {
     assert.deepEqual(actualRefusals, expectedRefusals);
   });
 
+  it("refuses the PowerShell forms of git push", () => {
+    const inputCommands = [
+      "& git push",
+      String.raw`& 'C:\Program Files\Git\cmd\git.exe' push origin main`,
+      "git.exe push",
+      "Set-Location ..; git push",
+      "npm test; if ($?) { git push }",
+      "$env:GIT_TRACE='1'; git push",
+      "Start-Process git -ArgumentList 'push'",
+      "Invoke-Expression 'git push'",
+      'iex "git reset --hard"',
+      "& {git push}",
+      "$g='git'; & $g push",
+      "& (Get-Command git) push",
+    ];
+
+    const expectedRefusals = inputCommands.map(() => true);
+    const actualRefusals = inputCommands.map(
+      (command) => findBlockedCommand(command) !== null,
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("refuses the forms it cannot parse that still name git push", () => {
+    const inputCommands = [
+      "bash -c 'git push'",
+      'cmd /c "git push"',
+      "sleep 1 & git push",
+      "time git push",
+      "echo $(git push)",
+      "echo git push | sh",
+      "grep -h 'git push' notes.txt | bash",
+      "git -c alias.p=push p",
+      "git --git-dir .git push",
+      "git --work-tree ../tree push",
+      "grep x $(git push)",
+      "rg x `git push`",
+      "git log $(git push)",
+    ];
+
+    const expectedRefusals = inputCommands.map(() => true);
+    const actualRefusals = inputCommands.map(
+      (command) => findBlockedCommand(command) !== null,
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("lets a search tool and a git message mention git push", () => {
+    const inputCommands = [
+      "grep -rn 'git push' README.md",
+      "rg 'git reset --hard' docs",
+      "Select-String -Pattern 'git push' -Path README.md",
+      "git commit -m 'docs: explain git push'",
+      "git log --grep=push",
+      "ls .git/refs/push",
+      "node git-guard.mjs push",
+      "git -C tools/push-helper status",
+      "npm test 2>&1 | tail -5",
+      "cat .gitignore push.txt",
+    ];
+
+    const expectedRefusals = inputCommands.map(() => false);
+    const actualRefusals = inputCommands.map(
+      (command) => findBlockedCommand(command) !== null,
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("refuses a quoted message that chains git push, the cost of not parsing quotes", () => {
+    const actualRefusal = findBlockedCommand('git commit -m "a; git push"');
+
+    const expectedFragment = /git push publishes/;
+
+    assert.match(actualRefusal, expectedFragment);
+  });
+
   it("names the reason, so the agent can relay it", () => {
     const actualReason = findBlockedCommand("git push");
 
@@ -108,7 +187,32 @@ describe("git-guard as a hook", () => {
     assert.equal(actualStatus, expectedStatus);
   });
 
-  it("exits 0 for a tool other than the shell", () => {
+  it("exits 2 for git push through the PowerShell tool", () => {
+    const outcome = runHook(
+      buildPayload("& git push origin main", "PowerShell"),
+    );
+
+    const expectedStatus = 2;
+    const expectedStderr = /git-guard: blocked\./;
+    const actualStatus = outcome.status;
+    const actualStderr = outcome.stderr;
+
+    assert.equal(actualStatus, expectedStatus);
+    assert.match(actualStderr, expectedStderr);
+  });
+
+  it("exits 2 for git push through any tool that carries a command", () => {
+    const outcome = runHook(
+      buildPayload("git push", "mcp__terminal__run_in_terminal"),
+    );
+
+    const expectedStatus = 2;
+    const actualStatus = outcome.status;
+
+    assert.equal(actualStatus, expectedStatus);
+  });
+
+  it("exits 0 for a tool that carries no command", () => {
     const payload = JSON.stringify({
       tool_name: "Write",
       tool_input: { file_path: "a.md", content: "git push" },
