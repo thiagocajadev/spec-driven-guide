@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Fixed
+
+## [11.5.0] - 2026-12-12
+
 ### Changed
 
 - **The ai-driven run's hardest limits are enforced, not only written.** `ai-driven.md` said a run never merges, publishes or releases, never rewrites history and never touches a file outside its impact map, and `git-guard` refused only `git push` and `git reset --hard`.
@@ -25,8 +29,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `sdg-fix.md` loads `workflow.md`, then runs `recall-backlog.mjs` on the files the incident touches, as Phase SPEC does for every cycle. The troubleshoot template no longer says the file is loaded whole during `fix:`.
   - `checklist-soul.md`, Findings promoted, names `## Decisions` in `.ai/backlog/context.md`, and in the spec-driven-guide repository the source `writing-soul.md` and `lexicon/`, the targets of the Promotion table in `sdg-docs.md`. It named the shipped skills, which every install rewrites.
   - Two `canon-copies.test.mjs` rows hold both, each proven by a planted drift.
-
-### Fixed
 
 ## [11.4.1] - 2026-12-12
 
