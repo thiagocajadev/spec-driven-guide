@@ -44,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Another 549 bytes of text restated in the Phase CODE load went, and its ceiling fell to 32585.
   - `canon-copies.test.mjs` drops a check that could not fail, pins all three Circuit Breaker counts, and resolves kit paths in every text file of the kit, the READMEs and the docs. The two READMEs' Guardrails rows are compared to the canon by their numbers and names, not by their count. The audit's "Backlog Health" is "Backlog Size", which is what it measures.
   - Nine findings that need a decision or a file outside the audit's scope are in the backlog, `git-guard` watching only the `Bash` tool first among them.
+- **A third audit round found two more contradictions and one slip of this run's own, and all three are fixed.** `session.md` and `ai-driven.md` agree on who removes the `## Mode` line, and `agent-roles.md` says a third failure parks the epic in an ai-driven run instead of stopping it. The ESLint recipe in `tooling/README.md` now wires `sdgTestConfig`, which carries a rule its table already listed. `sdg-docs.md` writes the CHANGELOG heading the bump emits. The audit summary no longer claims 100% while a check is pending. `npm run ssot` runs every canon test, and a new test keeps the two READMEs alike section by section in headings, code blocks, commands and numbers, with a planted rename it must report.
 
 ## [11.4.0] - 2026-12-12
 

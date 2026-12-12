@@ -12,7 +12,7 @@
 
 ## Mode
 
-<!-- ai-driven, <this run | until turned off>, <date>, "<the developer's words>". Written and removed only on a developer message; absent means guided. The Session Reset leaves this section alone. -->
+<!-- ai-driven, <this run | until turned off>, <date>, "<the developer's words>". Written only on a developer message, and removed on one or with the final report of a `this run` line; absent means guided. The Session Reset leaves this section alone. -->
 
 ## Active
 

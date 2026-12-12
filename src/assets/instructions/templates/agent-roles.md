@@ -53,4 +53,4 @@ Otherwise Planning executes directly. A sequential change, whatever its size, is
 - Tests pass (no regressions)
 - Linter clean
 
-If Fast fails any item → Planning fixes inline or sends back one targeted correction. Each failed round counts toward the three attempts of the Circuit Breaker (`workflow.md`, Phase TEST); the third stops the cycle with a Failure Report to the Dev. Planning then checkpoints `session.md`.
+If Fast fails any item → Planning fixes inline or sends back one targeted correction. Each failed round counts toward the three attempts of the Circuit Breaker (`workflow.md`, Phase TEST); the third stops the cycle with a Failure Report to the Dev, or, in an ai-driven run, parks the epic (`ai-driven.md`, Obstacle or impediment). Planning then checkpoints `session.md`.

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 
 import { AuditRunner } from "./audit-bundle.mjs";
 
-const { judgePendingNarrative, pickResultIcon } = AuditRunner;
+const { judgePendingNarrative, pickResultIcon, describeCompliance } =
+  AuditRunner;
 
 const PASSED_ICON = "✅";
 
@@ -107,5 +108,21 @@ describe("AuditRunner.pickResultIcon", () => {
     const actualIconCount = actualIcons.size;
 
     assert.equal(actualIconCount, expectedIconCount);
+  });
+});
+
+/**
+ * why: a pending check printed "Governance at 100%", the same line as a run
+ * where every check passed.
+ */
+describe("AuditRunner.describeCompliance", () => {
+  it("claims 100% only when nothing was skipped or pending", () => {
+    const skippedCount = 0;
+    const pendingCount = 1;
+
+    const actualLine = describeCompliance(skippedCount, pendingCount);
+    const isPartialClaim = !actualLine.includes("100%");
+
+    assert.ok(isPartialClaim, "a pending check was summarized as 100%");
   });
 });

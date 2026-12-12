@@ -158,7 +158,7 @@ npx spec-driven-guide
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/sdg-menu.svg" alt="The spec-driven-guide menu in a terminal: install the guide, settings, exit" width="600" height="330">
 </p>
 
-The interactive wizard guides you through selecting an architectural flavor. Stack discovery (languages + versions) happens later via the `land:` cycle. It stays out of install so the developer can declare it deliberately, once the project brief is clear.
+The interactive wizard asks for an architectural flavor and, optionally, your name and role. Stack discovery (languages + versions) happens later via the `land:` cycle. It stays out of install so the developer can declare it deliberately, once the project brief is clear.
 
 <details>
 <summary><strong>Non-interactive install</strong></summary>
@@ -260,7 +260,7 @@ When you trust the process and would rather audit at the end, write `ai-driven` 
 2. **The agent runs CODE, TEST and END for every epic without stopping.** Each epic gets the fresh-context review and green checks, then one local commit on an `ai-driven/<slug>` branch.
 3. **You read one final report**: what was delivered, the review findings and the answer to each, the choices the agent logged, and what it parked.
 
-Security stays first. Auth, secrets, data or money found during CODE without a SPEC that foresaw them, a new dependency, a destructive operation or a change to the governance you did not approve by name parks the epic instead of being decided, as do the other impediments `ai-driven.md` lists. The run continues with the epics that do not need it. Only your message turns the mode on, and push and merge stay with you. To keep it on across cycles, the way a chosen model stays chosen, say `ai-driven on`: every cycle still opens with its own package to approve, the phase banner reads `SDG · ai-driven ·` on every turn, and `guided` or `spec-driven` turns it off. A message sent inside a cycle takes effect at the next one. Only the local, unversioned `session.md` remembers it. The rules in full: [`ai-driven.md`](src/assets/instructions/templates/ai-driven.md).
+Security stays first. Auth, secrets, permissions, personal data or money found during CODE without a SPEC that foresaw them, a new dependency, a destructive operation or a change to the governance you did not approve by name parks the epic instead of being decided, as do the other impediments `ai-driven.md` lists. The run continues with the epics that do not need it. Only your message turns the mode on, and push and merge stay with you. To keep it on across cycles, the way a chosen model stays chosen, say `ai-driven on`: every cycle still opens with its own package to approve, the phase banner reads `SDG · ai-driven ·` on every turn, and `guided` or `spec-driven` turns it off. A message sent inside a cycle takes effect at the next one. Only the local, unversioned `session.md` remembers it. The rules in full: [`ai-driven.md`](src/assets/instructions/templates/ai-driven.md).
 
 ---
 

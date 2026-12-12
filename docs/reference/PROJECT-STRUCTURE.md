@@ -109,7 +109,7 @@ A catalog copied in and wired to nothing. The developer activates each piece by 
 | `scripts/`            | `bump.mjs` and `prune-backlog.mjs`                                                         |
 | `line-endings/`       | A `.gitattributes` and an `.editorconfig` that agree on LF                                 |
 | `gitignore/`          | The managed `.gitignore` block                                                             |
-| `github-actions/`     | A release-please workflow and its config, for the `derived` release mode                   |
+| `github-actions/`     | A release-please workflow, its config and its manifest, for `derived`                      |
 | `biome/`, `sqlfluff/` | Baseline configs for Biome and SQLFluff                                                    |
 
 ## .ai/backlog/

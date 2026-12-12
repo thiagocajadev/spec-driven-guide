@@ -161,7 +161,7 @@ and names every path it tried, because a run that loaded no list proves nothing.
 
 ### `hooks/git-guard.mjs`
 
-Blocking PreToolUse hook for shell commands. Refuses `git push` and
+Blocking PreToolUse hook for the commands of the `Bash` tool. Refuses `git push` and
 `git reset --hard`, including inside a chain (`npm test && git push`), behind
 environment variables, and after git's global options (`git -C dir push`).
 
@@ -202,14 +202,22 @@ Requires ESLint v9+ with flat config (`eslint.config.mjs`).
 npm install --save-dev eslint @eslint/js prettier eslint-plugin-prettier eslint-config-prettier
 ```
 
-2. Import `sdgEslintConfig` from the snippet and add it **after** `prettierRecommended` in your flat config:
+2. Import `sdgEslintConfig` and `sdgTestConfig` (the test-file rules) from the snippet and add them **after** `prettierRecommended` in your flat config:
 
 ```js
 import js from "@eslint/js";
 import prettierRecommended from "eslint-plugin-prettier/recommended";
-import { sdgEslintConfig } from ".ai/kit/tooling/eslint-config/snippet.mjs";
+import {
+  sdgEslintConfig,
+  sdgTestConfig,
+} from ".ai/kit/tooling/eslint-config/snippet.mjs";
 
-export default [js.configs.recommended, prettierRecommended, sdgEslintConfig];
+export default [
+  js.configs.recommended,
+  prettierRecommended,
+  sdgEslintConfig,
+  sdgTestConfig,
+];
 ```
 
 3. Copy `.ai/kit/tooling/eslint-config/.prettierrc` to your project root (or merge with your existing config).

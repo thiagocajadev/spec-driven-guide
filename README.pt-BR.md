@@ -128,7 +128,7 @@ A mesma conversa roda fase por fase em [specdrivenguide.org](https://specdriveng
 
 - **Fresh-context review** (revisão com contexto limpo): antes da parada do TEST, uma mudança `[M]` ou `[L]`, ou que toque auth, dados ou dinheiro, passa por um segundo leitor que recebe a SPEC e o diff, mas não a conversa, e reporta separadamente a fidelidade à SPEC e a qualidade do código.
 
-- **Estilo de código e quality gates** (barreiras de qualidade): uma regra só, o `WorkChecklist` em `code-style.md`. Seus itens de Form (forma) são verificados na fase TEST pelas heurísticas de `governance.mjs`. Antes de escrever, a **escada YAGNI** (You Aren't Gonna Need It · você não vai precisar disso) pergunta se o código precisa existir, se o projeto, a biblioteca padrão ou uma dependência já instalada já resolve, e se uma linha basta. Validação nas fronteiras de confiança, tratamento de perda de dados, controles de segurança e acessibilidade nunca são cortados.
+- **Estilo de código e quality gates** (barreiras de qualidade): uma regra só, o `WorkChecklist` em `code-style.md`. Seus itens de Form (forma) são verificados na fase TEST e ligados às heurísticas narrativas de `governance.mjs`. Antes de escrever, a **escada YAGNI** (You Aren't Gonna Need It · você não vai precisar disso) pergunta se o código precisa existir, se o projeto, a biblioteca padrão ou uma dependência já instalada já resolve, e se uma linha basta. Validação nas fronteiras de confiança, tratamento de perda de dados, controles de segurança e acessibilidade nunca são cortados.
 
 - **Skills sob demanda**: cada skill (habilidade · um arquivo de regras sobre um assunto) carrega somente quando o ciclo precisa dela. Há skills para code style, testes, segurança, API, acesso a dados, observabilidade, CI/CD, cloud, SQL, UI/UX, densidade visual, voz da escrita com seus léxicos e checklist, revisão, performance, modelagem de domínio, versionamento e escrita de README.
 
@@ -158,7 +158,7 @@ npx spec-driven-guide
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/sdg-menu.svg" alt="O menu do spec-driven-guide no terminal: instalar o guia, configurações, sair" width="600" height="330">
 </p>
 
-O assistente interativo pede o **flavor** (sabor · o padrão estrutural que o projeto segue). O stack vem depois, pelo ciclo `land:`, porque você declara melhor com o projeto já definido.
+O assistente interativo pede o **flavor** (sabor · o padrão estrutural que o projeto segue) e, se você quiser, o seu nome e papel. O stack vem depois, pelo ciclo `land:`, e fica fora da instalação para que você o declare de propósito, com o resumo do projeto já claro.
 
 <details>
 <summary><strong>Instalação sem perguntas</strong></summary>
@@ -260,7 +260,7 @@ Quando você confia no processo e prefere conferir no fim, escreva `ai-driven` l
 2. **O agente roda CODE, TEST e END de cada épico sem parar.** Cada épico passa pela revisão em contexto limpo e pelas verificações verdes, e termina num commit local num branch `ai-driven/<slug>`.
 3. **Você lê um relatório final**: o que foi entregue, os achados da revisão com a resposta a cada um, as escolhas que o agente registrou e o que ele estacionou.
 
-A segurança vem primeiro. Auth, segredos, dados ou dinheiro encontrados no CODE sem um SPEC que os previsse, uma dependência nova, uma operação destrutiva ou uma mudança na governança que você não aprovou pelo nome estacionam o épico em vez de virar decisão do agente, assim como os outros impedimentos que o `ai-driven.md` lista. A execução segue com os épicos que não dependem dele. Só a sua mensagem liga o modo, e push e merge continuam com você. Para mantê-lo ligado entre ciclos, como um modelo escolhido, diga `ai-driven on`: cada ciclo ainda abre com o próprio pacote para aprovar, o banner de fase mostra `SDG · ai-driven ·` em todo turno, e `guided` ou `spec-driven` desliga. Uma mensagem enviada no meio de um ciclo vale a partir do próximo. Só o `session.md`, local e fora do git, guarda essa escolha. As regras completas: [`ai-driven.md`](src/assets/instructions/templates/ai-driven.md).
+A segurança vem primeiro. Auth, segredos, permissões, dados pessoais ou dinheiro encontrados no CODE sem um SPEC que os previsse, uma dependência nova, uma operação destrutiva ou uma mudança na governança que você não aprovou pelo nome estacionam o épico em vez de virar decisão do agente, assim como os outros impedimentos que o `ai-driven.md` lista. A execução segue com os épicos que não dependem dele. Só a sua mensagem liga o modo, e push e merge continuam com você. Para mantê-lo ligado entre ciclos, como um modelo escolhido, diga `ai-driven on`: cada ciclo ainda abre com o próprio pacote para aprovar, o banner de fase mostra `SDG · ai-driven ·` em todo turno, e `guided` ou `spec-driven` desliga. Uma mensagem enviada no meio de um ciclo vale a partir do próximo. Só o `session.md`, local e fora do git, guarda essa escolha. As regras completas: [`ai-driven.md`](src/assets/instructions/templates/ai-driven.md).
 
 ---
 

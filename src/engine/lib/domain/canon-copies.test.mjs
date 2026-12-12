@@ -32,7 +32,7 @@ const CODE_STYLE = "skills/code-style.md";
 const TOOLING_README = "tooling/README.md";
 const ESLINT_SNIPPET = "tooling/eslint-config/snippet.mjs";
 const CODE_STYLE_LINTER_TABLE = "## Linter-enforced";
-const TOOLING_LINTER_TABLE = "prettierRecommended, sdgEslintConfig]";
+const TOOLING_LINTER_TABLE = "  sdgTestConfig,\n];";
 const FORMATTER_ROW = "prettier";
 const COMMIT_EXCEPTION =
   "The one exception is `workflow.md`, Phase END: the local commits of an active ai-driven run, which its approved package signs off.";
@@ -241,6 +241,12 @@ const CANON_COPIES = [
         "`guided`, `spec-driven`, or a plain request to turn the mode off",
       ],
       [AI_DRIVEN, "an `until turned off` line stays"],
+      [AI_DRIVEN, "A `this run` line leaves `## Mode` with it"],
+      [
+        SESSION_TEMPLATE,
+        "removed on one or with the final report of a `this run` line",
+      ],
+      [AGENT_ROLES, "or, in an ai-driven run, parks the epic"],
     ],
     plant: [
       AI_DRIVEN,
@@ -287,6 +293,18 @@ const CANON_COPIES = [
       VERSIONING,
       "(recommended for teams)",
       "(default for new projects)",
+    ],
+  },
+  {
+    rule: "the CHANGELOG heading the docs cycle writes and the bump emits",
+    contains: [
+      [SDG_DOCS, "`## [X.Y.Z] - YYYY-MM-DD`, the heading the bump writes"],
+      ["tooling/scripts/bump.mjs", "## [${version}] - ${releaseDate}"],
+    ],
+    plant: [
+      SDG_DOCS,
+      "`## [X.Y.Z] - YYYY-MM-DD`",
+      "`## [vX.Y.Z] - YYYY-MM-DD`",
     ],
   },
   {

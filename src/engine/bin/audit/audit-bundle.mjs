@@ -404,8 +404,12 @@ function reportSummary(results) {
     (result) => !result?.isFailure && result?.isSkipped,
   ).length;
 
+  const pendingCount = verdicts.filter(
+    (result) => !result?.isFailure && result?.isPending,
+  ).length;
+
   if (totalFailures === 0) {
-    console.log(describeCompliance(skippedCount));
+    console.log(describeCompliance(skippedCount, pendingCount));
   } else {
     const driftLine = `\n  ⚠️  PROJECT DRIFT: ${totalFailures} governance gaps found.\n`;
     console.log(driftLine);
@@ -414,13 +418,13 @@ function reportSummary(results) {
   return totalFailures;
 }
 
-function describeCompliance(skippedCount) {
-  if (skippedCount === 0) {
+function describeCompliance(skippedCount, pendingCount) {
+  if (skippedCount + pendingCount === 0) {
     const fullCompliance = "\n  ✅ PROJECT COMPLIANT. Governance at 100%.\n";
     return fullCompliance;
   }
 
-  const partialCompliance = `\n  ✅ PROJECT COMPLIANT on the checks that ran; ${skippedCount} skipped.\n`;
+  const partialCompliance = `\n  ✅ PROJECT COMPLIANT on the checks that ran; ${skippedCount} skipped, ${pendingCount} pending.\n`;
   return partialCompliance;
 }
 
@@ -475,6 +479,7 @@ export const AuditRunner = {
   audit: auditGovernance,
   judgePendingNarrative,
   pickResultIcon,
+  describeCompliance,
 };
 
 bootstrapIfDirect(import.meta.url, () =>

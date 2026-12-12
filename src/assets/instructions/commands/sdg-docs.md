@@ -9,7 +9,7 @@ Executing documentation for: $ARGUMENTS.
 
 Follow Phase SPEC from Working Protocol. Drafting templates:
 
-**CHANGELOG** (Keep a Changelog): `## [vX.Y.Z] - YYYY-MM-DD` with Added/Changed/Fixed/Removed sections.
+**CHANGELOG** (Keep a Changelog): `## [X.Y.Z] - YYYY-MM-DD`, the heading the bump writes, with Added/Changed/Fixed/Removed sections.
 
 **FEAT** (Feature Spec): `# FEAT-[NNN]: [Name]` with Status, Goal, Context, Solution, Verification.
 

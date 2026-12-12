@@ -181,6 +181,42 @@ describe("canon agreement", () => {
     assert.deepEqual(actualCopies, expectedCopies);
   });
 
+  /**
+   * why: outside the Guardrails table the translation had no guard, so a
+   * section, a command or a number could drift in one language. Words are
+   * translated; heading levels, code fences, commands, paths and numbers
+   * are not, so each section of the two READMEs carries the same ones.
+   */
+  it("keeps the two READMEs alike in structure, commands and numbers", () => {
+    const expectedSections = readParitySections(readText(README_PATH));
+    const actualSections = readParitySections(
+      readText(TRANSLATED_GUARDRAIL_COPIES[0]),
+    );
+
+    const hasSections = expectedSections.length > 0;
+
+    assert.ok(hasSections, "README.md has no sections");
+    assert.deepEqual(actualSections, expectedSections);
+  });
+
+  it("reports a command renamed in one README only", () => {
+    const translatedText = readText(TRANSLATED_GUARDRAIL_COPIES[0]);
+    const plantedText = translatedText.replace(
+      "`ai-driven on`",
+      "`ai-driven-ligado`",
+    );
+
+    const hasPlant = plantedText !== translatedText;
+    const expectedSections = readParitySections(readText(README_PATH));
+    const plantedSections = readParitySections(plantedText);
+
+    const didReport =
+      JSON.stringify(plantedSections) !== JSON.stringify(expectedSections);
+
+    assert.ok(hasPlant, "the plant text is gone from README.pt-BR.md");
+    assert.ok(didReport, "a renamed command went unnoticed");
+  });
+
   it("routes the ai-driven mode to a template that exists", () => {
     const routerText = InstructionAssembler.buildMasterInstructions({
       flavor: "lite",
@@ -311,4 +347,22 @@ function readGuardrailTokens(markdown) {
   );
 
   return rowTokens;
+}
+
+function readParitySections(markdown) {
+  const sections = markdown.split(/\n(?=## )/).map((section) => {
+    const headingLevels = (section.match(/^#{2,6} /gm) ?? []).map((heading) =>
+      heading.trim(),
+    );
+
+    const fenceCount = (section.match(/^```/gm) ?? []).length;
+    const tokens = [
+      ...new Set(section.match(/`[^`\s]+`|\b\d+\b/g) ?? []),
+    ].sort();
+
+    const paritySection = { headingLevels, fenceCount, tokens };
+    return paritySection;
+  });
+
+  return sections;
 }
