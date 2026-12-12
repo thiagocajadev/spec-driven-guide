@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+## [11.4.1] - 2026-12-12
+
 ### Changed
 
 - **The canon no longer contradicts itself on the rules an agent stops for.** An audit of every rule restated outside its source found copies that disagreed with their owner, and fixed each copy where its owner lives.
