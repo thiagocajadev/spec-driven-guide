@@ -33,21 +33,6 @@ const SESSION_TEMPLATE_PATH = path.join(
   "session.md",
 );
 const AI_DRIVEN_BANNER = "`SDG · ai-driven · fix: · Phase CODE`";
-const AI_DRIVEN_SAFETY_RULES = [
-  "Without one, that epic runs guided.",
-  "auth, secrets, permissions, personal data or money found during CODE that the SPEC did not foresee",
-  "**A readiness check runs before the approval is requested.**",
-  "## Decision Log",
-  "`ai-driven/<slug>`",
-  "never on the default branch and never pushed",
-  "## The final report",
-  "**Each cycle still opens with its own package and its one approval.**",
-  "**`## Mode` in `session.md` is the one place the mode lives**",
-  "**A developer message turns it off**",
-  "`ai-driven, this run` or `ai-driven, until turned off`",
-  "`guided`, `spec-driven`, or a plain request to turn the mode off",
-  "an `until turned off` line stays",
-];
 const COMMANDS_DIRECTORY = path.join(ASSETS, "instructions", "commands");
 const VERSIONING_PATH = path.join(ASSETS, "skills", "versioning.md");
 const COMMIT_MSG_PATH = path.join(ASSETS, "tooling", "husky", "commit-msg");
@@ -240,22 +225,6 @@ describe("canon agreement", () => {
 
     assert.deepEqual(actualOrder, expectedOrder);
     assert.ok(hasBannerMode, "the Phase Banner no longer names the mode");
-  });
-
-  /**
-   * why: these are the rules that make a run without stops safe to audit
-   * afterwards. Each is stated once, in `ai-driven.md`, and a rewrite that
-   * dropped one would still read as a complete mode.
-   */
-  it("keeps the ai-driven safety rules in its template", () => {
-    const templateText = readText(AI_DRIVEN_PATH);
-
-    const expectedRules = [...AI_DRIVEN_SAFETY_RULES];
-    const actualRules = AI_DRIVEN_SAFETY_RULES.filter((rule) =>
-      templateText.includes(rule),
-    );
-
-    assert.deepEqual(actualRules, expectedRules);
   });
 });
 

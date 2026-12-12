@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - In the ai-driven mode, a change to governance is defined by what the file does, not by its path: hooks, CI, permissions, `AGENTS.md`, the kit and its source, the commands in `context.md`, and the tests and ceilings that guard the rules. The package may list such a file only when the developer approves that file in chat, and a change that loosens a gate parks even then. The `## Mode` line is stated to authorize nothing by itself, and the Decision Log clears after the final report.
   - Stale lines realigned: `sdg-fix.md` loads `troubleshoot.md`, which said it was loaded and was not; `sdg-end.md` names `audit:` and the ai-driven bump deferral; the `tasks.md` template gains the `Decided against` list the mode refers to; the `impact-map.md` template names its four sections; and the drift report no longer tells anyone to edit the kit.
   - The router ceiling rose from 3490 to 3520 bytes and the Phase CODE ceiling from 33830 to 33920 for these lines; the same run trims duplicated text and lowers both.
+- **Every rule an agent stops for is pinned to its canon, and each pin is proven to fail.** A new table in `canon-copies.test.mjs` holds one row per rule: the commit gate and its ai-driven exception, the review trigger, the Circuit Breaker count, the prune count against the script's default, the stop at the end of SPEC, PLAN, TEST and END, the stop after SPEC on every routed cycle, the Persistence Policy in the router, the ai-driven safety rules, the sections the agent writes in the backlog templates, the release default, and every `.ai/kit/` path the canon and the router name.
+  - A row checks a number, a heading or the last step of a `<rule>` block where the text has one, and a phrase only where it has none.
+  - Every row carries a planted drift that must be reported, and every phrase it pins must be reported once removed, so no row can pass by checking nothing.
+  - `npm run ssot` runs the table; the ai-driven safety phrases moved into it from `canon-agreement.test.mjs`.
 
 ## [11.4.0] - 2026-12-12
 
