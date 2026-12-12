@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A row checks a number, a heading or the last step of a `<rule>` block where the text has one, and a phrase only where it has none.
   - Every row carries a planted drift that must be reported, and every phrase it pins must be reported once removed, so no row can pass by checking nothing.
   - `npm run ssot` runs the table; the ai-driven safety phrases moved into it from `canon-agreement.test.mjs`.
+- **The audit fails when the router drifts, and no longer passes what it did not look at.**
+  - A new `Router Sync` check rebuilds `AGENTS.md` from the manifest's selections and fails on the first line that differs, naming it. The kit comparison never read the router, so a pull request that dropped an `→ STOP` or the Persistence Policy left the audit green. A project whose own `AGENTS.md` pushed the governance into `AGENTS.sdg.md` is judged on the sidecar; a router installed by another version is skipped and says so, since comparing it would blame the project for the upgrade.
+  - A skipped check prints ⏭️ instead of ✅, and the summary says how many were skipped instead of "Governance at 100%". Passing scans say how many files they inspected.
+  - "Writing Soul" is `Docs Present`, which is all it checks; "Instruction Sync" is `Kit Sync`. Wiring `writing-lint` into the audit is a backlog item.
+  - The maintainer Code Style scan covers the CLI entry point. `src/assets/tooling/` and `scripts/` fail 17 Form heuristics, so widening to them is a backlog item that lists each file.
+  - The router budget measures every flavor and holds the largest, since the hand-picked worst case was not the worst.
 
 ## [11.4.0] - 2026-12-12
 

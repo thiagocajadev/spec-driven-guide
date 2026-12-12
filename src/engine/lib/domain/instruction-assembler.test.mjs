@@ -7,6 +7,11 @@ import { fileURLToPath } from "node:url";
 
 import { InstructionAssembler } from "./instruction-assembler.mjs";
 
+const FLAVORS_DIRECTORY = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../../assets/instructions/flavors",
+);
+
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 
 const {
@@ -576,7 +581,19 @@ describe("InstructionAssembler", () => {
   });
 
   describe("Token Budget Guard", () => {
-    const WORST_CASE_INPUT = { flavor: "vertical-slice" };
+    /**
+     * why: the flavor line is the only part of the router that varies, and the
+     * hand-picked worst case was not the worst: `legacy` rendered a byte
+     * more. Every flavor on disk is measured and the largest is held.
+     */
+    const FLAVOR_SELECTIONS = fileSystem
+      .readdirSync(FLAVORS_DIRECTORY)
+      .map((flavor) => ({ flavor }));
+
+    const WORST_CASE_INPUT = FLAVOR_SELECTIONS.reduce((largest, selection) =>
+      measureRouter(selection) > measureRouter(largest) ? selection : largest,
+    );
+
     /**
      * why: raised from 2700 when the Persistence Policy landed. That section is
      * the one rule that has to outrank a harness default, which puts it in the
@@ -1144,3 +1161,12 @@ describe("InstructionAssembler", () => {
     });
   });
 });
+
+function measureRouter(selections) {
+  const routerBytes = Buffer.byteLength(
+    InstructionAssembler.buildMasterInstructions(selections),
+    "utf8",
+  );
+
+  return routerBytes;
+}

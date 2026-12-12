@@ -18,7 +18,19 @@ const PROJECT_ROOT = process.cwd();
 const SKIPPED_SCAN_REASON = "skipped: no files to scan";
 const AI_DRIVEN_BRANCH_PREFIX = "ai-driven/";
 const NARRATIVE_NOISE_LENGTH = 5;
-const RESULT_ICON = { passed: "✅", failed: "❌", pending: "⏳" };
+const HYGIENE_SKIPPED = "SKIPPED";
+
+/**
+ * why: a check with nothing to inspect printed ✅ beside the checks that
+ * passed, so a reader could not tell "verified" from "never looked". Skipped
+ * gets its own icon and never counts as a pass or a failure.
+ */
+const RESULT_ICON = {
+  passed: "✅",
+  failed: "❌",
+  pending: "⏳",
+  skipped: "⏭️ ",
+};
 const { bootstrapIfDirect, isMaintainerMode } = FsUtils;
 
 async function auditGovernance(options = {}) {
@@ -44,10 +56,11 @@ function orchestrateGovernanceAudit(options) {
 
   const results = {
     drift: SyncChecker.check(),
+    router: SyncChecker.checkRouter(),
     narrative: checkChangelogHealth(),
     codeStyle: checkCodeStyleCompliance(),
     tests: checkTestNamedExpectations(),
-    soul: checkSoulPulse(),
+    docs: checkDocsPresent(),
     hygiene: AuditHygiene.check(PROJECT_ROOT, options),
     backlog: checkBacklogHealth(),
   };
@@ -72,6 +85,7 @@ function checkChangelogHealth() {
   if (!fileSystem.existsSync(changelogPath)) {
     const missingChangelogResult = {
       isFailure: false,
+      isSkipped: true,
       reason: "skipped: no CHANGELOG.md",
     };
 
@@ -195,6 +209,7 @@ function checkCodeStyleCompliance() {
 
   const codeStyleResult = {
     isFailure: violations.length > 0,
+    scannedCount: files.length,
     violations,
     score:
       violations.length === 0
@@ -258,6 +273,7 @@ function checkTestNamedExpectations() {
 
   const expectationsResult = {
     isFailure: violations.length > 0,
+    scannedCount: testFiles.length,
     violations,
     score:
       violations.length === 0
@@ -274,7 +290,8 @@ function checkBacklogHealth() {
   if (!fileSystem.existsSync(backlogDir)) {
     const missingBacklogResult = {
       isFailure: false,
-      message: "Backlog not initialized",
+      isSkipped: true,
+      message: "skipped: backlog not initialized",
     };
 
     return missingBacklogResult;
@@ -299,7 +316,12 @@ function checkBacklogHealth() {
   return backlogHealthResult;
 }
 
-function checkSoulPulse() {
+/**
+ * why: named for what it inspects. It confirms the documents exist and reads
+ * none of their prose; the voice check is `tooling/hooks/writing-lint.mjs`,
+ * which the audit does not run yet.
+ */
+function checkDocsPresent() {
   const requiredFiles = ["README.md"];
   const maintainerOnlyFiles = isMaintainerMode()
     ? ["README.pt-BR.md", "docs/ROADMAP.md"]
@@ -310,8 +332,13 @@ function checkSoulPulse() {
     (file) => !fileSystem.existsSync(path.join(PROJECT_ROOT, file)),
   );
 
-  const soulPulse = { isFailure: missing.length > 0, missing };
-  return soulPulse;
+  const docsPresence = {
+    isFailure: missing.length > 0,
+    missing,
+    scannedCount: files.length,
+  };
+
+  return docsPresence;
 }
 
 function reportSummary(results) {
@@ -319,11 +346,15 @@ function reportSummary(results) {
   console.log("  AUDIT SUMMARY");
   console.log("─".repeat(50));
 
-  const driftReason = results.drift.value?.skipped
+  const isDriftSkipped = Boolean(results.drift.value?.skipped);
+  const driftVerdict = { ...results.drift, isSkipped: isDriftSkipped };
+
+  const driftReason = isDriftSkipped
     ? "skipped: no manifest"
     : results.drift.error?.message?.message;
 
-  printResult("Instruction Sync", results.drift, driftReason);
+  printResult("Kit Sync", driftVerdict, driftReason);
+  printResult("Router Sync", results.router, results.router.reason);
 
   printResult(
     "Narrative (Changelog)",
@@ -336,33 +367,45 @@ function reportSummary(results) {
 
   const testsReason = results.tests.isSkipped
     ? SKIPPED_SCAN_REASON
-    : results.tests.violations[0];
+    : (results.tests.violations[0] ?? describeScan(results.tests));
 
   printResult("Test Expectations", results.tests, testsReason);
 
-  const soulReason = results.soul.missing.length
-    ? `Missing: ${results.soul.missing.join(", ")}`
-    : null;
+  const docsReason = results.docs.missing.length
+    ? `Missing: ${results.docs.missing.join(", ")}`
+    : describeScan(results.docs);
 
-  printResult("Writing Soul", results.soul, soulReason);
+  printResult("Docs Present", results.docs, docsReason);
 
+  const isHygieneSkipped =
+    results.hygiene.lint === HYGIENE_SKIPPED &&
+    results.hygiene.test === HYGIENE_SKIPPED;
+
+  const hygieneVerdict = { ...results.hygiene, isSkipped: isHygieneSkipped };
   const hygieneReason = `Lint: ${results.hygiene.lint} | Tests: ${results.hygiene.test}`;
-  printResult("Code Hygiene", results.hygiene, hygieneReason);
+  printResult("Code Hygiene", hygieneVerdict, hygieneReason);
 
   printResult("Backlog Health", results.backlog, results.backlog.message);
 
-  const totalFailures = [
-    results.drift,
+  const verdicts = [
+    driftVerdict,
+    results.router,
     results.narrative,
     results.codeStyle,
-    results.soul,
+    results.docs,
     results.tests,
-    results.hygiene,
+    hygieneVerdict,
     results.backlog,
-  ].filter((result) => result && result.isFailure).length;
+  ];
+
+  const totalFailures = verdicts.filter((result) => result?.isFailure).length;
+
+  const skippedCount = verdicts.filter(
+    (result) => !result?.isFailure && result?.isSkipped,
+  ).length;
 
   if (totalFailures === 0) {
-    console.log("\n  ✅ PROJECT COMPLIANT. Governance at 100%.\n");
+    console.log(describeCompliance(skippedCount));
   } else {
     const driftLine = `\n  ⚠️  PROJECT DRIFT: ${totalFailures} governance gaps found.\n`;
     console.log(driftLine);
@@ -371,14 +414,29 @@ function reportSummary(results) {
   return totalFailures;
 }
 
+function describeCompliance(skippedCount) {
+  if (skippedCount === 0) {
+    const fullCompliance = "\n  ✅ PROJECT COMPLIANT. Governance at 100%.\n";
+    return fullCompliance;
+  }
+
+  const partialCompliance = `\n  ✅ PROJECT COMPLIANT on the checks that ran; ${skippedCount} skipped.\n`;
+  return partialCompliance;
+}
+
+function describeScan(verdict) {
+  const scanReason = `${verdict.scannedCount} files inspected`;
+  return scanReason;
+}
+
 function describeCodeStyle(codeStyle) {
   if (codeStyle.isSkipped) {
     return SKIPPED_SCAN_REASON;
   }
 
   if (!codeStyle.isFailure) {
-    const noReason = null;
-    return noReason;
+    const scanReason = describeScan(codeStyle);
+    return scanReason;
   }
 
   const violationList = codeStyle.violations.join("\n      - ");
@@ -387,11 +445,7 @@ function describeCodeStyle(codeStyle) {
 }
 
 function printResult(label, verdict, reason) {
-  const settledIcon = verdict.isFailure
-    ? RESULT_ICON.failed
-    : RESULT_ICON.passed;
-
-  const icon = verdict.isPending ? RESULT_ICON.pending : settledIcon;
+  const icon = pickResultIcon(verdict);
   const truncatedReason = smartTruncate(reason, 10, 5);
   const paddedLabel = label.padEnd(25);
   const suffix = reason ? `· ${truncatedReason}` : "";
@@ -399,7 +453,29 @@ function printResult(label, verdict, reason) {
   console.log(line);
 }
 
-export const AuditRunner = { audit: auditGovernance, judgePendingNarrative };
+function pickResultIcon(verdict) {
+  if (verdict.isFailure) {
+    const failedIcon = RESULT_ICON.failed;
+    return failedIcon;
+  }
+
+  if (verdict.isPending) {
+    const pendingIcon = RESULT_ICON.pending;
+    return pendingIcon;
+  }
+
+  const settledIcon = verdict.isSkipped
+    ? RESULT_ICON.skipped
+    : RESULT_ICON.passed;
+
+  return settledIcon;
+}
+
+export const AuditRunner = {
+  audit: auditGovernance,
+  judgePendingNarrative,
+  pickResultIcon,
+};
 
 bootstrapIfDirect(import.meta.url, () =>
   auditGovernance().catch(reportAuditError),

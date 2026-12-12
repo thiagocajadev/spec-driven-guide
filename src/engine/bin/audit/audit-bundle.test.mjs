@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 
 import { AuditRunner } from "./audit-bundle.mjs";
 
-const { judgePendingNarrative } = AuditRunner;
+const { judgePendingNarrative, pickResultIcon } = AuditRunner;
+
+const PASSED_ICON = "✅";
 
 const PENDING_NARRATIVE =
   "- **`npm run gate` passes `npm audit` again.** The lockfile moved.";
@@ -75,5 +77,35 @@ describe("AuditRunner.judgePendingNarrative", () => {
     const actual = judgePendingNarrative(emptyNarrative, branchName);
 
     assert.equal(actual, expected);
+  });
+});
+
+/**
+ * why: a check with nothing to inspect used to print the pass icon, so the
+ * summary could not tell a verified check from one that never looked.
+ */
+describe("AuditRunner.pickResultIcon", () => {
+  it("never shows a skipped check as passed", () => {
+    const skippedVerdict = { isFailure: false, isSkipped: true };
+
+    const actualIcon = pickResultIcon(skippedVerdict);
+    const isDistinctFromPass = actualIcon !== PASSED_ICON;
+
+    assert.ok(isDistinctFromPass, "a skipped check printed the pass icon");
+  });
+
+  it("shows a failure as failed even when it is also marked skipped", () => {
+    const failedVerdict = { isFailure: true, isSkipped: true };
+    const passedVerdict = { isFailure: false };
+
+    const actualIcons = new Set([
+      pickResultIcon(failedVerdict),
+      pickResultIcon(passedVerdict),
+    ]);
+
+    const expectedIconCount = 2;
+    const actualIconCount = actualIcons.size;
+
+    assert.equal(actualIconCount, expectedIconCount);
   });
 });
