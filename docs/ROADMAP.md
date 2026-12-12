@@ -21,6 +21,9 @@ This document traces the evolution of **spec-driven-guide** from its foundation 
 | **v10.0** | **Ownership Split**: `.ai/kit/` holds what the CLI installs and leaves version control; `.ai/backlog/` holds what the project writes. The kit is cleared whole on every install and restored from the committed manifest. `tasks.md` splits into a versioned queue and a local session pointer.                                                   | ✅ Shipped |
 | **v11.0** | **One Root File**: `AGENTS.md` is the only root file, `audit` and the kit check fail on any gap, and Phase TEST ends on a Review Gate.                                                                                                                                                                                                            | ✅ Shipped |
 | **v11.1** | **Subtraction and Enforcement**: less recited text, `git-guard` on the commit gate, canon agreement tests, waves, the fresh-context review and the YAGNI ladder.                                                                                                                                                                                  | ✅ Shipped |
+| **v11.2** | **A Tested Reviewer**: the fresh-context reviewer gets only the SPEC, the diff and the new files, one definition per harness, and its evaluation against planted defects is published.                                                                                                                                                            | ✅ Shipped |
+| **v11.3** | **ai-driven Mode**: every approval moves to the front of a run, one package of SPEC and PLAN per epic, audited in a final report; PLAN tasks name what they produce and consume.                                                                                                                                                                  | ✅ Shipped |
+| **v11.4** | **ai-driven, Kept On**: `ai-driven on` keeps the mode until `guided` or `spec-driven`, remembered only in the local `session.md`, and the Phase Banner names it.                                                                                                                                                                                  | ✅ Shipped |
 
 > **Core is closed.** The CLI, the 5-phase protocol, the narrative heuristics, the gate and audit suite, and the `land:`-driven stack context together are the finished product.
 
@@ -111,6 +114,12 @@ The release came out of the 2026-11-18 `audit:` of the agent-skills ecosystem an
 - **Gates that say what holds them.** The Guardrails table names a hook, a test or nothing for each gate, and `git-guard` is the enforced half of the commit gate.
 - **Canon agreement tests.** Every rule restated outside its source is read from both sides by a test, run by `npm run ssot`, and a byte budget measures what Phase CODE loads.
 - **New practice for broad and risky work.** Waves group a broad request by the files it touches, an `[M]` or `[L]` change gets a fresh-context review, and the YAGNI ladder decides what code gets written.
+
+### v11.2 to v11.4: The Reviewer and the ai-driven Mode
+
+- **v11.2, a tested reviewer.** The fresh-context reviewer receives only what it judges, the approved SPEC, `tmp/review.diff` and the paths of new files, under limits that keep a review cheap, and `tooling/agents/` defines it once per harness. [Reviewer evaluation](reference/REVIEWER-EVAL.md) records the planted-defect cases it was tested on.
+- **v11.3, the ai-driven mode.** The developer approves one package of SPEC and PLAN for one or more epics, and the agent runs CODE, TEST and END for each without stopping, each epic ending in a local commit on an `ai-driven/<slug>` branch and the run in one final report. Sensitive or unforeseen work parks instead of being decided. PLAN tasks, in every mode, name what they produce and consume.
+- **v11.4, kept on.** `ai-driven on` keeps the mode for every cycle until `guided` or `spec-driven` turns it off. Only `## Mode` in the local, unversioned `session.md` remembers it, and each cycle still opens with its own package to approve.
 
 ---
 

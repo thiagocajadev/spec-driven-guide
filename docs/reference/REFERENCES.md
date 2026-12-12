@@ -64,7 +64,7 @@ The "What you can stop doing" table lists emphasis, recited checklists and deleg
 ### [Solving code review at Anthropic](https://claude.dev/blog/solving-code-review-at-anthropic)
 
 **A second reader helps only when it reads fresh.**
-The fresh-context review in `review.md`, with its two axes, fidelity to the SPEC and code quality, follows this account. So does the rule that every `troubleshoot.md` entry names the regression test that pins it, which turns past incidents into cases the suite runs on every change. Its risk-tiered approval is recorded in the backlog as an open question rather than adopted.
+The fresh-context review in `review.md`, with its two axes, fidelity to the SPEC and code quality, follows this account. So does the rule that every `troubleshoot.md` entry names the regression test that pins it, which turns past incidents into cases the suite runs on every change. Its risk-tiered approval was weighed and decided against, with the reasoning under Decided against in the backlog.
 
 ### Vendor prompting guides
 

@@ -154,7 +154,8 @@ then `src/assets/skills/lexicon/`.
 Scope: `src/assets/skills/*.md`, `src/content/**.md` and `.mdx`, `docs/**.md`,
 `README*.md`, `CHANGELOG.md`. Working-state files (`tasks.md`, `context.md`,
 `impact-map.md`, `stack.md`, `troubleshoot.md`, `learned.md`) are excluded, and
-so is the lexicon tree, which is a list of banned terms by definition.
+so are `writing-soul.md`, `checklist-soul.md` and the lexicon tree, which quote
+banned instances by design.
 
 Always exits 0; reports go to stderr. When no lexicon resolves, the hook says so
 and names every path it tried, because a run that loaded no list proves nothing.
@@ -227,13 +228,19 @@ export default [js.configs.recommended, prettierRecommended, sdgEslintConfig];
 
 **Rules included:**
 
-| Rule                                    | Coverage                                                               |
-| :-------------------------------------- | :--------------------------------------------------------------------- |
-| `curly: all`                            | Every `if`/`else`/`for`/`while` body must use `{ }`                    |
-| `local/semantic-spacing`                | Blank line required after multiline statement in non-trivial functions |
-| `local/no-boolean-comparison`           | `value === true/false` → `value` / `!value`                            |
-| `local/duplicate-consecutive-statement` | Two adjacent statements with identical source text                     |
-| `padding-line-between-statements`       | Blank line required before/after top-level function declarations       |
+| Rule                                    | Coverage                                                                   |
+| :-------------------------------------- | :------------------------------------------------------------------------- |
+| `curly: all`                            | Every `if`/`else`/`for`/`while` body must use `{ }`                        |
+| `local/semantic-spacing`                | Blank line required after multiline statement in non-trivial functions     |
+| `local/no-boolean-comparison`           | `value === true/false` → `value` / `!value`                                |
+| `local/no-inline-assert`                | Named `actual*` / `expected*` identifiers on both sides of every assertion |
+| `local/blank-before-assertion`          | Blank line before the first assertion in a block (test files only)         |
+| `local/duplicate-consecutive-statement` | Two adjacent statements with identical source text                         |
+| `no-nested-ternary`                     | A ternary inside a ternary                                                 |
+| `multiline-ternary`                     | A ternary that spans lines puts each branch on its own line                |
+| `operator-linebreak`                    | Operators end the line, except `?` and `:`, which start it                 |
+| `padding-line-between-statements`       | Blank line required before/after top-level function declarations           |
+| `prettier`                              | Formatting, through `eslint-plugin-prettier` and the `.prettierrc`         |
 
 Or ask your agent: "wire the SDG ESLint rules into my eslint.config.mjs."
 
@@ -569,8 +576,8 @@ the install already put it.
 **Scope** (positive match): `src/assets/skills/*.md`, `src/content/**.md` and
 `.mdx`, `docs/**.md`, `README*.md`, `CHANGELOG.md`.
 **Excluded** (working state): `tasks.md`, `context.md`, `impact-map.md`,
-`stack.md`, `troubleshoot.md`, `learned.md`, plus `checklist-soul.md` and the
-lexicon tree, which quote banned instances by design.
+`stack.md`, `troubleshoot.md`, `learned.md`, plus `writing-soul.md`,
+`checklist-soul.md` and the lexicon tree, which quote banned instances by design.
 
 **Adding a language**: drop `lexicon/<language>.md` next to the existing ones,
 using the same `## Class` headings the soul declares. No code change.

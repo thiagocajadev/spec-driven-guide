@@ -126,11 +126,11 @@ The same conversation plays phase by phase at [specdrivenguide.org](https://spec
 
 - **Working protocol**: a 5-phase cycle (SPEC → PLAN → CODE → TEST → END) with Form items verified at TEST and a 3-strike Circuit Breaker that stops regression loops. The agent stops for you at SPEC, at PLAN, after TEST and before the commit. A broad request is planned in waves, groups of tasks that share files, each closed with the tests green.
 
-- **Fresh-context review**: before the TEST stop, an `[M]` or `[L]` change is read by a second reader that gets the SPEC and the diff but not the conversation, and reports fidelity to the SPEC and code quality apart.
+- **Fresh-context review**: before the TEST stop, an `[M]` or `[L]` change, or one touching auth, data or money, is read by a second reader that gets the SPEC and the diff but not the conversation, and reports fidelity to the SPEC and code quality apart.
 
 - **Code style and quality gates**: one `WorkChecklist` in `code-style.md`, whose Form items are verified at TEST and wired to the narrative heuristics in `governance.mjs`. Before writing, the YAGNI ladder asks whether the code needs to exist, whether the codebase, the standard library or an installed dependency already has it, and whether a one-liner does it. Validation at trust boundaries, data-loss handling, security controls and accessibility are never cut.
 
-- **Skills, on-demand**: self-contained skill units loaded only when the cycle needs them, covering code style, testing, security, API design, data access, observability, CI/CD, cloud, SQL style, UI/UX, review, performance, domain modeling, versioning, and README writing.
+- **Skills, on-demand**: self-contained skill units loaded only when the cycle needs them, covering code style, testing, security, API design, data access, observability, CI/CD, cloud, SQL style, UI/UX, visual density, writing voice and its lexicons, review, performance, domain modeling, versioning, and README writing.
 
 - **Versioning, as a skill**: `versioning.md` owns the commit shape and the table that derives the version from the commit types, so the number is computed from the commits instead of picked by hand. It also declares the two release modes: `derived`, where CI computes the version and generates the changelog from the commit bodies, and `manual`, where the bump runs locally and the release commit carries the number. Phase END loads it on every cycle.
 
@@ -202,7 +202,8 @@ your-project/
 │   │   ├── learned.md           ← Patterns that worked
 │   │   ├── troubleshoot.md      ← Failures and their root cause
 │   │   ├── tasks.md             ← The queue, and the record of what closed
-│   │   └── session.md           ← Where this cycle stopped. Gitignored
+│   │   ├── session.md           ← Where this cycle stopped. Gitignored
+│   │   └── impact-map.md        ← The files the current cycle touches. Gitignored
 │   └── kit/                     ← The CLI writes it, and rewrites it on every install. Gitignored
 │       ├── skills/              ← Engineering skills, loaded on demand per cycle phase
 │       ├── instructions/        ← Working protocol, flavor, delivery competency
@@ -218,7 +219,7 @@ your-project/
 
 ## How the Protocol Works
 
-When you prefix a message to the agent, it enters the corresponding cycle:
+When you prefix a message to the agent, it enters the corresponding cycle. They are text prefixes, not slash commands (commands that start with a slash, such as `/build`): nothing is installed into your tool.
 
 | Trigger                        | Cycle           | What happens                                                                                                               |
 | :----------------------------- | :-------------- | :------------------------------------------------------------------------------------------------------------------------- |
@@ -228,7 +229,7 @@ When you prefix a message to the agent, it enters the corresponding cycle:
 | `docs: <what to document>`     | Documentation   | Write ADRs, changelogs, and technical specs with the right template                                                        |
 | `audit: <scope to audit>`      | Audit           | Check whether the governance rules are applied to the project and get back a correction plan                               |
 | `end: <optional instruction>`  | Close the cycle | Summarize what was done, update the changelog, and commit. Also recovers a cycle if the agent loses track mid-conversation |
-| No prefix                      | n/a             | Agent asks: "land, feat, fix, docs, or audit?", then proceeds                                                              |
+| No prefix                      | n/a             | Agent asks: "feat, fix, docs, audit, or land?", then proceeds                                                              |
 
 The agent **stops and waits for you** four times:
 
@@ -240,7 +241,7 @@ The agent **stops and waits for you** four times:
 ```
   SPEC    the contract        what and why, in writing      ⏸  you approve
    │
-  PLAN    the strategy        ordered, followable tasks     ⏸  you approve
+  PLAN    the strategy        tasks ordered by their links  ⏸  you approve
    │
   CODE    the execution       the plan, nothing more
    │
@@ -259,16 +260,16 @@ When you trust the process and would rather audit at the end, write `ai-driven` 
 2. **The agent runs CODE, TEST and END for every epic without stopping.** Each epic gets the fresh-context review and green checks, then one local commit on an `ai-driven/<slug>` branch.
 3. **You read one final report**: what was delivered, the review findings and the answer to each, the choices the agent logged, and what it parked.
 
-Security stays first. Auth, secrets, data or money found during CODE without a SPEC that foresaw them, a new dependency, a destructive operation or a change to the governance itself parks the epic instead of being decided. The run continues with the epics that do not need it. Only your message turns the mode on, and push and merge stay with you. To keep it on across cycles, the way a chosen model stays chosen, say `ai-driven on`: every cycle still opens with its own package to approve, the phase banner reads `SDG · ai-driven ·` on every turn, and `guided` turns it off. Only the local, unversioned `session.md` remembers it. The rules in full: [`ai-driven.md`](src/assets/instructions/templates/ai-driven.md).
+Security stays first. Auth, secrets, data or money found during CODE without a SPEC that foresaw them, a new dependency, a destructive operation or a change to the governance you did not approve by name parks the epic instead of being decided. The run continues with the epics that do not need it. Only your message turns the mode on, and push and merge stay with you. To keep it on across cycles, the way a chosen model stays chosen, say `ai-driven on`: every cycle still opens with its own package to approve, the phase banner reads `SDG · ai-driven ·` on every turn, and `guided` or `spec-driven` turns it off. A message sent inside a cycle takes effect at the next one. Only the local, unversioned `session.md` remembers it. The rules in full: [`ai-driven.md`](src/assets/instructions/templates/ai-driven.md).
 
 ---
 
 ## Guardrails
 
-The protocol guards ten points of the cycle, so you are not the one catching these in review. Most of them are advisory: text the model reads and follows. The rest have a check outside the model that refuses, named in the last column.
+The protocol guards the points of the cycle below, so you are not the one catching these in review. Most of them are advisory: text the model reads and follows. The rest have a check outside the model that refuses, named in the last column.
 
 <details>
-<summary><strong>The ten guardrails</strong></summary>
+<summary><strong>The guardrails</strong></summary>
 
 | Guardrail                    | What it prevents                                                                     | Enforced by                                      |
 | :--------------------------- | :----------------------------------------------------------------------------------- | :----------------------------------------------- |
@@ -295,7 +296,7 @@ The protocol guards ten points of the cycle, so you are not the one catching the
 
 ## Architectural Flavors
 
-Select the flavor that matches your project's structure:
+Select the flavor that matches your project's structure. It tells the agent which layer each kind of logic belongs in:
 
 | Flavor           | Pattern                                 | Use when                     |
 | :--------------- | :-------------------------------------- | :--------------------------- |
@@ -316,7 +317,7 @@ Stack is **dynamic, not cataloged**. After `spec-driven-guide init`, run the `la
 land: a Node.js + TypeScript API serving a React dashboard
 ```
 
-The agent asks for your languages and versions, classifies them by role, and writes `.ai/backlog/stack.md`. Phase CODE loads that file on every cycle. No static idiom catalog, no `--idiom` flag.
+The agent asks for your languages and versions, classifies them by role, and writes `.ai/backlog/stack.md`. Phase CODE loads that file on every cycle.
 
 <details>
 <summary><strong>What the <code>land:</code> cycle does, step by step</strong></summary>

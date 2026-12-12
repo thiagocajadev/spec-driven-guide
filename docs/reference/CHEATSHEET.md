@@ -72,6 +72,9 @@ The agent may only fetch enrichment from the official sources listed in `.ai/kit
 
 ```bash
 npx spec-driven-guide gate       # Review the staged diff against the gate (language-agnostic pre-commit)
+git diff --staged | npx spec-driven-guide gate --prompt | <llm-cli> | npx spec-driven-guide gate --check
+                                 # --prompt prints the review prompt; --check reads the verdict, exit 1 blocks;
+                                 # --strict, with --check, also fails when the verdict cannot be read
 npx spec-driven-guide review     # Detect drift between local rules and source engine
 npx spec-driven-guide restore    # Rebuild .ai/kit/ from the committed manifest
 npx spec-driven-guide audit      # Run the governance audit; exits non-zero on any gap
@@ -94,7 +97,7 @@ Prefix your message to the AI Agent to activate the corresponding governance cyc
 | `docs: <what to document>`     | Documentation   | Write ADRs, changelogs, and technical specs with the right template.                                                        |
 | `audit: <scope to audit>`      | Audit           | Check whether the governance rules are applied to the project and get back a correction plan.                               |
 | `end: <optional instruction>`  | Close the cycle | Summarize what was done, update the changelog, and commit. Also recovers a cycle if the agent loses track mid-conversation. |
-| No prefix                      | n/a             | Agent asks: "land, feat, fix, docs, or audit?", then proceeds.                                                              |
+| No prefix                      | n/a             | Agent asks: "feat, fix, docs, audit, or land?", then proceeds.                                                              |
 
 > The argument after `end:` is optional. Bare `end:` runs the END checklist; anything after it is context for that closure.
 
@@ -102,7 +105,7 @@ Prefix your message to the AI Agent to activate the corresponding governance cyc
 
 ## Guardrails
 
-Ten constraints the protocol enforces on every cycle. Full text in `.ai/kit/instructions/templates/workflow.md`, rule `Guardrails`.
+The constraints the protocol enforces on every cycle. Full text in `.ai/kit/instructions/templates/workflow.md`, rule `Guardrails`.
 
 | Guardrail                | Enforced at                                          |
 | :----------------------- | :--------------------------------------------------- |
@@ -126,7 +129,7 @@ Every `feat:`, `fix:`, and `docs:` task follows this sequence. For `land:` and `
 ```
   SPEC    the contract        what and why, in writing      ⏸  you approve
    │
-  PLAN    the strategy        ordered, followable tasks     ⏸  you approve
+  PLAN    the strategy        tasks ordered by their links  ⏸  you approve
    │
   CODE    the execution       the plan, nothing more
    │
@@ -138,8 +141,8 @@ Every `feat:`, `fix:`, and `docs:` task follows this sequence. For `land:` and `
 The Agent **stops and waits for the Developer** four times: at SPEC and at PLAN before proceeding, after TEST, where it reports the verification and the Developer settles the last details before `end:` runs, and before the commit, which waits for the Developer to approve the message.
 
 - **Broad requests**: PLAN groups the tasks into waves by the files they share, lettered A, B, C, each closed with the tests green.
-- **`[M]` and `[L]` changes**: before the TEST stop, a fresh-context review reads the SPEC and the diff, without the conversation, and reports fidelity to the SPEC and code quality apart. How the reviewer was tested: [Reviewer evaluation](REVIEWER-EVAL.md).
-- **`ai-driven` after any prefix**: the Developer approves one package of SPEC and PLAN for every epic, ordered by what each produces and consumes, and the Agent runs CODE, TEST and END for each without stopping. Each epic ends in a local commit on an `ai-driven/<slug>` branch; sensitive or unforeseen work parks instead of being decided, and one final report closes the run. Only the Developer's message activates it, for one run or, with `ai-driven on`, until `guided` turns it off; the Phase Banner names the mode on every turn. Rules: [`ai-driven.md`](../../src/assets/instructions/templates/ai-driven.md).
+- **`[M]` and `[L]` changes, and any touching auth, data or money**: before the TEST stop, a fresh-context review reads the SPEC and the diff, without the conversation, and reports fidelity to the SPEC and code quality apart. How the reviewer was tested: [Reviewer evaluation](REVIEWER-EVAL.md).
+- **`ai-driven` after any prefix**: the Developer approves one package of SPEC and PLAN for every epic, ordered by what each produces and consumes, and the Agent runs CODE, TEST and END for each without stopping. Each epic ends in a local commit on an `ai-driven/<slug>` branch; sensitive or unforeseen work parks instead of being decided, and one final report closes the run. Only the Developer's message activates it, for one run or, with `ai-driven on`, until `guided` or `spec-driven` turns it off, a message inside a cycle taking effect at the next one; the Phase Banner names the mode on every turn. Rules: [`ai-driven.md`](../../src/assets/instructions/templates/ai-driven.md).
 
 The phases in full: [Spec-Driven Guide](../concepts/SPEC-DRIVEN-GUIDE.md).
 

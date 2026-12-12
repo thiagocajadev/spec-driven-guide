@@ -40,7 +40,7 @@ The agent defines what will be built and why, and writes no code.
 
 The agent turns the approved SPEC into tasks the developer can follow.
 
-- **Tasks** start with an action verb and run in dependency order.
+- **Tasks** start with an action verb. Each names what it produces (a function, a contract, a schema, a file) and what it consumes, and the tasks run in the order those links set, so no task consumes what a later one produces. A link the plan cannot name is a gap in the SPEC, closed before approval.
 - **Effort tags**: `[S]` small, `[M]` medium, `[L]` large. Every `[L]` splits into numbered steps (1.1, 1.2).
 - **Waves**, for broad requests only: tasks that touch the same files are grouped, so each file is edited once instead of once per item. Waves are lettered (A1, A2, B1), run in dependency order, and each ends with the test command green.
 - **Session sync**: the plan goes to `.ai/backlog/session.md`, which is local to the developer. The shared `tasks.md` only receives the outcome, at END.
@@ -64,7 +64,7 @@ The agent checks the result against the SPEC, then stops.
 - **Test, lint and Form**: the `test` and `lint` commands declared in `context.md`, and the Form items of `code-style.md` on every changed file.
 - **Circuit Breaker**: an ordinary obstacle, such as a failing test or a wrong path, is diagnosed and fixed. A deliberate blocker, such as a denied permission, a hook refusal or a decision the SPEC left open, is a stop: the agent asks, because getting around it undoes the reason it exists. The third failed attempt ends with a failure report.
 - **Report**: the result per checklist item, plus lint and audit status, grouped by wave when the plan has waves.
-- **Review gate**: for an `[M]` or `[L]` change, a fresh-context review runs first: a second reader with the SPEC and the diff, but not the conversation, reports fidelity to the SPEC and code quality apart. Then the agent stops. The developer reads the report and either sends the cycle back to CODE or types `end:`.
+- **Review gate**: for an `[M]` or `[L]` change, or one touching auth, data or money, a fresh-context review runs first: a second reader with the SPEC and the diff, but not the conversation, reports fidelity to the SPEC and code quality apart. Then the agent stops. The developer reads the report and either sends the cycle back to CODE or types `end:`.
 
 ## Phase END: the delivery
 
@@ -72,7 +72,7 @@ END runs only on `end:` or an explicit go-ahead.
 
 - **Summary**: one sentence per completed task.
 - **Changelog**: depends on the `release` mode in `context.md`. On `manual`, one entry per task under `## [Unreleased]` in `CHANGELOG.md`, following [Keep a Changelog](https://keepachangelog.com/). On `derived`, `CHANGELOG.md` is left alone, because CI generates it from the commit bodies.
-- **Backlog sync**: one `[DONE]` entry in `tasks.md`, pruned to the last three. A lesson worth keeping goes to `learned.md`, a failure with its cause to `troubleshoot.md`. `session.md` and `impact-map.md` are reset.
+- **Backlog sync**: one `[DONE]` entry at the top of `## Done` in `tasks.md`, newest first, which the prune trims to the most recent entries. A lesson worth keeping goes to `learned.md`, a failure with its cause to `troubleshoot.md`. `session.md` and `impact-map.md` are reset.
 - **Commit**: on `manual`, the `bump` command runs first and the subject carries the version. The agent stages only the files the cycle changed, proposes the message and stops. It never pushes.
 
 ---
@@ -120,7 +120,7 @@ graph TD
         T1[Checklist] --> T2[Test, lint and Form]
         T2 --> T3{Circuit Breaker}
         T3 -- Pass --> T4[Report]
-        T4 --> T5[Fresh-context review, M and L]
+        T4 --> T5[Fresh-context review: M, L, or auth, data, money]
     end
 
     T3 -- Fail, under 3 attempts --> CODE
@@ -159,8 +159,8 @@ The guided cycle stops four times. With `ai-driven` right after the prefix, the 
 
 - **Before the run**: SPEC and PLAN go deeper. Each epic closes every question it can foresee, names what it produces and consumes, and carries an impact map as its scope and a done condition a command checks. The epics run in the order those links set; a piece several epics share becomes a foundation epic that runs first, and a cycle between two epics is resolved in the package. One approval covers it all.
 - **During the run**: CODE, TEST and END for each epic, with no stop. The fresh-context review runs on every epic, the checks run green before each local commit on the `ai-driven/<slug>` branch, and a choice that is not obvious goes into a Decision Log.
-- **When something was not foreseen**: an ordinary obstacle goes through the Circuit Breaker. A step that needs a decision the package did not take parks the epic at once, with no alternative tried, and the epics that do not consume its output carry on. Sensitive areas, new dependencies, destructive operations and changes to governance always park.
+- **When something was not foreseen**: an ordinary obstacle goes through the Circuit Breaker. A step that needs a decision the package did not take parks the epic at once, with no alternative tried, and the epics that do not consume its output carry on. Sensitive areas the SPEC did not foresee, new dependencies, destructive operations and changes to governance the developer did not approve by name always park.
 - **After the run**: one report with each epic's commit, evidence, review findings, the Decision Log and what parked. Push, merge and the version bump stay with the developer.
-- **Kept on**: a developer message such as `ai-driven on` keeps the mode for every cycle until `guided` or `spec-driven` turns it off. Only `## Mode` in the local, unversioned `session.md` remembers it, each cycle still opens with its own package to approve, and the Phase Banner names the mode on every turn.
+- **Kept on**: a developer message such as `ai-driven on` keeps the mode for every cycle until `guided` or `spec-driven` turns it off; a message sent inside a cycle takes effect at the next one. Only `## Mode` in the local, unversioned `session.md` remembers it, each cycle still opens with its own package to approve, and the Phase Banner names the mode on every turn.
 
 The rules in full: [`ai-driven.md`](../../src/assets/instructions/templates/ai-driven.md).

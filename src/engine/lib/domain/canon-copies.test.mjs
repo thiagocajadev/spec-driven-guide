@@ -28,6 +28,12 @@ const SDG_LAND = "instructions/commands/sdg-land.md";
 const REVIEW = "skills/review.md";
 const VERSIONING = "skills/versioning.md";
 const PRUNE_SCRIPT = "tooling/scripts/prune-backlog.mjs";
+const CODE_STYLE = "skills/code-style.md";
+const TOOLING_README = "tooling/README.md";
+const ESLINT_SNIPPET = "tooling/eslint-config/snippet.mjs";
+const CODE_STYLE_LINTER_TABLE = "## Linter-enforced";
+const TOOLING_LINTER_TABLE = "prettierRecommended, sdgEslintConfig]";
+const FORMATTER_ROW = "prettier";
 const COMMIT_EXCEPTION =
   "The one exception is `workflow.md`, Phase END: the local commits of an active ai-driven run, which its approved package signs off.";
 
@@ -268,6 +274,22 @@ const CANON_COPIES = [
     ],
   },
   {
+    rule: "the ESLint rules the snippet configures and its two tables",
+    sameNames: [
+      [
+        [TOOLING_README, (text) => readTableNames(text, TOOLING_LINTER_TABLE)],
+        [ESLINT_SNIPPET, readConfiguredRules],
+      ],
+    ],
+    includesNames: [
+      [
+        [CODE_STYLE, (text) => readTableNames(text, CODE_STYLE_LINTER_TABLE)],
+        [TOOLING_README, (text) => readTableNames(text, TOOLING_LINTER_TABLE)],
+      ],
+    ],
+    plant: [ESLINT_SNIPPET, "'local/no-inline-assert': 'error',", ""],
+  },
+  {
     rule: "every kit path the canon and the router name",
     kitPaths: [ROUTER, ...ASSET_MARKDOWN],
     plant: [ROUTER, ".ai/kit/skills/review.md", ".ai/kit/skills/reviews.md"],
@@ -368,6 +390,8 @@ function findCanonGaps(entry, read, exists) {
     ...findHeadingGaps(entry.headings ?? [], read),
     ...findSectionGaps(entry.sameSections ?? [], read),
     ...findUnresolvedKitPaths(entry.kitPaths ?? [], read, exists),
+    ...findNameSetGaps(entry.sameNames ?? [], read, true),
+    ...findNameSetGaps(entry.includesNames ?? [], read, false),
   ];
 
   return gaps;
@@ -544,4 +568,73 @@ function resolveKitSources(kitPath) {
 
   const directSources = [relativePath];
   return directSources;
+}
+
+/**
+ * why: the ESLint table had drifted to five rows in `tooling/README.md` while
+ * the snippet configured nine rules. The snippet is the one that runs, so
+ * the README lists exactly what it configures (plus the formatter, which is
+ * a plugin, not a rule), and `code-style.md` names a subset of it.
+ */
+function findNameSetGaps(claims, read, isExact) {
+  const gaps = claims.flatMap(
+    ([[leftKey, readLeft], [rightKey, readRight]]) => {
+      const leftNames = readLeft(read(leftKey)).filter(
+        (name) => name !== FORMATTER_ROW,
+      );
+
+      const rightNames = new Set(
+        readRight(read(rightKey)).filter((name) => name !== FORMATTER_ROW),
+      );
+
+      const leftSet = new Set(leftNames);
+
+      const missingRight = leftNames
+        .filter((name) => !rightNames.has(name))
+        .map((name) => `${rightKey}: lacks "${name}" that ${leftKey} lists`);
+
+      const missingLeft = isExact
+        ? [...rightNames]
+            .filter((name) => !leftSet.has(name))
+            .map((name) => `${leftKey}: lacks "${name}" that ${rightKey} lists`)
+        : [];
+
+      const emptyGap =
+        leftNames.length === 0 ? [`${leftKey}: no rule names found`] : [];
+
+      const setGaps = [...emptyGap, ...missingRight, ...missingLeft];
+      return setGaps;
+    },
+  );
+
+  return gaps;
+}
+
+function readTableNames(text, marker) {
+  const markerIndex = text.indexOf(marker);
+
+  if (markerIndex === -1) {
+    const noTable = [];
+    return noTable;
+  }
+
+  const afterMarker = text.slice(markerIndex);
+  const lines = afterMarker.split("\n");
+  const tableStart = lines.findIndex((line) => line.startsWith("|"));
+  const tableLines = lines.slice(tableStart + 2);
+  const tableEnd = tableLines.findIndex((line) => !line.startsWith("|"));
+
+  const names = (tableEnd === -1 ? tableLines : tableLines.slice(0, tableEnd))
+    .map((row) => row.match(/^\| `([\w/.-]+)/)?.[1])
+    .filter(Boolean);
+
+  return names;
+}
+
+function readConfiguredRules(text) {
+  const configuredRules = [
+    ...text.matchAll(/^\s+'?([\w/-]+)'?: \[?\s*'error'/gm),
+  ].map((match) => match[1]);
+
+  return configuredRules;
 }

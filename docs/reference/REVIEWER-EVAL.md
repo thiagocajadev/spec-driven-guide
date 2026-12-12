@@ -4,13 +4,13 @@ This page records how the fresh-context reviewer of `review.md` was tested befor
 
 ## Fundamental concepts
 
-| Concept                  | What it is                                                                                                                                                               |
-| :----------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Fresh-context review** | The second read of an `[M]` or `[L]` change. A reviewer that has not seen the conversation checks the diff against the approved SPEC (`review.md`, Fresh-Context Review) |
-| **Reviewer agent**       | The reviewer defined once per harness, with read-only tools, a turn cap and a cheaper model (`tooling/agents/`)                                                          |
-| **Planted defect**       | A bug placed on purpose in a change, confirmed by running it, and listed in an answer key the reviewer never sees                                                        |
-| **Recall**               | The share of planted defects the reviewer reported                                                                                                                       |
-| **False blocking**       | A finding marked `blocking` that does not break the SPEC, correctness or security. The developer still has to answer it at the Review Gate                               |
+| Concept                  | What it is                                                                                                                                                                                                    |
+| :----------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Fresh-context review** | The second read of an `[M]` or `[L]` change, or one touching auth, data or money. A reviewer that has not seen the conversation checks the diff against the approved SPEC (`review.md`, Fresh-Context Review) |
+| **Reviewer agent**       | The reviewer defined once per harness, with read-only tools, a turn cap and a cheaper model (`tooling/agents/`)                                                                                               |
+| **Planted defect**       | A bug placed on purpose in a change, confirmed by running it, and listed in an answer key the reviewer never sees                                                                                             |
+| **Recall**               | The share of planted defects the reviewer reported                                                                                                                                                            |
+| **False blocking**       | A finding marked `blocking` that does not break the SPEC, correctness or security. The developer still has to answer it at the Review Gate                                                                    |
 
 ## How the cases were built
 
