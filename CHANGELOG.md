@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A run is in progress when `session.md` holds the mode line and an `[IN_PROGRESS]` task: `tooling/scripts/session-mode.mjs` reads it from the hook payload's folder upward. With the mode on until turned off, the developer's commits after the final report, the release bump among them, are not the run's.
   - `tooling/scripts/check-scope.mjs`, run from a git `pre-commit` hook, refuses a run's commit that stages a file outside `## Changed` of the impact map, `CHANGELOG.md` and `.ai/backlog/` aside. A run with no map is refused; outside a run it says it skipped.
   - This repository runs the scope check in `.husky/pre-commit`. The Guardrails table names `check-scope` on Scope lock, and the tooling README carries the recipe and a way to test the hook without running a blocked command.
+- **Three contradictions the audit left open are settled, each pinned.**
+  - `tasks.md` is written at END, and when an ai-driven epic parks: `workflow.md`, Task Handoff, now names the write `ai-driven.md` already made, so a run that stops later still leaves the parked epic in the shared, versioned file.
+  - `review.md` stops at the first unmet checklist item only in a human review, with the author at hand. The fresh-context review reports an unmet item as a finding in its one report, since its reviewer cannot wait for a fix; the reviewer adapters already said so.
+  - The READMEs say to install spec-driven-guide once per project, at the root of each repository: the backlog, the manifest and the kit describe one project, and an `AGENTS.md` in a parent folder mixes with each project's own.
+  - Two `canon-copies.test.mjs` rows hold the first two, each proven by a planted drift.
 
 ### Fixed
 

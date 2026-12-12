@@ -26,7 +26,7 @@ description: PR craft, the reviewer checklist and the fresh-context review. Load
 
 ## Reviewer Checklist (binary, in this order)
 
-> Work through it in order. Stop at the first unmet item and ask the author to fix it before continuing, since everything after it reviews code that is about to change.
+> Work through it in order. In a human review, with the author at hand, stop at the first unmet item and ask the author to fix it before continuing, since everything after it reviews code that is about to change. A fresh-context review reports instead of stopping (Fresh-Context Review).
 
 - [ ] **Scope**: does the PR do what its title claims? Out-of-scope changes flagged or split.
 - [ ] **Tests**: every new function tested; bug fix has regression test; AAA explicit (see `testing.md`).
@@ -51,7 +51,7 @@ The agent that wrote the code reads its own intent into the diff. A fresh contex
 - **What the reviewer receives**: the approved SPEC verbatim, the diff written to `tmp/review.diff` by `git diff HEAD`, and the paths of the new files from `git ls-files --others --exclude-standard`, which that diff leaves out. Nothing else: not the conversation, not the author's summary, which is the reading the review exists to check, and not the CODE handoff of `agent-roles.md`, whose skills and plan the reviewer does not need.
 - **Two axes, reported apart**:
   1. **Fidelity to the SPEC**: each verification item met or not, with `file:line`; anything in the diff the SPEC did not ask for; anything the SPEC asked for that the diff lacks.
-  2. **Code quality**: the Reviewer Checklist above, plus correctness bugs.
+  2. **Code quality**: correctness bugs, plus the Reviewer Checklist above where a hunk raises a question it answers. An unmet item is a finding in the one report, never a stop: the reviewer cannot wait for a fix, and a stop would hide every finding after it.
 - **Every finding gets an answer**: fixed, or declined with a reason. A finding nobody answered is still open at the Review Gate.
 
 **What keeps it cheap.** A reviewer starts cold and resends its whole context on every turn, so its cost grows with what it reads and how many turns it takes. The independence is what the review buys; everything else is trimmed.

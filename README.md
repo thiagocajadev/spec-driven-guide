@@ -178,6 +178,8 @@ npx spec-driven-guide init --flavor mvc
 
 After install, open the agent chat and run `land: <vision>`. The agent elicits the stack, writes `.ai/backlog/stack.md`, and seeds the backlog.
 
+Install it once per project, at the root of each repository. The backlog, the manifest and the kit describe one project, and many agents also read an `AGENTS.md` from parent folders, so one install over a folder of several projects mixes its router with each project's own.
+
 ---
 
 ## What Gets Installed

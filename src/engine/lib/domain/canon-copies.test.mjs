@@ -26,6 +26,7 @@ const IMPACT_MAP_TEMPLATE = "instructions/templates/backlog/impact-map.md";
 const SDG_DOCS = "instructions/commands/sdg-docs.md";
 const SDG_LAND = "instructions/commands/sdg-land.md";
 const REVIEW = "skills/review.md";
+const REVIEWER_ADAPTER = "tooling/agents/reviewer.claude-code.md";
 const VERSIONING = "skills/versioning.md";
 const PRUNE_SCRIPT = "tooling/scripts/prune-backlog.mjs";
 const CODE_STYLE = "skills/code-style.md";
@@ -129,6 +130,38 @@ const CANON_COPIES = [
       WORKFLOW,
       "For an [M] or [L] change, or one touching auth, data or money,",
       "For an [M] or [L] change,",
+    ],
+  },
+  {
+    rule: "the one write to tasks.md before END, a parked ai-driven epic",
+    contains: [
+      [
+        WORKFLOW,
+        "`tasks.md` is written at END, and when an ai-driven epic parks.",
+      ],
+      [AI_DRIVEN, "The epic moves to `## Backlog` in `tasks.md`."],
+    ],
+    plant: [
+      WORKFLOW,
+      "`tasks.md` is written at END, and when an ai-driven epic parks.",
+      "`tasks.md` is written once, at END.",
+    ],
+  },
+  {
+    rule: "the review that stops at an unmet item and the one that reports it",
+    contains: [
+      [
+        REVIEW,
+        "In a human review, with the author at hand, stop at the first unmet item",
+      ],
+      [REVIEW, "An unmet item is a finding in the one report, never a stop"],
+      [REVIEWER_ADAPTER, "read only if a hunk raises a question it answers"],
+    ],
+    lacks: [[REVIEW, "in order. Stop at the first unmet item"]],
+    plant: [
+      REVIEW,
+      "An unmet item is a finding in the one report, never a stop",
+      "An unmet item stops the review",
     ],
   },
   {
