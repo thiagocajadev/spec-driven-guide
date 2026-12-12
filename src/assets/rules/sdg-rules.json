@@ -18,7 +18,7 @@
     {
       "id": "taboo-verbs",
       "tier": "BLOCK",
-      "description": "Function and method names must not use banned verbs: handle, do, run, execute, perform. Exception: 'handle' is allowed only for DOM event handlers (e.g., handleClick, handleSubmit).",
+      "description": "Function and method names must not use banned verbs: handle, do, run, execute, perform. The list is `code-style.md`'s, which has no exception: an event handler is named for what it does (submitOrder, closeDialog).",
       "banned": ["handle", "do", "run", "execute", "perform"],
       "exampleViolation": "function handleOrderCreation() {}",
       "exampleFix": "function processOrderCreation() {}"
@@ -57,21 +57,31 @@
     {
       "id": "taboo-nouns",
       "tier": "BLOCK",
-      "description": "Variable and parameter names must not be exactly a banned noun (standalone, not as part of a compound name). The full identifier must equal the banned word, so compound names like `packageData`, `ruleObj`, `existingItems` are not violations. Banned nouns: data, info, obj, item, thing, res, req, ctx, cb, fn, val, tmp, arr.",
+      "description": "Variable and parameter names must not be exactly a banned noun or abbreviation (standalone, not as part of a compound name). The full identifier must equal the banned word, so compound names like `packageData`, `ruleObj`, `existingItems` are not violations. The lists are `code-style.md`'s. Banned nouns: data, info, obj, item, thing, helpers, utils, common, shared, misc. Banned abbreviations: req, res, ctx, idx, prev, arr, val, tmp, cb, fn, mgr, ctrl, svc.",
       "banned": [
         "data",
         "info",
         "obj",
         "item",
         "thing",
-        "res",
+        "helpers",
+        "utils",
+        "common",
+        "shared",
+        "misc",
         "req",
+        "res",
         "ctx",
-        "cb",
-        "fn",
+        "idx",
+        "prev",
+        "arr",
         "val",
         "tmp",
-        "arr"
+        "cb",
+        "fn",
+        "mgr",
+        "ctrl",
+        "svc"
       ],
       "exampleViolation": "function saveData(obj) {}",
       "exampleFix": "function saveOrder(order) {}"

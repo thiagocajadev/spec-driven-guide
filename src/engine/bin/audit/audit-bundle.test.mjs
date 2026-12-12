@@ -126,3 +126,135 @@ describe("AuditRunner.describeCompliance", () => {
     assert.ok(isPartialClaim, "a pending check was summarized as 100%");
   });
 });
+
+describe("AuditRunner.judgeBacklogShape", () => {
+  const EXISTING_TESTS = new Set(["src/a.test.mjs"]);
+  const exists = (relativePath) => EXISTING_TESTS.has(relativePath);
+
+  it("passes a Pinned by that names a test file that exists", () => {
+    const troubleshootText =
+      '- **Entry**:\n  - **Pinned by**: `src/a.test.mjs`, "keeps a".\n';
+
+    const actualVerdict = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      exists,
+    );
+
+    const expectedFailure = false;
+    const actualFailure = actualVerdict.isFailure;
+
+    assert.equal(actualFailure, expectedFailure);
+  });
+
+  it("fails a Pinned by whose test file no longer exists, naming its line", () => {
+    const troubleshootText =
+      '# Log\n\n- **Entry**:\n  - **Pinned by**: `src/gone.test.mjs`, "kept a".\n';
+
+    const actualVerdict = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      exists,
+    );
+
+    const expectedFailure = true;
+    const expectedReason =
+      /^troubleshoot\.md:4: "Pinned by" names no test file/;
+
+    const actualFailure = actualVerdict.isFailure;
+    const actualReason = actualVerdict.reason;
+
+    assert.equal(actualFailure, expectedFailure);
+    assert.match(actualReason, expectedReason);
+  });
+
+  it("passes a Pinned by that says why no test exists", () => {
+    const troubleshootText =
+      "  - **Pinned by**: the `gate` script in `package.json`. No `node:test` case: it needs the network.\n";
+
+    const actualVerdict = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      exists,
+    );
+
+    const expectedFailure = false;
+    const actualFailure = actualVerdict.isFailure;
+
+    assert.equal(actualFailure, expectedFailure);
+  });
+
+  it("fails a Pinned by that names an existing file that is not a test", () => {
+    const troubleshootText = "  - **Pinned by**: `package.json`.\n";
+
+    const actualVerdict = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      () => true,
+    );
+
+    const expectedFailure = true;
+    const actualFailure = actualVerdict.isFailure;
+
+    assert.equal(actualFailure, expectedFailure);
+  });
+
+  it("reads a CRLF file as well as an LF one", () => {
+    const troubleshootText =
+      "# Log\r\n\r\n- **Entry**:\r\n  - **Pinned by**: `src/gone.test.mjs`.\r\n";
+
+    const actualVerdict = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      exists,
+    );
+
+    const expectedFailure = true;
+    const actualFailure = actualVerdict.isFailure;
+
+    assert.equal(actualFailure, expectedFailure);
+  });
+
+  it("does not take a quoted test title for a reason", () => {
+    const troubleshootText =
+      '  - **Pinned by**: `src/gone.test.mjs`, "no test left behind".\n';
+
+    const actualVerdict = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      exists,
+    );
+
+    const expectedFailure = true;
+    const actualFailure = actualVerdict.isFailure;
+
+    assert.equal(actualFailure, expectedFailure);
+  });
+
+  it("does not take a directory named test for a test file", () => {
+    const troubleshootText =
+      "  - **Pinned by**: `src/test-utils/fixture.mjs`.\n";
+
+    const actualVerdict = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      () => true,
+    );
+
+    const expectedFailure = true;
+    const actualFailure = actualVerdict.isFailure;
+
+    assert.equal(actualFailure, expectedFailure);
+  });
+
+  it("skips a backlog whose only Pinned by is the template placeholder", () => {
+    const troubleshootText =
+      "- [date] [topic]: [what failed]. Pinned by: [test file and test name]\n";
+
+    const actualVerdict = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      exists,
+    );
+
+    const expectedSkipped = true;
+    const expectedFailure = false;
+    const actualSkipped = actualVerdict.isSkipped;
+    const actualFailure = actualVerdict.isFailure;
+
+    assert.equal(actualSkipped, expectedSkipped);
+    assert.equal(actualFailure, expectedFailure);
+  });
+});

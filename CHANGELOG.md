@@ -58,6 +58,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - With no match it prints nothing and exits 0. Its output never passes 2 KB: whole entries first, in file order, then the first line of each entry that did not fit, then a count of any still left out. An absolute path is read relative to the project.
   - `workflow.md`, Phase SPEC, step 5 runs it; `sdg-end.md` and both templates ask every new entry to name the files it concerns. Entries written before this name their files only where their text happens to, so some are never recalled.
   - The Phase CODE ceiling rose 175 bytes to 32760, at the developer's approval by name, for the one sentence in `workflow.md`.
+- **Three guards stop a class of drift instead of one instance of it.**
+  - `code-style.md` holds the one banned-name list. The audit's heuristic gains `fn`, which the skill bans and it missed, and `src/assets/rules/sdg-rules.json` bans the same verbs, nouns and abbreviations, without its `handle` exception for event handlers, which tightens the gate. `canon-copies.test.mjs` compares all three.
+  - The audit gains `Backlog Shape`: every `Pinned by` in `troubleshoot.md` names a test file that exists, or says in a sentence starting with "No" why no test exists. A record whose test was renamed or deleted read as protection that no longer ran. An absent file, or one with only the template's placeholder, is skipped.
+  - `canon-copies.test.mjs` resolves every "`file.md`, Name" reference in the canon to a heading, a rule name or a table row of that file. The four flavors said they inherit "Security, Reliability, Narrative" from `code-style.md`, which has no such sections; they now inherit all of it, Security first included.
 
 ## [11.4.0] - 2026-12-12
 

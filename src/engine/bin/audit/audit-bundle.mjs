@@ -19,6 +19,12 @@ const SKIPPED_SCAN_REASON = "skipped: no files to scan";
 const AI_DRIVEN_BRANCH_PREFIX = "ai-driven/";
 const NARRATIVE_NOISE_LENGTH = 5;
 const HYGIENE_SKIPPED = "SKIPPED";
+const PINNED_BY_LABEL = /\bPinned by\**:\**\s*(.*)$/;
+const BACKTICKED_PATH = /`([^`\s]+\.[A-Za-z]\w*)`/g;
+const QUOTED_SPANS = /`[^`]*`|"[^"]*"/g;
+const TEST_FILE_NAME =
+  /(?:^tests?[_.-]|[._-](?:test|spec)s?\.\w+$|(?:Test|Spec)s?\.\w+$)/;
+const NO_TEST_REASON = /(?:^|[.;:]\s*)no\s+(?:\S+\s+){0,2}?(?:test|case)/i;
 
 /**
  * why: a check with nothing to inspect printed ✅ beside the checks that
@@ -63,6 +69,7 @@ function orchestrateGovernanceAudit(options) {
     docs: checkDocsPresent(),
     hygiene: AuditHygiene.check(PROJECT_ROOT, options),
     backlog: checkBacklogHealth(),
+    backlogShape: checkBacklogShape(),
   };
 
   const auditResults = results;
@@ -316,6 +323,84 @@ function checkBacklogHealth() {
   return backlogHealthResult;
 }
 
+function checkBacklogShape() {
+  const troubleshootPath = path.join(
+    PROJECT_ROOT,
+    ".ai",
+    "backlog",
+    "troubleshoot.md",
+  );
+
+  if (!fileSystem.existsSync(troubleshootPath)) {
+    const missingTroubleshootResult = {
+      isFailure: false,
+      isSkipped: true,
+      reason: "skipped: no troubleshoot.md",
+    };
+
+    return missingTroubleshootResult;
+  }
+
+  const troubleshootText = fileSystem.readFileSync(troubleshootPath, "utf8");
+  const shapeResult = judgeBacklogShape(troubleshootText, (relativePath) =>
+    fileSystem.existsSync(path.join(PROJECT_ROOT, relativePath)),
+  );
+
+  return shapeResult;
+}
+
+/**
+ * why: a failure record says which test keeps it from coming back. A
+ * "Pinned by" that names a deleted or renamed test reads as protection that
+ * no longer runs, so each one must name a test file that exists, or say why
+ * no test exists, in a sentence that starts with "No". A bracketed template
+ * placeholder is not a record. The label is read anywhere on its line, since
+ * the template puts it at the end of a one-line entry.
+ */
+function judgeBacklogShape(troubleshootText, exists) {
+  const pinnedLines = troubleshootText
+    .split(/\r?\n/)
+    .map((line, index) => ({
+      lineNumber: index + 1,
+      value: line.match(PINNED_BY_LABEL)?.[1]?.trim(),
+    }))
+    .filter(({ value }) => value !== undefined && !value.startsWith("["));
+
+  if (pinnedLines.length === 0) {
+    const nothingPinnedResult = {
+      isFailure: false,
+      isSkipped: true,
+      reason: "skipped: no Pinned by line in troubleshoot.md",
+    };
+
+    return nothingPinnedResult;
+  }
+
+  const unpinnedLines = pinnedLines.filter(({ value }) => {
+    const namesExistingTest = [...value.matchAll(BACKTICKED_PATH)]
+      .map((match) => match[1])
+      .some(
+        (testPath) =>
+          TEST_FILE_NAME.test(testPath.split("/").at(-1)) && exists(testPath),
+      );
+
+    const proseOnly = value.replace(QUOTED_SPANS, "");
+    const isUnpinned = !namesExistingTest && !NO_TEST_REASON.test(proseOnly);
+    return isUnpinned;
+  });
+
+  const firstGap = unpinnedLines[0];
+  const shapeResult = {
+    isFailure: unpinnedLines.length > 0,
+    scannedCount: pinnedLines.length,
+    reason: firstGap
+      ? `troubleshoot.md:${firstGap.lineNumber}: "Pinned by" names no test file that exists and says no reason (${unpinnedLines.length} such lines)`
+      : `${pinnedLines.length} Pinned by lines name a test that exists or say why none does`,
+  };
+
+  return shapeResult;
+}
+
 /**
  * why: named for what it inspects. It confirms the documents exist and reads
  * none of their prose; the voice check is `tooling/hooks/writing-lint.mjs`,
@@ -386,6 +471,11 @@ function reportSummary(results) {
   printResult("Code Hygiene", hygieneVerdict, hygieneReason);
 
   printResult("Backlog Size", results.backlog, results.backlog.message);
+  printResult(
+    "Backlog Shape",
+    results.backlogShape,
+    results.backlogShape.reason,
+  );
 
   const verdicts = [
     driftVerdict,
@@ -396,6 +486,7 @@ function reportSummary(results) {
     results.tests,
     hygieneVerdict,
     results.backlog,
+    results.backlogShape,
   ];
 
   const totalFailures = verdicts.filter((result) => result?.isFailure).length;
@@ -478,6 +569,7 @@ function pickResultIcon(verdict) {
 export const AuditRunner = {
   audit: auditGovernance,
   judgePendingNarrative,
+  judgeBacklogShape,
   pickResultIcon,
   describeCompliance,
 };

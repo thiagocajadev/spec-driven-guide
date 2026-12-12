@@ -29,6 +29,10 @@ const REVIEW = "skills/review.md";
 const VERSIONING = "skills/versioning.md";
 const PRUNE_SCRIPT = "tooling/scripts/prune-backlog.mjs";
 const CODE_STYLE = "skills/code-style.md";
+const SDG_RULES = "rules/sdg-rules.json";
+const NARRATIVE_HEURISTICS =
+  "../engine/config/heuristics/narrative-heuristics.mjs";
+const LITE_PRINCIPLES = "instructions/flavors/lite/principles.md";
 const TOOLING_README = "tooling/README.md";
 const ESLINT_SNIPPET = "tooling/eslint-config/snippet.mjs";
 const CODE_STYLE_LINTER_TABLE = "## Linter-enforced";
@@ -53,6 +57,8 @@ const NUMBER_WORDS = {
 // why: a plant must land where the row looks, so its text occurs exactly once.
 const UNIQUE_OCCURRENCE = 1;
 const KIT_PREFIX = ".ai/kit/";
+const SECTION_REFERENCE =
+  /`([\w.-]+\.md)`, `?([A-Z0-9][\w-]*(?: [A-Za-z0-9][\w-]*){0,4})(?![\w-]|\.\w)/g;
 // why: a promotion target inside the kit is lost on the next install. Two
 // shapes say "write here": a write verb within six words of a kit path,
 // unless a negation governs it, and a row of a table whose header says where
@@ -357,6 +363,40 @@ const CANON_COPIES = [
     ],
   },
   {
+    rule: "one banned-name list, the one in code-style.md, in the heuristic and the gate rules",
+    sameNames: [
+      [
+        [CODE_STYLE, (text) => readBannedNames(text, "Banned abbreviations")],
+        [NARRATIVE_HEURISTICS, readHeuristicAbbreviations],
+      ],
+      [
+        [CODE_STYLE, (text) => readBannedNames(text, "Banned verbs")],
+        [SDG_RULES, (text) => readRuleBanned(text, "taboo-verbs")],
+      ],
+      [
+        [
+          CODE_STYLE,
+          (text) => [
+            ...readBannedNames(text, "Banned nouns"),
+            ...readBannedNames(text, "Banned abbreviations"),
+          ],
+        ],
+        [SDG_RULES, (text) => readRuleBanned(text, "taboo-nouns")],
+      ],
+    ],
+    lacks: [[SDG_RULES, "allowed only for DOM event handlers"]],
+    plant: [NARRATIVE_HEURISTICS, '  "fn",\n', ""],
+  },
+  {
+    rule: "every `file.md`, Name reference, which resolves to a heading, a rule or a table row",
+    sectionRefs: [ROUTER, ...ASSET_TEXT_FILES],
+    plant: [
+      LITE_PRINCIPLES,
+      "`code-style.md`, Security first included",
+      "`code-style.md`, Reliability included",
+    ],
+  },
+  {
     rule: "every kit path the canon and the router name",
     kitPaths: [ROUTER, ...ASSET_TEXT_FILES, ...REPOSITORY_DOCS],
     plant: [ROUTER, ".ai/kit/skills/review.md", ".ai/kit/skills/reviews.md"],
@@ -442,6 +482,7 @@ function findCanonGaps(entry, read, exists) {
     ...findUnresolvedKitPaths(entry.kitPaths ?? [], read, exists),
     ...findNameSetGaps(entry.sameNames ?? [], read, true),
     ...findNameSetGaps(entry.includesNames ?? [], read, false),
+    ...findUnresolvedSectionRefs(entry.sectionRefs ?? [], read),
   ];
 
   return gaps;
@@ -730,6 +771,155 @@ function readTableNames(text, marker) {
     .filter(Boolean);
 
   return names;
+}
+
+/**
+ * why: `code-style.md` is the one banned-name list. The heuristic, the gate
+ * rules and the skill had drifted into three lists, so each copy is read and
+ * compared to it. A name after "→" is the replacement, and a verb after ";"
+ * is banned only in one use, so neither is part of the list.
+ */
+function readBannedNames(text, label) {
+  const line = text
+    .split("\n")
+    .find((candidate) => candidate.startsWith(`- **${label}**`));
+
+  if (line === undefined) {
+    throw new Error(`code-style.md has no "${label}" line to read`);
+  }
+
+  const listPart = line.split(";")[0];
+  const names = [...listPart.matchAll(/(?<!→ )`(\w+)`/g)].map(
+    (match) => match[1],
+  );
+
+  return names;
+}
+
+function readHeuristicAbbreviations(text) {
+  const listText =
+    text.match(/const BANNED_ABBREVIATIONS = \[([\s\S]*?)\]/)?.[1] ?? "";
+
+  const names = [...listText.matchAll(/"(\w+)"/g)].map((match) => match[1]);
+  return names;
+}
+
+function readRuleBanned(text, ruleId) {
+  const rule = JSON.parse(text).rules.find((entry) => entry.id === ruleId);
+
+  const names = rule?.banned ?? [];
+  return names;
+}
+
+/**
+ * why: a reference such as "`workflow.md`, Phase END" sends the agent to a
+ * section by name. The flavor files said "Inherits Security, Reliability,
+ * Narrative" from a skill with no such sections. A reference resolves when
+ * its words equal a section's (a heading, the heading's text before a colon,
+ * a rule name, the first cell of a table's data row), or when the shorter of
+ * the two has at least two words and is a prefix of the longer, so "Phase"
+ * or "Security" alone never resolves a longer name. Only the shape
+ * "`file.md`, Name" is read; an unquoted file name is not seen.
+ */
+function findUnresolvedSectionRefs(keys, read) {
+  const gaps = keys.flatMap((key) =>
+    [...read(key).matchAll(SECTION_REFERENCE)].flatMap((match) => {
+      const [, fileName, sectionName] = match;
+      const targetKeys = resolveReferencedFile(fileName);
+      const referenceWords = splitWords(sectionName);
+
+      const isResolved = targetKeys.some((targetKey) =>
+        readSectionNames(read(targetKey)).some((name) =>
+          isWordPrefixPair(splitWords(name), referenceWords),
+        ),
+      );
+
+      const referenceGaps = isResolved
+        ? []
+        : [`${key}: "${fileName}", ${sectionName} names no section`];
+
+      return referenceGaps;
+    }),
+  );
+
+  const uniqueGaps = [...new Set(gaps)];
+  return uniqueGaps;
+}
+
+function resolveReferencedFile(fileName) {
+  if (fileName === "AGENTS.md") {
+    const routerKeys = [ROUTER];
+    return routerKeys;
+  }
+
+  const targetKeys = ASSET_TEXT_FILES.filter(
+    (key) => key.split("/").at(-1) === fileName,
+  );
+
+  return targetKeys;
+}
+
+function readSectionNames(text) {
+  const headings = [...text.matchAll(/^#+\s+(.+)$/gm)].map((match) => match[1]);
+  const headingNames = headings.map((heading) => heading.split(":")[0]);
+  const ruleNames = [...text.matchAll(/<rule(?:set)? name="(\w+)">/g)].map(
+    (match) => match[1],
+  );
+
+  const tableLabels = readDataRowLabels(text);
+
+  const sectionNames = [
+    ...headings,
+    ...headingNames,
+    ...ruleNames,
+    ...tableLabels,
+  ];
+
+  return sectionNames;
+}
+
+function readDataRowLabels(text) {
+  const lines = text.split("\n");
+
+  const labels = lines
+    .filter(
+      (line, index) =>
+        line.startsWith("|") &&
+        index >= 2 &&
+        lines[index - 1].startsWith("|") &&
+        !/^\|\s*:?-/.test(line),
+    )
+    .map((line) => line.match(/^\|\s*([^|]+?)\s*\|/)?.[1])
+    .filter(Boolean);
+
+  return labels;
+}
+
+function splitWords(name) {
+  const words = name
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+
+  return words;
+}
+
+function isWordPrefixPair(sectionWords, referenceWords) {
+  const shorter =
+    sectionWords.length <= referenceWords.length
+      ? sectionWords
+      : referenceWords;
+
+  const longer = shorter === sectionWords ? referenceWords : sectionWords;
+  const isPrefix =
+    shorter.length > 0 &&
+    shorter.every((word, index) => word === longer[index]);
+
+  const isEqual = isPrefix && shorter.length === longer.length;
+
+  const isPrefixPair = isEqual || (isPrefix && shorter.length >= 2);
+  return isPrefixPair;
 }
 
 function readConfiguredRules(text) {
