@@ -2,7 +2,7 @@
 
 Correcting incident: $ARGUMENTS.
 
-> **Load now**: `.ai/kit/instructions/templates/workflow.md`
+> **Load now**: `.ai/kit/instructions/templates/workflow.md`, and `.ai/backlog/troubleshoot.md` when it exists: a past failure in the same area is the regression this fix must not repeat.
 
 ## Phase: SPEC → MODE: PLANNING
 

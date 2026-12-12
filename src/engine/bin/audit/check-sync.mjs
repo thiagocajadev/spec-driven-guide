@@ -356,7 +356,7 @@ function reportResult(drifts, legacyReferences) {
   }
 
   console.error(
-    "\n  Fix: apply the same edits to both copies, or re-run `npx spec-driven-guide init` to regenerate.\n",
+    "\n  Fix: .ai/kit/ is never edited by hand. Re-run `npx spec-driven-guide init` to regenerate it; a change it needs belongs in its source, `src/assets/` of spec-driven-guide.\n",
   );
 
   const driftFailure = fail({ message: "SYNC_DRIFT", count: drifts.length });

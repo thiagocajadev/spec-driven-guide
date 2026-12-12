@@ -38,7 +38,7 @@ A type releases when its cycle writes a changelog entry, and `chore` and `test` 
 
 Declared once as `release` in `context.md`. When the key is absent, read it as `manual`: that is what a project predating this rule was already doing, and defaulting the other way would silently stop its changelog. `land:` asks the question for new projects and recommends `derived` for teams.
 
-### `derived` (default for new projects)
+### `derived` (recommended for teams)
 
 A CI job computes the version from the table above. The subject never carries it, because the tag already does, and **`CHANGELOG.md` is generated rather than written**: the commit body is the changelog entry, so writing both produces two sources that drift.
 
@@ -58,7 +58,7 @@ It reads git and never writes to it. Staging, committing and tagging stay where 
 
 **One cycle, one release commit.** Adjustments found along the way ship as a separate `chore:` before it, so the release commit describes its cycle and nothing else.
 
-**Sovereign gate**: never `git commit` without explicit approval of that specific message. Deriving the version never derives the approval.
+**Sovereign gate**: never `git commit` without explicit approval of that specific message. Deriving the version never derives the approval. The one exception is `workflow.md`, Phase END: the local commits of an active ai-driven run, which its approved package signs off.
 
 </rule>
 

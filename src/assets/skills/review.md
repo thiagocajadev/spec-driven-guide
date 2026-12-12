@@ -1,6 +1,6 @@
 ---
 name: review
-description: PR craft, the reviewer checklist and the fresh-context review. Load when reviewing a pull request, producing one for human review, or running the Review Gate on an [M] or [L] change.
+description: PR craft, the reviewer checklist and the fresh-context review. Load when reviewing a pull request, producing one for human review, or running the Review Gate on an [M] or [L] change or one touching auth, data or money.
 ---
 
 # Code Review: Practice & Craft

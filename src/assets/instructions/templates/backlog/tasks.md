@@ -10,6 +10,11 @@
 
 <!-- - [TODO] description -->
 
+### Decided against
+
+<!-- - **proposal** (won't-do, cycle date): why, so the next reader does not propose it again -->
+
 ## Done
 
+<!-- Newest first: the prune keeps the top entries. -->
 <!-- - [DONE] description -->

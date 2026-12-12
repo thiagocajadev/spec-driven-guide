@@ -11,6 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+### Changed
+
+- **The canon no longer contradicts itself on the rules an agent stops for.** An audit of every rule restated outside its source found copies that disagreed with their owner, and fixed each copy where its owner lives.
+  - The commit gate states its one exception everywhere it is stated: `agent-roles.md`, `versioning.md` and `sdg-docs.md` banned every commit in every mode, while Phase END lets an approved ai-driven package sign off its local commits. An ai-driven agent at END loads `versioning.md` and read the ban.
+  - The fresh-context review now triggers on auth, data or money in `workflow.md` and `agent-roles.md` too, as `review.md` always said, so a small change to auth no longer skips it.
+  - Delegated work counts its failures toward the Circuit Breaker's three attempts instead of stopping at the second; `derived` is the release mode recommended for teams, not the default, since `land:` defaults to `manual` when the answer is unclear; and a `[DONE]` entry goes at the top of `## Done`, because the prune keeps the top entries and an appended one was the first to go.
+  - The router routes `ai-driven on` and `guided`, which arrive without a prefix and used to get "feat, fix, docs, audit, or land?" back.
+  - In the ai-driven mode, a change to governance is defined by what the file does, not by its path: hooks, CI, permissions, `AGENTS.md`, the kit and its source, the commands in `context.md`, and the tests and ceilings that guard the rules. The package may list such a file only when the developer approves that file in chat, and a change that loosens a gate parks even then. The `## Mode` line is stated to authorize nothing by itself, and the Decision Log clears after the final report.
+  - Stale lines realigned: `sdg-fix.md` loads `troubleshoot.md`, which said it was loaded and was not; `sdg-end.md` names `audit:` and the ai-driven bump deferral; the `tasks.md` template gains the `Decided against` list the mode refers to; the `impact-map.md` template names its four sections; and the drift report no longer tells anyone to edit the kit.
+  - The router ceiling rose from 3490 to 3520 bytes and the Phase CODE ceiling from 33830 to 33920 for these lines; the same run trims duplicated text and lowers both.
+
 ## [11.4.0] - 2026-12-12
 
 ### Added

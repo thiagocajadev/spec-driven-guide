@@ -52,8 +52,14 @@ const PHASE_CODE_FILES = [
  * `## Mode` in `session.md`. The load grew 221 bytes, from 33600 to 33821,
  * rounded to the next ten. The developer put performance and the solution
  * ahead of the byte cost, and the trimming is reassessed later.
+ *
+ * Raised to 33920 by the SSOT audit of 2026-12-11, which removed contradictions
+ * between canon files: the router routes `ai-driven on` and `guided`, which
+ * had no prefix to route by, and Phase TEST names review.md's full review
+ * trigger, auth, data and money included. The load grew 98 bytes, to 33919.
+ * The same run trims duplicated text afterwards and lowers this ceiling.
  */
-const PHASE_CODE_BUDGET_BYTES = 33830;
+const PHASE_CODE_BUDGET_BYTES = 33920;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

@@ -519,7 +519,7 @@ describe("InstructionAssembler", () => {
         "audit:",
         "land:",
         "end:",
-        "`ai-driven` right after a prefix",
+        "`ai-driven` after a prefix, or a request to turn the mode on or off",
       ];
 
       const actual = buildMasterInstructions(baseSelections);
@@ -602,8 +602,14 @@ describe("InstructionAssembler", () => {
      * router carries the one line that says when to load it: 127 bytes,
      * rounded to the next ten. The developer asked for the mode first and the
      * trimming after, so a backlog item tracks bringing this back down.
+     *
+     * why: raised again from 3490 by the SSOT audit of 2026-12-11. The mode
+     * can stay on until turned off, and a request to turn it on or off arrives with
+     * no prefix, so the router said "Ask: feat, fix..." to the one message it
+     * had to route. The line now names it and sits above the no-prefix
+     * fallback: 35 bytes, 3518 in the largest flavor, rounded to the next ten.
      */
-    const TOKEN_BUDGET_BYTES = 3490;
+    const TOKEN_BUDGET_BYTES = 3520;
 
     it(`should stay under ${TOKEN_BUDGET_BYTES} bytes`, () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);
