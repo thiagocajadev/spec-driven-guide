@@ -4,13 +4,13 @@ This page names every directory and file that `spec-driven-guide init` writes in
 
 ## Fundamental concepts
 
-| Concept      | What it is                                                                                                       |
-| :----------- | :--------------------------------------------------------------------------------------------------------------- |
-| **Kit**      | `.ai/kit/`, what the CLI installs. Cleared and rewritten on every install, gitignored                            |
-| **Backlog**  | `.ai/backlog/`, what the developer and the agent write about the project. Versioned, except two files            |
-| **Manifest** | `.ai/.sdg-manifest.json`, the installed version, the selections and one hash per file. Committed                 |
-| **Skill**    | One file in `.ai/kit/skills/` with a ruleset for one domain, loaded only when a cycle needs it                   |
-| **Router**   | `AGENTS.md`, the root file that names every skill and the trigger that loads it; skill bodies stay in the skills |
+| Concept      | What it is                                                                                                                    |
+| :----------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| **Kit**      | `.ai/kit/`, what the CLI installs. Cleared and rewritten on every install, gitignored                                         |
+| **Backlog**  | `.ai/backlog/`, what the developer and the agent write about the project. Versioned, except two files                         |
+| **Manifest** | `.ai/.sdg-manifest.json`, the installed version, the selections and one hash per file. Committed                              |
+| **Skill**    | One file in `.ai/kit/skills/` with a ruleset for one domain, loaded only when a cycle needs it                                |
+| **Router**   | `AGENTS.md`, the root file that names the skills a cycle loads on a trigger, and the trigger; skill bodies stay in the skills |
 
 ## Installed tree
 

@@ -129,9 +129,8 @@ step that cannot be taken back.
 
 ### `biome/biome.json`
 
-Opt-in Biome config: fast baseline formatter plus a small set of ES style rules
-(`useConst`, `useTemplate`, `useSingleVarDeclarator`, `noVar`, `noUselessElse`,
-`useArrowFunction`).
+Opt-in Biome config: fast baseline formatter plus the ES style rules listed under
+"Activate Biome".
 
 Biome does not cover visual density. Blank-line rhythm, named const before call,
 explaining returns and assertion spacing have no equivalent rule in Biome, and
@@ -435,8 +434,8 @@ cp .ai/kit/tooling/biome/biome.json biome.json
 | `useArrowFunction`       | Prefer arrow functions for anonymous callbacks |
 | `useConsistentArrayType` | `T[]` over `Array<T>` (TS)                     |
 
-**Not covered: keep ESLint for these.** Checked against Biome 2.5.5 with
-`preset: "all"`, the full catalog: none of the five produce a diagnostic.
+**Not covered: keep ESLint for these.** Checked against the Biome version the config's
+`$schema` pins, with `preset: "all"`, the full catalog: none of the five produce a diagnostic.
 
 | SDG rule                                | Gap in Biome                                                                                |
 | :-------------------------------------- | :------------------------------------------------------------------------------------------ |

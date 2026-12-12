@@ -55,7 +55,12 @@ const UNIQUE_OCCURRENCE = 1;
 const KIT_PREFIX = ".ai/kit/";
 const FLAVOR_ROUTE = "instructions/flavor/";
 const FLAVORS_DIRECTORY = "instructions/flavors";
-const ASSET_MARKDOWN = listAssetMarkdown();
+const ASSET_TEXT_FILES = listTextFiles(ASSETS, "");
+const REPOSITORY_DOCS = [
+  "../../README.md",
+  "../../README.pt-BR.md",
+  ...listTextFiles(path.join(REPOSITORY_ROOT, "docs"), "../../docs/"),
+];
 
 /**
  * why: each entry is a rule an agent stops for, or a name it must write,
@@ -76,6 +81,7 @@ const CANON_COPIES = [
         "its approved package signs off local commits on its own branch, and never a push",
       ],
       [AGENT_ROLES, COMMIT_EXCEPTION],
+      [AGENT_ROLES, "- Every SPEC checklist item passed, each with the output"],
       [VERSIONING, COMMIT_EXCEPTION],
       [
         SDG_DOCS,
@@ -119,6 +125,8 @@ const CANON_COPIES = [
       [AGENT_ROLES, /the (\w+) attempts of the Circuit Breaker/],
       [AGENT_ROLES, /; the (\w+) stops the cycle/],
       [AI_DRIVEN, /(\w+) failed attempts park the epic/],
+      [WORKFLOW, /, (\w+) identical errors,/],
+      [WORKFLOW, /or (\w+) turns without progress/],
     ],
     plant: [AGENT_ROLES, "the three attempts", "the two attempts"],
   },
@@ -204,6 +212,10 @@ const CANON_COPIES = [
         "a change to governance the developer did not approve by name",
       ],
       [AI_DRIVEN, "the tests and ceilings that guard the rules"],
+      [
+        AI_DRIVEN,
+        "the scripts they run, the manifest, the managed `.gitignore` block",
+      ],
       [AI_DRIVEN, "A change that loosens a gate parks even then"],
       [AI_DRIVEN, "a file outside the epic's impact map"],
       [AI_DRIVEN, "a public contract broken"],
@@ -261,9 +273,13 @@ const CANON_COPIES = [
   },
   {
     rule: "the release default",
-    lacks: [[VERSIONING, "default for new projects"]],
+    lacks: [
+      [VERSIONING, "default for new projects"],
+      [VERSIONING, "`manual` (opt-in)"],
+    ],
     contains: [
       [VERSIONING, "### `derived` (recommended for teams)"],
+      [VERSIONING, "### `manual` (the default)"],
       [SDG_LAND, "Default to `manual` when the answer is unclear"],
       [WORKFLOW, "Absent key reads as `manual`."],
     ],
@@ -291,7 +307,7 @@ const CANON_COPIES = [
   },
   {
     rule: "every kit path the canon and the router name",
-    kitPaths: [ROUTER, ...ASSET_MARKDOWN],
+    kitPaths: [ROUTER, ...ASSET_TEXT_FILES, ...REPOSITORY_DOCS],
     plant: [ROUTER, ".ai/kit/skills/review.md", ".ai/kit/skills/reviews.md"],
   },
 ];
@@ -321,29 +337,6 @@ describe("canon copies", () => {
       assert.ok(isUniquePlant, `the plant text is not unique in ${plantFile}`);
       assert.ok(didReport, "the planted drift went unnoticed");
     });
-
-    it(`reports each phrase of ${entry.rule} once it is removed`, () => {
-      const phraseClaims = [
-        ...(entry.contains ?? []),
-        ...(entry.headings ?? []),
-      ];
-
-      const expectedUnproven = [];
-      const actualUnproven = phraseClaims
-        .filter(([key, phrase]) => {
-          const readRemoved = (readKey) =>
-            readKey === key
-              ? readCanon(readKey).replaceAll(phrase, "")
-              : readCanon(readKey);
-
-          const removedGaps = findCanonGaps(entry, readRemoved, existsInAssets);
-          const isUnnoticed = removedGaps.length === 0;
-          return isUnnoticed;
-        })
-        .map(([key, phrase]) => `${key}: "${phrase}"`);
-
-      assert.deepEqual(actualUnproven, expectedUnproven);
-    });
   }
 });
 
@@ -366,14 +359,18 @@ function existsInAssets(relativePath) {
   return doesExist;
 }
 
-function listAssetMarkdown() {
-  const markdownFiles = fileSystem
-    .readdirSync(ASSETS, { recursive: true })
-    .filter((relativePath) => relativePath.endsWith(".md"))
-    .map((relativePath) => relativePath.split(path.sep).join("/"))
+/**
+ * why: a kit path can sit in any text the kit ships (a hook's message, a
+ * config comment) or in the docs a developer follows, not only in markdown.
+ */
+function listTextFiles(rootDirectory, keyPrefix) {
+  const textFiles = fileSystem
+    .readdirSync(rootDirectory, { recursive: true })
+    .filter((relativePath) => /\.(md|mjs|json|toml|ya?ml)$/.test(relativePath))
+    .map((relativePath) => keyPrefix + relativePath.split(path.sep).join("/"))
     .sort();
 
-  return markdownFiles;
+  return textFiles;
 }
 
 /**

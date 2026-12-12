@@ -38,6 +38,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The README tree names `impact-map.md`, the skills list names visual density and the writing voice, the no-prefix question follows the router's order, and the guardrail count became "the guardrails below". The two READMEs match section by section.
   - PROJECT-STRUCTURE names `ai-driven.md`, the four sections of `session.md`, `Decided against` and `tooling/agents/`; REFERENCES records risk-tiered gates as decided against; the CHEATSHEET lists the `gate` flags; ROADMAP covers v11.2 to v11.4.
   - `tooling/README.md` lists every ESLint rule the snippet configures and every file `writing-lint` skips, and `canon-copies.test.mjs` pins the rule names across the snippet and both tables.
+- **A second, independent audit round found what the first one missed, and every finding inside the approved files is fixed.** Four fresh reviewers reran the first round's briefs without being told what changed.
+  - `versioning.md` no longer calls `manual` opt-in; the delegated review gate in `agent-roles.md` requires the SPEC checklist; the ai-driven governance impediment names the scripts behind the `context.md` commands, the manifest and the managed `.gitignore` block; the Form check guardrail says the audit's Code Style check reads `.mjs`; and `code-style.md` no longer pins a print width the shipped `.prettierrc` contradicts.
+  - The READMEs list every `land:` step, say the router names the skills a cycle loads on a trigger, and describe `end:` and the bare `gate` command as they behave.
+  - Another 549 bytes of text restated in the Phase CODE load went, and its ceiling fell to 32585.
+  - `canon-copies.test.mjs` drops a check that could not fail, pins all three Circuit Breaker counts, and resolves kit paths in every text file of the kit, the READMEs and the docs. The two READMEs' Guardrails rows are compared to the canon by their numbers and names, not by their count. The audit's "Backlog Health" is "Backlog Size", which is what it measures.
+  - Nine findings that need a decision or a file outside the audit's scope are in the backlog, `git-guard` watching only the `Bash` tool first among them.
 
 ## [11.4.0] - 2026-12-12
 

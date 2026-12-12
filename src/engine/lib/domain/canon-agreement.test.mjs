@@ -42,8 +42,9 @@ const RELEASE_CONFIG_PATH = path.join(
   "github-actions",
   "release-please-config.json",
 );
+const README_PATH = path.join(REPOSITORY_ROOT, "README.md");
 const GUARDRAIL_COPIES = [
-  path.join(REPOSITORY_ROOT, "README.md"),
+  README_PATH,
   path.join(REPOSITORY_ROOT, "docs", "reference", "CHEATSHEET.md"),
 ];
 const TRANSLATED_GUARDRAIL_COPIES = [
@@ -160,6 +161,26 @@ describe("canon agreement", () => {
     assert.deepEqual(actualRowCounts, expectedRowCounts);
   });
 
+  /**
+   * why: the translated copy was pinned by its row count, so a changed "3",
+   * a dropped hook name or a renamed command passed. The words are
+   * translated, but the numbers and the backticked names are not, so each row
+   * of each copy carries the same set of tokens as the canon's row.
+   */
+  it("keeps the numbers and names of every Guardrails row in every copy", () => {
+    const canonTokens = readGuardrailTokens(readText(WORKFLOW_PATH));
+    const copyPaths = [README_PATH, ...TRANSLATED_GUARDRAIL_COPIES];
+
+    const hasCanonTokens = canonTokens.flat().length > 0;
+    const expectedCopies = copyPaths.map(() => canonTokens);
+    const actualCopies = copyPaths.map((copyPath) =>
+      readGuardrailTokens(readText(copyPath)),
+    );
+
+    assert.ok(hasCanonTokens, "the Guardrails table carries no token");
+    assert.deepEqual(actualCopies, expectedCopies);
+  });
+
   it("routes the ai-driven mode to a template that exists", () => {
     const routerText = InstructionAssembler.buildMasterInstructions({
       flavor: "lite",
@@ -267,4 +288,27 @@ function readGuardrailNames(markdown) {
   );
 
   return guardrailNames;
+}
+
+function readGuardrailTokens(markdown) {
+  const lines = markdown.split("\n");
+  const headerIndex = lines.findIndex((line) =>
+    /^\| Guardrail\s+\|/.test(line),
+  );
+
+  const rowLines = lines.slice(headerIndex + 2);
+  const tableEnd = rowLines.findIndex((line) => !line.startsWith("|"));
+  const tableRows = tableEnd === -1 ? rowLines : rowLines.slice(0, tableEnd);
+
+  const rowTokens = tableRows.map(
+    (row) =>
+      row
+        .split("|")
+        .slice(2)
+        .join("|")
+        .match(/`[^`]+`|\d+/g)
+        ?.sort() ?? [],
+  );
+
+  return rowTokens;
 }

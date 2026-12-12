@@ -46,7 +46,7 @@ A CI job computes the version from the table above. The subject never carries it
 
 The pull happens once per release, at the merge, never once per commit. Between releases the local `package.json` holds the previous version, which is the accurate state: the new version does not exist until the release does.
 
-### `manual` (opt-in)
+### `manual` (the default)
 
 The maintainer runs the release locally and the commit carries the version: `<type>: release v<major.minor.patch> - <description>`. Fits a single-maintainer repository, where the human is the pipeline, and costs no CI. It does not survive contact with a team, since two people releasing means two people deciding the number.
 

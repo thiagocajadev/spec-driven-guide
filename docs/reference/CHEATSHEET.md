@@ -71,7 +71,7 @@ The agent may only fetch enrichment from the official sources listed in `.ai/kit
 ## Maintenance Commands
 
 ```bash
-npx spec-driven-guide gate       # Review the staged diff against the gate (language-agnostic pre-commit)
+npx spec-driven-guide gate       # Print how to run the gate (language-agnostic pre-commit)
 git diff --staged | npx spec-driven-guide gate --prompt | <llm-cli> | npx spec-driven-guide gate --check
                                  # --prompt prints the review prompt; --check reads the verdict, exit 1 blocks;
                                  # --strict, with --check, also fails when the verdict cannot be read
@@ -89,15 +89,15 @@ npx spec-driven-guide clear      # Remove .ai/ and the root files the CLI wrote
 
 Prefix your message to the AI Agent to activate the corresponding governance cycle:
 
-| Trigger                        | Cycle           | Intent                                                                                                                      |
-| :----------------------------- | :-------------- | :-------------------------------------------------------------------------------------------------------------------------- |
-| `land: <your vision here>`     | First contact   | Define your project's vision and scope before writing the first line.                                                       |
-| `feat: <describe the feature>` | Feature         | Walk through SPEC → PLAN → CODE → TEST → END for any new feature.                                                           |
-| `fix: <describe the problem>`  | Bug fix         | Diagnose the root cause, fix it, and confirm nothing else broke.                                                            |
-| `docs: <what to document>`     | Documentation   | Write ADRs, changelogs, and technical specs with the right template.                                                        |
-| `audit: <scope to audit>`      | Audit           | Check whether the governance rules are applied to the project and get back a correction plan.                               |
-| `end: <optional instruction>`  | Close the cycle | Summarize what was done, update the changelog, and commit. Also recovers a cycle if the agent loses track mid-conversation. |
-| No prefix                      | n/a             | Agent asks: "feat, fix, docs, audit, or land?", then proceeds.                                                              |
+| Trigger                        | Cycle           | Intent                                                                                                                                                   |
+| :----------------------------- | :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `land: <your vision here>`     | First contact   | Define your project's vision and scope before writing the first line.                                                                                    |
+| `feat: <describe the feature>` | Feature         | Walk through SPEC → PLAN → CODE → TEST → END for any new feature.                                                                                        |
+| `fix: <describe the problem>`  | Bug fix         | Diagnose the root cause, fix it, and confirm nothing else broke.                                                                                         |
+| `docs: <what to document>`     | Documentation   | Write ADRs, changelogs, and technical specs with the right template.                                                                                     |
+| `audit: <scope to audit>`      | Audit           | Check whether the governance rules are applied to the project and get back a correction plan.                                                            |
+| `end: <optional instruction>`  | Close the cycle | Summarize what was done, update the changelog in `manual` mode, and propose the commit. Also recovers a cycle if the agent loses track mid-conversation. |
+| No prefix                      | n/a             | Agent asks: "feat, fix, docs, audit, or land?", then proceeds.                                                                                           |
 
 > The argument after `end:` is optional. Bare `end:` runs the END checklist; anything after it is context for that closure.
 
@@ -107,7 +107,7 @@ Prefix your message to the AI Agent to activate the corresponding governance cyc
 
 The constraints the protocol enforces on every cycle. Full text in `.ai/kit/instructions/templates/workflow.md`, rule `Guardrails`.
 
-| Guardrail                | Enforced at                                          |
+| Guardrail                | Where it applies                                     |
 | :----------------------- | :--------------------------------------------------- |
 | Prefix required          | `AGENTS.md` router, no prefix means the agent asks   |
 | Mid-cycle classification | `workflow.md`, Mid-cycle Messages                    |

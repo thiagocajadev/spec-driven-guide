@@ -385,7 +385,7 @@ function reportSummary(results) {
   const hygieneReason = `Lint: ${results.hygiene.lint} | Tests: ${results.hygiene.test}`;
   printResult("Code Hygiene", hygieneVerdict, hygieneReason);
 
-  printResult("Backlog Health", results.backlog, results.backlog.message);
+  printResult("Backlog Size", results.backlog, results.backlog.message);
 
   const verdicts = [
     driftVerdict,

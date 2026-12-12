@@ -110,7 +110,7 @@ Climb it in order and stop at the first rung that answers:
 
 ## Work Checklist
 
-> Phase TEST checks every file the cycle changed against these items, through the `governance.mjs` heuristics, and each one is pass or fail. They are written here so the code takes this shape from its first line; a label with no rule beside it is defined in the tables above. The linter table below already enforces part of them mechanically.
+> Phase TEST checks every changed file against these items, each pass or fail. A label with no rule beside it is defined in the tables above.
 
 ### Form (verified at Phase TEST)
 
@@ -120,7 +120,7 @@ Climb it in order and stop at the first rung that answers:
 - [ ] **Revealing Module Pattern**: named export at footer.
 - [ ] **Vertical Density**
 - [ ] **Boolean prefix**
-- [ ] **No framework abbreviations**: `req` / `res` / `ctx` forbidden; plus SDG taboos (banned verbs / nouns / abbrs).
+- [ ] **No framework abbreviations**: the banned lists above.
 - [ ] **No section banners**: no `// --- Section ---` dividers.
 
 </rule>
@@ -138,7 +138,7 @@ Climb it in order and stop at the first rung that answers:
 | `local/blank-before-assertion`          | Blank line before first `assert.*` / `expect()` in a block; no blank between consecutive assertions (test files)                                         |
 | `local/duplicate-consecutive-statement` | Two adjacent statements with identical source text; deliberate repetition carries an `eslint-disable-next-line` plus a WHY comment                       |
 | `padding-line-between-statements`       | Blank line before/after top-level function declarations                                                                                                  |
-| `prettier`                              | Formatting, indentation, quotes, semicolons, dot-chain wrapping (printWidth 80)                                                                          |
+| `prettier`                              | Formatting, indentation, quotes, semicolons, dot-chain wrapping (width from `.prettierrc`)                                                               |
 
 Activation recipe: `.ai/kit/tooling/eslint-config/snippet.mjs` + `.ai/kit/tooling/README.md`.
 

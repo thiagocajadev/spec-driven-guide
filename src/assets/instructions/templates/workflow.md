@@ -71,7 +71,6 @@ Prefixes route through `AGENTS.md`. Inside an active cycle, a message is Q&A (an
 1. **Context Load**: Read `code-style.md` and the domain skills the task touches. The Form items of its `WorkChecklist` are what TEST verifies on every changed file, so the code takes that shape from its first line.
 2. **Plan Adherence**: Follow plan. No extras.
 3. **Blocker Surface**: Raise blockers immediately. A workaround found in silence is a decision the developer never saw.
-4. **Delegation**: handing CODE and TEST to a subagent? Load `.ai/kit/instructions/templates/agent-roles.md` first. Otherwise skip it.
 
 </rule>
 
@@ -118,7 +117,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 | **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                         | advisory                                         |
 | **Assumptions stated**       | An unstated reading shipped as the request. Two readings that diverge materially: ask | advisory                                         |
 | **SPEC and PLAN gates**      | Code written before the contract is agreed                                            | advisory                                         |
-| **Form check**               | Code that drifts from the standards reaching review                                   | `audit` Code Style check and the ESLint rules    |
+| **Form check**               | Code that drifts from the standards reaching review                                   | `audit` Code Style (`.mjs`) and the ESLint rules |
 | **Scope lock**               | The refactor nobody asked for, riding along with the fix                              | advisory                                         |
 | **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                 | advisory                                         |
 | **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop  | advisory; a Stop hook can cap continuations      |
@@ -127,13 +126,13 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 
 **Advisory or enforced.** An advisory gate is text the model reads and follows; an enforced one is a check outside the model that refuses. The text stays either way, as the reason the check exists. A gate that has to hold every time, on every harness that supports it, gets its hook: `tooling/README.md` carries the `git-guard` recipe for the commit gate.
 
-**Unattended runs.** A run with no developer between turns (a `/goal`, a loop, a scheduled agent) starts only with four things written down: a done condition a command can verify, the scope it may touch, a cap on turns or spend, and who signs off the result. The harness enforces them (`/goal`, a Stop hook that runs the done check, the permission mode); the protocol does not reimplement them. Automatic continuations stop after three without progress, and the run ends at a proposed commit, never a pushed one.
+**Unattended runs.** A run with no developer between turns (a `/goal`, a loop, a scheduled agent) starts only with four things written down: a done condition a command can verify, the scope it may touch, a cap on turns or spend, and who signs off the result. The harness enforces them (`/goal`, a Stop hook that runs the done check, the permission mode); the protocol does not reimplement them.
 
 **ai-driven mode.** Every approval moves to the front: one package of SPEC and PLAN, approved once, audited in a final report. Only a developer message in chat activates it; while `## Mode` in `session.md` holds it, load `.ai/kit/instructions/templates/ai-driven.md`.
 
 **Evidence, in full.** A statement about this repository is grounded in a file read this session and carries its `file:line`, or it ships marked unverified. Absent means unverified: not read is not the same as not there, and "I did not check" is a cheap and valid answer. This binds the research behind a SPEC, the report that closes TEST, and the summary at END. Outside the repository, only the `land:` allow-list is fetchable, and a source is never invented.
 
-**What none of this does.** No instruction stops a model from being confident. These rules narrow where confidence can do damage and make an ungrounded claim visibly irregular. The checks that hold on their own are mechanical: the tests, the linter, `audit:`, the hooks.
+**What none of this does.** No instruction stops a model from being confident. These rules narrow where confidence can do damage and make an ungrounded claim visibly irregular. The checks that hold on their own are mechanical: the tests, the linter, the `audit` command, the hooks.
 
 </rule>
 
@@ -143,9 +142,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 
 `.ai/backlog/session.md` is the SSOT for where the cycle stopped, and `.ai/backlog/tasks.md` for the queue behind it. Any agent, any session can continue.
 
-**Checkpoint** (after each atomic task): In `## Active` of `session.md`, mark the finished task done and the next one `- [IN_PROGRESS]` with a context note. The end of a wave is the natural point to hand over to a new session, since the suite is green there. `tasks.md` is written once, at END.
-
-The `## Active` entry carries the current phase, which is what the Phase Banner reads.
+**Checkpoint** (after each atomic task): In `## Active` of `session.md`, mark the finished task done and the next one `- [IN_PROGRESS]` with its phase, which the banner reads, and a context note. The end of a wave is the natural point to hand over to a new session, since the suite is green there. `tasks.md` is written once, at END.
 
 **Proactive Handoff** (approaching limit): Write checkpoint. Announce: _"Approaching context limit. Saved checkpoint. Start new session."_
 

@@ -72,7 +72,7 @@ The package also writes down the four things `workflow.md`, Guardrails, asks of 
   - auth, secrets, permissions, personal data or money found during CODE that the SPEC did not foresee;
   - a destructive or irreversible operation: a migration that drops data, a history rewrite, a hard reset;
   - a new dependency, or a major version upgrade;
-  - a change to governance the developer did not approve by name: any file that defines or enforces a gate, which means hooks, CI, permissions, `AGENTS.md`, the kit under `.ai/kit/` and the source it is built from, the commands in `context.md`, and the tests and ceilings that guard the rules. The package may list such a file only when the developer approves that file explicitly in chat, as with a threat model. A change that loosens a gate parks even then: the agent never loosens its own gates;
+  - a change to governance the developer did not approve by name: any file that defines or enforces a gate, which means hooks, CI, permissions, `AGENTS.md`, the kit under `.ai/kit/` and the source it is built from, the commands in `context.md` and the scripts they run, the manifest, the managed `.gitignore` block, and the tests and ceilings that guard the rules. The package may list such a file only when the developer approves that file explicitly in chat, as with a threat model. A change that loosens a gate parks even then: the agent never loosens its own gates;
   - a file outside the epic's impact map;
   - a public contract broken;
   - a deliberate blocker: a denied permission, a hook refusal.

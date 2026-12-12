@@ -42,11 +42,12 @@ Otherwise Planning executes directly. A sequential change, whatever its size, is
 
 **Boundaries.** Fast never commits, never writes under `.ai/backlog/`, and never widens scope. Planning owns `session.md`, `tasks.md` and END, so two agents never write the same file. A blocker returns early as a question, not as a workaround.
 
-**Return**: tasks completed, files changed, `WorkChecklist` Form results, test output, lint status, open blockers.
+**Return**: tasks completed, files changed, each SPEC checklist item with its evidence, `WorkChecklist` Form results, test output, lint status, open blockers.
 
 **Review gate** (before reporting to Dev):
 
 - Every PLAN task complete
+- Every SPEC checklist item passed, each with the output that verifies it
 - `WorkChecklist` Form items verified on the changed files
 - For an [M] or [L] change, or one touching auth, data or money, a fresh-context review on its two axes (`review.md`), every finding answered
 - Tests pass (no regressions)

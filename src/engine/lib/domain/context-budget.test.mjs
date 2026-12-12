@@ -61,8 +61,16 @@ const SHARED_PHASE_CODE_FILES = [
  * that measurement plus the one spare byte the old ceiling had, not rounded
  * up to ten, so the whole cut stays locked in. Every flavor is measured and
  * the largest load is held, since the flavor's principles are part of it.
+ *
+ * Lowered to 32585 by the audit's second round, whose fresh reviewers found
+ * more text restated in this load: Phase CODE's delegation step (the router
+ * says it), the unattended-run sentence on continuations and pushes (the
+ * Guardrails row and the commit step say it), the Task Handoff line on
+ * `## Active`, folded into the Checkpoint line so every task keeps its
+ * phase, and the Work Checklist intro. The load fell 549 bytes, to 32584;
+ * the ceiling keeps one spare byte, as above.
  */
-const PHASE_CODE_BUDGET_BYTES = 33134;
+const PHASE_CODE_BUDGET_BYTES = 32585;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {
