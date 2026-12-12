@@ -118,7 +118,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 | **Assumptions stated**       | An unstated reading shipped as the request. Two readings that diverge materially: ask | advisory                                         |
 | **SPEC and PLAN gates**      | Code written before the contract is agreed                                            | advisory                                         |
 | **Form check**               | Code that drifts from the standards reaching review                                   | `audit` Code Style (`.mjs`) and the ESLint rules |
-| **Scope lock**               | The refactor nobody asked for, riding along with the fix                              | advisory                                         |
+| **Scope lock**               | The refactor nobody asked for, riding along with the fix                              | `check-scope` in an ai-driven run, if set        |
 | **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                 | advisory                                         |
 | **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop  | advisory; a Stop hook can cap continuations      |
 | **Commit gate**              | A commit the developer never approved, or a push nobody reviewed                      | `git-guard` hook and an `ask` permission, if set |

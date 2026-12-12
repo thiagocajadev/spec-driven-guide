@@ -1,0 +1,128 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fileSystem from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import { SessionMode } from "./session-mode.mjs";
+
+const { isAiDrivenRun, isRunInText } = SessionMode;
+
+const MODE_COMMENT =
+  '<!-- ai-driven, <this run | until turned off>, <date>, "<the developer\'s words>". -->';
+const ACTIVE_COMMENT =
+  "<!-- - [IN_PROGRESS] phase: <SPEC|PLAN|CODE|TEST|END>. description -->";
+
+function buildSession({ modeLine = "", activeLine = "" }) {
+  const sessionLines = [
+    "# Session",
+    "",
+    "## Now",
+    "",
+    "## Mode",
+    "",
+    MODE_COMMENT,
+    modeLine,
+    "",
+    "## Active",
+    "",
+    ACTIVE_COMMENT,
+    activeLine,
+    "",
+    "## Decision Log",
+    "",
+  ];
+
+  const sessionText = sessionLines.join("\n");
+  return sessionText;
+}
+
+function makeProject(sessionText) {
+  const projectDirectory = fileSystem.mkdtempSync(
+    path.join(os.tmpdir(), "sdg-session-mode-"),
+  );
+
+  const backlogDirectory = path.join(projectDirectory, ".ai", "backlog");
+
+  fileSystem.mkdirSync(backlogDirectory, { recursive: true });
+  fileSystem.writeFileSync(
+    path.join(backlogDirectory, "session.md"),
+    sessionText,
+  );
+
+  return projectDirectory;
+}
+
+describe("session-mode.isRunInText", () => {
+  it("reads a run only when the mode line and an active task are both present", () => {
+    const inputSessions = [
+      buildSession({
+        modeLine: 'ai-driven, until turned off, 2026-12-12, "on"',
+        activeLine: "- [IN_PROGRESS] phase: CODE. E1",
+      }),
+      buildSession({
+        modeLine: 'ai-driven, until turned off, 2026-12-12, "on"',
+      }),
+      buildSession({ activeLine: "- [IN_PROGRESS] phase: CODE. E1" }),
+      buildSession({}),
+    ];
+
+    const expectedRuns = [true, false, false, false];
+    const actualRuns = inputSessions.map((sessionText) =>
+      isRunInText(sessionText),
+    );
+
+    assert.deepEqual(actualRuns, expectedRuns);
+  });
+
+  it("ignores the markers the template's comments carry", () => {
+    const inputSession = buildSession({});
+
+    const expectedRun = false;
+    const actualRun = isRunInText(inputSession);
+
+    assert.equal(actualRun, expectedRun);
+  });
+
+  it("reads a session written with CRLF line endings", () => {
+    const inputSession = buildSession({
+      modeLine: 'ai-driven, this run, 2026-12-12, "go"',
+      activeLine: "- [IN_PROGRESS] phase: TEST. E2",
+    }).replaceAll("\n", "\r\n");
+
+    const expectedRun = true;
+    const actualRun = isRunInText(inputSession);
+
+    assert.equal(actualRun, expectedRun);
+  });
+});
+
+describe("session-mode.isAiDrivenRun", () => {
+  it("finds the session from a subfolder of the project", () => {
+    const projectDirectory = makeProject(
+      buildSession({
+        modeLine: 'ai-driven, this run, 2026-12-12, "go"',
+        activeLine: "- [IN_PROGRESS] phase: CODE. E1",
+      }),
+    );
+
+    const subfolder = path.join(projectDirectory, "src", "deep");
+    fileSystem.mkdirSync(subfolder, { recursive: true });
+
+    const expectedRun = true;
+    const actualRun = isAiDrivenRun(subfolder);
+
+    assert.equal(actualRun, expectedRun);
+  });
+
+  it("reads no run where no session file exists", () => {
+    const emptyDirectory = fileSystem.mkdtempSync(
+      path.join(os.tmpdir(), "sdg-session-none-"),
+    );
+
+    const expectedRun = false;
+    const actualRun = isAiDrivenRun(emptyDirectory);
+
+    assert.equal(actualRun, expectedRun);
+  });
+});

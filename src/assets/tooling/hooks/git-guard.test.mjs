@@ -1,5 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fileSystem from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -22,13 +24,42 @@ function runHook(stdinText) {
   return outcome;
 }
 
-function buildPayload(command, toolName = "Bash") {
+function buildPayload(command, toolName = "Bash", cwd = undefined) {
   const payload = JSON.stringify({
     tool_name: toolName,
     tool_input: { command },
+    cwd,
   });
 
   return payload;
+}
+
+function makeSessionProject(activeLine) {
+  const projectDirectory = fileSystem.mkdtempSync(
+    path.join(os.tmpdir(), "sdg-git-guard-"),
+  );
+
+  const backlogDirectory = path.join(projectDirectory, ".ai", "backlog");
+  const sessionText = [
+    "# Session",
+    "",
+    "## Mode",
+    "",
+    'ai-driven, until turned off, 2026-12-12, "on"',
+    "",
+    "## Active",
+    "",
+    activeLine,
+    "",
+  ].join("\n");
+
+  fileSystem.mkdirSync(backlogDirectory, { recursive: true });
+  fileSystem.writeFileSync(
+    path.join(backlogDirectory, "session.md"),
+    sessionText,
+  );
+
+  return projectDirectory;
 }
 
 describe("git-guard.findBlockedCommand", () => {
@@ -156,6 +187,133 @@ describe("git-guard.findBlockedCommand", () => {
     assert.match(actualRefusal, expectedFragment);
   });
 
+  it("refuses merge, publish, release and the commands with no undo in every mode", () => {
+    const inputCommands = [
+      "git merge feature",
+      "git -C ../other merge main",
+      "git merge --no-ff ai-driven/x",
+      "git -c alias.m=merge m",
+      "bash -c 'git merge x'",
+      "git clean -fdx",
+      "git clean -xdf",
+      "git clean --force",
+      "git commit --no-verify -m x",
+      "git commit -n -F message.txt",
+      "git commit -an",
+      "git -c core.hooksPath=/dev/null commit -m x",
+      "git config core.hooksPath /dev/null",
+      "git commit --no-verif -m x",
+      "git clean --forc",
+      "git reset --har",
+      "npm publish",
+      "pnpm publish --tag next",
+      "yarn npm publish",
+      "npm unpublish package@1.0.0",
+      "npm.cmd publish",
+      "echo $(npm publish)",
+      "bash -c 'npm publish'",
+      "gh pr merge 12 --squash",
+      "gh release create v1",
+      "gh release delete v1 -y",
+      "gh release upload v1 bundle.zip",
+      "$tool='gh'; & $tool release create v1",
+    ];
+
+    const expectedRefusals = inputCommands.map(() => true);
+    const actualRefusals = inputCommands.map(
+      (command) => findBlockedCommand(command) !== null,
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("allows the neighbours of those commands that keep work local or only read", () => {
+    const inputCommands = [
+      "git merge-base main HEAD",
+      "git merge --abort",
+      "git log --merges",
+      "git clean -n",
+      "git clean -nd",
+      "git commit -F message.txt",
+      "git commit --no-edit",
+      "git config --get core.hooksPath",
+      "npm run publish-docs",
+      "npm view spec-driven-guide version",
+      "gh release view v1",
+      "gh release list",
+      "gh pr view 3",
+      "gh pr list --search merge",
+      "grep -rn 'gh release create' docs",
+      "cd D:/DEV/git/repo && npm test",
+    ];
+
+    const expectedRefusals = inputCommands.map(() => false);
+    const actualRefusals = inputCommands.map(
+      (command) => findBlockedCommand(command) !== null,
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("refuses the history rewrites only during an ai-driven run", () => {
+    const inputCommands = [
+      "git rebase main",
+      "git rebase -i HEAD~3",
+      "git commit --amend --no-edit",
+      "git commit --amen",
+      "git reset --soft HEAD~1",
+      "git reset HEAD~2",
+      "git reset --mixed",
+      "git reset ORIG_HEAD",
+      "git reset a1b2c3d",
+      "git branch -D feature",
+      "git branch -d -f feature",
+      "git branch --delete --force feature",
+      "git branch --del --forc feature",
+      "git filter-branch --tree-filter true",
+      "git filter-repo --path src",
+      "bash -c 'git rebase main'",
+    ];
+
+    const expectedRefusals = inputCommands.map(() => [true, false]);
+    const actualRefusals = inputCommands.map((command) => [
+      findBlockedCommand(command, { isAiDrivenRun: true }) !== null,
+      findBlockedCommand(command) !== null,
+    ]);
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("allows, during a run, the git commands that rewrite nothing", () => {
+    const inputCommands = [
+      "git rebase --abort",
+      "git reset",
+      "git reset HEAD file.txt",
+      "git branch -d feature",
+      "git branch -a",
+      "git commit -F message.txt",
+    ];
+
+    const expectedRefusals = inputCommands.map(() => false);
+    const actualRefusals = inputCommands.map(
+      (command) =>
+        findBlockedCommand(command, { isAiDrivenRun: true }) !== null,
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("tells the agent a run's rewrite is an impediment to park", () => {
+    const actualReason = findBlockedCommand("git rebase main", {
+      isAiDrivenRun: true,
+    });
+
+    const expectedFragment =
+      /impediment \(ai-driven\.md, Obstacle or impediment\)/;
+
+    assert.match(actualReason, expectedFragment);
+  });
+
   it("names the reason, so the agent can relay it", () => {
     const actualReason = findBlockedCommand("git push");
 
@@ -224,6 +382,20 @@ describe("git-guard as a hook", () => {
     const actualStatus = outcome.status;
 
     assert.equal(actualStatus, expectedStatus);
+  });
+
+  it("reads the ai-driven run from the session of the payload's cwd", () => {
+    const runProject = makeSessionProject("- [IN_PROGRESS] phase: CODE. E1");
+    const idleProject = makeSessionProject("");
+    const command = "git rebase main";
+
+    const runOutcome = runHook(buildPayload(command, "Bash", runProject));
+    const idleOutcome = runHook(buildPayload(command, "Bash", idleProject));
+
+    const expectedStatuses = [2, 0];
+    const actualStatuses = [runOutcome.status, idleOutcome.status];
+
+    assert.deepEqual(actualStatuses, expectedStatuses);
   });
 
   it("allows a malformed payload and says so on stderr", () => {

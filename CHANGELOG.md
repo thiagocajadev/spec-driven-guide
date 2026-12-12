@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+- **The ai-driven run's hardest limits are enforced, not only written.** `ai-driven.md` said a run never merges, publishes or releases, never rewrites history and never touches a file outside its impact map, and `git-guard` refused only `git push` and `git reset --hard`.
+  - `git-guard` now always refuses `git merge`, `git clean -f`, a commit that skips the hooks (`--no-verify`, `-n`, `core.hooksPath`), `npm`, `pnpm` and `yarn` `publish` and `unpublish`, `gh pr merge` and the `gh release` commands that write. During an ai-driven run it also refuses the history rewrites: `git rebase`, `git commit --amend`, a `git reset` that moves the branch, `git branch -D`, `git filter-branch` and `filter-repo`. The neighbours stay allowed (`merge-base`, `merge --abort`, `branch -d`, `clean -n`, `gh release view`).
+  - A run is in progress when `session.md` holds the mode line and an `[IN_PROGRESS]` task: `tooling/scripts/session-mode.mjs` reads it from the hook payload's folder upward. With the mode on until turned off, the developer's commits after the final report, the release bump among them, are not the run's.
+  - `tooling/scripts/check-scope.mjs`, run from a git `pre-commit` hook, refuses a run's commit that stages a file outside `## Changed` of the impact map, `CHANGELOG.md` and `.ai/backlog/` aside. A run with no map is refused; outside a run it says it skipped.
+  - This repository runs the scope check in `.husky/pre-commit`. The Guardrails table names `check-scope` on Scope lock, and the tooling README carries the recipe and a way to test the hook without running a blocked command.
+
 ### Fixed
 
 ## [11.4.1] - 2026-12-12

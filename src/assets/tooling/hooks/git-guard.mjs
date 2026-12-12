@@ -2,16 +2,24 @@
 /**
  * git-guard: blocking PreToolUse hook for shell commands.
  *
- * Reads Claude Code's hook JSON from stdin and refuses the git commands that
- * move work past the developer's review: `git push` and `git reset --hard`.
+ * Reads Claude Code's hook JSON from stdin and refuses the commands that move
+ * work past the developer's review. Always: `git push`, `git merge`, the ones
+ * with no undo (`git reset --hard`, `git clean -f`), a commit that skips the
+ * hooks (`--no-verify`, `core.hooksPath`), `npm publish` and its kin,
+ * `gh pr merge` and the `gh release` commands that write. During an ai-driven
+ * run, also the history rewrites the run's package never covers: `git rebase`,
+ * `git commit --amend`, a `git reset` that moves the branch, `git branch -D`
+ * and `git filter-branch`. `session-mode.mjs` says whether a run is in
+ * progress, read from the payload's `cwd`.
+ *
  * It inspects the `command` string of any tool that carries one, so the same
  * refusal holds for `Bash`, `PowerShell` and any other shell tool, and it
  * splits a command line the same way for every shell.
  *
  * A form it cannot parse reliably (a wrapper such as `bash -c`, `iex` or
  * `Start-Process`, or a quoted string later evaluated) is refused when it
- * names git and a blocked subcommand: a false refusal costs a retry, a false
- * pass costs a push. The same holds for an inline alias
+ * names a guarded tool and a blocked command: a false refusal costs a retry,
+ * a false pass costs a push. The same holds for an inline alias
  * (`git -c alias.p=push p`), a variable called as a command (`& $g push`) and
  * the body of a substitution (`$(...)`, backticks), which runs first. Only a
  * search tool (`grep`, `rg`, `Select-String`) that no shell evaluates in the
@@ -23,8 +31,9 @@
  * exits 0: a guard that breaks the session on a malformed payload costs more
  * than the one command it might have missed.
  *
- * The commit gate in `workflow.md` asks for the same thing in text. This is
- * the enforced half, for harnesses that run hooks.
+ * The commit gate in `workflow.md` and the limits in `ai-driven.md` ask for
+ * the same thing in text. This is the enforced half, for harnesses that run
+ * hooks.
  */
 
 import process from "node:process";
@@ -40,6 +49,7 @@ const SUBSTITUTION = /\$\(([^)]*)\)|<\(([^)]*)\)|`([^`]*)`/g;
 const ENVIRONMENT_PREFIX = /^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)+/;
 const DOT_SOURCE_PREFIX = /^\.\s+/;
 const EXECUTABLE_AND_ARGUMENTS = /^(?:"([^"]*)"|'([^']*)'|(\S+))(.*)$/s;
+const EXECUTABLE_SUFFIX = /\.(?:exe|cmd)$/;
 const OPTION_VALUE = String.raw`(?:"[^"]*"|'[^']*'|\S+)`;
 const SEPARATE_VALUE_OPTIONS =
   "-C|-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env";
@@ -51,8 +61,31 @@ const INLINE_ALIAS = new RegExp(
   String.raw`alias\.[^=\s]*=(${OPTION_VALUE})`,
   "g",
 );
-const GIT_MENTION = /(?<![\w.-])git(?:\.exe)?(?![\w./\\-])/i;
 const VARIABLE_CALL = /^\$/;
+
+const GIT = "git";
+const PACKAGE_MANAGER = "package manager";
+const GITHUB_CLI = "gh";
+
+const ALWAYS = "always";
+const AI_DRIVEN_RUN = "ai-driven run";
+
+const TOOL_EXECUTABLES = new Map([
+  [GIT, new Set(["git"])],
+  [PACKAGE_MANAGER, new Set(["npm", "pnpm", "yarn"])],
+  [GITHUB_CLI, new Set(["gh"])],
+]);
+
+// why: a mention ends at a path separator or a dash, so `D:\DEV\git\repo`,
+// `/usr/git/` and `git-guard.mjs` never read as the tool itself.
+const TOOL_MENTIONS = new Map([
+  [GIT, /(?<![\w.-])git(?:\.exe)?(?![\w./\\-])/i],
+  [
+    PACKAGE_MANAGER,
+    /(?<![\w.-])(?:npm|pnpm|yarn)(?:\.cmd|\.exe)?(?![\w./\\-])/i,
+  ],
+  [GITHUB_CLI, /(?<![\w.-])gh(?:\.exe)?(?![\w./\\-])/i],
+]);
 
 const SEARCH_TOOLS = new Set([
   "grep",
@@ -87,18 +120,147 @@ const UNPARSED_FORM_NOTE = [
   "or search with a search tool.",
 ].join(" ");
 
-const BLOCKED_SUBCOMMANDS = [
+const RUN_LIMIT_NOTE =
+  " During an ai-driven run a history rewrite is an impediment (ai-driven.md, Obstacle or impediment): park the epic and ask the developer.";
+
+// why: a short-flag cluster such as `-fdx` carries `f` anywhere in it, and a
+// double dash starts a long option, never a cluster.
+const SHORT_FLAG = (letter) => String.raw`\s-(?!-)[A-Za-z]*${letter}`;
+// why: git accepts any unambiguous prefix of a long option, so `--no-verif`
+// and `--forc` are `--no-verify` and `--force`. Each prefix starts where
+// git would no longer read it as another option.
+const LONG_FORCE = String.raw`\s--f\w*`;
+const LONG_NO_VERIFY = String.raw`\s--no-veri\w*`;
+const REWIND_TARGET = String.raw`(?:\S*[~^]\d*|[0-9a-f]{7,40}|ORIG_HEAD|\S*@\{\d+\})(?:\s|$)`;
+
+/**
+ * Each row names its tool, when it applies, and two tests: `pattern` on the
+ * parsed arguments (for git, after its global options; `optionsPattern` on
+ * those options), and `mention` on the text after the tool's name, for the
+ * forms the guard cannot parse and for an inline alias's body.
+ */
+const BLOCKED_COMMANDS = [
   {
+    tool: GIT,
+    scope: ALWAYS,
     pattern: /^push\b/i,
     mention: /\bpush\b/i,
     reason:
       "git push publishes commits nobody reviewed on the remote. The developer pushes after approving the commit.",
   },
   {
-    pattern: /^reset\b.*\s--hard\b/is,
-    mention: /\breset\b.*\s--hard\b/is,
+    tool: GIT,
+    scope: ALWAYS,
+    pattern: /^reset\b.*\s--ha\w*/is,
+    mention: /\breset\b.*\s--ha\w*/is,
     reason:
       "git reset --hard discards uncommitted work with no undo. Ask the developer first, or keep the work with git stash.",
+  },
+  {
+    tool: GIT,
+    scope: ALWAYS,
+    pattern: /^merge(?![\w-])(?!.*\s--(?:abort|quit)\b)/is,
+    mention: /\bmerge(?![\w-])/i,
+    reason:
+      "git merge belongs to the developer in every mode (ai-driven.md, Obstacle or impediment). The developer merges after reviewing the branch.",
+  },
+  {
+    tool: GIT,
+    scope: ALWAYS,
+    pattern: new RegExp(
+      String.raw`^clean\b.*(?:${SHORT_FLAG("f")}|${LONG_FORCE})`,
+      "s",
+    ),
+    mention: new RegExp(
+      String.raw`\bclean\b.*(?:${SHORT_FLAG("f")}|${LONG_FORCE})`,
+      "s",
+    ),
+    reason:
+      "git clean -f deletes untracked files, which git never held, so there is no undo. Ask the developer first, or list them with git clean -n.",
+  },
+  {
+    tool: GIT,
+    scope: ALWAYS,
+    pattern: new RegExp(
+      String.raw`^commit\b.*(?:${LONG_NO_VERIFY}|${SHORT_FLAG("n")})|^config\b(?!.*\s--(?:get|get-all|list)\b).*\bcore\.hookspath\b`,
+      "is",
+    ),
+    optionsPattern: /\bcore\.hookspath\b/i,
+    mention: new RegExp(
+      String.raw`\bcommit\b.*(?:${LONG_NO_VERIFY}|${SHORT_FLAG("n")})|\bcore\.hookspath\b`,
+      "is",
+    ),
+    reason:
+      "A commit that skips the hooks skips the checks the project runs on every commit, the scope check of an ai-driven run among them. Commit without --no-verify, -n or core.hooksPath, and leave core.hooksPath unset.",
+  },
+  {
+    tool: GIT,
+    scope: AI_DRIVEN_RUN,
+    pattern: /^rebase(?![\w-])(?!.*\s--(?:abort|quit)\b)/is,
+    mention: /\brebase(?![\w-])/i,
+    reason: `git rebase rewrites commits.${RUN_LIMIT_NOTE}`,
+  },
+  {
+    tool: GIT,
+    scope: AI_DRIVEN_RUN,
+    pattern: /^commit\b.*\s--am\w*/is,
+    mention: /\bcommit\b.*\s--am\w*/is,
+    reason: `git commit --amend rewrites the last commit.${RUN_LIMIT_NOTE}`,
+  },
+  {
+    tool: GIT,
+    scope: AI_DRIVEN_RUN,
+    pattern: new RegExp(
+      String.raw`^reset\b.*\s(?:--(?:so|mi|ke|me)\w*|${REWIND_TARGET})`,
+      "s",
+    ),
+    mention: new RegExp(
+      String.raw`\breset\b.*\s(?:--(?:so|mi|ke|me)\w*|${REWIND_TARGET})`,
+      "s",
+    ),
+    reason: `A git reset to another commit moves the branch back.${RUN_LIMIT_NOTE}`,
+  },
+  {
+    tool: GIT,
+    scope: AI_DRIVEN_RUN,
+    pattern: new RegExp(
+      String.raw`^branch\b(?:(?=.*${SHORT_FLAG("D")})|(?=.*(?:${SHORT_FLAG("d")}|\s--del\w*))(?=.*(?:${SHORT_FLAG("f")}|\s--forc\w*)))`,
+      "s",
+    ),
+    mention: new RegExp(String.raw`\bbranch\b.*${SHORT_FLAG("D")}`, "s"),
+    reason: `git branch -D deletes commits no other branch holds.${RUN_LIMIT_NOTE}`,
+  },
+  {
+    tool: GIT,
+    scope: AI_DRIVEN_RUN,
+    pattern: /^filter-(?:branch|repo)\b/i,
+    mention: /\bfilter-(?:branch|repo)\b/i,
+    reason: `git filter-branch and filter-repo rewrite history.${RUN_LIMIT_NOTE}`,
+  },
+  {
+    tool: PACKAGE_MANAGER,
+    scope: ALWAYS,
+    pattern: /(?:^|\s)(?:un)?publish(?=\s|$)/i,
+    mention: /\b(?:un)?publish(?![\w-])/i,
+    reason:
+      "Publishing a package belongs to the developer in every mode (ai-driven.md, Obstacle or impediment). The developer publishes after the release.",
+  },
+  {
+    tool: GITHUB_CLI,
+    scope: ALWAYS,
+    pattern: /(?:^|\s)pr\s+merge(?=\s|$)/i,
+    mention: /\bpr\s+merge\b/i,
+    reason:
+      "gh pr merge merges on the remote, which belongs to the developer in every mode (ai-driven.md, Obstacle or impediment).",
+  },
+  {
+    tool: GITHUB_CLI,
+    scope: ALWAYS,
+    pattern:
+      /(?:^|\s)release\s+(?:create|edit|delete|delete-asset|upload)(?=\s|$)/i,
+    mention: /\brelease\s+(?:create|edit|delete|upload)\b/i,
+    reason:
+      "A gh release that writes publishes on the remote, which belongs to the developer in every mode (ai-driven.md, Obstacle or impediment).",
   },
 ];
 
@@ -121,7 +283,11 @@ async function orchestrateGuard() {
     process.exit(0);
   }
 
-  const refusal = findBlockedCommand(command);
+  const startDirectory =
+    typeof payload.cwd === "string" ? payload.cwd : process.cwd();
+
+  const isAiDrivenRun = await readAiDrivenRun(startDirectory);
+  const refusal = findBlockedCommand(command, { isAiDrivenRun });
 
   if (refusal === null) {
     process.exit(0);
@@ -132,15 +298,50 @@ async function orchestrateGuard() {
 }
 
 /**
+ * why: a hook copied without `scripts/` would die on a static import, and the
+ * harness reads that exit as a non-blocking error, letting every command
+ * through. Loaded here, a missing module costs only the run rows.
+ */
+async function readAiDrivenRun(startDirectory) {
+  try {
+    const { SessionMode } = await import("../scripts/session-mode.mjs");
+
+    const isAiDrivenRun = SessionMode.isAiDrivenRun(startDirectory);
+    return isAiDrivenRun;
+  } catch {
+    process.stderr.write(
+      "git-guard: session-mode.mjs not found, the ai-driven run rows are off.\n",
+    );
+
+    const noRunFlag = false;
+    return noRunFlag;
+  }
+}
+
+/**
+ * why: pure over the command and the run flag, so a test reads the verdict
+ * without a session file; the hook reads the flag from `session.md`.
+ */
+function findBlockedCommand(command, guardOptions = {}) {
+  const isAiDrivenRun = Boolean(guardOptions.isAiDrivenRun);
+  const activeRules = BLOCKED_COMMANDS.filter(
+    (rule) => rule.scope === ALWAYS || isAiDrivenRun,
+  );
+
+  const refusal = findCommandRefusal(command, activeRules);
+  return refusal;
+}
+
+/**
  * why: a substitution (`$(...)`, `<(...)`, a backtick pair) runs before the
  * command around it, so its body is checked as a command of its own, even
  * inside a git message or a search tool's arguments.
  */
-function findBlockedCommand(command) {
+function findCommandRefusal(command, activeRules) {
   const substitutionRefusal =
     [...command.matchAll(SUBSTITUTION)]
       .map((match) => match[1] ?? match[2] ?? match[3])
-      .map((body) => findBlockedCommand(body))
+      .map((body) => findCommandRefusal(body, activeRules))
       .find(Boolean) ?? null;
 
   if (substitutionRefusal !== null) {
@@ -154,7 +355,7 @@ function findBlockedCommand(command) {
 
   const refusal =
     segments
-      .map((segment) => findSegmentRefusal(segment, isEvaluated))
+      .map((segment) => findSegmentRefusal(segment, isEvaluated, activeRules))
       .find(Boolean) ?? null;
 
   return refusal;
@@ -181,19 +382,26 @@ function readSegment(rawSegment) {
 function readExecutableName(token) {
   const baseName = token.split(/[\\/]/).pop().toLowerCase();
 
-  const executableName = baseName.replace(/\.exe$/, "");
+  const executableName = baseName.replace(EXECUTABLE_SUFFIX, "");
   return executableName;
 }
 
-function findSegmentRefusal(segment, isEvaluated) {
-  if (segment.executable === "git") {
-    const parsedRefusal = findGitRefusal(segment.argumentsText);
+function findSegmentRefusal(segment, isEvaluated, activeRules) {
+  const tool = findToolOf(segment.executable);
+
+  if (tool !== null) {
+    const parsedRefusal = findParsedRefusal({
+      tool,
+      argumentsText: segment.argumentsText,
+      activeRules,
+    });
+
     return parsedRefusal;
   }
 
-  // why: `& $g push` calls whatever the variable holds, git included.
+  // why: `& $g push` calls whatever the variable holds, any guarded tool.
   const variableRefusal = VARIABLE_CALL.test(segment.executable)
-    ? findGitRefusal(segment.argumentsText)
+    ? findVariableRefusal(segment.argumentsText, activeRules)
     : null;
 
   if (variableRefusal !== null) {
@@ -207,11 +415,45 @@ function findSegmentRefusal(segment, isEvaluated) {
     return searchRefusal;
   }
 
-  const mentionRefusal = findMentionRefusal(segment.text);
+  const mentionRefusal = findMentionRefusal(segment.text, activeRules);
   return mentionRefusal;
 }
 
-function findGitRefusal(argumentsText) {
+function findToolOf(executable) {
+  const toolEntry = [...TOOL_EXECUTABLES].find(([, executables]) =>
+    executables.has(executable),
+  );
+
+  const tool = toolEntry?.[0] ?? null;
+  return tool;
+}
+
+function findVariableRefusal(argumentsText, activeRules) {
+  const refusal =
+    [...TOOL_EXECUTABLES.keys()]
+      .map((tool) => findParsedRefusal({ tool, argumentsText, activeRules }))
+      .find(Boolean) ?? null;
+
+  return refusal;
+}
+
+function findParsedRefusal({ tool, argumentsText, activeRules }) {
+  const toolRules = activeRules.filter((rule) => rule.tool === tool);
+
+  if (tool === GIT) {
+    const gitRefusal = findGitRefusal(argumentsText, toolRules);
+    return gitRefusal;
+  }
+
+  const blockedRule = toolRules.find((rule) =>
+    rule.pattern.test(argumentsText),
+  );
+
+  const refusal = blockedRule?.reason ?? null;
+  return refusal;
+}
+
+function findGitRefusal(argumentsText, gitRules) {
   const gitMatch = argumentsText.match(GIT_OPTIONS_AND_SUBCOMMAND);
   const options = gitMatch?.[1] ?? "";
   const subcommand = gitMatch?.[2] ?? "";
@@ -219,26 +461,33 @@ function findGitRefusal(argumentsText) {
     .map((match) => match[1])
     .join(" ");
 
-  const blockedRule = BLOCKED_SUBCOMMANDS.find(
-    (rule) => rule.pattern.test(subcommand) || rule.mention.test(aliasBodies),
+  const blockedRule = gitRules.find(
+    (rule) =>
+      rule.pattern.test(subcommand) ||
+      Boolean(rule.optionsPattern?.test(options)) ||
+      rule.mention.test(aliasBodies),
   );
 
   const refusal = blockedRule?.reason ?? null;
   return refusal;
 }
 
-function findMentionRefusal(segmentText) {
-  const gitMention = segmentText.match(GIT_MENTION);
+function findMentionRefusal(segmentText, activeRules) {
+  const blockedRule = activeRules.find((rule) => {
+    const toolMention = segmentText.match(TOOL_MENTIONS.get(rule.tool));
 
-  if (!gitMention) {
-    const noMention = null;
-    return noMention;
-  }
+    if (!toolMention) {
+      const isMentioned = false;
+      return isMentioned;
+    }
 
-  const afterGit = segmentText.slice(gitMention.index + gitMention[0].length);
-  const blockedRule = BLOCKED_SUBCOMMANDS.find((rule) =>
-    rule.mention.test(afterGit),
-  );
+    const afterTool = segmentText.slice(
+      toolMention.index + toolMention[0].length,
+    );
+
+    const isMentioned = rule.mention.test(afterTool);
+    return isMentioned;
+  });
 
   const refusal = blockedRule ? blockedRule.reason + UNPARSED_FORM_NOTE : null;
   return refusal;

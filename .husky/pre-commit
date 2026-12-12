@@ -29,3 +29,8 @@ if [ "$GITIGNORE_BEFORE" != "$GITIGNORE_AFTER" ]; then
   echo "❌ init rewrote .gitignore during the commit. Stage it and commit again."
   exit 1
 fi
+
+# why: during an ai-driven run the commit may stage only what the impact
+# map names (ai-driven.md, Obstacle or impediment). It reads the source, not
+# .ai/kit/, so a fresh clone checks too; outside a run it says it skipped.
+node src/assets/tooling/scripts/check-scope.mjs || exit 1

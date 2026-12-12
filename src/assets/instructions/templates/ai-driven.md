@@ -76,7 +76,7 @@ The package also writes down the four things `workflow.md`, Guardrails, asks of 
   - a file outside the epic's impact map;
   - a public contract broken;
   - a deliberate blocker: a denied permission, a hook refusal.
-- **Push, merge, publish and release** belong to the developer in every mode.
+- **Push, merge, publish and release** belong to the developer in every mode. Where the `git-guard` hook is wired (`tooling/README.md`), it refuses them, and the history rewrites above while a run is in progress; `check-scope` refuses a commit that stages a file outside the impact map.
 
 </rule>
 

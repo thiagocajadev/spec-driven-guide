@@ -36,6 +36,37 @@ node .ai/kit/tooling/scripts/recall-backlog.mjs <path> [<path>...]
   each entry that did not fit, then the count of any left out.
 - Run by `workflow.md`, Phase SPEC, step 5.
 
+### `scripts/check-scope.mjs`
+
+Holds an ai-driven run's commits to its impact map. Run from a git
+`pre-commit` hook at the project root:
+
+```
+node .ai/kit/tooling/scripts/check-scope.mjs
+```
+
+- During an ai-driven run, every staged path, deletions included, must match
+  `## Changed` of `.ai/backlog/impact-map.md`, or be `CHANGELOG.md` or under
+  `.ai/backlog/`. Any other path is named and the commit refused, since a file
+  outside the impact map is an impediment of the run (`ai-driven.md`, Obstacle or impediment).
+- `## Changed` is read as its backticked spans: braces expand
+  (`{a,b}.mjs`), a span ending in `/` covers a directory, `*` and `**` are
+  globs, a span with no `/` matches by file name, and `./README.md` names the
+  root file only.
+- During a run with no map, or a map that names no path, it refuses: the
+  run's package requires the map. Outside a run it says it skipped and exits 0.
+- It cannot tell an approved map from one edited later; it holds the commit to
+  the map as written.
+
+### `scripts/session-mode.mjs`
+
+Tells a check whether an ai-driven run is in progress: `.ai/backlog/session.md`,
+found from the start directory upward, holds a line starting with `ai-driven`
+under `## Mode` and an `[IN_PROGRESS]` task under `## Active`. Both are needed,
+because a mode turned on until turned off stays in `## Mode` after the run, and
+the commits after the final report are the developer's. A missing or unreadable
+file reads as no run. `git-guard` and `check-scope` import it.
+
 ### `scripts/bump.mjs`
 
 The release bump of the `manual` mode, in one file: picks the next version,
@@ -180,11 +211,29 @@ and names every path it tried, because a run that loaded no list proves nothing.
 ### `hooks/git-guard.mjs`
 
 Blocking PreToolUse hook for shell commands. It reads the `command` of any tool
-that carries one, `Bash`, `PowerShell` or another shell tool, and refuses
-`git push` and `git reset --hard`, including inside a chain (`npm test && git push`,
-`cd ..; git push`), behind environment variables, after git's global options
-(`git -C dir push`), and through PowerShell's call operator or a path to
-`git.exe`. A form it cannot parse, such as `bash -c '...'`, `iex` or
+that carries one, `Bash`, `PowerShell` or another shell tool, and refuses two
+sets of commands.
+
+| Refused                                                                                                                                           | When                    |
+| :------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------- |
+| `git push`, `git merge`, `npm`/`pnpm`/`yarn` `publish` and `unpublish`, `gh pr merge`, `gh release create\|edit\|delete\|upload`                  | always                  |
+| `git reset --hard`, `git clean -f`: no undo                                                                                                       | always                  |
+| `git commit --no-verify` or `-n`, `git -c core.hooksPath=...`: they skip the commit hooks                                                         | always                  |
+| `git rebase`, `git commit --amend`, a `git reset` that moves the branch, `git branch -D`, `git filter-branch` and `filter-repo`: history rewrites | during an ai-driven run |
+
+Push, merge, publish and release belong to the developer in every mode, and
+work with no undo needs the developer's word in every mode. A history rewrite
+can still be restored from the reflog, so a guided session may do it at the
+developer's request; during an ai-driven run it is an impediment, and the hook
+reads the run from `session.md` through `scripts/session-mode.mjs`. The
+neighbours stay allowed: `git merge-base`, `git merge --abort`,
+`git rebase --abort`, `git branch -d`, `git clean -n`, `gh release view`,
+`npm run publish-docs`.
+
+It finds them inside a chain (`npm test && git push`, `cd ..; git push`),
+behind environment variables, after git's global options (`git -C dir push`),
+and through PowerShell's call operator or a path to `git.exe` or `npm.cmd`. A
+form it cannot parse, such as `bash -c '...'`, `iex` or
 `Start-Process`, is refused when it names a blocked command: a false refusal
 costs a retry, a false pass costs a push. A search tool (`grep`, `rg`,
 `Select-String`) may still mention them, unless a shell evaluates its output in
@@ -513,8 +562,9 @@ declares it, not which ending it picks.
 
 ### Activate git-guard hook
 
-The commit gate in `workflow.md` is advisory until a check outside the model
-holds it. Three pieces make it enforced on Claude Code; take any of them.
+The commit gate in `workflow.md` and the limits of an ai-driven run in
+`ai-driven.md` are advisory until a check outside the model holds them. These
+pieces make them enforced on Claude Code; take any of them.
 
 1. Register the hook and the `ask` permission in `.claude/settings.json`
    (shared with the team) or `~/.claude/settings.json` (yours alone):
@@ -540,9 +590,10 @@ holds it. Three pieces make it enforced on Claude Code; take any of them.
 }
 ```
 
-- The `PreToolUse` hook refuses `git push` and `git reset --hard`. A harness or
-  MCP server with another shell tool adds its name to the matcher; the hook
-  reads the `command` of whatever tool it is given.
+- The `PreToolUse` hook refuses the commands in the table under
+  `hooks/git-guard.mjs` above, the history rewrites only during an ai-driven
+  run. A harness or MCP server with another shell tool adds its name to the
+  matcher; the hook reads the `command` of whatever tool it is given.
 - The `ask` permission makes the harness ask you before every `git commit`,
   whatever the agent decided.
 
@@ -551,7 +602,7 @@ which the run's approved package already signs off, so the run stops once per
 epic until you answer. Either answer each prompt, or keep the `ask` rule in
 `.claude/settings.local.json` (yours, unversioned) instead of the shared file
 and take it out for the length of the run. The hook stays in place either way:
-no package covers a push or a hard reset.
+no package covers a push, a merge or a hard reset.
 
 2. Optional: a `Stop` hook that runs the test suite each time the agent ends a
    turn, so a turn that broke the build says so before you read it. It costs
@@ -569,8 +620,23 @@ no package covers a push or a hard reset.
 }
 ```
 
-3. Test by asking the agent to run `git push`: the call is refused with
-   `git-guard: blocked.` and the reason.
+3. Optional, for ai-driven runs: `check-scope` in the git `pre-commit` hook,
+   so a run's commit stages only what its impact map names. With husky, add
+   the line to `.husky/pre-commit`:
+
+```
+node .ai/kit/tooling/scripts/check-scope.mjs || exit 1
+```
+
+Outside a run it prints that it skipped. `git-guard` refuses
+`--no-verify`, so the agent cannot commit around it.
+
+4. Test without running a blocked command: pipe a payload into the hook. It
+   exits 2 with `git-guard: blocked.` and the reason.
+
+```
+echo '{"tool_input":{"command":"git push"}}' | node .ai/kit/tooling/hooks/git-guard.mjs
+```
 
 `init` never writes these files. Harness configuration is the developer's, and
 the hook runs from where the install already put it.

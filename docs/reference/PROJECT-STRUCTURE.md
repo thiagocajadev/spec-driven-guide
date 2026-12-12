@@ -99,18 +99,18 @@ One file per cycle, loaded when its prefix opens the cycle: `sdg-feat.md`, `sdg-
 
 A catalog copied in and wired to nothing. The developer activates each piece by hand, following [`tooling/README.md`](../../src/assets/tooling/README.md).
 
-| Directory             | What it holds                                                                              |
-| :-------------------- | :----------------------------------------------------------------------------------------- |
-| `agents/`             | The fresh-context reviewer, defined once per harness, inert until copied                   |
-| `hooks/`              | `git-guard.mjs`, the enforced half of the commit gate, and the advisory `writing-lint.mjs` |
-| `husky/`              | `commit-msg` and `pre-commit` hooks                                                        |
-| `eslint-rules/`       | The local ESLint rules behind the Form check                                               |
-| `eslint-config/`      | An ESLint snippet and a `.prettierrc`                                                      |
-| `scripts/`            | `bump.mjs`, `prune-backlog.mjs` and `recall-backlog.mjs`                                   |
-| `line-endings/`       | A `.gitattributes` and an `.editorconfig` that agree on LF                                 |
-| `gitignore/`          | The managed `.gitignore` block                                                             |
-| `github-actions/`     | A release-please workflow, its config and its manifest, for `derived`                      |
-| `biome/`, `sqlfluff/` | Baseline configs for Biome and SQLFluff                                                    |
+| Directory             | What it holds                                                                                                       |
+| :-------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| `agents/`             | The fresh-context reviewer, defined once per harness, inert until copied                                            |
+| `hooks/`              | `git-guard.mjs`, the enforced half of the commit gate and the ai-driven limits, and the advisory `writing-lint.mjs` |
+| `husky/`              | `commit-msg` and `pre-commit` hooks                                                                                 |
+| `eslint-rules/`       | The local ESLint rules behind the Form check                                                                        |
+| `eslint-config/`      | An ESLint snippet and a `.prettierrc`                                                                               |
+| `scripts/`            | `bump.mjs`, `prune-backlog.mjs`, `recall-backlog.mjs`, and `check-scope.mjs` with `session-mode.mjs`                |
+| `line-endings/`       | A `.gitattributes` and an `.editorconfig` that agree on LF                                                          |
+| `gitignore/`          | The managed `.gitignore` block                                                                                      |
+| `github-actions/`     | A release-please workflow, its config and its manifest, for `derived`                                               |
+| `biome/`, `sqlfluff/` | Baseline configs for Biome and SQLFluff                                                                             |
 
 ## .ai/backlog/
 
