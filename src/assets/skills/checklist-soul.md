@@ -89,7 +89,7 @@ The hook matches instances. The classes below are shape, so they need eyes. One 
 ### Close the loop
 
 - [ ] **Backlog updated**: what shipped, what the developer corrected along the way, what stayed open.
-- [ ] **Findings promoted**: every class or instance learned this cycle went up into `writing-soul.md` or `lexicon/<language>.md`. A finding that stays in `learned.md` is a second source waiting to diverge, and `learned.md` keeps the evidence, not the canon.
+- [ ] **Findings promoted**: every class or instance learned this cycle went up into `## Decisions` in `.ai/backlog/context.md`, the targets of the Promotion table in `sdg-docs.md`, or, in the spec-driven-guide repository itself, into the source instead, `src/assets/skills/writing-soul.md` and `src/assets/skills/lexicon/`. A finding that stays in `learned.md` is a second source waiting to diverge, and `learned.md` keeps the evidence, not the canon.
 
 ---
 

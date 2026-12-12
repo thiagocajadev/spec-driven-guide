@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+- **The ai-driven run's hardest limits are enforced, not only written.** `ai-driven.md` said a run never merges, publishes or releases, never rewrites history and never touches a file outside its impact map, and `git-guard` refused only `git push` and `git reset --hard`.
+  - `git-guard` now always refuses `git merge`, `git clean -f`, a commit that skips the hooks (`--no-verify`, `-n`, `core.hooksPath`), `npm`, `pnpm` and `yarn` `publish` and `unpublish`, `gh pr merge` and the `gh release` commands that write. During an ai-driven run it also refuses the history rewrites: `git rebase`, `git commit --amend`, a `git reset` that moves the branch, `git branch -D`, `git filter-branch` and `filter-repo`. The neighbours stay allowed (`merge-base`, `merge --abort`, `branch -d`, `clean -n`, `gh release view`).
+  - A run is in progress when `session.md` holds the mode line and an `[IN_PROGRESS]` task: `tooling/scripts/session-mode.mjs` reads it from the hook payload's folder upward. With the mode on until turned off, the developer's commits after the final report, the release bump among them, are not the run's.
+  - `tooling/scripts/check-scope.mjs`, run from a git `pre-commit` hook, refuses a run's commit that stages a file outside `## Changed` of the impact map, `CHANGELOG.md` and `.ai/backlog/` aside. A run with no map is refused; outside a run it says it skipped.
+  - This repository runs the scope check in `.husky/pre-commit`. The Guardrails table names `check-scope` on Scope lock, and the tooling README carries the recipe and a way to test the hook without running a blocked command.
+- **Three contradictions the audit left open are settled, each pinned.**
+  - `tasks.md` is written at END, and when an ai-driven epic parks: `workflow.md`, Task Handoff, now names the write `ai-driven.md` already made, so a run that stops later still leaves the parked epic in the shared, versioned file.
+  - `review.md` stops at the first unmet checklist item only in a human review, with the author at hand. The fresh-context review reports an unmet item as a finding in its one report, since its reviewer cannot wait for a fix; the reviewer adapters already said so.
+  - The READMEs say to install spec-driven-guide once per project, at the root of each repository: the backlog, the manifest and the kit describe one project, and an `AGENTS.md` in a parent folder mixes with each project's own.
+  - Two `canon-copies.test.mjs` rows hold the first two, each proven by a planted drift.
+- **`fix:` recalls the troubleshoot entries on the incident's files instead of loading the whole log, and the voice checklist promotes where the docs cycle does.**
+  - `sdg-fix.md` loads `workflow.md`, then runs `recall-backlog.mjs` on the files the incident touches, as Phase SPEC does for every cycle. The troubleshoot template no longer says the file is loaded whole during `fix:`.
+  - `checklist-soul.md`, Findings promoted, names `## Decisions` in `.ai/backlog/context.md`, and in the spec-driven-guide repository the source `writing-soul.md` and `lexicon/`, the targets of the Promotion table in `sdg-docs.md`. It named the shipped skills, which every install rewrites.
+  - Two `canon-copies.test.mjs` rows hold both, each proven by a planted drift.
+
 ### Fixed
 
 ## [11.4.1] - 2026-12-12

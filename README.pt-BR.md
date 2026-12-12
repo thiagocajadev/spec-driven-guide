@@ -140,7 +140,7 @@ A mesma conversa roda fase por fase em [specdrivenguide.org](https://specdriveng
 
 - **Memória entre sessões**: a pasta `.ai/backlog/` (lista de trabalho e memória do projeto) guarda o resumo, o stack, o estado das tarefas e o conhecimento que o time acumulou. Um **Impact Map** (mapa de impacto) lista os arquivos que o ciclo atual altera, o que os importa e os testes em risco.
 
-- **Catálogo de tooling inerte**: um pacote de ferramentas copiado em `.ai/kit/tooling/`, com nada ligado por padrão. Nenhum `.husky/` criado, nenhuma dependência instalada. Você liga o que quiser, quando quiser. Nele vêm o `git-guard`, um hook que recusa `git push` e `git reset --hard` vindos do agente, e um par `.gitattributes` e `.editorconfig` que concordam no fim de linha. A única escrita fora de `.ai/`: num projeto Node, o `init` adiciona `scripts/bump.mjs` e um script `bump` ao `package.json`, o que `--no-bump` evita.
+- **Catálogo de tooling inerte**: um pacote de ferramentas copiado em `.ai/kit/tooling/`, com nada ligado por padrão. Nenhum `.husky/` criado, nenhuma dependência instalada. Você liga o que quiser, quando quiser. Nele vêm o `git-guard`, um hook que recusa do agente `git push`, `git merge`, `git reset --hard`, publish e release em qualquer modo e as reescritas de histórico durante um run ai-driven; o `check-scope`, que prende os commits de um run ao seu impact map; e um par `.gitattributes` e `.editorconfig` que concordam no fim de linha. A única escrita fora de `.ai/`: num projeto Node, o `init` adiciona `scripts/bump.mjs` e um script `bump` ao `package.json`, o que `--no-bump` evita.
 
 </details>
 
@@ -177,6 +177,8 @@ npx spec-driven-guide init --flavor mvc
 </details>
 
 Depois de instalar, abra o chat do agente e escreva `land: <visão>`. O agente pergunta o stack, escreve `.ai/backlog/stack.md` e monta a primeira lista de tarefas.
+
+Instale uma vez por projeto, na raiz de cada repositório. O backlog, o manifest e o kit descrevem um projeto só, e muitos agentes também leem o `AGENTS.md` das pastas acima, então uma instalação numa pasta com vários projetos mistura o roteador dela com o de cada projeto.
 
 ---
 
@@ -278,13 +280,13 @@ O protocolo protege os pontos do ciclo abaixo, para que você não seja quem peg
 | **Assumptions declaradas** | Uma leitura não dita entregue como se fosse o pedido. Onde duas leituras divergem, ele pergunta | orientação                                                    |
 | **Gates de SPEC e PLAN**   | Código escrito antes de você concordar com o contrato                                           | orientação                                                    |
 | **Form check**             | Código fora dos padrões chegando à revisão                                                      | check de Code Style do `audit` (`.mjs`) e as regras do ESLint |
-| **Trava de escopo**        | A refatoração que ninguém pediu, pegando carona no fix                                          | orientação                                                    |
+| **Trava de escopo**        | A refatoração que ninguém pediu, pegando carona no fix                                          | `check-scope` num run ai-driven, se configurado               |
 | **Blocker à vista**        | Um contorno inventado em silêncio no lugar de uma pergunta feita em voz alta                    | orientação                                                    |
 | **Circuit Breaker**        | O loop: 3 TESTs falhos, 3 erros iguais, ou 3 turnos sem progresso, e então para                 | orientação; um Stop hook pode limitar continuações            |
 | **Gate de commit**         | Um commit que você nunca aprovou, ou um push que ninguém revisou                                | hook `git-guard` e uma permissão `ask`, se configurados       |
 | **Evidência**              | Uma afirmação sobre o seu código feita de memória, não de um arquivo que ele leu                | orientação                                                    |
 
-O `init` não liga o `git-guard` nem a permissão. A receita está em [`tooling/README.md`](src/assets/tooling/README.md), instalado como `.ai/kit/tooling/README.md`.
+O `init` não liga o `git-guard`, o `check-scope` nem a permissão. A receita está em [`tooling/README.md`](src/assets/tooling/README.md), instalado como `.ai/kit/tooling/README.md`.
 
 </details>
 

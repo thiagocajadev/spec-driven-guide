@@ -118,7 +118,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 | **Assumptions stated**       | An unstated reading shipped as the request. Two readings that diverge materially: ask | advisory                                         |
 | **SPEC and PLAN gates**      | Code written before the contract is agreed                                            | advisory                                         |
 | **Form check**               | Code that drifts from the standards reaching review                                   | `audit` Code Style (`.mjs`) and the ESLint rules |
-| **Scope lock**               | The refactor nobody asked for, riding along with the fix                              | advisory                                         |
+| **Scope lock**               | The refactor nobody asked for, riding along with the fix                              | `check-scope` in an ai-driven run, if set        |
 | **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                 | advisory                                         |
 | **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop  | advisory; a Stop hook can cap continuations      |
 | **Commit gate**              | A commit the developer never approved, or a push nobody reviewed                      | `git-guard` hook and an `ask` permission, if set |
@@ -142,7 +142,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 
 `.ai/backlog/session.md` is the SSOT for where the cycle stopped, and `.ai/backlog/tasks.md` for the queue behind it. Any agent, any session can continue.
 
-**Checkpoint** (after each atomic task): In `## Active` of `session.md`, mark the finished task done and the next one `- [IN_PROGRESS]` with its phase, which the banner reads, and a context note. The end of a wave is the natural point to hand over to a new session, since the suite is green there. `tasks.md` is written once, at END.
+**Checkpoint** (after each atomic task): In `## Active` of `session.md`, mark the finished task done and the next one `- [IN_PROGRESS]` with its phase, which the banner reads, and a context note. The end of a wave is the natural point to hand over to a new session, since the suite is green there. `tasks.md` is written at END, and when an ai-driven epic parks.
 
 **Proactive Handoff** (approaching limit): Write checkpoint. Announce: _"Approaching context limit. Saved checkpoint. Start new session."_
 
