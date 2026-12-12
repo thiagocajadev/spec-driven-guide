@@ -69,8 +69,15 @@ const SHARED_PHASE_CODE_FILES = [
  * `## Active`, folded into the Checkpoint line so every task keeps its
  * phase, and the Work Checklist intro. The load fell 549 bytes, to 32584;
  * the ceiling keeps one spare byte, as above.
+ *
+ * Raised to 32760 by package 2 of the same audit, at the developer's named
+ * approval: Phase SPEC runs `recall-backlog.mjs` on the files in play and
+ * reads only the `learned.md` and `troubleshoot.md` entries it prints, never
+ * the whole files. The sentence costs 173 bytes, from 32584 to 32757, rounded
+ * to the next ten; what it saves is every entry on other files, which grows
+ * with each cycle.
  */
-const PHASE_CODE_BUDGET_BYTES = 32585;
+const PHASE_CODE_BUDGET_BYTES = 32760;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

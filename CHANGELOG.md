@@ -54,6 +54,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A voice class or instance the developer corrected goes to `## Decisions` in `context.md`, and one that belongs to every project is proposed upstream; in the spec-driven-guide repository itself the target is `src/assets/skills/`. `sdg-docs.md`, `sdg-end.md`, `sdg-audit.md` and the `learned.md` template sent it to `.ai/kit/skills/`, where the next install erased it. `sdg-docs.md` says the `writing-lint` hook reads only the shipped lexicon.
   - The router sends `land:` to "Execute its phases → STOP" instead of a Phase SPEC it does not have. `sdg-land.md` says its phases stand in for SPEC and PLAN and that the banner names them, and the `session.md` placeholder accepts a command's own phase.
   - `canon-copies.test.mjs` fails on a canon line where a write verb names a kit path, or on a row of a "where it goes" table whose target is a kit path, with negations and load tables left alone. The stop row checks `→ STOP` on every routed cycle and "Execute Phase SPEC" on `feat:`, `fix:`, `docs:` and `audit:`.
+- **Phase SPEC recalls only the memory entries on the files in play.** A new script, `tooling/scripts/recall-backlog.mjs`, takes the paths a request touches and prints the `learned.md` and `troubleshoot.md` entries that name them, by full path, a directory that holds them, or a bare file name, so neither file loads whole as it grows.
+  - With no match it prints nothing and exits 0. Its output never passes 2 KB: whole entries first, in file order, then the first line of each entry that did not fit, then a count of any still left out. An absolute path is read relative to the project.
+  - `workflow.md`, Phase SPEC, step 5 runs it; `sdg-end.md` and both templates ask every new entry to name the files it concerns. Entries written before this name their files only where their text happens to, so some are never recalled.
+  - The Phase CODE ceiling rose 175 bytes to 32760, at the developer's approval by name, for the one sentence in `workflow.md`.
 
 ## [11.4.0] - 2026-12-12
 
