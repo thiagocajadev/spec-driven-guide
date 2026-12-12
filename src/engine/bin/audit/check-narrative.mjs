@@ -18,10 +18,15 @@ async function orchestrateNarrativeAudit() {
   printHeader();
 
   const files = collectTargetFiles();
-
   const { violationsByFile, totalViolations } = scanFilesForViolations(files);
 
   reportResults(violationsByFile, totalViolations);
+
+  // why: the commit-msg and pre-push hooks run this script and read only its
+  // exit code. It printed the drift and exited 0, so neither hook could fail.
+  if (totalViolations > 0) {
+    process.exitCode = 1;
+  }
 }
 
 function printHeader() {

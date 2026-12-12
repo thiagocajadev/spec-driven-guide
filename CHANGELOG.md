@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `code-style.md` holds the one banned-name list. The audit's heuristic gains `fn`, which the skill bans and it missed, and `src/assets/rules/sdg-rules.json` bans the same verbs, nouns and abbreviations, without its `handle` exception for event handlers, which tightens the gate. `canon-copies.test.mjs` compares all three.
   - The audit gains `Backlog Shape`: every `Pinned by` in `troubleshoot.md` names a test file that exists, or says in a sentence starting with "No" why no test exists. A record whose test was renamed or deleted read as protection that no longer ran. An absent file, or one with only the template's placeholder, is skipped.
   - `canon-copies.test.mjs` resolves every "`file.md`, Name" reference in the canon to a heading, a rule name or a table row of that file. The four flavors said they inherit "Security, Reliability, Narrative" from `code-style.md`, which has no such sections; they now inherit all of it, Security first included.
+- **This repository's narrative check can fail its hooks.** `check-narrative.mjs` printed the drift it found and exited 0, so the `.husky` commit-msg and pre-push hooks that run it could never refuse. It now exits 1 on any violation, pinned by a test that runs it on a planted file. Running the shipped commit-type check from `.husky/commit-msg` is parked: the edit to `.husky/` was refused by a permission check, and it waits for the developer.
 
 ## [11.4.0] - 2026-12-12
 
