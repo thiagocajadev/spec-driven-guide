@@ -106,7 +106,7 @@ A catalog copied in and wired to nothing. The developer activates each piece by 
 | `husky/`              | `commit-msg` and `pre-commit` hooks                                                        |
 | `eslint-rules/`       | The local ESLint rules behind the Form check                                               |
 | `eslint-config/`      | An ESLint snippet and a `.prettierrc`                                                      |
-| `scripts/`            | `bump.mjs` and `prune-backlog.mjs`                                                         |
+| `scripts/`            | `bump.mjs`, `prune-backlog.mjs` and `recall-backlog.mjs`                                   |
 | `line-endings/`       | A `.gitattributes` and an `.editorconfig` that agree on LF                                 |
 | `gitignore/`          | The managed `.gitignore` block                                                             |
 | `github-actions/`     | A release-please workflow, its config and its manifest, for `derived`                      |
@@ -130,14 +130,14 @@ The developer and the agent write this directory. It carries state across sessio
 
 `AGENTS.md` and the three files Session Start reads are in context from the first message. Everything else loads when a phase or a domain calls for it.
 
-| Moment        | Files read                                                                                                                                   |
-| :------------ | :------------------------------------------------------------------------------------------------------------------------------------------- |
-| Session start | `AGENTS.md`, `.ai/backlog/context.md`, `stack.md`, `session.md`                                                                              |
-| SPEC          | `templates/workflow.md`, `commands/sdg-<cycle>.md`, `competencies/delivery.md` on a `feat:` that needs it                                    |
-| PLAN          | writes `session.md` and `impact-map.md`                                                                                                      |
-| CODE          | `skills/code-style.md`, `flavor/principles.md`, the domain skills the task touches                                                           |
-| TEST          | the Form items of `code-style.md`; `review.md` for the fresh-context review of an `[M]` or `[L]` change, or one touching auth, data or money |
-| END           | `commands/sdg-end.md`, `versioning.md`, the writing skills, `tasks.md`, `learned.md`, `troubleshoot.md`                                      |
+| Moment        | Files read                                                                                                                                                                                                                                         |
+| :------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Session start | `AGENTS.md`, `.ai/backlog/context.md`, `stack.md`, `session.md`                                                                                                                                                                                    |
+| SPEC          | `templates/workflow.md`, `commands/sdg-<cycle>.md`, `competencies/delivery.md` on a `feat:` that needs it, the `learned.md` and `troubleshoot.md` entries `recall-backlog.mjs` prints for the files in play, and `troubleshoot.md` whole on `fix:` |
+| PLAN          | writes `session.md` and `impact-map.md`                                                                                                                                                                                                            |
+| CODE          | `skills/code-style.md`, `flavor/principles.md`, the domain skills the task touches                                                                                                                                                                 |
+| TEST          | the Form items of `code-style.md`; `review.md` for the fresh-context review of an `[M]` or `[L]` change, or one touching auth, data or money                                                                                                       |
+| END           | `commands/sdg-end.md`, `versioning.md`, the writing skills, `tasks.md`, `learned.md`, `troubleshoot.md`                                                                                                                                            |
 
 ### What it costs
 

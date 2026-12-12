@@ -1,8 +1,9 @@
 # Troubleshooting & RCA Logs
 
 > Persistent repository for failure records, Root Cause Analysis (RCA), and technical debt.
-> Loaded during `fix:` cycles to prevent regression. Phase SPEC recalls only the entries on the
-> files in play (`recall-backlog.mjs`), so every entry names the files it concerns by path.
+> Loaded whole during `fix:` cycles to prevent regression. Phase SPEC of every cycle recalls the
+> entries on the files in play (`recall-backlog.mjs`), so every entry names the files it concerns
+> by path.
 
 ## Failure Records (RCA)
 

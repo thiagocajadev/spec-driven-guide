@@ -18,6 +18,24 @@ node .ai/kit/tooling/scripts/prune-backlog.mjs [--keep N]
 - Idempotent: running twice with the same `--keep` is a no-op.
 - Intended for Phase END of each cycle.
 
+### `scripts/recall-backlog.mjs`
+
+Prints the `learned.md` and `troubleshoot.md` entries that name the files a
+request touches, so Phase SPEC reads those instead of the whole files.
+
+```
+node .ai/kit/tooling/scripts/recall-backlog.mjs <path> [<path>...]
+```
+
+- An entry matches on the same path, a directory that holds it, a file inside
+  a directory given as the path, or its bare file name. An absolute path is
+  read relative to the project.
+- No match prints nothing and exits 0. No usable path prints the usage and
+  exits 1.
+- The output stays under 2 KB: whole entries first, then the first line of
+  each entry that did not fit, then the count of any left out.
+- Run by `workflow.md`, Phase SPEC, step 5.
+
 ### `scripts/bump.mjs`
 
 The release bump of the `manual` mode, in one file: picks the next version,

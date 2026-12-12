@@ -398,7 +398,7 @@ Start with the [Quick Reference (CHEATSHEET)](docs/reference/CHEATSHEET.md) for 
 
 - [Reviewer evaluation](docs/reference/REVIEWER-EVAL.md): how the fresh-context reviewer was tested against planted defects, and what a review costs
 
-- [Audit evaluation](docs/reference/AUDIT-EVAL.md): the four briefs that audit the canon against its copies, how a round is scored, and when one is worth its cost
+- [Audit evaluation](docs/reference/AUDIT-EVAL.md): the briefs that audit the canon against its copies, how a round is scored, and when one is worth its cost
 
 - [Credits and Philosophies](docs/reference/REFERENCES.md): project influences and research credits
 

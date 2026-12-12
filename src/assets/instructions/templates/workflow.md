@@ -44,7 +44,7 @@ Prefixes route through `AGENTS.md`. Inside an active cycle, a message is Q&A (an
 2. **Goal**: One sentence saying what will be built and why.
 3. **Domain & Contracts**: Backend/Frontend/Fullstack. Inputs and outputs.
 4. **Verification Checklist**: Up to 5 yes/no checkpoints.
-5. **Assumptions and questions**: run `node .ai/kit/tooling/scripts/recall-backlog.mjs <paths>` on the files in play and read the `learned.md` and `troubleshoot.md` entries it prints, never the whole files. Settle every fact the repository can answer by reading it, then state each reading the request left open as a decision taken. `none` is a valid answer; an unstated assumption is not. Where two readings would produce materially different work, ask instead of assuming: numbered questions, decisions only, each with the answer you recommend and why, so the developer can settle them in one line.
+5. **Assumptions and questions**: run `node .ai/kit/tooling/scripts/recall-backlog.mjs <paths>` on the files in play and read the `learned.md` and `troubleshoot.md` entries it prints. Settle every fact the repository can answer by reading it, then state each reading the request left open as a decision taken. `none` is a valid answer; an unstated assumption is not. Where two readings would produce materially different work, ask instead of assuming: numbered questions, decisions only, each with the answer you recommend and why, so the developer can settle them in one line.
 6. **Approval Gate**: Stop. Wait for approval.
 
 </rule>
