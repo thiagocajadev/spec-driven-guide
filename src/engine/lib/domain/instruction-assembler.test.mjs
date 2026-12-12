@@ -587,8 +587,9 @@ describe("InstructionAssembler", () => {
      * more. Every flavor on disk is measured and the largest is held.
      */
     const FLAVOR_SELECTIONS = fileSystem
-      .readdirSync(FLAVORS_DIRECTORY)
-      .map((flavor) => ({ flavor }));
+      .readdirSync(FLAVORS_DIRECTORY, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => ({ flavor: entry.name }));
 
     const WORST_CASE_INPUT = FLAVOR_SELECTIONS.reduce((largest, selection) =>
       measureRouter(selection) > measureRouter(largest) ? selection : largest,
@@ -625,8 +626,12 @@ describe("InstructionAssembler", () => {
      * no prefix, so the router said "Ask: feat, fix..." to the one message it
      * had to route. The line now names it and sits above the no-prefix
      * fallback: 35 bytes, 3518 in the largest flavor, rounded to the next ten.
+     *
+     * why: lowered to 3450 by the same audit. The Skill Loading note restated
+     * Session Start, which already reads `stack.md`: 68 bytes, 3450 in the
+     * largest flavor.
      */
-    const TOKEN_BUDGET_BYTES = 3520;
+    const TOKEN_BUDGET_BYTES = 3450;
 
     it(`should stay under ${TOKEN_BUDGET_BYTES} bytes`, () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);

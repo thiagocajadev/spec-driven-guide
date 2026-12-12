@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - "Writing Soul" is `Docs Present`, which is all it checks; "Instruction Sync" is `Kit Sync`. Wiring `writing-lint` into the audit is a backlog item.
   - The maintainer Code Style scan covers the CLI entry point. `src/assets/tooling/` and `scripts/` fail 17 Form heuristics, so widening to them is a backlog item that lists each file.
   - The router budget measures every flavor and holds the largest, since the hand-picked worst case was not the worst.
+- **The Phase CODE load is 786 bytes smaller, and the router 68, with no rule lost.** Only text restated in the same load went: the Work Checklist descriptions that repeated the Form tables, a third statement of braced guards and a second of section banners, the ai-driven paragraph of `workflow.md` down to its load pointer, a Task Handoff sentence and an "Operational" line that restated the Phase Banner and Session Gate, and the router's note on `stack.md`, which Session Start already reads. The table row "Visual density" is "Vertical density", the name the checklist and its heuristic use. Both ceilings fell to the new measurement, 3450 and 33134, and the Phase CODE budget measures every flavor instead of a hand-picked one. Cutting further would remove a rule's reason or its `→ STOP`, so the old targets are recorded as decided against.
 
 ## [11.4.0] - 2026-12-12
 

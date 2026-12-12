@@ -129,7 +129,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 
 **Unattended runs.** A run with no developer between turns (a `/goal`, a loop, a scheduled agent) starts only with four things written down: a done condition a command can verify, the scope it may touch, a cap on turns or spend, and who signs off the result. The harness enforces them (`/goal`, a Stop hook that runs the done check, the permission mode); the protocol does not reimplement them. Automatic continuations stop after three without progress, and the run ends at a proposed commit, never a pushed one.
 
-**ai-driven mode.** The developer can move every approval to the front: one package of SPEC and PLAN for one or more epics, approved once, then CODE, TEST and END with no stops, audited in a final report. Only a developer message in chat activates it, for one run or until turned off, and `## Mode` in `session.md` remembers which. While that section holds it, load `.ai/kit/instructions/templates/ai-driven.md`.
+**ai-driven mode.** Every approval moves to the front: one package of SPEC and PLAN, approved once, audited in a final report. Only a developer message in chat activates it; while `## Mode` in `session.md` holds it, load `.ai/kit/instructions/templates/ai-driven.md`.
 
 **Evidence, in full.** A statement about this repository is grounded in a file read this session and carries its `file:line`, or it ships marked unverified. Absent means unverified: not read is not the same as not there, and "I did not check" is a cheap and valid answer. This binds the research behind a SPEC, the report that closes TEST, and the summary at END. Outside the repository, only the `land:` allow-list is fetchable, and a source is never invented.
 
@@ -145,7 +145,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 
 **Checkpoint** (after each atomic task): In `## Active` of `session.md`, mark the finished task done and the next one `- [IN_PROGRESS]` with a context note. The end of a wave is the natural point to hand over to a new session, since the suite is green there. `tasks.md` is written once, at END.
 
-The `## Active` entry carries the current phase, which is what the Phase Banner reads. A cycle whose phase lives only in the conversation does not survive a new session, and recovering it costs more than writing it did.
+The `## Active` entry carries the current phase, which is what the Phase Banner reads.
 
 **Proactive Handoff** (approaching limit): Write checkpoint. Announce: _"Approaching context limit. Saved checkpoint. Start new session."_
 
@@ -167,8 +167,6 @@ In working notes:
 4. **Fragments allowed**: "Fix bug. Task done." > "I have fixed the bug and the task is now done."
 5. **Technical integrity preserved**: paths, code blocks and identifiers stay whole, since a compressed path is a wrong path.
 6. **Pedagogical opt-in**: only when dev asks "why" or "explain".
-
-**Operational:** After END, suggest new session. Use `file:line` refs.
 
 </rule>
 

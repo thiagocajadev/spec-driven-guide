@@ -227,7 +227,7 @@ function buildMasterInstructions(selections) {
     const sections = [
       "## Phase CODE: Skill Loading",
       "",
-      "> Load on Phase CODE entry only. Match skills to task domain. Stack context lives in `stack.md`, already loaded at Session Start.",
+      "> Load on Phase CODE entry only. Match skills to task domain.",
       "",
     ];
 

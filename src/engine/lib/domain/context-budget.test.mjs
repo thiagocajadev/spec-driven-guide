@@ -11,17 +11,10 @@ const ASSETS = path.resolve(
   "../../../assets",
 );
 
-const WORST_CASE_FLAVOR = "vertical-slice";
-const PHASE_CODE_FILES = [
+const FLAVORS_DIRECTORY = path.join(ASSETS, "instructions", "flavors");
+const SHARED_PHASE_CODE_FILES = [
   path.join(ASSETS, "instructions", "templates", "workflow.md"),
   path.join(ASSETS, "skills", "code-style.md"),
-  path.join(
-    ASSETS,
-    "instructions",
-    "flavors",
-    WORST_CASE_FLAVOR,
-    "principles.md",
-  ),
 ];
 
 /**
@@ -58,23 +51,28 @@ const PHASE_CODE_FILES = [
  * had no prefix to route by, and Phase TEST names review.md's full review
  * trigger, auth, data and money included. The load grew 98 bytes, to 33919.
  * The same run trims duplicated text afterwards and lowers this ceiling.
+ *
+ * Lowered to 33134 by the same audit, which removed text restated verbatim in
+ * the same load: the checklist descriptions that repeated the Form tables, a
+ * third statement of braced guards, a second of section banners, the
+ * ai-driven paragraph down to its load pointer, the Task Handoff sentence
+ * that restated the Phase Banner's reason, and the router's note on
+ * `stack.md`. The load fell 786 bytes, from 33919 to 33133. The ceiling is
+ * that measurement plus the one spare byte the old ceiling had, not rounded
+ * up to ten, so the whole cut stays locked in. Every flavor is measured and
+ * the largest load is held, since the flavor's principles are part of it.
  */
-const PHASE_CODE_BUDGET_BYTES = 33920;
+const PHASE_CODE_BUDGET_BYTES = 33134;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {
-    const routerText = InstructionAssembler.buildMasterInstructions({
-      flavor: WORST_CASE_FLAVOR,
-    });
-
-    const fileBytes = PHASE_CODE_FILES.map(
-      (filePath) => fileSystem.statSync(filePath).size,
-    );
-
     const expectedMaxBytes = PHASE_CODE_BUDGET_BYTES;
-    const actualBytes =
-      Buffer.byteLength(routerText, "utf8") +
-      fileBytes.reduce((total, size) => total + size, 0);
+    const actualBytes = Math.max(
+      ...fileSystem
+        .readdirSync(FLAVORS_DIRECTORY, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => measurePhaseCodeLoad(entry.name)),
+    );
 
     const isWithinBudget = actualBytes <= expectedMaxBytes;
     const budgetMessage = `Phase CODE loads ${actualBytes} bytes (budget: ${expectedMaxBytes}).`;
@@ -82,3 +80,21 @@ describe("Phase CODE context budget", () => {
     assert.ok(isWithinBudget, budgetMessage);
   });
 });
+
+function measurePhaseCodeLoad(flavor) {
+  const routerText = InstructionAssembler.buildMasterInstructions({ flavor });
+
+  const loadedFiles = [
+    ...SHARED_PHASE_CODE_FILES,
+    path.join(FLAVORS_DIRECTORY, flavor, "principles.md"),
+  ];
+
+  const loadBytes =
+    Buffer.byteLength(routerText, "utf8") +
+    loadedFiles.reduce(
+      (total, filePath) => total + fileSystem.statSync(filePath).size,
+      0,
+    );
+
+  return loadBytes;
+}

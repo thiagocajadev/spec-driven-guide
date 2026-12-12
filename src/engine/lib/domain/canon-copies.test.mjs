@@ -533,8 +533,11 @@ function resolveKitSources(kitPath) {
     const routedFile = relativePath.slice(FLAVOR_ROUTE.length);
 
     const flavorSources = fileSystem
-      .readdirSync(path.join(ASSETS, FLAVORS_DIRECTORY))
-      .map((flavor) => `${FLAVORS_DIRECTORY}/${flavor}/${routedFile}`);
+      .readdirSync(path.join(ASSETS, FLAVORS_DIRECTORY), {
+        withFileTypes: true,
+      })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => `${FLAVORS_DIRECTORY}/${entry.name}/${routedFile}`);
 
     return flavorSources;
   }
