@@ -16,6 +16,9 @@ const packageJson = require("../../../../package.json");
 
 const PROJECT_ROOT = process.cwd();
 const SKIPPED_SCAN_REASON = "skipped: no files to scan";
+const AI_DRIVEN_BRANCH_PREFIX = "ai-driven/";
+const NARRATIVE_NOISE_LENGTH = 5;
+const RESULT_ICON = { passed: "✅", failed: "❌", pending: "⏳" };
 const { bootstrapIfDirect, isMaintainerMode } = FsUtils;
 
 async function auditGovernance(options = {}) {
@@ -86,13 +89,17 @@ function checkChangelogHealth() {
     : "";
 
   // 1. Block if narrative exists but wasn't promoted
-  if (hasUnreleased && narrative.length > 5) {
-    const pendingNarrativeIssue = {
-      isFailure: true,
-      reason: "Pending narrative in [Unreleased]. Run npm run bump.",
-    };
+  if (hasUnreleased) {
+    const branchName =
+      spawnSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
+        encoding: "utf8",
+      }).stdout?.trim() ?? "";
 
-    return pendingNarrativeIssue;
+    const pendingNarrativeResult = judgePendingNarrative(narrative, branchName);
+
+    if (pendingNarrativeResult) {
+      return pendingNarrativeResult;
+    }
   }
 
   // 2. Block if changes are staged but [Unreleased] is empty (The "Thiago" Gate)
@@ -112,7 +119,11 @@ function checkChangelogHealth() {
 
   const isReleaseContext = todayReleasePattern.test(content);
 
-  if (hasOtherStagedChanges && narrative.length <= 5 && !isReleaseContext) {
+  if (
+    hasOtherStagedChanges &&
+    narrative.length <= NARRATIVE_NOISE_LENGTH &&
+    !isReleaseContext
+  ) {
     const missingNarrativeIssue = {
       isFailure: true,
       reason:
@@ -124,6 +135,31 @@ function checkChangelogHealth() {
 
   const healthResult = { isFailure: false };
   return healthResult;
+}
+
+function judgePendingNarrative(narrative, branchName) {
+  if (narrative.length <= NARRATIVE_NOISE_LENGTH) {
+    const noPendingNarrative = null;
+    return noPendingNarrative;
+  }
+
+  // why: ai-driven.md holds the bump for the developer until the final report.
+  if (branchName.startsWith(AI_DRIVEN_BRANCH_PREFIX)) {
+    const awaitingBump = {
+      isFailure: false,
+      isPending: true,
+      reason: `pending: [Unreleased] waits for the bump after the ai-driven report (${branchName})`,
+    };
+
+    return awaitingBump;
+  }
+
+  const pendingNarrativeIssue = {
+    isFailure: true,
+    reason: "Pending narrative in [Unreleased]. Run npm run bump.",
+  };
+
+  return pendingNarrativeIssue;
 }
 
 function checkCodeStyleCompliance() {
@@ -283,41 +319,37 @@ function reportSummary(results) {
   console.log("  AUDIT SUMMARY");
   console.log("─".repeat(50));
 
-  const isDriftOk = !results.drift.isFailure;
   const driftReason = results.drift.value?.skipped
     ? "skipped: no manifest"
     : results.drift.error?.message?.message;
 
-  printResult("Instruction Sync", isDriftOk, driftReason);
+  printResult("Instruction Sync", results.drift, driftReason);
 
-  const isNarrativeOk = !results.narrative.isFailure;
-  printResult("Narrative (Changelog)", isNarrativeOk, results.narrative.reason);
+  printResult(
+    "Narrative (Changelog)",
+    results.narrative,
+    results.narrative.reason,
+  );
 
-  const isCodeStyleOk = !results.codeStyle.isFailure;
   const codeStyleReason = describeCodeStyle(results.codeStyle);
-  printResult("Code Style Compliance", isCodeStyleOk, codeStyleReason);
+  printResult("Code Style Compliance", results.codeStyle, codeStyleReason);
 
-  const isTestsOk = !results.tests.isFailure;
   const testsReason = results.tests.isSkipped
     ? SKIPPED_SCAN_REASON
     : results.tests.violations[0];
 
-  printResult("Test Expectations", isTestsOk, testsReason);
-
-  const isSoulOk = !results.soul.isFailure;
+  printResult("Test Expectations", results.tests, testsReason);
 
   const soulReason = results.soul.missing.length
     ? `Missing: ${results.soul.missing.join(", ")}`
     : null;
 
-  printResult("Writing Soul", isSoulOk, soulReason);
+  printResult("Writing Soul", results.soul, soulReason);
 
-  const isHygieneOk = !results.hygiene.isFailure;
   const hygieneReason = `Lint: ${results.hygiene.lint} | Tests: ${results.hygiene.test}`;
-  printResult("Code Hygiene", isHygieneOk, hygieneReason);
+  printResult("Code Hygiene", results.hygiene, hygieneReason);
 
-  const isBacklogOk = !results.backlog.isFailure;
-  printResult("Backlog Health", isBacklogOk, results.backlog.message);
+  printResult("Backlog Health", results.backlog, results.backlog.message);
 
   const totalFailures = [
     results.drift,
@@ -354,8 +386,12 @@ function describeCodeStyle(codeStyle) {
   return violationsReason;
 }
 
-function printResult(label, isPassed, reason) {
-  const icon = isPassed ? "✅" : "❌";
+function printResult(label, verdict, reason) {
+  const settledIcon = verdict.isFailure
+    ? RESULT_ICON.failed
+    : RESULT_ICON.passed;
+
+  const icon = verdict.isPending ? RESULT_ICON.pending : settledIcon;
   const truncatedReason = smartTruncate(reason, 10, 5);
   const paddedLabel = label.padEnd(25);
   const suffix = reason ? `· ${truncatedReason}` : "";
@@ -363,7 +399,7 @@ function printResult(label, isPassed, reason) {
   console.log(line);
 }
 
-export const AuditRunner = { audit: auditGovernance };
+export const AuditRunner = { audit: auditGovernance, judgePendingNarrative };
 
 bootstrapIfDirect(import.meta.url, () =>
   auditGovernance().catch(reportAuditError),

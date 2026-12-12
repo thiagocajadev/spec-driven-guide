@@ -1,0 +1,79 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { AuditRunner } from "./audit-bundle.mjs";
+
+const { judgePendingNarrative } = AuditRunner;
+
+const PENDING_NARRATIVE =
+  "- **`npm run gate` passes `npm audit` again.** The lockfile moved.";
+
+describe("AuditRunner.judgePendingNarrative", () => {
+  it("fails a pending narrative on the default branch, where the bump belongs", () => {
+    const branchName = "main";
+
+    const expectedIsFailure = true;
+    const actual = judgePendingNarrative(PENDING_NARRATIVE, branchName);
+    const actualIsFailure = actual.isFailure;
+
+    assert.equal(actualIsFailure, expectedIsFailure);
+  });
+
+  /**
+   * why: the ai-driven mode holds the bump for the developer until the final
+   * report, so every commit on its branch carries a pending [Unreleased]. A
+   * failure there turned the gate red on every ai-driven commit.
+   */
+  it("reports a pending narrative on an ai-driven branch as pending, not as a failure", () => {
+    const branchName = "ai-driven/npm-audit-dev-deps";
+
+    const expectedIsFailure = false;
+    const expectedIsPending = true;
+    const actual = judgePendingNarrative(PENDING_NARRATIVE, branchName);
+    const actualIsFailure = actual.isFailure;
+    const actualIsPending = actual.isPending;
+
+    assert.equal(actualIsFailure, expectedIsFailure);
+    assert.equal(actualIsPending, expectedIsPending);
+  });
+
+  it("does not exempt a branch that only contains the ai-driven name", () => {
+    const branchName = "feature/ai-driven/npm-audit";
+
+    const expectedIsFailure = true;
+    const actual = judgePendingNarrative(PENDING_NARRATIVE, branchName);
+    const actualIsFailure = actual.isFailure;
+
+    assert.equal(actualIsFailure, expectedIsFailure);
+  });
+
+  it("does not exempt a bare ai-driven branch, which is not the mode's namespace", () => {
+    const branchName = "ai-driven";
+
+    const expectedIsFailure = true;
+    const actual = judgePendingNarrative(PENDING_NARRATIVE, branchName);
+    const actualIsFailure = actual.isFailure;
+
+    assert.equal(actualIsFailure, expectedIsFailure);
+  });
+
+  it("still fails when git cannot name the branch", () => {
+    const unknownBranchName = "";
+
+    const expectedIsFailure = true;
+    const actual = judgePendingNarrative(PENDING_NARRATIVE, unknownBranchName);
+    const actualIsFailure = actual.isFailure;
+
+    assert.equal(actualIsFailure, expectedIsFailure);
+  });
+
+  it("finds nothing pending when [Unreleased] holds only its headings", () => {
+    const emptyNarrative = "";
+    const branchName = "main";
+
+    const expected = null;
+    const actual = judgePendingNarrative(emptyNarrative, branchName);
+
+    assert.equal(actual, expected);
+  });
+});

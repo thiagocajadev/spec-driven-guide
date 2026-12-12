@@ -4,6 +4,20 @@
 
 ## Failure Records (RCA)
 
+- **2026-12-11 Every ai-driven commit met a red gate**:
+  - **Issue**: The first ai-driven run in this repository finished its fix, wrote the CHANGELOG entry and then could not commit: the self-audit failed with "Pending narrative in [Unreleased]. Run npm run bump."
+  - **Root Cause**: Two rules shipped together without meeting. `ai-driven.md` holds the version bump for the developer until the final report, and `checkChangelogHealth` in `audit-bundle.mjs` failed on any narrative left in `[Unreleased]`. In a `release: manual` project the two cannot both hold before a commit.
+  - **Gotcha**: A new mode that moves a step (here the bump) must be run against every check that assumed the step's old place. The ai-driven tests pinned its own rules, not the audit's view of them.
+  - **Fix**: RESOLVED. On a branch whose name starts with `ai-driven/`, the pending narrative is reported as pending, not failed; every other branch is unchanged.
+  - **Pinned by**: `src/engine/bin/audit/audit-bundle.test.mjs`, "reports a pending narrative on an ai-driven branch as pending, not as a failure", with its siblings for the default branch and a name that only contains `ai-driven`.
+
+- **2026-12-11 `npm run gate` red on dev-only advisories**:
+  - **Issue**: The gate failed at its first step, `npm audit --audit-level=moderate`, while lint, the tests and the self-audit passed. It reported `cross-spawn` 7.0.6 (critical, three Windows command and argument injection advisories) and `minimatch` 11.0.9 (low, cache-key bypass).
+  - **Root Cause**: The advisories were published after the lockfile was written. Both packages come only through `eslint`, a devDependency, so nothing in the code changed; the lockfile pinned releases that had since been found vulnerable.
+  - **Gotcha**: A gate that runs `npm audit` can turn red with no commit at all. Read `npm ls <package>` before reaching for `overrides`: here eslint's ranges (`^7.0.6`, `^11.0.5`) already admitted the patched releases, and `npm audit fix` was enough.
+  - **Fix**: RESOLVED. Lockfile moved to `cross-spawn` 7.1.2 and `minimatch` 11.0.12; `package.json` unchanged.
+  - **Pinned by**: the `gate` script in `package.json`, whose first step is `npm audit --audit-level=moderate`. No `node:test` case: one would need the network and the live advisory database.
+
 - **2026-11-27 Reviewer adapter loaded as `CLAUDE.md`**:
   - **Issue**: Right after `tooling/agents/claude.md` was written, Claude Code loaded its text as the instructions for that directory, so any agent working there would have taken the reviewer's role.
   - **Root Cause**: Windows, and macOS by default, compare file names without case, so `claude.md` is `CLAUDE.md` to the harness. `gemini.md` would collide with `GEMINI.md` the same way, and the kit installs `tooling/` into every project.

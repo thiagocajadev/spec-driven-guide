@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`npm run gate` passes `npm audit` again.** Two packages that only eslint pulls in had published advisories: `cross-spawn` 7.0.6, critical, with three command and argument injection flaws on Windows, and `minimatch` 11.0.9, low, a cache-key bypass. The lockfile now resolves `cross-spawn` 7.1.2 and `minimatch` 11.0.12, both inside the ranges eslint already declares, so `package.json` is unchanged and no major version moved. Both are development dependencies; the published package never carried them.
+- **An ai-driven branch may hold a pending changelog.** The ai-driven mode leaves the version bump to the developer after the final report, while the audit failed on any narrative waiting in `[Unreleased]`, so every ai-driven commit in a `release: manual` project met a red gate. On a branch whose name starts with `ai-driven/`, the audit now reports that narrative as pending, neither failed nor passed, and names the branch. On every other branch it still fails until the bump.
+
 ## [11.3.0] - 2026-12-12
 
 ### Added
