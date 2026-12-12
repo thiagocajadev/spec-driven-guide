@@ -4,8 +4,11 @@
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 
+# why: each step ends the hook on failure by itself, whether or not the
+# runner sets errexit; without it only the last command's status counted.
 # 1. Pre-push sanity check (tests must pass)
-npm test
+npm test || exit 1
 
-# 2. Narrative Guard (ensure everything is versioned before push)
-node src/engine/bin/audit/check-narrative.mjs --pre-push
+# 2. Code narrative: the engine's code follows the Form heuristics of
+# code-style.md. It reads the code, not the changelog; exits 1 on drift.
+node src/engine/bin/audit/check-narrative.mjs || exit 1

@@ -10,5 +10,11 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 
-# Narrative Guard: Prevent committing feat/fix without changelog narrative
-node src/engine/bin/audit/check-narrative.mjs "$1"
+# why: the commit types are the shipped hook's, the one versioning.md is
+# pinned against, so this repository refuses the subjects it tells every
+# project to refuse. It runs first, so a bad subject is reported as one.
+sh src/assets/tooling/husky/commit-msg "$1" || exit 1
+
+# Code narrative: the engine's code follows the Form heuristics of
+# code-style.md. It reads the code, not the changelog; exits 1 on drift.
+node src/engine/bin/audit/check-narrative.mjs || exit 1
