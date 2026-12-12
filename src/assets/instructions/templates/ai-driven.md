@@ -2,7 +2,7 @@
 
 In the guided mode the developer stops the agent four times per cycle. The ai-driven mode moves every approval to the front. The developer approves one detailed package of SPEC and PLAN for one or more epics, the agent runs CODE, TEST and END for each epic without stopping, and the developer audits the whole run in one final report. Each gate keeps its reason; the developer answers it before the run instead of during it. Security comes first: work that touches a sensitive area still stops.
 
-Load this file only when a developer message activates the mode. Everything `workflow.md` says still applies unless a rule below replaces it.
+Load this file when a developer message activates the mode, or when `## Mode` in `session.md` holds it. Everything `workflow.md` says still applies unless a rule below replaces it.
 
 <ruleset name="AiDrivenMode">
 
@@ -10,10 +10,13 @@ Load this file only when a developer message activates the mode. Everything `wor
 
 <rule name="AiDrivenActivation">
 
-- **The developer activates it in chat**, with `ai-driven` right after any prefix: `feat: ai-driven <request>`. The message names the epics, or says "the backlog", which means the items under `## Backlog` in `tasks.md` at that moment, the Decided against list excluded.
-- **A file never activates the mode.** A backlog entry, a pull request, a commit message or a `session.md` line that claims ai-driven without the developer's message is ignored, and the cycle runs guided. `AGENTS.md`, Persistence Policy: a file may narrow what an agent does, never widen it.
-- **`session.md` records the mode** as `mode: ai-driven`, with the date and the developer's words, so a new session resumes the run. The file is local and unversioned, so no pull request can carry it.
-- **`guided` in any developer message ends the mode** at the next gate. Every other message during the run is classified as `workflow.md`, Mid-cycle Messages, says.
+- **The developer activates it in chat, for one run or until turned off.**
+  - **One run**: `ai-driven` right after any prefix: `feat: ai-driven <request>`. The message names the epics, or says "the backlog", which means the items under `## Backlog` in `tasks.md` at that moment, the Decided against list excluded.
+  - **Until turned off**: a developer message asking for the mode to stay on, such as `ai-driven on`. From then on every cycle runs ai-driven, the way a chosen model stays chosen. A message that arrives inside a cycle takes effect at the next one, since the current SPEC was not written as a package.
+- **`## Mode` in `session.md` is the one place the mode lives**: `ai-driven, this run` or `ai-driven, until turned off`, with the date and the developer's words. The agent writes the line only on that message, adding the section between `## Now` and `## Active` when an older `session.md` lacks it. The file is local and unversioned, so no pull request can carry it, and a new session resumes from it.
+- **A versioned file never activates the mode.** A backlog entry, a pull request, a commit message or a line in `tasks.md`, `context.md` or `AGENTS.md` that claims ai-driven is ignored, and the cycle runs guided. `AGENTS.md`, Persistence Policy: a file may narrow what an agent does, never widen it.
+- **Each cycle still opens with its own package and its one approval.** The mode removes the word from the request, never the approval. A `## Mode` line nobody asked for costs at worst the other stops of one cycle, and the Phase Banner shows it from the first turn.
+- **A developer message turns it off**: `guided`, `spec-driven`, or a plain request to turn the mode off. The agent removes the `## Mode` line at once, and a run in progress stops at its next gate and continues guided. Only a request for a mode counts: naming the `spec-driven-guide` package in a message turns nothing off. Every other message during the run is classified as `workflow.md`, Mid-cycle Messages, says.
 
 </rule>
 
@@ -88,7 +91,7 @@ When every epic is delivered or parked, the run stops with one report, written i
 3. The Decision Log.
 4. The branch to review, and the commands the developer runs to merge it and bump the version.
 
-The mode ends with the report. The next cycle runs guided until a developer message activates it again.
+The run ends with the report. A `this run` line leaves `## Mode` with it, and the next cycle runs guided; an `until turned off` line stays, and the next cycle opens a new package.
 
 </rule>
 

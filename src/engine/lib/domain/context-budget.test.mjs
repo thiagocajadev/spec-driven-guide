@@ -46,8 +46,14 @@ const PHASE_CODE_FILES = [
  * old one had 38 bytes to spare. The mode's own rules stay out of this load. The
  * developer asked for the mode first and the trimming after, so a backlog item
  * tracks bringing this back down.
+ *
+ * Raised to 33830 when the ai-driven mode became persistent: the Phase Banner
+ * names the mode, and the Guardrails paragraph loads the template from
+ * `## Mode` in `session.md`. The load grew 221 bytes, from 33600 to 33821,
+ * rounded to the next ten. The developer put performance and the solution
+ * ahead of the byte cost, and the trimming is reassessed later.
  */
-const PHASE_CODE_BUDGET_BYTES = 33600;
+const PHASE_CODE_BUDGET_BYTES = 33830;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

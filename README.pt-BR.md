@@ -259,7 +259,7 @@ Quando você confia no processo e prefere conferir no fim, escreva `ai-driven` l
 2. **O agente roda CODE, TEST e END de cada épico sem parar.** Cada épico passa pela revisão em contexto limpo e pelas verificações verdes, e termina num commit local num branch `ai-driven/<slug>`.
 3. **Você lê um relatório final**: o que foi entregue, os achados da revisão com a resposta a cada um, as escolhas que o agente registrou e o que ele estacionou.
 
-A segurança vem primeiro. Auth, segredos, dados ou dinheiro encontrados no CODE sem um SPEC que os previsse, uma dependência nova, uma operação destrutiva ou uma mudança na própria governança estacionam o épico em vez de virar decisão do agente. A execução segue com os épicos que não dependem dele. Um arquivo nunca liga o modo, só a sua mensagem, e push e merge continuam com você. As regras completas: [`ai-driven.md`](src/assets/instructions/templates/ai-driven.md).
+A segurança vem primeiro. Auth, segredos, dados ou dinheiro encontrados no CODE sem um SPEC que os previsse, uma dependência nova, uma operação destrutiva ou uma mudança na própria governança estacionam o épico em vez de virar decisão do agente. A execução segue com os épicos que não dependem dele. Só a sua mensagem liga o modo, e push e merge continuam com você. Para mantê-lo ligado entre ciclos, como um modelo escolhido, diga `ai-driven on`: cada ciclo ainda abre com o próprio pacote para aprovar, o banner de fase mostra `SDG · ai-driven ·` em todo turno, e `guided` desliga. Só o `session.md`, local e fora do git, guarda essa escolha. As regras completas: [`ai-driven.md`](src/assets/instructions/templates/ai-driven.md).
 
 ---
 

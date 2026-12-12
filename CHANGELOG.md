@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+## [11.4.0] - 2026-12-12
+
+### Added
+
+- **The ai-driven mode can stay on, the way a chosen model stays chosen.** Say `ai-driven on` in chat and every cycle runs ai-driven until a message says `guided`, `spec-driven` or asks to turn it off. Writing `ai-driven` after a prefix still covers one run.
+  - The mode lives only in a new `## Mode` section of `session.md`. The file is local and unversioned, so no pull request can switch another developer's agent into the mode, and END's Session Reset leaves the section alone. An older `session.md` gains it the first time the mode is turned on.
+  - Each cycle still opens with its own package and its one approval, and push, merge and release stay with the developer. A `## Mode` line nobody asked for saves at most the other stops of one cycle.
+  - The Phase Banner names the mode on every turn, `SDG · ai-driven · fix: · Phase CODE`, so such a line shows from the first turn.
+
 ## [11.3.1] - 2026-12-12
 
 ### Fixed

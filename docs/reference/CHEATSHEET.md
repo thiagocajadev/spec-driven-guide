@@ -139,7 +139,7 @@ The Agent **stops and waits for the Developer** four times: at SPEC and at PLAN 
 
 - **Broad requests**: PLAN groups the tasks into waves by the files they share, lettered A, B, C, each closed with the tests green.
 - **`[M]` and `[L]` changes**: before the TEST stop, a fresh-context review reads the SPEC and the diff, without the conversation, and reports fidelity to the SPEC and code quality apart. How the reviewer was tested: [Reviewer evaluation](REVIEWER-EVAL.md).
-- **`ai-driven` after any prefix**: the Developer approves one package of SPEC and PLAN for every epic, ordered by what each produces and consumes, and the Agent runs CODE, TEST and END for each without stopping. Each epic ends in a local commit on an `ai-driven/<slug>` branch; sensitive or unforeseen work parks instead of being decided, and one final report closes the run. Only the Developer's message activates it. Rules: [`ai-driven.md`](../../src/assets/instructions/templates/ai-driven.md).
+- **`ai-driven` after any prefix**: the Developer approves one package of SPEC and PLAN for every epic, ordered by what each produces and consumes, and the Agent runs CODE, TEST and END for each without stopping. Each epic ends in a local commit on an `ai-driven/<slug>` branch; sensitive or unforeseen work parks instead of being decided, and one final report closes the run. Only the Developer's message activates it, for one run or, with `ai-driven on`, until `guided` turns it off; the Phase Banner names the mode on every turn. Rules: [`ai-driven.md`](../../src/assets/instructions/templates/ai-driven.md).
 
 The phases in full: [Spec-Driven Guide](../concepts/SPEC-DRIVEN-GUIDE.md).
 

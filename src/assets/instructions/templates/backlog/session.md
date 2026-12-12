@@ -10,9 +10,12 @@
 
 <!-- current objective in one line, or empty between cycles -->
 
+## Mode
+
+<!-- ai-driven, <this run | until turned off>, <date>, "<the developer's words>". Written and removed only on a developer message; absent means guided. The Session Reset leaves this section alone. -->
+
 ## Active
 
-<!-- mode: ai-driven, <date>, "<the developer's words>". Only while a developer message activated it; absent means guided. -->
 <!-- - [IN_PROGRESS] phase: <SPEC|PLAN|CODE|TEST|END>. description: where it stopped and what comes next -->
 <!-- - [PARKED] <epic>: where it stopped, what it needs, what was tried -->
 

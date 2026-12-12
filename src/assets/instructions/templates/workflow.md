@@ -26,7 +26,7 @@ Every turn inside an active cycle opens with one line, before anything else:
 
 `SDG · <intent>: · Phase <NAME> · task <N/total>`
 
-For example: `SDG · fix: · Phase CODE · task 2/5`. A cycle planned in waves names the wave too: `SDG · feat: · Phase CODE · wave B · task 1/2`.
+For example: `SDG · fix: · Phase CODE · task 2/5`. A cycle planned in waves names the wave too: `SDG · feat: · Phase CODE · wave B · task 1/2`. While `## Mode` holds the ai-driven mode, the banner names it after `SDG`: `SDG · ai-driven · fix: · Phase CODE`.
 
 It reads its state from `.ai/backlog/session.md`, not from the conversation, which is what lets it survive a new session. One line is the whole cost, and it is what makes a skipped phase visible while it is happening instead of at the review.
 
@@ -129,7 +129,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 
 **Unattended runs.** A run with no developer between turns (a `/goal`, a loop, a scheduled agent) starts only with four things written down: a done condition a command can verify, the scope it may touch, a cap on turns or spend, and who signs off the result. The harness enforces them (`/goal`, a Stop hook that runs the done check, the permission mode); the protocol does not reimplement them. Automatic continuations stop after three without progress, and the run ends at a proposed commit, never a pushed one.
 
-**ai-driven mode.** The developer can move every approval to the front: one package of SPEC and PLAN for one or more epics, approved once, then CODE, TEST and END with no stops, audited in a final report. Only a developer message in chat activates it; then load `.ai/kit/instructions/templates/ai-driven.md`.
+**ai-driven mode.** The developer can move every approval to the front: one package of SPEC and PLAN for one or more epics, approved once, then CODE, TEST and END with no stops, audited in a final report. Only a developer message in chat activates it, for one run or until turned off, and `## Mode` in `session.md` remembers which. While that section holds it, load `.ai/kit/instructions/templates/ai-driven.md`.
 
 **Evidence, in full.** A statement about this repository is grounded in a file read this session and carries its `file:line`, or it ships marked unverified. Absent means unverified: not read is not the same as not there, and "I did not check" is a cheap and valid answer. This binds the research behind a SPEC, the report that closes TEST, and the summary at END. Outside the repository, only the `land:` allow-list is fetchable, and a source is never invented.
 

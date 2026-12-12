@@ -161,5 +161,6 @@ The guided cycle stops four times. With `ai-driven` right after the prefix, the 
 - **During the run**: CODE, TEST and END for each epic, with no stop. The fresh-context review runs on every epic, the checks run green before each local commit on the `ai-driven/<slug>` branch, and a choice that is not obvious goes into a Decision Log.
 - **When something was not foreseen**: an ordinary obstacle goes through the Circuit Breaker. A step that needs a decision the package did not take parks the epic at once, with no alternative tried, and the epics that do not consume its output carry on. Sensitive areas, new dependencies, destructive operations and changes to governance always park.
 - **After the run**: one report with each epic's commit, evidence, review findings, the Decision Log and what parked. Push, merge and the version bump stay with the developer.
+- **Kept on**: a developer message such as `ai-driven on` keeps the mode for every cycle until `guided` or `spec-driven` turns it off. Only `## Mode` in the local, unversioned `session.md` remembers it, each cycle still opens with its own package to approve, and the Phase Banner names the mode on every turn.
 
 The rules in full: [`ai-driven.md`](../../src/assets/instructions/templates/ai-driven.md).

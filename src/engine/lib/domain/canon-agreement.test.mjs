@@ -25,6 +25,14 @@ const AI_DRIVEN_PATH = path.join(
   "ai-driven.md",
 );
 const AI_DRIVEN_ROUTED_PATH = ".ai/kit/instructions/templates/ai-driven.md";
+const SESSION_TEMPLATE_PATH = path.join(
+  ASSETS,
+  "instructions",
+  "templates",
+  "backlog",
+  "session.md",
+);
+const AI_DRIVEN_BANNER = "`SDG · ai-driven · fix: · Phase CODE`";
 const AI_DRIVEN_SAFETY_RULES = [
   "Without one, that epic runs guided.",
   "auth, secrets, permissions, personal data or money found during CODE that the SPEC did not foresee",
@@ -33,6 +41,12 @@ const AI_DRIVEN_SAFETY_RULES = [
   "`ai-driven/<slug>`",
   "never on the default branch and never pushed",
   "## The final report",
+  "**Each cycle still opens with its own package and its one approval.**",
+  "**`## Mode` in `session.md` is the one place the mode lives**",
+  "**A developer message turns it off**",
+  "`ai-driven, this run` or `ai-driven, until turned off`",
+  "`guided`, `spec-driven`, or a plain request to turn the mode off",
+  "an `until turned off` line stays",
 ];
 const COMMANDS_DIRECTORY = path.join(ASSETS, "instructions", "commands");
 const VERSIONING_PATH = path.join(ASSETS, "skills", "versioning.md");
@@ -195,7 +209,7 @@ describe("canon agreement", () => {
       .find((line) => line.includes(AI_DRIVEN_ROUTED_PATH));
 
     const hasFileRule = readText(AI_DRIVEN_PATH).includes(
-      "A file never activates the mode.",
+      "A versioned file never activates the mode.",
     );
 
     const hasMessageCondition =
@@ -206,6 +220,26 @@ describe("canon agreement", () => {
       hasMessageCondition,
       "the router line lost its activation source",
     );
+  });
+
+  /**
+   * why: the persistent mode outlives the cycle that turned it on, so it sits
+   * in a section of `session.md` that END's Session Reset does not clear, and
+   * the banner names it on every turn, which is what makes a line nobody asked
+   * for visible at once.
+   */
+  it("keeps the ai-driven mode outside the reset and in the banner", () => {
+    const sessionLines = readText(SESSION_TEMPLATE_PATH).split("\n");
+
+    const expectedOrder = ["## Now", "## Mode", "## Active"];
+    const actualOrder = sessionLines.filter((line) =>
+      expectedOrder.includes(line),
+    );
+
+    const hasBannerMode = readText(WORKFLOW_PATH).includes(AI_DRIVEN_BANNER);
+
+    assert.deepEqual(actualOrder, expectedOrder);
+    assert.ok(hasBannerMode, "the Phase Banner no longer names the mode");
   });
 
   /**
