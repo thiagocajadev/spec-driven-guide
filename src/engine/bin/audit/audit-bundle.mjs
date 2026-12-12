@@ -24,6 +24,7 @@ const BACKTICKED_PATH = /`([^`\s]+\.[A-Za-z]\w*)`/g;
 const QUOTED_SPANS = /`[^`]*`|"[^"]*"/g;
 const TEST_FILE_NAME =
   /(?:^tests?[_.-]|[._-](?:test|spec)s?\.\w+$|(?:Test|Spec)s?\.\w+$)/;
+const RELEASE_LINE = /^release:\s*`?(\w+)/m;
 const NO_TEST_REASON = /(?:^|[.;:]\s*)no\s+(?:\S+\s+){0,2}?(?:test|case)/i;
 
 /**
@@ -85,8 +86,34 @@ function printHeader() {
   console.log(`${"─".repeat(50)}\n`);
 }
 
-function checkChangelogHealth() {
-  const changelogPath = path.join(PROJECT_ROOT, "CHANGELOG.md");
+/**
+ * why: on `release: derived` the release tooling writes CHANGELOG.md from the
+ * commit messages, and `workflow.md` tells the agent not to touch it, so an
+ * empty or pending `[Unreleased]` is the expected state, not a gap. An
+ * absent or unreadable key reads as `manual`, as `workflow.md` says.
+ */
+function readReleaseMode(projectRoot) {
+  const contextPath = path.join(projectRoot, ".ai", "backlog", "context.md");
+  const contextText = fileSystem.existsSync(contextPath)
+    ? fileSystem.readFileSync(contextPath, "utf8")
+    : "";
+
+  const releaseMode = contextText.match(RELEASE_LINE)?.[1] ?? "manual";
+  return releaseMode;
+}
+
+function checkChangelogHealth(projectRoot = PROJECT_ROOT) {
+  if (readReleaseMode(projectRoot) === "derived") {
+    const derivedReleaseResult = {
+      isFailure: false,
+      isSkipped: true,
+      reason: "skipped: release is derived, CI writes the changelog",
+    };
+
+    return derivedReleaseResult;
+  }
+
+  const changelogPath = path.join(projectRoot, "CHANGELOG.md");
   // why: a project before its first release, or on `derived` before CI writes
   // one, has no changelog yet. That is a state, not a narrative violation.
   if (!fileSystem.existsSync(changelogPath)) {
@@ -113,6 +140,7 @@ function checkChangelogHealth() {
   if (hasUnreleased) {
     const branchName =
       spawnSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
+        cwd: projectRoot,
         encoding: "utf8",
       }).stdout?.trim() ?? "";
 
@@ -125,6 +153,7 @@ function checkChangelogHealth() {
 
   // 2. Block if changes are staged but [Unreleased] is empty (The "Thiago" Gate)
   const stagedChanges = spawnSync("git", ["diff", "--staged", "--name-only"], {
+    cwd: projectRoot,
     encoding: "utf8",
   }).stdout.trim();
 
@@ -570,6 +599,7 @@ export const AuditRunner = {
   audit: auditGovernance,
   judgePendingNarrative,
   judgeBacklogShape,
+  checkChangelogHealth,
   pickResultIcon,
   describeCompliance,
 };

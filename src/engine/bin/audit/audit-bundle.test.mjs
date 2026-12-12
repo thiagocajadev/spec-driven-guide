@@ -1,5 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fileSystem from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
 
 import { AuditRunner } from "./audit-bundle.mjs";
 
@@ -256,5 +260,120 @@ describe("AuditRunner.judgeBacklogShape", () => {
 
     assert.equal(actualSkipped, expectedSkipped);
     assert.equal(actualFailure, expectedFailure);
+  });
+});
+
+describe("AuditRunner.checkChangelogHealth on the release mode", () => {
+  const EMPTY_UNRELEASED =
+    "# Changelog\n\n## [Unreleased]\n\n### Added\n\n## [1.0.0] - 2020-01-01\n\n- First.\n";
+
+  function buildProject(releaseLine) {
+    const projectRoot = fileSystem.mkdtempSync(
+      path.join(os.tmpdir(), "audit-release-"),
+    );
+
+    const backlogDirectory = path.join(projectRoot, ".ai", "backlog");
+    fileSystem.mkdirSync(backlogDirectory, { recursive: true });
+    fileSystem.writeFileSync(
+      path.join(backlogDirectory, "context.md"),
+      `# Project\n\n${releaseLine}\n`,
+    );
+
+    fileSystem.writeFileSync(
+      path.join(projectRoot, "CHANGELOG.md"),
+      EMPTY_UNRELEASED,
+    );
+
+    fileSystem.writeFileSync(
+      path.join(projectRoot, "feature.mjs"),
+      "export {};\n",
+    );
+
+    // why: inside a git hook GIT_DIR and GIT_INDEX_FILE point at this
+    // repository, and the fixture's git calls would write to its index.
+    const isolatedEnvironment = { ...process.env };
+    delete isolatedEnvironment.GIT_DIR;
+    delete isolatedEnvironment.GIT_INDEX_FILE;
+    delete isolatedEnvironment.GIT_WORK_TREE;
+
+    const gitOptions = { cwd: projectRoot, env: isolatedEnvironment };
+    const initOutcome = spawnSync("git", ["init", "--quiet"], gitOptions);
+    const addOutcome = spawnSync("git", ["add", "feature.mjs"], gitOptions);
+    const didPrepareGit = initOutcome.status === 0 && addOutcome.status === 0;
+
+    assert.ok(didPrepareGit, "git could not prepare the fixture project");
+
+    return projectRoot;
+  }
+
+  it("skips the narrative check on release: derived, where CI writes the changelog", () => {
+    const projectRoot = buildProject("release: `derived`");
+
+    try {
+      const actualVerdict = AuditRunner.checkChangelogHealth(projectRoot);
+
+      const expectedSkipped = true;
+      const expectedFailure = false;
+      const expectedReason = /release is derived/;
+      const actualSkipped = actualVerdict.isSkipped;
+      const actualFailure = actualVerdict.isFailure;
+      const actualReason = actualVerdict.reason;
+
+      assert.equal(actualSkipped, expectedSkipped);
+      assert.equal(actualFailure, expectedFailure);
+      assert.match(actualReason, expectedReason);
+    } finally {
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("reads an unquoted release: derived the same way", () => {
+    const projectRoot = buildProject("release: derived");
+
+    try {
+      const actualVerdict = AuditRunner.checkChangelogHealth(projectRoot);
+
+      const expectedSkipped = true;
+      const actualSkipped = actualVerdict.isSkipped;
+
+      assert.equal(actualSkipped, expectedSkipped);
+    } finally {
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("still fails staged work with an empty [Unreleased] on release: manual", () => {
+    const projectRoot = buildProject("release: `manual`");
+
+    try {
+      const actualVerdict = AuditRunner.checkChangelogHealth(projectRoot);
+
+      const expectedFailure = true;
+      const expectedReason =
+        /Staged changes detected but \[Unreleased\] is empty/;
+
+      const actualFailure = actualVerdict.isFailure;
+      const actualReason = actualVerdict.reason;
+
+      assert.equal(actualFailure, expectedFailure);
+      assert.match(actualReason, expectedReason);
+    } finally {
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("reads an absent release key as manual", () => {
+    const projectRoot = buildProject("stack: Node.js");
+
+    try {
+      const actualVerdict = AuditRunner.checkChangelogHealth(projectRoot);
+
+      const expectedFailure = true;
+      const actualFailure = actualVerdict.isFailure;
+
+      assert.equal(actualFailure, expectedFailure);
+    } finally {
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+    }
   });
 });
