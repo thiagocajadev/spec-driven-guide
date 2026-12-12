@@ -75,7 +75,7 @@ Answer two questions:
   - Each command against the phases.
   - The backlog templates against the sections the agent must write.
   - The ai-driven governance impediment.
-  - The Guardrails "Enforced by" claims against the tooling that actually exists.
+  - The Guardrails "Enforced by" claims against the tooling that exists.
 - B. Rules that exist only as prose, with no test or audit check pinning them. Name the cheap checks that are feasible, and check that every `.ai/kit/...` path resolves (use `kit-emission.mjs` for the mapping).
 
 Report Part A as a list with a severity of contradiction, stale or nit, and Part B as a table. Keep the report under 1200 words.

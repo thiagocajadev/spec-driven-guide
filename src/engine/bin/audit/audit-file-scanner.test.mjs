@@ -32,3 +32,22 @@ describe("AuditFileScanner.getMaintainerFiles", () => {
     assert.deepEqual(actualTestFiles, expectedTestFiles);
   });
 });
+
+describe("AuditFileScanner, one list read recursively", () => {
+  it("inspects a module nested below a listed directory", () => {
+    const nestedModule = path.join(
+      "src",
+      "engine",
+      "config",
+      "heuristics",
+      "narrative-heuristics.mjs",
+    );
+
+    const expectedIncluded = true;
+    const actualIncluded = AuditFileScanner.getMaintainerFiles().some(
+      (filePath) => filePath.endsWith(nestedModule),
+    );
+
+    assert.equal(actualIncluded, expectedIncluded);
+  });
+});

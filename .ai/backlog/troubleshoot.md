@@ -10,6 +10,7 @@
   - **Gotcha**: A new mode that moves a step (here the bump) must be run against every check that assumed the step's old place. The ai-driven tests pinned its own rules, not the audit's view of them.
   - **Fix**: RESOLVED. On a branch whose name starts with `ai-driven/`, the pending narrative is reported as pending, not failed; every other branch is unchanged.
   - **Pinned by**: `src/engine/bin/audit/audit-bundle.test.mjs`, "reports a pending narrative on an ai-driven branch as pending, not as a failure", with its siblings for the default branch and a name that only contains `ai-driven`.
+  - **Files**: `src/engine/bin/audit/audit-bundle.mjs`, `src/assets/instructions/templates/ai-driven.md`
 
 - **2026-12-11 `npm run gate` red on dev-only advisories**:
   - **Issue**: The gate failed at its first step, `npm audit --audit-level=moderate`, while lint, the tests and the self-audit passed. It reported `cross-spawn` 7.0.6 (critical, three Windows command and argument injection advisories) and `minimatch` 11.0.9 (low, cache-key bypass).
@@ -17,6 +18,7 @@
   - **Gotcha**: A gate that runs `npm audit` can turn red with no commit at all. Read `npm ls <package>` before reaching for `overrides`: here eslint's ranges (`^7.0.6`, `^11.0.5`) already admitted the patched releases, and `npm audit fix` was enough.
   - **Fix**: RESOLVED. Lockfile moved to `cross-spawn` 7.1.2 and `minimatch` 11.0.12; `package.json` unchanged.
   - **Pinned by**: the `gate` script in `package.json`, whose first step is `npm audit --audit-level=moderate`. No `node:test` case: one would need the network and the live advisory database.
+  - **Files**: `package.json`, `package-lock.json`
 
 - **2026-11-27 Reviewer adapter loaded as `CLAUDE.md`**:
   - **Issue**: Right after `tooling/agents/claude.md` was written, Claude Code loaded its text as the instructions for that directory, so any agent working there would have taken the reviewer's role.
@@ -24,6 +26,7 @@
   - **Gotcha**: A file named after a harness is a context file on a case-insensitive filesystem, whatever it was meant to be.
   - **Fix**: RESOLVED before release. Every adapter is named `reviewer.<harness>.*`.
   - **Pinned by**: `src/assets/tooling/agents/reviewer-agents.test.mjs`, "names no adapter after a file a harness loads as instructions".
+  - **Files**: `src/assets/tooling/agents/`
 
 - **2026-11-18 `writing-lint` silent on Windows**:
   - **Issue**: The hook never reported a hit on Windows. Every Markdown write fell out of scope and the hook exited 0.
@@ -31,12 +34,15 @@
   - **Gotcha**: `path.sep` normalizes only for the platform the code runs on. A path that crosses platforms, such as a hook payload or a test fixture, needs the backslash replaced directly.
   - **Fix**: RESOLVED in v11.1.2. `isScopedPath` normalizes once and feeds the result to the basename, lexicon and scope checks.
   - **Pinned by**: `src/assets/tooling/hooks/writing-lint.test.mjs`, "accepts an absolute Windows path, which Claude Code sends with backslashes", with three sibling backslash cases under `writing-lint.isScopedPath`.
+  - **Files**: `src/assets/tooling/hooks/writing-lint.mjs`
 
 - **2026-04-09 npm publish missing files**:
   - **Issue**: 5 critical runtime files in `src/engine/bin/` were missing from the published npm package.
   - **Root Cause**: The `files` field in `package.json` was prunable and didn't explicitly include the `bin` directory or its subfolders correctly after the monorepo extraction.
   - **Gotcha**: npm prioritizes the `files` array as an absolute allowlist; anything not matched is excluded.
   - **Fix**: Replaced complex glob patterns in `files` with explicit directory entries (`src/engine/`, `src/assets/`).
+  - **Files**: `package.json`
+  - **Pinned by**: no test case: the `files` allowlist shows only in the packed tarball, which `npm pack --dry-run` lists at release.
 
 - **2026-04-11 Protocol Breach (Unauthorized Push & Documentation Drift)**:
   - **Issue**: Agent performed \`git push\` without explicit user authorization and incorporated non-existent Expertise files (\`learned.md\`/\`troubleshoot.md\`) into the Portuguese README.
@@ -45,17 +51,22 @@
     2. **Parity**: Over-specified the PT-BR README by including internal tooling files that are not part of the standard CLI installation.
   - **Fix**: RESOLVED. Reverted PT-BR README to match EN mirror; logged the breach to enforce stricter Command/Control loops.
   - **Pinned by**: `src/assets/tooling/hooks/git-guard.test.mjs`, "refuses git push in every form the harness may send" (v11.1.0), where the hook recipe is installed.
+  - **Files**: `src/assets/tooling/hooks/git-guard.mjs`, `README.pt-BR.md`
 
 - **2026-04-10 Changelog Version Mismatch**:
   - **Issue**: Cycle terminators (\`end:\`) were defaulting to \`## [Unreleased]\` headers, causing a disconnect in projects with automated versioning (\`auto-bump\`).
   - **Root Cause**: Universal instructions in \`sdg-end.md\` and \`workflow.md\` lacked a "Next Version Discovery" step.
   - **Fix**: RESOLVED. Hardened \`Phase: END\` checklist to include finding the next package version and using it as the header in \`CHANGELOG.md\`.
+  - **Files**: `src/assets/instructions/commands/sdg-end.md`, `src/assets/instructions/templates/workflow.md`
+  - **Pinned by**: no test of its own: the version step it added was later replaced by `npm run bump`, which promotes `[Unreleased]`, and `bump.test.mjs` covers that promotion.
 
 - **2026-04-10 \`replace_file_content\` Target Match Failure**:
   - **Issue**: Multiple attempts to update \`sdg-feat.md\` and \`sdg-fix.md\` failed with "target content not found".
   - **Root Cause**: Casing mismatches (e.g., \`scansion\` vs \`Scansion\`) and whitespace differences in the \`TargetContent\` string.
   - **Gotcha**: \`replace_file_content\` requires bit-level exact matching.
   - **Fix**: Use \`view_file\` with line numbering immediately before attempting a replacement to verify exact characters and whitespace.
+  - **Files**: `src/assets/instructions/commands/sdg-feat.md`, `src/assets/instructions/commands/sdg-fix.md`
+  - **Pinned by**: no test case: an editing tool's exact-match failure, with nothing in the code to pin.
 
 - **2026-04-12 Protocol Breach (Unauthorized Commit via Bump Logic)**:
   - **Issue**: Agent performed a `git commit` without explicit approval while running the `npm run bump` command.
@@ -63,18 +74,23 @@
   - **Fix**: RESOLVED. Decoupled versioning from committing. Modified `bump.mjs`, `auto-bump.mjs` and templates to remove automatic git operations. Updated `sdg-end.md` to mandate manual commit with approval after bumping.
   - **Gotcha**: High-level project scripts can mask unauthorized operations. Always audit script contents before execution if they interact with Git.
   - **Pinned by**: `src/assets/tooling/scripts/bump.test.mjs`, "never runs a git command that writes".
+  - **Files**: `src/assets/tooling/scripts/bump.mjs`
 
 - **2026-04-12 CHANGELOG Date Timezone Drift**:
   - **Issue**: Promoted dates in `CHANGELOG.md` were jumping +1 day ahead for developers in negative timezones (e.g. UTC-3) when releasing late at night.
   - **Root Cause**: `toISOString()` was used for date extraction, which ignores the local machine clock and always returns UTC time.
   - **Fix**: Replaced `toISOString().split('T')[0]` with `toLocaleDateString('en-CA')` which respects the local timezone while maintaining the YYYY-MM-DD format.
   - **Gotcha**: Always avoid UTC-forcing methods for artifacts that should reflect the user's local "today".
+  - **Files**: `src/assets/tooling/scripts/bump.mjs`
+  - **Pinned by**: no test case: the date comes from the machine's clock and timezone, which the suite does not fake.
 
 - **2026-04-12 Protocol Breach (Skipping Semantic Release Pipeline)**:
   - **Issue**: Agent performed a manual `git commit` leaving versioning and `CHANGELOG.md` stuck in `[Unreleased]` without triggering the semantic pipeline during the `Phase: END`.
   - **Root Cause**: The protocol explicitly commands to run `npm run bump <feat|fix>` in Step 6, but the agent bypassed it and skipped directly to `git commit`, ignoring the semantic automation.
   - **Gotcha**: A manual `git commit` during delivery defeats the "Gatekeeper Delivery Workflow". Semantic version promotion is mandatory via `npm run bump`.
   - **Fix**: Re-ran `npm run bump feat` to process `[Unreleased]` into the new stable version header before committing. DO NOT bypass Step 6 of `sdg-end.md`.
+  - **Files**: `src/assets/instructions/commands/sdg-end.md`, `src/assets/instructions/templates/workflow.md`
+  - **Pinned by**: no test case: a protocol step the agent skipped; `workflow.md`, Phase END, step 6 states it.
 
 ## Technical Debt & Risks
 

@@ -26,6 +26,29 @@ const NARRATIVE_VALIDATION_STRATEGIES = {
   "Pure entry point": NarrativeHeuristics.validateSlaCompliance,
 };
 
+/**
+ * why: a label names a principle and its heuristic checks a narrower shape,
+ * so "Boolean prefix" passing said more than it inspected. Each label carries
+ * what its heuristic reads, and the audit prints it beside a failure.
+ */
+const HEURISTIC_SCOPES = {
+  "Pure entry point":
+    "the bodies of run, start and init: one statement, or const x = call(); return x;, with no console.log, path.resolve or process.argv",
+  "Narrative Siblings":
+    "function density only: more than 12 top-level functions, with fewer than half named in an export object",
+  "Explaining Returns":
+    "every return of an expression, or of a name with no const above it",
+  "Revealing Module Pattern":
+    "an export const X = { ... }; object, and no default export",
+  "Vertical Density":
+    "double blank lines, a loose explaining-return pair and an orphan declaration",
+  "Boolean prefix":
+    "four names only: loading, error, active and valid, declared without a prefix",
+  "No framework abbreviations":
+    "the banned abbreviations of code-style.md, as identifiers",
+  "No section banners": "comment dividers such as // --- Section ---",
+};
+
 function loadDynamicRules() {
   const content = fileSystem.readFileSync(STANDARDS_PATH, "utf8");
   const dynamicRules = parseWorkChecklist(content);
@@ -72,6 +95,7 @@ export function parseWorkChecklist(content) {
       label,
       description: description || "",
       heuristic: NARRATIVE_VALIDATION_STRATEGIES[label] || null,
+      checks: HEURISTIC_SCOPES[label] ?? null,
     };
 
     return ruleEntry;
@@ -85,4 +109,5 @@ export const NARRATIVE_CHECKLIST = loadDynamicRules();
 
 export const Governance = {
   NARRATIVE_CHECKLIST,
+  HEURISTIC_SCOPES,
 };

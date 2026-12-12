@@ -164,6 +164,7 @@ async function dispatchSubcommand(args) {
       const { AuditRunner } = await import("./audit/audit-bundle.mjs");
       const auditResult = await AuditRunner.audit({
         isHygieneSkipped: args.isHygieneSkipped,
+        isStrict: args.isStrict,
       });
 
       return auditResult;

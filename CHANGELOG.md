@@ -18,6 +18,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - During an ai-driven run, also `git pull` and a `git reset` to a revision `git rev-parse` resolves (`git reset main`); `git reset <file>` still passes.
   - A `-n` or `--no-verify` inside a quoted `-m` message is text, no longer a refused flag.
   - `check-scope.mjs --message`, run by the shipped `husky/commit-msg`, adds `Scope-Map: sha256:<12 hex>` to each commit of a run: two values mean the map changed mid-run, and a run commit without one was made with the hooks off.
+- **The audit runs strict in CI, warns about a router above the project and checks the voice of this repository's docs.**
+  - `audit --strict` fails every check that skipped, except the hygiene step `--skip-hygiene` asked to skip. CI runs it, after `init --quick` and a `git diff --exit-code` that fails on a hand edit to a file `init` generates, with the full history the ceiling ratchet needs.
+  - A new warning state (⚠️) reports without failing. "Parent Router" uses it for an `AGENTS.md` in any folder above the project, which agents load together with the project's own.
+  - "Writing Voice" runs `writing-lint` over the docs, the skills and the `[Unreleased]` part of `CHANGELOG.md`, and fails on any hit. In a project it reports skipped: the hook is the developer's to wire. `docs/CHANGELOG-archive.md` is out of its scope, since released text is history.
+
+### Changed
+
+- **Two audit checks inspect what they claim to.**
+  - Backlog Shape now reads every failure record in `troubleshoot.md`: each one names its files (`Files:`) and carries a "Pinned by", besides the test it names existing. A record that fails says so by line. The fix is one line each: a `Files:` line naming the paths, and a `Pinned by:` line naming the test file and test, or a sentence that starts with "No test".
+  - Each Form label of the Code Style check prints what its heuristic reads: "Boolean prefix" checks four names, "Narrative Siblings" checks function density. The engine is read recursively, so a nested module is inspected, and the commit-msg narrative check reads the same list as the audit.
 
 ### Fixed
 

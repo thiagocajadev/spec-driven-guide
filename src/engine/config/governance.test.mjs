@@ -33,6 +33,15 @@ describe("governance.NARRATIVE_CHECKLIST", () => {
     assert.equal(orphanCount, expectedOrphanCount, failureMessage);
   });
 
+  it("says what each enforced label's heuristic checks", () => {
+    const expectedUnscoped = [];
+    const actualUnscoped = NARRATIVE_CHECKLIST.filter(
+      (rule) => rule.heuristic !== null && !rule.checks,
+    ).map((rule) => rule.label);
+
+    assert.deepEqual(actualUnscoped, expectedUnscoped);
+  });
+
   it("exposes Pure entry point, Explaining Returns, and Boolean prefix as enforced rules", () => {
     const ruleLabels = NARRATIVE_CHECKLIST.map((rule) => rule.label);
     const requiredRules = [

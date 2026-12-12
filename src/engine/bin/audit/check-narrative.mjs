@@ -2,6 +2,7 @@ import fileSystem from "node:fs";
 import path from "node:path";
 import { NARRATIVE_CHECKLIST } from "../../config/governance.mjs";
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
+import { AuditFileScanner } from "./audit-file-scanner.mjs";
 
 /**
  * Narrative Auditor: code-as-a-story compliance tool.
@@ -36,33 +37,8 @@ function printHeader() {
 }
 
 function collectTargetFiles() {
-  const targetDirectories = [
-    path.join(PROJECT_ROOT, "src", "engine", "lib", "core"),
-    path.join(PROJECT_ROOT, "src", "engine", "lib", "domain"),
-    path.join(PROJECT_ROOT, "src", "engine", "lib", "infra"),
-    path.join(PROJECT_ROOT, "src", "engine", "bin"),
-    path.join(PROJECT_ROOT, "src", "engine", "bin", "init"),
-    path.join(PROJECT_ROOT, "src", "engine", "bin", "audit"),
-    path.join(PROJECT_ROOT, "src", "engine", "bin", "maintenance"),
-    path.join(PROJECT_ROOT, "src", "engine", "bin", "lifecycle"),
-  ];
-
-  const files = targetDirectories.flatMap((directory) => {
-    if (!fileSystem.existsSync(directory)) {
-      const emptyList = [];
-      return emptyList;
-    }
-
-    const directoryFiles = fileSystem
-      .readdirSync(directory)
-      .filter((file) => file.endsWith(".mjs") && !file.endsWith(".test.mjs"))
-      .map((file) => path.join(directory, file));
-
-    return directoryFiles;
-  });
-
-  const collectedFiles = files;
-  return collectedFiles;
+  const targetFiles = AuditFileScanner.getMaintainerFiles();
+  return targetFiles;
 }
 
 function scanFilesForViolations(files) {

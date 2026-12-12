@@ -26,6 +26,15 @@ function buildCatalog(lexiconLines, language) {
 }
 
 describe("writing-lint.isScopedPath", () => {
+  it("leaves out the changelog archive, whose released text is history", () => {
+    const inputPath = "docs/CHANGELOG-archive.md";
+
+    const expectedIsScoped = false;
+    const actualIsScoped = isScopedPath(inputPath);
+
+    assert.equal(actualIsScoped, expectedIsScoped);
+  });
+
   it("accepts skills markdown under src/assets/skills", () => {
     const inputPath = "src/assets/skills/code-style.md";
     const actualIsScoped = isScopedPath(inputPath);

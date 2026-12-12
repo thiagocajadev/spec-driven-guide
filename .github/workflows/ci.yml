@@ -20,7 +20,11 @@ jobs:
         node-version: [24]
 
     steps:
+      # why: the ceiling ratchet compares each ceiling with origin/main and
+      # reads the trailers since it, which a shallow clone does not hold.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js ${{ matrix.node-version }} on ${{ matrix.os }}
         uses: actions/setup-node@v4
@@ -40,7 +44,12 @@ jobs:
       - name: Test
         run: npm test
 
+      # why: init rewrites what the canon owns (AGENTS.md, the manifest, the
+      # .gitignore block), so any diff it leaves is a hand edit committed to a
+      # generated file, which Router Sync skips on a version mismatch. Under
+      # --strict a skipped check fails instead of reading as a pass.
       - name: Self-audit
         run: |
           npm run dev -- init --quick
-          npm run dev -- audit --skip-hygiene
+          git diff --exit-code
+          npm run dev -- audit --strict --skip-hygiene

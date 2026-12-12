@@ -4,51 +4,27 @@ import path from "node:path";
 const PROJECT_ROOT = process.cwd();
 
 /**
- * why: each directory is read flat, so `src/engine/bin` adds only the CLI's
- * entry point. `src/assets/tooling/` and `scripts/` follow other shapes
- * (ESLint rules, hooks run as scripts) and stay out until the backlog item
- * that measures them lands; the audit reports how many files it inspected.
+ * why: one list, read recursively, so a nested module such as
+ * `config/heuristics/` is inspected, and the narrative hook reads the same
+ * files as the audit instead of a copy that drifted from it.
  */
-const MAINTAINER_DIRECTORIES = [
-  path.join(PROJECT_ROOT, "src", "engine", "bin"),
-  path.join(PROJECT_ROOT, "src", "engine", "lib", "core"),
-  path.join(PROJECT_ROOT, "src", "engine", "lib", "domain"),
-  path.join(PROJECT_ROOT, "src", "engine", "lib", "infra"),
-  path.join(PROJECT_ROOT, "src", "engine", "bin", "init"),
-  path.join(PROJECT_ROOT, "src", "engine", "bin", "audit"),
-  path.join(PROJECT_ROOT, "src", "engine", "bin", "maintenance"),
-  path.join(PROJECT_ROOT, "src", "engine", "bin", "lifecycle"),
-  path.join(PROJECT_ROOT, "src", "engine", "config"),
-];
+const MAINTAINER_ROOTS = [path.join(PROJECT_ROOT, "src", "engine")];
 
 function getMaintainerFiles() {
-  const sourceFiles = MAINTAINER_DIRECTORIES.flatMap((directory) => {
-    if (!fileSystem.existsSync(directory)) {
-      const noSourceFiles = [];
-      return noSourceFiles;
-    }
-
-    return fileSystem
-      .readdirSync(directory)
-      .filter((file) => file.endsWith(".mjs") && !file.endsWith(".test.mjs"))
-      .map((file) => path.join(directory, file));
-  });
+  const sourceFiles = MAINTAINER_ROOTS.flatMap((root) =>
+    getFilesRecursive(
+      root,
+      (file) => file.endsWith(".mjs") && !file.endsWith(".test.mjs"),
+    ),
+  );
 
   return sourceFiles;
 }
 
 function getMaintainerTestFiles() {
-  const testFiles = MAINTAINER_DIRECTORIES.flatMap((directory) => {
-    if (!fileSystem.existsSync(directory)) {
-      const noTestFiles = [];
-      return noTestFiles;
-    }
-
-    return fileSystem
-      .readdirSync(directory)
-      .filter((file) => file.endsWith(".test.mjs"))
-      .map((file) => path.join(directory, file));
-  });
+  const testFiles = MAINTAINER_ROOTS.flatMap((root) =>
+    getFilesRecursive(root, (file) => file.endsWith(".test.mjs")),
+  );
 
   return testFiles;
 }
@@ -84,6 +60,7 @@ function getFilesRecursive(baseDir, filterFn) {
 }
 
 export const AuditFileScanner = {
+  MAINTAINER_ROOTS,
   getMaintainerFiles,
   getMaintainerTestFiles,
   getFilesRecursive,

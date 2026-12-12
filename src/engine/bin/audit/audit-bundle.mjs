@@ -5,6 +5,8 @@ import { createRequire } from "node:module";
 import { SyncChecker } from "./check-sync.mjs";
 import { AuditFileScanner } from "./audit-file-scanner.mjs";
 import { AuditHygiene } from "./audit-hygiene.mjs";
+import { ParentRouter } from "./parent-router.mjs";
+import { WritingLint } from "../../../assets/tooling/hooks/writing-lint.mjs";
 import { NARRATIVE_CHECKLIST } from "../../config/governance.mjs";
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
 import { DisplayUtils } from "../../lib/core/display-utils.mjs";
@@ -19,7 +21,9 @@ const SKIPPED_SCAN_REASON = "skipped: no files to scan";
 const AI_DRIVEN_BRANCH_PREFIX = "ai-driven/";
 const NARRATIVE_NOISE_LENGTH = 5;
 const HYGIENE_SKIPPED = "SKIPPED";
-const PINNED_BY_LABEL = /\bPinned by\**:\**\s*(.*)$/;
+const PINNED_BY_LABEL = /\bPinned by\**:\**\s*(.*)$/m;
+const FILES_LABEL = /^[ \t]*-?[ \t]*\**Files\**:\**[ \t]*(?!\[)\S/m;
+const FAILURE_RECORDS = /^## Failure Records\b/;
 const BACKTICKED_PATH = /`([^`\s]+\.[A-Za-z]\w*)`/g;
 const QUOTED_SPANS = /`[^`]*`|"[^"]*"/g;
 const TEST_FILE_NAME =
@@ -36,8 +40,17 @@ const RESULT_ICON = {
   passed: "✅",
   failed: "❌",
   pending: "⏳",
+  warning: "⚠️ ",
   skipped: "⏭️ ",
 };
+const HYGIENE_LABEL = "Code Hygiene";
+const RELEASED_HEADING = /^## \[\d+\.\d+\.\d+\]/m;
+const VOICE_ROOT_FILES = ["README.md", "README.pt-BR.md", "CHANGELOG.md"];
+const VOICE_DIRECTORIES = [
+  path.join("docs"),
+  path.join("src", "assets", "skills"),
+  path.join("src", "content"),
+];
 const { bootstrapIfDirect, isMaintainerMode } = FsUtils;
 
 async function auditGovernance(options = {}) {
@@ -51,7 +64,7 @@ async function auditGovernance(options = {}) {
  */
 async function dispatchGovernanceAudit(options) {
   const auditResults = orchestrateGovernanceAudit(options);
-  const totalFailures = reportSummary(auditResults);
+  const totalFailures = reportSummary(auditResults, options);
 
   if (totalFailures > 0) {
     process.exitCode = 1;
@@ -71,6 +84,8 @@ function orchestrateGovernanceAudit(options) {
     hygiene: AuditHygiene.check(PROJECT_ROOT, options),
     backlog: checkBacklogHealth(),
     backlogShape: checkBacklogShape(),
+    voice: checkWritingVoice(),
+    parentRouter: ParentRouter.checkParentRouters(PROJECT_ROOT),
   };
 
   const auditResults = results;
@@ -238,7 +253,9 @@ function checkCodeStyleCompliance() {
 
       const result = rule.heuristic(content);
       if (!result.pass) {
-        violations.push(`${fileName}: ${result.reason}`);
+        violations.push(
+          `${fileName}: ${rule.label} (checks ${rule.checks}): ${result.reason}`,
+        );
       }
     }
   }
@@ -384,56 +401,208 @@ function checkBacklogShape() {
  * no longer runs, so each one must name a test file that exists, or say why
  * no test exists, in a sentence that starts with "No". A bracketed template
  * placeholder is not a record. The label is read anywhere on its line, since
- * the template puts it at the end of a one-line entry.
+ * the template puts it at the end of a one-line entry. Each record also
+ * names its files (`Files:`), since `recall-backlog.mjs` finds a record only
+ * by a path it names, and carries a "Pinned by": a record without one was
+ * never judged at all.
  */
 function judgeBacklogShape(troubleshootText, exists) {
-  const pinnedLines = troubleshootText
-    .split(/\r?\n/)
+  const lines = troubleshootText.split(/\r?\n/);
+  const pinnedGaps = collectPinnedGaps(lines, exists);
+  const entryGaps = collectEntryGaps(lines);
+  const judgedCount = entryGaps.judgedCount || pinnedGaps.judgedCount;
+
+  if (judgedCount === 0) {
+    const nothingJudgedResult = {
+      isFailure: false,
+      isSkipped: true,
+      reason: "skipped: no failure record in troubleshoot.md",
+    };
+
+    return nothingJudgedResult;
+  }
+
+  const gaps = [...pinnedGaps.gaps, ...entryGaps.gaps].sort(
+    (first, second) => first.lineNumber - second.lineNumber,
+  );
+
+  const shapeResult = {
+    isFailure: gaps.length > 0,
+    scannedCount: judgedCount,
+    reason:
+      gaps.length > 0
+        ? `troubleshoot.md:${gaps[0].lineNumber}: ${gaps[0].problem} (${gaps.length} gaps)`
+        : `${entryGaps.judgedCount} records name their files, and ${pinnedGaps.judgedCount} Pinned by lines name a test that exists or say why none does`,
+  };
+
+  return shapeResult;
+}
+
+function collectPinnedGaps(lines, exists) {
+  const pinnedLines = lines
     .map((line, index) => ({
       lineNumber: index + 1,
       value: line.match(PINNED_BY_LABEL)?.[1]?.trim(),
     }))
     .filter(({ value }) => value !== undefined && !value.startsWith("["));
 
-  if (pinnedLines.length === 0) {
-    const nothingPinnedResult = {
-      isFailure: false,
-      isSkipped: true,
-      reason: "skipped: no Pinned by line in troubleshoot.md",
-    };
+  const gaps = pinnedLines
+    .filter(({ value }) => {
+      const namesExistingTest = [...value.matchAll(BACKTICKED_PATH)]
+        .map((match) => match[1])
+        .some(
+          (testPath) =>
+            TEST_FILE_NAME.test(testPath.split("/").at(-1)) && exists(testPath),
+        );
 
-    return nothingPinnedResult;
+      const proseOnly = value.replace(QUOTED_SPANS, "");
+      const isUnpinned = !namesExistingTest && !NO_TEST_REASON.test(proseOnly);
+      return isUnpinned;
+    })
+    .map(({ lineNumber }) => ({
+      lineNumber,
+      problem: '"Pinned by" names no test file that exists and says no reason',
+    }));
+
+  const pinnedGaps = { gaps, judgedCount: pinnedLines.length };
+  return pinnedGaps;
+}
+
+/**
+ * why: a record is a top-level bullet of `## Failure Records` with the
+ * indented lines under it. A file with no such heading has no records to
+ * judge (its other lists, such as technical debt, are not records), and a
+ * bracketed template line is not a record.
+ */
+function collectEntryGaps(lines) {
+  const headingIndex = lines.findIndex((line) => FAILURE_RECORDS.test(line));
+
+  if (headingIndex === -1) {
+    const noRecords = { gaps: [], judgedCount: 0 };
+    return noRecords;
   }
 
-  const unpinnedLines = pinnedLines.filter(({ value }) => {
-    const namesExistingTest = [...value.matchAll(BACKTICKED_PATH)]
-      .map((match) => match[1])
-      .some(
-        (testPath) =>
-          TEST_FILE_NAME.test(testPath.split("/").at(-1)) && exists(testPath),
-      );
+  const sectionStart = headingIndex + 1;
+  const sectionLength = lines
+    .slice(sectionStart)
+    .findIndex((line) => /^#{1,2}\s/.test(line));
 
-    const proseOnly = value.replace(QUOTED_SPANS, "");
-    const isUnpinned = !namesExistingTest && !NO_TEST_REASON.test(proseOnly);
-    return isUnpinned;
+  const sectionLines = lines.slice(
+    sectionStart,
+    sectionLength === -1 ? lines.length : sectionStart + sectionLength,
+  );
+
+  const entryStarts = sectionLines
+    .map((line, index) => ({ line, index }))
+    .filter(({ line }) => /^- (?!\[)/.test(line));
+
+  const gaps = entryStarts.flatMap(({ index }, position) => {
+    const nextStart = entryStarts[position + 1]?.index ?? sectionLines.length;
+    const entryText = sectionLines.slice(index, nextStart).join("\n");
+    const lineNumber = sectionStart + index + 1;
+
+    const hasFiles = FILES_LABEL.test(entryText);
+    const hasPinnedBy = PINNED_BY_LABEL.test(entryText);
+
+    const entryProblems = [
+      hasFiles ? null : "the record names no Files:",
+      hasPinnedBy ? null : 'the record carries no "Pinned by"',
+    ].filter(Boolean);
+
+    const recordGaps = entryProblems.map((problem) => ({
+      lineNumber,
+      problem,
+    }));
+
+    return recordGaps;
   });
 
-  const firstGap = unpinnedLines[0];
-  const shapeResult = {
-    isFailure: unpinnedLines.length > 0,
-    scannedCount: pinnedLines.length,
-    reason: firstGap
-      ? `troubleshoot.md:${firstGap.lineNumber}: "Pinned by" names no test file that exists and says no reason (${unpinnedLines.length} such lines)`
-      : `${pinnedLines.length} Pinned by lines name a test that exists or say why none does`,
+  const entryGaps = { gaps, judgedCount: entryStarts.length };
+  return entryGaps;
+}
+
+/**
+ * why: the voice check is `writing-lint.mjs`, the hook an agent meets on each
+ * write; run here over every file in its scope, it catches what was written
+ * without the hook. A project may not keep a lexicon or wire the hook, so the
+ * audit runs it on this repository and says so elsewhere.
+ */
+function checkWritingVoice() {
+  if (!isMaintainerMode()) {
+    const projectVoice = {
+      isFailure: false,
+      isSkipped: true,
+      reason:
+        "skipped: runs on spec-driven-guide itself; a project wires writing-lint as a hook",
+    };
+
+    return projectVoice;
+  }
+
+  const catalog = WritingLint.loadLexiconCatalog(PROJECT_ROOT);
+  const scopedFiles = listVoiceFiles();
+  const hits = scopedFiles.flatMap((relativePath) =>
+    WritingLint.scanContent(readVoiceText(relativePath), relativePath, catalog),
+  );
+
+  const voiceResult = {
+    isFailure: hits.length > 0 || catalog.entries.length === 0,
+    scannedCount: scopedFiles.length,
+    reason:
+      catalog.entries.length === 0
+        ? "no lexicon entries to check against"
+        : WritingLint.formatHits(hits).split("\n").at(0) ||
+          `${scopedFiles.length} files inspected`,
   };
 
-  return shapeResult;
+  return voiceResult;
+}
+
+/**
+ * why: a released CHANGELOG section is the record of what shipped, so only
+ * `[Unreleased]`, which a cycle writes, is read; the lines above it keep
+ * their numbers so a hit points at the right line.
+ */
+function readVoiceText(relativePath) {
+  const text = fileSystem.readFileSync(
+    path.join(PROJECT_ROOT, relativePath),
+    "utf8",
+  );
+
+  if (relativePath !== "CHANGELOG.md") {
+    return text;
+  }
+
+  const releasedStart = text.search(RELEASED_HEADING);
+
+  const unreleasedText =
+    releasedStart === -1 ? text : text.slice(0, releasedStart);
+
+  return unreleasedText;
+}
+
+function listVoiceFiles() {
+  const directoryFiles = VOICE_DIRECTORIES.flatMap((directory) =>
+    AuditFileScanner.getFilesRecursive(
+      path.join(PROJECT_ROOT, directory),
+      (fileName) => /\.mdx?$/.test(fileName),
+    ),
+  ).map((filePath) =>
+    path.relative(PROJECT_ROOT, filePath).replaceAll("\\", "/"),
+  );
+
+  const scopedFiles = [...VOICE_ROOT_FILES, ...directoryFiles].filter(
+    (relativePath) =>
+      fileSystem.existsSync(path.join(PROJECT_ROOT, relativePath)) &&
+      WritingLint.isScopedPath(relativePath),
+  );
+
+  return scopedFiles;
 }
 
 /**
  * why: named for what it inspects. It confirms the documents exist and reads
- * none of their prose; the voice check is `tooling/hooks/writing-lint.mjs`,
- * which the audit does not run yet.
+ * none of their prose; the voice check above reads it.
  */
 function checkDocsPresent() {
   const requiredFiles = ["README.md"];
@@ -455,81 +624,27 @@ function checkDocsPresent() {
   return docsPresence;
 }
 
-function reportSummary(results) {
+function reportSummary(results, options = {}) {
   console.log(`\n${"─".repeat(50)}`);
   console.log("  AUDIT SUMMARY");
   console.log("─".repeat(50));
 
-  const isDriftSkipped = Boolean(results.drift.value?.skipped);
-  const driftVerdict = { ...results.drift, isSkipped: isDriftSkipped };
+  const entries = judgeStrict(listSummaryEntries(results), options);
 
-  const driftReason = isDriftSkipped
-    ? "skipped: no manifest"
-    : results.drift.error?.message?.message;
+  for (const { label, verdict, reason } of entries) {
+    printResult(label, verdict, reason);
+  }
 
-  printResult("Kit Sync", driftVerdict, driftReason);
-  printResult("Router Sync", results.router, results.router.reason);
-
-  printResult(
-    "Narrative (Changelog)",
-    results.narrative,
-    results.narrative.reason,
-  );
-
-  const codeStyleReason = describeCodeStyle(results.codeStyle);
-  printResult("Code Style Compliance", results.codeStyle, codeStyleReason);
-
-  const testsReason = results.tests.isSkipped
-    ? SKIPPED_SCAN_REASON
-    : (results.tests.violations[0] ?? describeScan(results.tests));
-
-  printResult("Test Expectations", results.tests, testsReason);
-
-  const docsReason = results.docs.missing.length
-    ? `Missing: ${results.docs.missing.join(", ")}`
-    : describeScan(results.docs);
-
-  printResult("Docs Present", results.docs, docsReason);
-
-  const isHygieneSkipped =
-    results.hygiene.lint === HYGIENE_SKIPPED &&
-    results.hygiene.test === HYGIENE_SKIPPED;
-
-  const hygieneVerdict = { ...results.hygiene, isSkipped: isHygieneSkipped };
-  const hygieneReason = `Lint: ${results.hygiene.lint} | Tests: ${results.hygiene.test}`;
-  printResult("Code Hygiene", hygieneVerdict, hygieneReason);
-
-  printResult("Backlog Size", results.backlog, results.backlog.message);
-  printResult(
-    "Backlog Shape",
-    results.backlogShape,
-    results.backlogShape.reason,
-  );
-
-  const verdicts = [
-    driftVerdict,
-    results.router,
-    results.narrative,
-    results.codeStyle,
-    results.docs,
-    results.tests,
-    hygieneVerdict,
-    results.backlog,
-    results.backlogShape,
-  ];
-
+  const verdicts = entries.map((entry) => entry.verdict);
   const totalFailures = verdicts.filter((result) => result?.isFailure).length;
-
-  const skippedCount = verdicts.filter(
-    (result) => !result?.isFailure && result?.isSkipped,
-  ).length;
-
-  const pendingCount = verdicts.filter(
-    (result) => !result?.isFailure && result?.isPending,
-  ).length;
+  const counts = {
+    skippedCount: countSettled(verdicts, "isSkipped"),
+    pendingCount: countSettled(verdicts, "isPending"),
+    warningCount: countSettled(verdicts, "isWarning"),
+  };
 
   if (totalFailures === 0) {
-    console.log(describeCompliance(skippedCount, pendingCount));
+    console.log(describeCompliance(counts));
   } else {
     const driftLine = `\n  ⚠️  PROJECT DRIFT: ${totalFailures} governance gaps found.\n`;
     console.log(driftLine);
@@ -538,13 +653,124 @@ function reportSummary(results) {
   return totalFailures;
 }
 
-function describeCompliance(skippedCount, pendingCount) {
-  if (skippedCount + pendingCount === 0) {
+function listSummaryEntries(results) {
+  const isDriftSkipped = Boolean(results.drift.value?.skipped);
+  const isHygieneSkipped =
+    results.hygiene.lint === HYGIENE_SKIPPED &&
+    results.hygiene.test === HYGIENE_SKIPPED;
+
+  const testsReason = results.tests.isSkipped
+    ? SKIPPED_SCAN_REASON
+    : (results.tests.violations[0] ?? describeScan(results.tests));
+
+  const docsReason = results.docs.missing.length
+    ? `Missing: ${results.docs.missing.join(", ")}`
+    : describeScan(results.docs);
+
+  const entries = [
+    {
+      label: "Kit Sync",
+      verdict: { ...results.drift, isSkipped: isDriftSkipped },
+      reason: isDriftSkipped
+        ? "skipped: no manifest"
+        : results.drift.error?.message?.message,
+    },
+    {
+      label: "Router Sync",
+      verdict: results.router,
+      reason: results.router.reason,
+    },
+    {
+      label: "Narrative (Changelog)",
+      verdict: results.narrative,
+      reason: results.narrative.reason,
+    },
+    {
+      label: "Code Style Compliance",
+      verdict: results.codeStyle,
+      reason: describeCodeStyle(results.codeStyle),
+    },
+    { label: "Test Expectations", verdict: results.tests, reason: testsReason },
+    { label: "Docs Present", verdict: results.docs, reason: docsReason },
+    {
+      label: "Writing Voice",
+      verdict: results.voice,
+      reason: results.voice.reason,
+    },
+    {
+      label: HYGIENE_LABEL,
+      verdict: { ...results.hygiene, isSkipped: isHygieneSkipped },
+      reason: `Lint: ${results.hygiene.lint} | Tests: ${results.hygiene.test}`,
+    },
+    {
+      label: "Backlog Size",
+      verdict: results.backlog,
+      reason: results.backlog.message,
+    },
+    {
+      label: "Backlog Shape",
+      verdict: results.backlogShape,
+      reason: results.backlogShape.reason,
+    },
+    {
+      label: "Parent Router",
+      verdict: results.parentRouter,
+      reason: results.parentRouter.reason,
+    },
+  ];
+
+  return entries;
+}
+
+/**
+ * why: CI runs `init --quick` right before the audit, so a skipped sync
+ * check there hides a drift instead of reporting nothing to inspect. Under
+ * `--strict` every skip fails, except the hygiene step the same command
+ * asked to skip.
+ */
+function judgeStrict(entries, options = {}) {
+  if (!options.isStrict) {
+    return entries;
+  }
+
+  const strictEntries = entries.map((entry) => {
+    const isAskedSkip =
+      entry.label === HYGIENE_LABEL && Boolean(options.isHygieneSkipped);
+
+    const isStrictFailure =
+      !entry.verdict?.isFailure &&
+      Boolean(entry.verdict?.isSkipped) &&
+      !isAskedSkip;
+
+    const judgedEntry = isStrictFailure
+      ? {
+          ...entry,
+          verdict: { ...entry.verdict, isFailure: true },
+          reason: `strict: ${entry.reason ?? "skipped"}`,
+        }
+      : entry;
+
+    return judgedEntry;
+  });
+
+  return strictEntries;
+}
+
+function countSettled(verdicts, flag) {
+  const settledCount = verdicts.filter(
+    (result) => !result?.isFailure && result?.[flag],
+  ).length;
+
+  return settledCount;
+}
+
+function describeCompliance({ skippedCount, pendingCount, warningCount = 0 }) {
+  if (skippedCount + pendingCount + warningCount === 0) {
     const fullCompliance = "\n  ✅ PROJECT COMPLIANT. Governance at 100%.\n";
     return fullCompliance;
   }
 
-  const partialCompliance = `\n  ✅ PROJECT COMPLIANT on the checks that ran; ${skippedCount} skipped, ${pendingCount} pending.\n`;
+  const partialCompliance = `\n  ✅ PROJECT COMPLIANT on the checks that ran; ${skippedCount} skipped, ${pendingCount} pending, ${warningCount} warning.\n`;
   return partialCompliance;
 }
 
@@ -559,7 +785,10 @@ function describeCodeStyle(codeStyle) {
   }
 
   if (!codeStyle.isFailure) {
-    const scanReason = describeScan(codeStyle);
+    const scanReason = isMaintainerMode()
+      ? describeScan(codeStyle)
+      : `${describeScan(codeStyle)} (src/**/*.mjs only)`;
+
     return scanReason;
   }
 
@@ -588,6 +817,11 @@ function pickResultIcon(verdict) {
     return pendingIcon;
   }
 
+  if (verdict.isWarning) {
+    const warningIcon = RESULT_ICON.warning;
+    return warningIcon;
+  }
+
   const settledIcon = verdict.isSkipped
     ? RESULT_ICON.skipped
     : RESULT_ICON.passed;
@@ -602,6 +836,7 @@ export const AuditRunner = {
   checkChangelogHealth,
   pickResultIcon,
   describeCompliance,
+  judgeStrict,
 };
 
 bootstrapIfDirect(import.meta.url, () =>

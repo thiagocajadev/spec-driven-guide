@@ -4,11 +4,16 @@ import fileSystem from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 import { AuditRunner } from "./audit-bundle.mjs";
 
-const { judgePendingNarrative, pickResultIcon, describeCompliance } =
-  AuditRunner;
+const {
+  judgePendingNarrative,
+  pickResultIcon,
+  describeCompliance,
+  judgeStrict,
+} = AuditRunner;
 
 const PASSED_ICON = "✅";
 
@@ -120,14 +125,69 @@ describe("AuditRunner.pickResultIcon", () => {
  * where every check passed.
  */
 describe("AuditRunner.describeCompliance", () => {
-  it("claims 100% only when nothing was skipped or pending", () => {
-    const skippedCount = 0;
-    const pendingCount = 1;
+  it("claims 100% only when nothing was skipped, pending or warned", () => {
+    const inputCounts = [
+      { skippedCount: 0, pendingCount: 1, warningCount: 0 },
+      { skippedCount: 0, pendingCount: 0, warningCount: 1 },
+    ];
 
-    const actualLine = describeCompliance(skippedCount, pendingCount);
-    const isPartialClaim = !actualLine.includes("100%");
+    const expectedClaims = [false, false];
+    const actualClaims = inputCounts.map((counts) =>
+      describeCompliance(counts).includes("100%"),
+    );
 
-    assert.ok(isPartialClaim, "a pending check was summarized as 100%");
+    assert.deepEqual(actualClaims, expectedClaims);
+  });
+});
+
+describe("AuditRunner warning state and --strict", () => {
+  it("shows a warning apart from a pass and a skip, below a failure", () => {
+    const inputVerdicts = [
+      { isWarning: true },
+      { isFailure: false },
+      { isSkipped: true },
+      { isFailure: true, isWarning: true },
+    ];
+
+    const expectedDistinctIcons = 4;
+    const actualIcons = inputVerdicts.map(pickResultIcon);
+    const actualDistinctIcons = new Set(actualIcons).size;
+
+    assert.equal(actualDistinctIcons, expectedDistinctIcons);
+  });
+
+  it("fails every skipped check under --strict, except the hygiene it was asked to skip", () => {
+    const entries = [
+      {
+        label: "Kit Sync",
+        verdict: { isSkipped: true },
+        reason: "skipped: no manifest",
+      },
+      {
+        label: "Code Hygiene",
+        verdict: { isSkipped: true },
+        reason: "Lint: SKIPPED",
+      },
+      {
+        label: "Router Sync",
+        verdict: { isFailure: false },
+        reason: "matches",
+      },
+    ];
+
+    const expectedFailures = [
+      [false, false, false],
+      [true, false, false],
+    ];
+
+    const actualFailures = [{}, { isStrict: true, isHygieneSkipped: true }].map(
+      (options) =>
+        judgeStrict(entries, options).map((entry) =>
+          Boolean(entry.verdict.isFailure),
+        ),
+    );
+
+    assert.deepEqual(actualFailures, expectedFailures);
   });
 });
 
@@ -137,7 +197,7 @@ describe("AuditRunner.judgeBacklogShape", () => {
 
   it("passes a Pinned by that names a test file that exists", () => {
     const troubleshootText =
-      '- **Entry**:\n  - **Pinned by**: `src/a.test.mjs`, "keeps a".\n';
+      '- **Entry**:\n  - **Files**: `src/a.mjs`\n  - **Pinned by**: `src/a.test.mjs`, "keeps a".\n';
 
     const actualVerdict = AuditRunner.judgeBacklogShape(
       troubleshootText,
@@ -242,6 +302,58 @@ describe("AuditRunner.judgeBacklogShape", () => {
     const actualFailure = actualVerdict.isFailure;
 
     assert.equal(actualFailure, expectedFailure);
+  });
+
+  it("fails a record that names no Files, or carries no Pinned by, naming its line", () => {
+    const troubleshootText = [
+      "# Log",
+      "",
+      "## Failure Records (RCA)",
+      "",
+      "- **No files**:",
+      '  - **Pinned by**: `src/a.test.mjs`, "keeps a".',
+      "- **No pin**:",
+      "  - **Files**: `src/b.mjs`",
+      "",
+      "## Technical Debt & Risks",
+      "",
+      "- A debt line is not a record.",
+    ].join("\n");
+
+    const expectedVerdict = {
+      isFailure: true,
+      reason: "troubleshoot.md:5: the record names no Files: (2 gaps)",
+    };
+
+    const verdict = AuditRunner.judgeBacklogShape(troubleshootText, exists);
+    const actualVerdict = {
+      isFailure: verdict.isFailure,
+      reason: verdict.reason,
+    };
+
+    assert.deepEqual(actualVerdict, expectedVerdict);
+  });
+
+  it("does not take an empty Files line, or the word in prose, for a Files label", () => {
+    const troubleshootText = [
+      "## Failure Records (RCA)",
+      "",
+      "- **Empty files**:",
+      "  - **Files**:",
+      '  - **Pinned by**: `src/a.test.mjs`, "keeps a".',
+      "- **Prose only**: the Files: line went missing here.",
+      '  - **Pinned by**: `src/a.test.mjs`, "keeps a".',
+    ].join("\n");
+
+    const expectedReason =
+      /^troubleshoot\.md:3: the record names no Files: \(2 gaps\)$/;
+
+    const actualReason = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      exists,
+    ).reason;
+
+    assert.match(actualReason, expectedReason);
   });
 
   it("skips a backlog whose only Pinned by is the template placeholder", () => {
@@ -375,5 +487,34 @@ describe("AuditRunner.checkChangelogHealth on the release mode", () => {
     } finally {
       fileSystem.rmSync(projectRoot, { recursive: true, force: true });
     }
+  });
+});
+
+describe("the audit's Writing Voice check", () => {
+  const ENTRY_POINT = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../index.mjs",
+  );
+
+  it("reports skipped in a project, where the hook is the developer's to wire", () => {
+    const projectRoot = fileSystem.mkdtempSync(
+      path.join(os.tmpdir(), "sdg-voice-"),
+    );
+
+    fileSystem.writeFileSync(path.join(projectRoot, "README.md"), "# Demo\n");
+
+    const outcome = spawnSync(process.execPath, [ENTRY_POINT, "audit"], {
+      cwd: projectRoot,
+      encoding: "utf8",
+    });
+
+    fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+
+    const expectedLine =
+      /Writing Voice\s+· skipped: runs on spec-driven-guide itself/;
+
+    const actualOutput = outcome.stdout;
+
+    assert.match(actualOutput, expectedLine);
   });
 });

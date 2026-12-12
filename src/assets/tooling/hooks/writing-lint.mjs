@@ -48,7 +48,9 @@ const SCOPE_REGEXES = [
  * to teach the classes that detect them. writing-soul.md joins them once
  * punctuation became a class: it has to spell the banned character out to ban
  * it. A document whose job is to catalogue banned instances cannot be scanned
- * for banned instances, same as the lexicon.
+ * for banned instances, same as the lexicon. `CHANGELOG-archive.md` holds
+ * releases already published: its text is history, and rewording it would
+ * change the record of what shipped.
  */
 const EXCLUDED_BASENAMES = new Set([
   "tasks.md",
@@ -59,6 +61,7 @@ const EXCLUDED_BASENAMES = new Set([
   "learned.md",
   "checklist-soul.md",
   "writing-soul.md",
+  "CHANGELOG-archive.md",
 ]);
 
 const SUPPORTED_TOOLS = new Set(["Write", "Edit", "MultiEdit"]);
@@ -154,16 +157,12 @@ function collectLexiconEntries(lexiconDirectory) {
     .filter((fileName) => fileName.endsWith(".md"))
     .sort();
 
-  const entries = [];
-
-  for (const fileName of fileNames) {
-    const language = path.basename(fileName, ".md");
-    const lexiconPath = path.join(lexiconDirectory, fileName);
-
-    const content = readFileOrEmpty(lexiconPath);
-
-    entries.push(...parseLexiconMarkdown(content, language));
-  }
+  const entries = fileNames.flatMap((fileName) =>
+    parseLexiconMarkdown(
+      readFileOrEmpty(path.join(lexiconDirectory, fileName)),
+      path.basename(fileName, ".md"),
+    ),
+  );
 
   return entries;
 }
@@ -212,7 +211,8 @@ function parseLexiconMarkdown(content, language) {
     }
   }
 
-  return entries;
+  const parsedEntries = entries;
+  return parsedEntries;
 }
 
 function readInstance(line, isInsideFence, currentClassName) {
@@ -435,7 +435,8 @@ async function readStdinJson() {
   }
 }
 
-const WritingLint = {
+export const WritingLint = {
+  isLexiconPath,
   isScopedPath,
   extractContent,
   scanContent,
@@ -444,8 +445,6 @@ const WritingLint = {
   parseLexiconMarkdown,
   run,
 };
-
-export { WritingLint };
 
 function isDirectInvocation() {
   if (!process.argv[1]) {

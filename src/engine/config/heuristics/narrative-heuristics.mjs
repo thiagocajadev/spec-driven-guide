@@ -218,37 +218,24 @@ function scanForSymbolExplainer(sourceLines, returnLineIndex, symbol) {
   return false;
 }
 
+// why: the first shape that matches names the hint, so the order is the
+// precedence: a template literal that also holds a ternary reads as the
+// template literal.
+const RETURN_LOGIC_HINTS = [
+  [/return\s+[^;]*`[^`]*\$\{/, "Template literal in return"],
+  [/return\s+[^;]*\$"[^"]*\{/, "String interpolation in return"],
+  [/return\s+[^;?]+\?[^;:]+:[^;]+/, "Ternary in return"],
+  [/return\s+[a-zA-Z_]\w*\s*[+\-*/]\s*[a-zA-Z_]\w*/, "Arithmetic in return"],
+  [/return\s+new\s+[A-Z]\w*\s*\(/, "Constructor in return"],
+];
+
 function classifyReturnLogic(line) {
-  const isTemplateLiteral = /return\s+[^;]*`[^`]*\$\{/.test(line);
-  if (isTemplateLiteral) {
-    return "Template literal in return";
-  }
+  const matchedHint = RETURN_LOGIC_HINTS.find(([pattern]) =>
+    pattern.test(line),
+  )?.[1];
 
-  const isStringInterpolation = /return\s+[^;]*\$"[^"]*\{/.test(line);
-  if (isStringInterpolation) {
-    return "String interpolation in return";
-  }
-
-  const isTernary = /return\s+[^;?]+\?[^;:]+:[^;]+/.test(line);
-  if (isTernary) {
-    return "Ternary in return";
-  }
-
-  const isArithmetic = /return\s+[a-zA-Z_]\w*\s*[+\-*/]\s*[a-zA-Z_]\w*/.test(
-    line,
-  );
-
-  if (isArithmetic) {
-    return "Arithmetic in return";
-  }
-
-  const isConstructor = /return\s+new\s+[A-Z]\w*\s*\(/.test(line);
-  if (isConstructor) {
-    return "Constructor in return";
-  }
-
-  const genericHint = "Literal return";
-  return genericHint;
+  const returnHint = matchedHint ?? "Literal return";
+  return returnHint;
 }
 
 function validateNamingDiscipline(content) {
@@ -441,7 +428,7 @@ function isIsolatedBelow(nextLine) {
 
 function validateRevealingModulePattern(content) {
   const hasRevealingObject = /export const \w+ = \{[\s\S]*\};/m.test(content);
-  // self-flag evasion: the literal string 'export default' would make this very file trip its own detector.
+  // why: written as one literal, the two words would make this very file trip its own detector.
   const forbiddenDefaultExport = "export " + "default";
   const hasExportDefault = content.includes(forbiddenDefaultExport);
 

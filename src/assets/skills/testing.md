@@ -97,7 +97,7 @@ Do NOT test: auto-generated DB migrations | trivial DTO mapping (zero logic) | D
 - **Mock**: External services only (payment gateways, email, third-party APIs)
 - **Don't Mock**: Your own DB in integration tests (use Testcontainers/Docker) | the class under test
 - **Stubs over Mocks**: Prefer stubs (return fixed data) over mocks (verify calls). Test behavior, not implementation.
-- **Never** `jest.mock(...)` internal modules just to make a unit test pass
+- **Never** `jest.mock(...)` internal modules to make a unit test pass
   </rule>
 
 ## Rule: Flaky Test Management
