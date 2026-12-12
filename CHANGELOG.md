@@ -50,6 +50,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - PowerShell's call operator (`& git push`, `& 'C:\...\git.exe' push`), a variable called as a command (`& $g push`), the body of a substitution (`$(git push)`, backticks), git options that take a separate value (`--git-dir .git push`) and an inline alias (`git -c alias.p=push p`) are refused.
   - A form the hook cannot parse, such as `bash -c '...'`, `iex` or `Start-Process`, is refused when it names a blocked command, since a false refusal costs a retry and a false pass costs a push. A search tool may still mention them, unless a shell evaluates its output in the same line. Quotes are not parsed, so a commit message that names `git push` goes through `git commit -F <file>`.
   - `tooling/README.md` states that the `ask` permission prompts on each local commit of an ai-driven run, and how to keep it out of a run without removing the hook.
+- **The canon stops sending writes into the kit that every install rewrites, and `land:` is routed to its own phases.**
+  - A voice class or instance the developer corrected goes to `## Decisions` in `context.md`, and one that belongs to every project is proposed upstream; in the spec-driven-guide repository itself the target is `src/assets/skills/`. `sdg-docs.md`, `sdg-end.md`, `sdg-audit.md` and the `learned.md` template sent it to `.ai/kit/skills/`, where the next install erased it. `sdg-docs.md` says the `writing-lint` hook reads only the shipped lexicon.
+  - The router sends `land:` to "Execute its phases → STOP" instead of a Phase SPEC it does not have. `sdg-land.md` says its phases stand in for SPEC and PLAN and that the banner names them, and the `session.md` placeholder accepts a command's own phase.
+  - `canon-copies.test.mjs` fails on a canon line where a write verb names a kit path, or on a row of a "where it goes" table whose target is a kit path, with negations and load tables left alone. The stop row checks `→ STOP` on every routed cycle and "Execute Phase SPEC" on `feat:`, `fix:`, `docs:` and `audit:`.
 
 ## [11.4.0] - 2026-12-12
 

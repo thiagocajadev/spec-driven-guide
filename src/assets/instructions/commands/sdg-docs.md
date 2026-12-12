@@ -21,12 +21,12 @@ Follow Phase END from Working Protocol. Documentation must mirror code state. Sy
 
 **Promotion (before the backlog sync).** Every voice defect the developer corrected this cycle gets distilled and promoted, or the canon and the project's notes become two sources that drift apart:
 
-| What was learned                                 | Where it goes                                                              |
-| :----------------------------------------------- | :------------------------------------------------------------------------- |
-| A defect class not yet named                     | `.ai/kit/skills/writing-soul.md`, as a class plus the test that detects it |
-| A concrete instance in one language              | `.ai/kit/skills/lexicon/<language>.md`, under that class name              |
-| A one-off preference with no class behind it yet | stays in `learned.md` until it recurs                                      |
+| What was learned                                 | Where it goes                                                                        |
+| :----------------------------------------------- | :----------------------------------------------------------------------------------- |
+| A defect class not yet named                     | `## Decisions` in `.ai/backlog/context.md`, as a class plus the test that detects it |
+| A concrete instance in one language              | `## Decisions` in `.ai/backlog/context.md`, under that class name                    |
+| A one-off preference with no class behind it yet | stays in `learned.md` until it recurs                                                |
 
-`learned.md` keeps the evidence and the history. It never keeps the canon.
+A class or instance that belongs to every project is also proposed upstream, to the spec-driven-guide repository. In that repository itself the target is the source, `src/assets/skills/writing-soul.md` and `src/assets/skills/lexicon/`, not `## Decisions`. The installed kit is rewritten on every install, so the project's copy is never the place for it. The `writing-lint` hook reads only the shipped lexicon, so an instance under `## Decisions` binds the agent, not the hook, until it ships upstream. `learned.md` keeps the evidence and the history. It never keeps the canon.
 
 > No CODE phase, so nothing is delegated. Every phase runs under the Planning mindset.

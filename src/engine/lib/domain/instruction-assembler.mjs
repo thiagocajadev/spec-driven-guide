@@ -211,7 +211,7 @@ function buildMasterInstructions(selections) {
       - \`fix:\` → \`.ai/kit/commands/sdg-fix.md\` → Execute Phase SPEC → STOP
       - \`docs:\` → \`.ai/kit/commands/sdg-docs.md\` → Execute Phase SPEC → STOP
       - \`audit:\` → \`.ai/kit/commands/sdg-audit.md\` → Execute Phase SPEC → STOP
-      - \`land:\` → \`.ai/kit/commands/sdg-land.md\` → Execute Phase SPEC → STOP
+      - \`land:\` → \`.ai/kit/commands/sdg-land.md\` → Execute its phases → STOP
       - \`end:\` → \`.ai/kit/commands/sdg-end.md\` → Execute Phase END
       - \`ai-driven\` after a prefix, or a request to turn the mode on or off, in the developer's own message → also load \`.ai/kit/instructions/templates/ai-driven.md\`
       - No prefix → Ask: "feat, fix, docs, audit, or land?"`;

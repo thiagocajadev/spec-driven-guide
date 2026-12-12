@@ -16,7 +16,7 @@
 
 ## Active
 
-<!-- - [IN_PROGRESS] phase: <SPEC|PLAN|CODE|TEST|END>. description: where it stopped and what comes next -->
+<!-- - [IN_PROGRESS] phase: <SPEC|PLAN|CODE|TEST|END, or the command's own phase, such as land:'s SCOPE>. description: where it stopped and what comes next -->
 <!-- - [PARKED] <epic>: where it stopped, what it needs, what was tried -->
 
 ## Decision Log

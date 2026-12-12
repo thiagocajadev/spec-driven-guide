@@ -53,6 +53,15 @@ const NUMBER_WORDS = {
 // why: a plant must land where the row looks, so its text occurs exactly once.
 const UNIQUE_OCCURRENCE = 1;
 const KIT_PREFIX = ".ai/kit/";
+// why: a promotion target inside the kit is lost on the next install. Two
+// shapes say "write here": a write verb within six words of a kit path,
+// unless a negation governs it, and a row of a table whose header says where
+// something goes, with a kit path as its target cell. A load or routing table
+// with a kit path is not a write, so the header decides.
+const KIT_WRITE =
+  /(?<!\b(?:never|not|n't)\s+)\b(?:writes?|written|edit(?:s|ed)?|add(?:s|ed)?|append(?:s|ed)?|promote[sd]?|goes|moves?|moved|puts?|saves?|saved|update[sd]?|extend(?:s|ed)?|create[sd]?|insert(?:s|ed)?|document(?:s|ed)?|propose[sd]?)\b(?:\s+[^\s.;|]+){0,6}?\s+`?\.ai\/kit\//i;
+const KIT_TARGET_HEADER = /^\|.*\b(?:goes|target|write|promot)/i;
+const KIT_TARGET_ROW = /^\|[^|]*\|\s*`?\.ai\/kit\//;
 const FLAVOR_ROUTE = "instructions/flavor/";
 const FLAVORS_DIRECTORY = "instructions/flavors";
 const ASSET_TEXT_FILES = listTextFiles(ASSETS, "");
@@ -157,13 +166,19 @@ const CANON_COPIES = [
     ],
   },
   {
-    rule: "the stop after SPEC on every routed cycle",
+    rule: "the stop on every routed cycle, after SPEC where the cycle has one",
     everyLine: [
+      [ROUTER, /^- `\w+:` → `\.ai\/kit\/commands\/sdg-(?!end\.md)/, / → STOP$/],
       [
         ROUTER,
-        /^- `\w+:` → `\.ai\/kit\/commands\/sdg-(?!end\.md)/,
+        /^- `\w+:` → `\.ai\/kit\/commands\/sdg-(?:feat|fix|docs|audit)\.md/,
         / → Execute Phase SPEC → STOP$/,
       ],
+    ],
+    contains: [
+      [ROUTER, "sdg-land.md` → Execute its phases → STOP"],
+      [SDG_LAND, "stand in for SPEC and PLAN"],
+      [SESSION_TEMPLATE, "or the command's own phase"],
     ],
     plant: [
       ROUTER,
@@ -324,6 +339,24 @@ const CANON_COPIES = [
     plant: [ESLINT_SNIPPET, "'local/no-inline-assert': 'error',", ""],
   },
   {
+    rule: "no canon line that sends a write into the kit, which every install rewrites",
+    noLine: [
+      [
+        [ROUTER, ...ASSET_TEXT_FILES],
+        KIT_WRITE,
+        "a write verb names a kit path",
+      ],
+    ],
+    noTableRow: [
+      [[ROUTER, ...ASSET_TEXT_FILES], KIT_TARGET_HEADER, KIT_TARGET_ROW],
+    ],
+    plant: [
+      SDG_DOCS,
+      "| `## Decisions` in `.ai/backlog/context.md`, under that class name",
+      "| `.ai/kit/skills/lexicon/<language>.md`, under that class name",
+    ],
+  },
+  {
     rule: "every kit path the canon and the router name",
     kitPaths: [ROUTER, ...ASSET_TEXT_FILES, ...REPOSITORY_DOCS],
     plant: [ROUTER, ".ai/kit/skills/review.md", ".ai/kit/skills/reviews.md"],
@@ -402,6 +435,8 @@ function findCanonGaps(entry, read, exists) {
     ...findNumberDisagreement(entry.sameNumber ?? [], read),
     ...findLastItemGaps(entry.lastItem ?? [], read),
     ...findLineGaps(entry.everyLine ?? [], read),
+    ...findForbiddenLines(entry.noLine ?? [], read),
+    ...findForbiddenTableRows(entry.noTableRow ?? [], read),
     ...findHeadingGaps(entry.headings ?? [], read),
     ...findSectionGaps(entry.sameSections ?? [], read),
     ...findUnresolvedKitPaths(entry.kitPaths ?? [], read, exists),
@@ -501,6 +536,57 @@ function findLineGaps(claims, read) {
   });
 
   return gaps;
+}
+
+function findForbiddenLines(claims, read) {
+  const gaps = claims.flatMap(([keys, pattern, label]) =>
+    keys.flatMap((key) =>
+      read(key)
+        .split("\n")
+        .filter((line) => pattern.test(line))
+        .map((line) => `${key}: ${label}: "${line.trim().slice(0, 80)}"`),
+    ),
+  );
+
+  return gaps;
+}
+
+/**
+ * why: a table maps a case to a target in its rows, so the write verb sits in
+ * the header, never in the row that names the kit path.
+ */
+function findForbiddenTableRows(claims, read) {
+  const gaps = claims.flatMap(([keys, headerPattern, rowPattern]) =>
+    keys.flatMap((key) => {
+      const lines = read(key).split("\n");
+
+      const keyGaps = lines
+        .map((line, index) => ({ line, header: readTableHeader(lines, index) }))
+        .filter(
+          ({ line, header }) =>
+            rowPattern.test(line) && headerPattern.test(header),
+        )
+        .map(
+          ({ line }) =>
+            `${key}: a target table row names a kit path: "${line.trim().slice(0, 80)}"`,
+        );
+
+      return keyGaps;
+    }),
+  );
+
+  return gaps;
+}
+
+function readTableHeader(lines, rowIndex) {
+  let headerIndex = rowIndex;
+
+  while (headerIndex > 0 && lines[headerIndex - 1].startsWith("|")) {
+    headerIndex -= 1;
+  }
+
+  const header = lines[headerIndex];
+  return header;
 }
 
 function findHeadingGaps(claims, read) {
