@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `review.md` stops at the first unmet checklist item only in a human review, with the author at hand. The fresh-context review reports an unmet item as a finding in its one report, since its reviewer cannot wait for a fix; the reviewer adapters already said so.
   - The READMEs say to install spec-driven-guide once per project, at the root of each repository: the backlog, the manifest and the kit describe one project, and an `AGENTS.md` in a parent folder mixes with each project's own.
   - Two `canon-copies.test.mjs` rows hold the first two, each proven by a planted drift.
+- **`fix:` recalls the troubleshoot entries on the incident's files instead of loading the whole log, and the voice checklist promotes where the docs cycle does.**
+  - `sdg-fix.md` loads `workflow.md`, then runs `recall-backlog.mjs` on the files the incident touches, as Phase SPEC does for every cycle. The troubleshoot template no longer says the file is loaded whole during `fix:`.
+  - `checklist-soul.md`, Findings promoted, names `## Decisions` in `.ai/backlog/context.md`, and in the spec-driven-guide repository the source `writing-soul.md` and `lexicon/`, the targets of the Promotion table in `sdg-docs.md`. It named the shipped skills, which every install rewrites.
+  - Two `canon-copies.test.mjs` rows hold both, each proven by a planted drift.
 
 ### Fixed
 

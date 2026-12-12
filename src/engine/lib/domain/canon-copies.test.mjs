@@ -25,6 +25,11 @@ const TASKS_TEMPLATE = "instructions/templates/backlog/tasks.md";
 const IMPACT_MAP_TEMPLATE = "instructions/templates/backlog/impact-map.md";
 const SDG_DOCS = "instructions/commands/sdg-docs.md";
 const SDG_LAND = "instructions/commands/sdg-land.md";
+const SDG_FIX = "instructions/commands/sdg-fix.md";
+const TROUBLESHOOT_TEMPLATE = "instructions/templates/backlog/troubleshoot.md";
+const CHECKLIST_SOUL = "skills/checklist-soul.md";
+const RECALL_COMMAND =
+  "run `node .ai/kit/tooling/scripts/recall-backlog.mjs <paths>` on the files";
 const REVIEW = "skills/review.md";
 const REVIEWER_ADAPTER = "tooling/agents/reviewer.claude-code.md";
 const VERSIONING = "skills/versioning.md";
@@ -393,6 +398,50 @@ const CANON_COPIES = [
       SDG_DOCS,
       "| `## Decisions` in `.ai/backlog/context.md`, under that class name",
       "| `.ai/kit/skills/lexicon/<language>.md`, under that class name",
+    ],
+  },
+  {
+    rule: "the promotion targets the voice checklist and the docs cycle name",
+    contains: [
+      [
+        CHECKLIST_SOUL,
+        "went up into `## Decisions` in `.ai/backlog/context.md`",
+      ],
+      [
+        CHECKLIST_SOUL,
+        "into the source instead, `src/assets/skills/writing-soul.md` and `src/assets/skills/lexicon/`",
+      ],
+      [
+        SDG_DOCS,
+        "`## Decisions` in `.ai/backlog/context.md`, as a class plus the test",
+      ],
+      [
+        SDG_DOCS,
+        "the target is the source, `src/assets/skills/writing-soul.md` and `src/assets/skills/lexicon/`",
+      ],
+    ],
+    lacks: [[CHECKLIST_SOUL, "went up into `writing-soul.md` or"]],
+    plant: [
+      CHECKLIST_SOUL,
+      "went up into `## Decisions` in `.ai/backlog/context.md`",
+      "went up into `writing-soul.md`",
+    ],
+  },
+  {
+    rule: "the troubleshoot entries a fix recalls, never the whole file",
+    contains: [
+      [SDG_FIX, `${RECALL_COMMAND} the incident touches`],
+      [WORKFLOW, `${RECALL_COMMAND} in play`],
+      [TROUBLESHOOT_TEMPLATE, "Never loaded whole"],
+    ],
+    lacks: [
+      [SDG_FIX, "`.ai/backlog/troubleshoot.md` when it exists"],
+      [TROUBLESHOOT_TEMPLATE, "whole during `fix:`"],
+    ],
+    plant: [
+      SDG_FIX,
+      "then run `node .ai/kit/tooling/scripts/recall-backlog.mjs <paths>` on the files the incident touches and read the `troubleshoot.md` entries it prints",
+      "and `.ai/backlog/troubleshoot.md` when it exists",
     ],
   },
   {
