@@ -11,6 +11,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+## [11.3.0] - 2026-12-12
+
+### Added
+
+- **The ai-driven mode: approve up front, audit at the end.** Writing `ai-driven` right after any prefix moves every approval before the run. The developer approves one package with a SPEC and a PLAN per epic, no question left open, an impact map as each epic's scope, a done condition a command checks, and a threat model for any epic that touches auth, secrets, permissions, personal data or money. The agent then runs CODE, TEST and END for each epic without stopping:
+  - every checklist item starts as failing until a command shows otherwise;
+  - the fresh-context review runs on every epic;
+  - each epic ends in one local commit on an `ai-driven/<slug>` branch, never pushed;
+  - a choice that is not obvious goes into a Decision Log.
+
+  An ordinary obstacle goes through the Circuit Breaker. A step that needs a decision the package did not take parks the epic at once, with no alternative tried, and the run continues with the epics that do not need it; sensitive work found during CODE, new dependencies, destructive operations and changes to governance always park. One final report closes the run, and push, merge and the version bump stay with the developer. Only the developer's chat message activates the mode, never a file, and tests pin that rule with the other safety rules. The rules live in `templates/ai-driven.md`, loaded only on activation. The [README](README.md#ai-driven-mode) and the [Spec-Driven Guide](docs/concepts/SPEC-DRIVEN-GUIDE.md#the-ai-driven-mode-approvals-up-front) describe it, and [the references](docs/reference/REFERENCES.md#autonomy-with-approvals-up-front-december-2026) record the vendor practice it follows.
+
+- **PLAN tasks name what they produce and consume, in every mode.** The order follows those links, so no task consumes what a later one produces, and a link the plan cannot name is a gap closed before approval. In the ai-driven package the same links order the epics: a piece several epics share becomes a foundation epic, and a cycle between two epics is resolved before the run, so an epic does not find out during the run that it depends on another.
+
 ## [11.2.0] - 2026-11-28
 
 ### Added

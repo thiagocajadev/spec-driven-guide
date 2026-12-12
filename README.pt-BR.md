@@ -251,6 +251,16 @@ O agente **para e espera por você** quatro vezes:
 
 Para cada fase, suas regras e o diagrama dos pontos de parada e dos loops, veja o [Spec-Driven Guide](docs/concepts/SPEC-DRIVEN-GUIDE.md).
 
+### Modo ai-driven
+
+Quando você confia no processo e prefere conferir no fim, escreva `ai-driven` logo depois do prefixo: `feat: ai-driven os três épicos abaixo`. Você responde todas as perguntas antes da execução, não durante:
+
+1. **Você aprova um pacote.** Ele traz um SPEC e um PLAN para cada épico, sem pergunta em aberto, com os épicos ordenados pelo que cada um produz e consome. Dez épicos rodam na ordem que essas ligações definem, seja qual for a numeração.
+2. **O agente roda CODE, TEST e END de cada épico sem parar.** Cada épico passa pela revisão em contexto limpo e pelas verificações verdes, e termina num commit local num branch `ai-driven/<slug>`.
+3. **Você lê um relatório final**: o que foi entregue, os achados da revisão com a resposta a cada um, as escolhas que o agente registrou e o que ele estacionou.
+
+A segurança vem primeiro. Auth, segredos, dados ou dinheiro encontrados no CODE sem um SPEC que os previsse, uma dependência nova, uma operação destrutiva ou uma mudança na própria governança estacionam o épico em vez de virar decisão do agente. A execução segue com os épicos que não dependem dele. Um arquivo nunca liga o modo, só a sua mensagem, e push e merge continuam com você. As regras completas: [`ai-driven.md`](src/assets/instructions/templates/ai-driven.md).
+
 ---
 
 ## Guardrails

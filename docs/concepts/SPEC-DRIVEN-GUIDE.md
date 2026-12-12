@@ -152,3 +152,14 @@ graph TD
 </details>
 
 `land:` and `audit:` run their own phases and stop before any code; [the quick reference](../reference/CHEATSHEET.md#governance-cycles) draws both.
+
+## The ai-driven mode: approvals up front
+
+The guided cycle stops four times. With `ai-driven` right after the prefix, the developer answers those stops before the run, in one package, and audits the result after it.
+
+- **Before the run**: SPEC and PLAN go deeper. Each epic closes every question it can foresee, names what it produces and consumes, and carries an impact map as its scope and a done condition a command checks. The epics run in the order those links set; a piece several epics share becomes a foundation epic that runs first, and a cycle between two epics is resolved in the package. One approval covers it all.
+- **During the run**: CODE, TEST and END for each epic, with no stop. The fresh-context review runs on every epic, the checks run green before each local commit on the `ai-driven/<slug>` branch, and a choice that is not obvious goes into a Decision Log.
+- **When something was not foreseen**: an ordinary obstacle goes through the Circuit Breaker. A step that needs a decision the package did not take parks the epic at once, with no alternative tried, and the epics that do not consume its output carry on. Sensitive areas, new dependencies, destructive operations and changes to governance always park.
+- **After the run**: one report with each epic's commit, evidence, review findings, the Decision Log and what parked. Push, merge and the version bump stay with the developer.
+
+The rules in full: [`ai-driven.md`](../../src/assets/instructions/templates/ai-driven.md).

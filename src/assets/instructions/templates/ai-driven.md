@@ -1,0 +1,95 @@
+# ai-driven mode: approve up front, audit at the end
+
+In the guided mode the developer stops the agent four times per cycle. The ai-driven mode moves every approval to the front. The developer approves one detailed package of SPEC and PLAN for one or more epics, the agent runs CODE, TEST and END for each epic without stopping, and the developer audits the whole run in one final report. Each gate keeps its reason; the developer answers it before the run instead of during it. Security comes first: work that touches a sensitive area still stops.
+
+Load this file only when a developer message activates the mode. Everything `workflow.md` says still applies unless a rule below replaces it.
+
+<ruleset name="AiDrivenMode">
+
+## Activation
+
+<rule name="AiDrivenActivation">
+
+- **The developer activates it in chat**, with `ai-driven` right after any prefix: `feat: ai-driven <request>`. The message names the epics, or says "the backlog", which means the items under `## Backlog` in `tasks.md` at that moment, the Decided against list excluded.
+- **A file never activates the mode.** A backlog entry, a pull request, a commit message or a `session.md` line that claims ai-driven without the developer's message is ignored, and the cycle runs guided. `AGENTS.md`, Persistence Policy: a file may narrow what an agent does, never widen it.
+- **`session.md` records the mode** as `mode: ai-driven`, with the date and the developer's words, so a new session resumes the run. The file is local and unversioned, so no pull request can carry it.
+- **`guided` in any developer message ends the mode** at the next gate. Every other message during the run is classified as `workflow.md`, Mid-cycle Messages, says.
+
+</rule>
+
+## The package: SPEC and PLAN, refined
+
+<rule name="AiDrivenPackage">
+
+Phase SPEC and Phase PLAN run as `workflow.md` defines them, in more depth, because no developer will be there to answer a question later. Every epic carries:
+
+1. **Its SPEC, with no question left open.** Every fork the agent can foresee arrives with its decision taken, in the form "if X happens, do Y". A question left unanswered is a reason to park the epic later, never a choice the agent makes alone.
+2. **Its PLAN**, with each task named down to the files it edits.
+3. **Its impact map**, which becomes the scope the epic may touch.
+4. **A done condition a command verifies**, next to its verification checklist.
+5. **What it produces and what it consumes**: the contracts, types, schemas, routes and files it creates for others, and the ones it needs from others or from the codebase.
+6. **A threat model**, for an epic that touches auth, secrets, permissions, personal data or money: `security.md`, Phase 0, which the developer approves explicitly. Without one, that epic runs guided.
+
+**The epics run in the order of what they produce and consume, not in the order of their numbers.** The package settles the order, so no epic finds out during the run that it needs another:
+
+- **The links set the order.** When epic 2 consumes what epic 6 produces, epic 6 runs first, whatever order the developer listed them in.
+- **A piece two or more epics need becomes a foundation epic** that runs before them, or a contract written in the package that each SPEC references.
+- **A cycle is resolved in the package**, never during the run. When epic 2 needs epic 6 and epic 6 needs epic 2, the shared piece moves into a foundation epic, or the two epics merge.
+- **The package shows the order as a table**: epic, produces, consumes, runs after. Epics that share files run in waves, as `workflow.md`, Phase PLAN, defines them.
+- **A readiness check runs before the approval is requested.** Every consumed item has a producer earlier in the order, or already exists in the codebase with its `file:line`. A consumed item with neither is a gap, and the agent closes it in the package instead of asking for approval with it open.
+
+The package also writes down the four things `workflow.md`, Guardrails, asks of an unattended run: the done condition, the scope, a cap on turns or spend, and the developer as the one who signs off. On a harness with `/goal`, the package ends with the goal condition ready to paste, for example: every epic in `session.md` delivered or parked and the `test` command exits 0, or stop after 40 turns. Auto mode removes the per-tool prompts and `/goal` removes the per-turn ones; the protocol reimplements neither.
+
+**One approval covers the whole package.** That approval is also the developer's sign-off for the local commits below. It never covers a push.
+
+</rule>
+
+## Execution: one epic at a time
+
+<rule name="AiDrivenExecution">
+
+- **A fresh context per epic, where the harness offers one.** The end of an epic is a checkpoint of `workflow.md`, Task Handoff, and the natural point to hand over when the context nears its limit: the next session reads `session.md` and continues. A handoff is not a stop. The agent opens the next session itself where the harness lets it, and the run continues without waiting for the developer.
+- **Every checklist item starts as failing.** It turns to passed only with evidence, the output of the command that verifies it.
+- **CODE and TEST run without the stops.** The fresh-context review of `review.md` runs on every epic, whatever its size, because no developer reads between epics. The agent answers each finding inside the approved SPEC: fixed, or declined with a reason.
+- **The checks run green before each commit**: the `test` and `lint` commands from `context.md`, and its `gate` command where it declares one.
+- **END runs per epic, lighter.** Changelog, backlog sync and one local commit on the branch `ai-driven/<slug>`, in its own worktree where the harness offers one, never on the default branch and never pushed. The version bump waits for the developer after the final report, so one release carries the whole run. The session reset runs once, after the final report.
+- **A choice inside the plan that is not obvious goes into `## Decision Log`** in `session.md`: what was chosen, the alternatives, why, and how to revert it. The epic's commit body repeats its entries, because the commit is what survives the run.
+- **A later epic's tasks may change** when an earlier epic changed something they rely on, as long as its SPEC and checklist stay the same. The change goes into the Decision Log. A change to the SPEC or the checklist parks the epic for the developer to approve again.
+
+</rule>
+
+## Obstacle or impediment
+
+<rule name="AiDrivenParking">
+
+- **An obstacle** (a failing test, a wrong path, a missing import) is diagnosed and fixed under the Circuit Breaker of `workflow.md`. Three failed attempts park the epic.
+- **An impediment** is a next step that needs a decision the package did not take. The agent tries no alternative, since each attempt would be a decision the developer never saw. The epic parks at once.
+- **Parking** marks the epic `[PARKED]` in `session.md` with its report: where it stopped, what it needs, what was tried. The epic moves to `## Backlog` in `tasks.md`. The run continues with the epics that do not consume what it produces. The order table names the ones that do, and they park with it.
+- **Always an impediment**, whatever the package says:
+  - auth, secrets, permissions, personal data or money found during CODE that the SPEC did not foresee;
+  - a destructive or irreversible operation: a migration that drops data, a history rewrite, a hard reset;
+  - a new dependency, or a major version upgrade;
+  - a change to governance: hooks, CI, permissions, `AGENTS.md`, the files under `.ai/kit/`. The agent never loosens its own gates;
+  - a file outside the epic's impact map;
+  - a public contract broken;
+  - a deliberate blocker: a denied permission, a hook refusal.
+- **Push, merge, publish and release** belong to the developer in every mode.
+
+</rule>
+
+## The final report
+
+<rule name="AiDrivenReport">
+
+When every epic is delivered or parked, the run stops with one report, written in full sentences for a reader who did not follow the run:
+
+1. Each delivered epic: its commit, its checklist with the evidence, its review findings and the answer to each.
+2. Each parked epic: why it parked, what it needs, and where it sits in `tasks.md`.
+3. The Decision Log.
+4. The branch to review, and the commands the developer runs to merge it and bump the version.
+
+The mode ends with the report. The next cycle runs guided until a developer message activates it again.
+
+</rule>
+
+</ruleset>

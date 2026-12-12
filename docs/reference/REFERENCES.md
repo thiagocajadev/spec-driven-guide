@@ -97,6 +97,12 @@ superpowers (two-stage review, brainstorming), gstack (labels that mark a gate a
 
 ---
 
+## Autonomy with approvals up front, December 2026
+
+**The one who writes the code does not decide when it is done.** The [goal](https://code.claude.com/docs/en/goal) page hands the completion check to a separate model after every turn, and [anthropics/cwc-long-running-agents](https://github.com/anthropics/cwc-long-running-agents) uses a fresh-context evaluator without write tools, starts every feature as failing, works one feature per session and keeps a progress file. [Cursor's agent guide](https://cursor.com/blog/agent-best-practices) approves a detailed plan before any build. The ai-driven mode takes all of this: a package approved up front, a fresh-context review per epic, checklists that start failing, one epic per session, `session.md` as the progress file, and `/goal` with auto mode as the engine where the harness has them.
+
+---
+
 ## Standards tracked by edition
 
 A standard cited without its edition goes stale in silence. These carry the version SDG tracks and the cycle that rechecks it.

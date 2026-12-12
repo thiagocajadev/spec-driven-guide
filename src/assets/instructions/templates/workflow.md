@@ -54,7 +54,7 @@ Prefixes route through `AGENTS.md`. Inside an active cycle, a message is Q&A (an
 <rule name="PhasePLAN">
 
 1. **Task Breakdown**: Concrete tasks, each starts with action verb.
-2. **Logical Sequencing**: Order by dependency.
+2. **Logical Sequencing**: Each task names what it produces (a function, a contract, a schema, a file) and what it consumes. Order the tasks by those links, so no task consumes what a later one produces. A link the plan cannot name is a gap in the SPEC, closed before approval.
 3. **Effort Tagging**: `[S]` small, `[M]` medium, `[L]` large (must split).
 4. **Sub-task Split**: Every `[L]` → numbered steps (1.1, 1.2...).
 5. **Waves** (broad requests only): when one cycle takes several items or domains, group the tasks into waves by the files they share, so each file is edited once instead of once per item. Waves run in dependency order, each is lettered with its tasks numbered inside it (A1, A2, B1...), and each ends with the `test` command green, which keeps a break inside the wave that caused it. A cycle with one item has no waves; the plan is a plain list.
@@ -101,7 +101,7 @@ Prefixes route through `AGENTS.md`. Inside an active cycle, a message is Q&A (an
 3. **Backlog Sync**: The cycle → one `- [DONE] ...` entry under `## Done` in `tasks.md`; remove its `## Backlog` item if it came from the queue. Then run `node .ai/kit/tooling/scripts/prune-backlog.mjs`, which keeps the last 3 entries in `## Done` (history lives in CHANGELOG + git log). A lesson worth keeping goes to `learned.md`, a failure with its cause to `troubleshoot.md`, and neither goes to the harness memory store: `AGENTS.md`, Persistence Policy.
 4. **Session Reset**: Clear `## Active` in `session.md`. Set `## Now` to the next objective, or leave it empty.
 5. **Map Reset**: Overwrite `impact-map.md` with idle state. Missing → skip.
-6. **Commit**: Read `release` in `context.md`. On `derived`, skip the bump, since CI computes the version, and propose `<type>: <description>`. On `manual`, run the `bump` command from `context.md` first (absent: `npm run bump <type>`), then propose `<type>: release v<version> - <description>`. Stage only the files this cycle changed (impact map `## Changed`, plus CHANGELOG and backlog), not `git add .`, which sweeps in whatever else sits in the tree. `versioning.md`, `VersionControl`, owns the shape. Then stop until the developer approves that message. This holds in every mode, unattended runs included: a commit is where the work leaves the agent's hands, and one nobody read becomes history anyway.
+6. **Commit**: Read `release` in `context.md`. On `derived`, skip the bump, since CI computes the version, and propose `<type>: <description>`. On `manual`, run the `bump` command from `context.md` first (absent: `npm run bump <type>`), then propose `<type>: release v<version> - <description>`. Stage only the files this cycle changed (impact map `## Changed`, plus CHANGELOG and backlog), not `git add .`, which sweeps in whatever else sits in the tree. `versioning.md`, `VersionControl`, owns the shape. Then stop until the developer approves that message. This holds in every mode, unattended runs included: a commit is where the work leaves the agent's hands, and one nobody read becomes history anyway. The one exception is an ai-driven run a developer message activated: while it is active, its approved package signs off local commits on its own branch, and never a push.
 7. **Session Gate**: Stop: _"Cycle complete. Open a new session. Next: [objective]."_
 
 </rule>
@@ -128,6 +128,8 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 **Advisory or enforced.** An advisory gate is text the model reads and follows; an enforced one is a check outside the model that refuses. The text stays either way, as the reason the check exists. A gate that has to hold every time, on every harness that supports it, gets its hook: `tooling/README.md` carries the `git-guard` recipe for the commit gate.
 
 **Unattended runs.** A run with no developer between turns (a `/goal`, a loop, a scheduled agent) starts only with four things written down: a done condition a command can verify, the scope it may touch, a cap on turns or spend, and who signs off the result. The harness enforces them (`/goal`, a Stop hook that runs the done check, the permission mode); the protocol does not reimplement them. Automatic continuations stop after three without progress, and the run ends at a proposed commit, never a pushed one.
+
+**ai-driven mode.** The developer can move every approval to the front: one package of SPEC and PLAN for one or more epics, approved once, then CODE, TEST and END with no stops, audited in a final report. Only a developer message in chat activates it; then load `.ai/kit/instructions/templates/ai-driven.md`.
 
 **Evidence, in full.** A statement about this repository is grounded in a file read this session and carries its `file:line`, or it ships marked unverified. Absent means unverified: not read is not the same as not there, and "I did not check" is a cheap and valid answer. This binds the research behind a SPEC, the report that closes TEST, and the summary at END. Outside the repository, only the `land:` allow-list is fetchable, and a source is never invented.
 

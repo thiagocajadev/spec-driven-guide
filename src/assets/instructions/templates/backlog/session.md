@@ -12,4 +12,10 @@
 
 ## Active
 
+<!-- mode: ai-driven, <date>, "<the developer's words>". Only while a developer message activated it; absent means guided. -->
 <!-- - [IN_PROGRESS] phase: <SPEC|PLAN|CODE|TEST|END>. description: where it stopped and what comes next -->
+<!-- - [PARKED] <epic>: where it stopped, what it needs, what was tried -->
+
+## Decision Log
+
+<!-- ai-driven only: a choice inside the plan that is not obvious. What was chosen, the alternatives, why, how to revert. -->

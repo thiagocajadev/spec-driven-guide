@@ -251,6 +251,16 @@ The agent **stops and waits for you** four times:
 
 For each phase, its rules and a diagram of the gates and loops, see [Spec-Driven Guide](docs/concepts/SPEC-DRIVEN-GUIDE.md).
 
+### ai-driven mode
+
+When you trust the process and would rather audit at the end, write `ai-driven` right after the prefix: `feat: ai-driven the three epics below`. You answer every question before the run instead of during it:
+
+1. **You approve one package.** It holds a SPEC and a PLAN for each epic, with no question left open and the epics ordered by what each one produces and consumes. Ten epics run in the order their links set, whatever their numbers.
+2. **The agent runs CODE, TEST and END for every epic without stopping.** Each epic gets the fresh-context review and green checks, then one local commit on an `ai-driven/<slug>` branch.
+3. **You read one final report**: what was delivered, the review findings and the answer to each, the choices the agent logged, and what it parked.
+
+Security stays first. Auth, secrets, data or money found during CODE without a SPEC that foresaw them, a new dependency, a destructive operation or a change to the governance itself parks the epic instead of being decided. The run continues with the epics that do not need it. A file never turns the mode on, only your message does, and push and merge stay with you. The rules in full: [`ai-driven.md`](src/assets/instructions/templates/ai-driven.md).
+
 ---
 
 ## Guardrails

@@ -38,8 +38,16 @@ const PHASE_CODE_FILES = [
  * contract, the fresh-context review gate and waves for broad requests came
  * in. The last of them arrived after this test, which caught it at 687 bytes
  * over the first ceiling; the developer kept the feature and the ceiling rose.
+ *
+ * Raised to 33600 when the ai-driven mode landed: the router line that loads
+ * its template, a pointer paragraph in `workflow.md`, the commit gate's one
+ * exception, and Phase PLAN's tasks naming what they produce and consume. The
+ * load grew 838 bytes, from 32762 to 33600; the ceiling rose 800, since the
+ * old one had 38 bytes to spare. The mode's own rules stay out of this load. The
+ * developer asked for the mode first and the trimming after, so a backlog item
+ * tracks bringing this back down.
  */
-const PHASE_CODE_BUDGET_BYTES = 32800;
+const PHASE_CODE_BUDGET_BYTES = 33600;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

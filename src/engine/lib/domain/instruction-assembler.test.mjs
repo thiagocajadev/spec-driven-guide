@@ -519,6 +519,7 @@ describe("InstructionAssembler", () => {
         "audit:",
         "land:",
         "end:",
+        "`ai-driven` right after a prefix",
       ];
 
       const actual = buildMasterInstructions(baseSelections);
@@ -595,8 +596,14 @@ describe("InstructionAssembler", () => {
      * sit where it outranks the memory files, which is this file and not a
      * skill. The line and the review entry's longer label cost 155 bytes over
      * the old ceiling; the budget took exactly that, rounded to the next ten.
+     *
+     * why: raised again from 3360 when the ai-driven mode landed. The mode's
+     * rules live in their own template, loaded only on activation, so the
+     * router carries the one line that says when to load it: 127 bytes,
+     * rounded to the next ten. The developer asked for the mode first and the
+     * trimming after, so a backlog item tracks bringing this back down.
      */
-    const TOKEN_BUDGET_BYTES = 3360;
+    const TOKEN_BUDGET_BYTES = 3490;
 
     it(`should stay under ${TOKEN_BUDGET_BYTES} bytes`, () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);
