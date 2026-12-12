@@ -1,6 +1,6 @@
 # Vertical Slice Architecture
 
-> Inherits Security, Reliability, Narrative and the YAGNI ladder (with its never-cut list) from code-style.md.
+> Inherits all of `code-style.md`, Security first and the YAGNI ladder (with its never-cut list) included.
 
 ## Backend Pipeline
 

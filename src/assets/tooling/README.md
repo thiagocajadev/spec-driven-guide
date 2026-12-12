@@ -18,6 +18,24 @@ node .ai/kit/tooling/scripts/prune-backlog.mjs [--keep N]
 - Idempotent: running twice with the same `--keep` is a no-op.
 - Intended for Phase END of each cycle.
 
+### `scripts/recall-backlog.mjs`
+
+Prints the `learned.md` and `troubleshoot.md` entries that name the files a
+request touches, so Phase SPEC reads those instead of the whole files.
+
+```
+node .ai/kit/tooling/scripts/recall-backlog.mjs <path> [<path>...]
+```
+
+- An entry matches on the same path, a directory that holds it, a file inside
+  a directory given as the path, or its bare file name. An absolute path is
+  read relative to the project.
+- No match prints nothing and exits 0. No usable path prints the usage and
+  exits 1.
+- The output stays under 2 KB: whole entries first, then the first line of
+  each entry that did not fit, then the count of any left out.
+- Run by `workflow.md`, Phase SPEC, step 5.
+
 ### `scripts/bump.mjs`
 
 The release bump of the `manual` mode, in one file: picks the next version,
@@ -129,9 +147,8 @@ step that cannot be taken back.
 
 ### `biome/biome.json`
 
-Opt-in Biome config: fast baseline formatter plus a small set of ES style rules
-(`useConst`, `useTemplate`, `useSingleVarDeclarator`, `noVar`, `noUselessElse`,
-`useArrowFunction`).
+Opt-in Biome config: fast baseline formatter plus the ES style rules listed under
+"Activate Biome".
 
 Biome does not cover visual density. Blank-line rhythm, named const before call,
 explaining returns and assertion spacing have no equivalent rule in Biome, and
@@ -154,16 +171,25 @@ then `src/assets/skills/lexicon/`.
 Scope: `src/assets/skills/*.md`, `src/content/**.md` and `.mdx`, `docs/**.md`,
 `README*.md`, `CHANGELOG.md`. Working-state files (`tasks.md`, `context.md`,
 `impact-map.md`, `stack.md`, `troubleshoot.md`, `learned.md`) are excluded, and
-so is the lexicon tree, which is a list of banned terms by definition.
+so are `writing-soul.md`, `checklist-soul.md` and the lexicon tree, which quote
+banned instances by design.
 
 Always exits 0; reports go to stderr. When no lexicon resolves, the hook says so
 and names every path it tried, because a run that loaded no list proves nothing.
 
 ### `hooks/git-guard.mjs`
 
-Blocking PreToolUse hook for shell commands. Refuses `git push` and
-`git reset --hard`, including inside a chain (`npm test && git push`), behind
-environment variables, and after git's global options (`git -C dir push`).
+Blocking PreToolUse hook for shell commands. It reads the `command` of any tool
+that carries one, `Bash`, `PowerShell` or another shell tool, and refuses
+`git push` and `git reset --hard`, including inside a chain (`npm test && git push`,
+`cd ..; git push`), behind environment variables, after git's global options
+(`git -C dir push`), and through PowerShell's call operator or a path to
+`git.exe`. A form it cannot parse, such as `bash -c '...'`, `iex` or
+`Start-Process`, is refused when it names a blocked command: a false refusal
+costs a retry, a false pass costs a push. A search tool (`grep`, `rg`,
+`Select-String`) may still mention them, unless a shell evaluates its output in
+the same line. Quotes are not parsed, so a commit message that names `git push`
+is refused when passed inline; pass it with `git commit -F <file>`.
 
 It is the enforced half of the commit gate in `workflow.md`: the text asks the
 agent to stop before the work leaves its hands, and this hook refuses when the
@@ -202,14 +228,22 @@ Requires ESLint v9+ with flat config (`eslint.config.mjs`).
 npm install --save-dev eslint @eslint/js prettier eslint-plugin-prettier eslint-config-prettier
 ```
 
-2. Import `sdgEslintConfig` from the snippet and add it **after** `prettierRecommended` in your flat config:
+2. Import `sdgEslintConfig` and `sdgTestConfig` (the test-file rules) from the snippet and add them **after** `prettierRecommended` in your flat config:
 
 ```js
 import js from "@eslint/js";
 import prettierRecommended from "eslint-plugin-prettier/recommended";
-import { sdgEslintConfig } from ".ai/kit/tooling/eslint-config/snippet.mjs";
+import {
+  sdgEslintConfig,
+  sdgTestConfig,
+} from ".ai/kit/tooling/eslint-config/snippet.mjs";
 
-export default [js.configs.recommended, prettierRecommended, sdgEslintConfig];
+export default [
+  js.configs.recommended,
+  prettierRecommended,
+  sdgEslintConfig,
+  sdgTestConfig,
+];
 ```
 
 3. Copy `.ai/kit/tooling/eslint-config/.prettierrc` to your project root (or merge with your existing config).
@@ -227,13 +261,19 @@ export default [js.configs.recommended, prettierRecommended, sdgEslintConfig];
 
 **Rules included:**
 
-| Rule                                    | Coverage                                                               |
-| :-------------------------------------- | :--------------------------------------------------------------------- |
-| `curly: all`                            | Every `if`/`else`/`for`/`while` body must use `{ }`                    |
-| `local/semantic-spacing`                | Blank line required after multiline statement in non-trivial functions |
-| `local/no-boolean-comparison`           | `value === true/false` → `value` / `!value`                            |
-| `local/duplicate-consecutive-statement` | Two adjacent statements with identical source text                     |
-| `padding-line-between-statements`       | Blank line required before/after top-level function declarations       |
+| Rule                                    | Coverage                                                                   |
+| :-------------------------------------- | :------------------------------------------------------------------------- |
+| `curly: all`                            | Every `if`/`else`/`for`/`while` body must use `{ }`                        |
+| `local/semantic-spacing`                | Blank line required after multiline statement in non-trivial functions     |
+| `local/no-boolean-comparison`           | `value === true/false` → `value` / `!value`                                |
+| `local/no-inline-assert`                | Named `actual*` / `expected*` identifiers on both sides of every assertion |
+| `local/blank-before-assertion`          | Blank line before the first assertion in a block (test files only)         |
+| `local/duplicate-consecutive-statement` | Two adjacent statements with identical source text                         |
+| `no-nested-ternary`                     | A ternary inside a ternary                                                 |
+| `multiline-ternary`                     | A ternary that spans lines puts each branch on its own line                |
+| `operator-linebreak`                    | Operators end the line, except `?` and `:`, which start it                 |
+| `padding-line-between-statements`       | Blank line required before/after top-level function declarations           |
+| `prettier`                              | Formatting, through `eslint-plugin-prettier` and the `.prettierrc`         |
 
 Or ask your agent: "wire the SDG ESLint rules into my eslint.config.mjs."
 
@@ -428,8 +468,8 @@ cp .ai/kit/tooling/biome/biome.json biome.json
 | `useArrowFunction`       | Prefer arrow functions for anonymous callbacks |
 | `useConsistentArrayType` | `T[]` over `Array<T>` (TS)                     |
 
-**Not covered: keep ESLint for these.** Checked against Biome 2.5.5 with
-`preset: "all"`, the full catalog: none of the five produce a diagnostic.
+**Not covered: keep ESLint for these.** Checked against the Biome version the config's
+`$schema` pins, with `preset: "all"`, the full catalog: none of the five produce a diagnostic.
 
 | SDG rule                                | Gap in Biome                                                                                |
 | :-------------------------------------- | :------------------------------------------------------------------------------------------ |
@@ -482,12 +522,12 @@ holds it. Three pieces make it enforced on Claude Code; take any of them.
 ```json
 {
   "permissions": {
-    "ask": ["Bash(git commit:*)"]
+    "ask": ["Bash(git commit:*)", "PowerShell(git commit:*)"]
   },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
@@ -500,9 +540,18 @@ holds it. Three pieces make it enforced on Claude Code; take any of them.
 }
 ```
 
-- The `PreToolUse` hook refuses `git push` and `git reset --hard`.
+- The `PreToolUse` hook refuses `git push` and `git reset --hard`. A harness or
+  MCP server with another shell tool adds its name to the matcher; the hook
+  reads the `command` of whatever tool it is given.
 - The `ask` permission makes the harness ask you before every `git commit`,
   whatever the agent decided.
+
+The `ask` permission also prompts on each local commit of an ai-driven run,
+which the run's approved package already signs off, so the run stops once per
+epic until you answer. Either answer each prompt, or keep the `ask` rule in
+`.claude/settings.local.json` (yours, unversioned) instead of the shared file
+and take it out for the length of the run. The hook stays in place either way:
+no package covers a push or a hard reset.
 
 2. Optional: a `Stop` hook that runs the test suite each time the agent ends a
    turn, so a turn that broke the build says so before you read it. It costs
@@ -569,8 +618,8 @@ the install already put it.
 **Scope** (positive match): `src/assets/skills/*.md`, `src/content/**.md` and
 `.mdx`, `docs/**.md`, `README*.md`, `CHANGELOG.md`.
 **Excluded** (working state): `tasks.md`, `context.md`, `impact-map.md`,
-`stack.md`, `troubleshoot.md`, `learned.md`, plus `checklist-soul.md` and the
-lexicon tree, which quote banned instances by design.
+`stack.md`, `troubleshoot.md`, `learned.md`, plus `writing-soul.md`,
+`checklist-soul.md` and the lexicon tree, which quote banned instances by design.
 
 **Adding a language**: drop `lexicon/<language>.md` next to the existing ones,
 using the same `## Class` headings the soul declares. No code change.

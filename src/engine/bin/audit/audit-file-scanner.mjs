@@ -3,7 +3,14 @@ import path from "node:path";
 
 const PROJECT_ROOT = process.cwd();
 
+/**
+ * why: each directory is read flat, so `src/engine/bin` adds only the CLI's
+ * entry point. `src/assets/tooling/` and `scripts/` follow other shapes
+ * (ESLint rules, hooks run as scripts) and stay out until the backlog item
+ * that measures them lands; the audit reports how many files it inspected.
+ */
 const MAINTAINER_DIRECTORIES = [
+  path.join(PROJECT_ROOT, "src", "engine", "bin"),
   path.join(PROJECT_ROOT, "src", "engine", "lib", "core"),
   path.join(PROJECT_ROOT, "src", "engine", "lib", "domain"),
   path.join(PROJECT_ROOT, "src", "engine", "lib", "infra"),

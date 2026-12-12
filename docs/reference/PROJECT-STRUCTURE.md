@@ -4,13 +4,13 @@ This page names every directory and file that `spec-driven-guide init` writes in
 
 ## Fundamental concepts
 
-| Concept      | What it is                                                                                                       |
-| :----------- | :--------------------------------------------------------------------------------------------------------------- |
-| **Kit**      | `.ai/kit/`, what the CLI installs. Cleared and rewritten on every install, gitignored                            |
-| **Backlog**  | `.ai/backlog/`, what the developer and the agent write about the project. Versioned, except two files            |
-| **Manifest** | `.ai/.sdg-manifest.json`, the installed version, the selections and one hash per file. Committed                 |
-| **Skill**    | One file in `.ai/kit/skills/` with a ruleset for one domain, loaded only when a cycle needs it                   |
-| **Router**   | `AGENTS.md`, the root file that names every skill and the trigger that loads it; skill bodies stay in the skills |
+| Concept      | What it is                                                                                                                    |
+| :----------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| **Kit**      | `.ai/kit/`, what the CLI installs. Cleared and rewritten on every install, gitignored                                         |
+| **Backlog**  | `.ai/backlog/`, what the developer and the agent write about the project. Versioned, except two files                         |
+| **Manifest** | `.ai/.sdg-manifest.json`, the installed version, the selections and one hash per file. Committed                              |
+| **Skill**    | One file in `.ai/kit/skills/` with a ruleset for one domain, loaded only when a cycle needs it                                |
+| **Router**   | `AGENTS.md`, the root file that names the skills a cycle loads on a trigger, and the trigger; skill bodies stay in the skills |
 
 ## Installed tree
 
@@ -41,7 +41,7 @@ your-project/
 │   │   │   ├── writing-readme.md ← The banner above a README's first paragraph
 │   │   │   └── lexicon/         ← Defect instances, one file per language
 │   │   ├── instructions/
-│   │   │   ├── templates/       ← workflow.md, agent-roles.md, backlog seeds
+│   │   │   ├── templates/       ← workflow.md, agent-roles.md, ai-driven.md, backlog seeds
 │   │   │   ├── flavor/          ← principles.md for the flavor chosen at init
 │   │   │   └── competencies/    ← delivery.md: BFF envelope and UI contract
 │   │   ├── commands/            ← One file per cycle: feat, fix, docs, audit, land, end
@@ -51,8 +51,8 @@ your-project/
 │       ├── stack.md             ← Languages, runtimes and versions, written by land: (committed)
 │       ├── learned.md           ← Patterns and research findings worth keeping (committed)
 │       ├── troubleshoot.md      ← Failures, their root cause and the test that pins each (committed)
-│       ├── tasks.md             ← The queue and its record: ## Backlog and ## Done (committed)
-│       ├── session.md           ← Where this cycle stopped: ## Now and ## Active (gitignored)
+│       ├── tasks.md             ← The queue and its record: ## Backlog, Decided against, ## Done (committed)
+│       ├── session.md           ← Where this cycle stopped: ## Now, ## Mode, ## Active, ## Decision Log (gitignored)
 │       └── impact-map.md        ← The files the current plan touches (gitignored)
 ```
 
@@ -76,7 +76,7 @@ Each skill is a self-contained ruleset that opens with `name` and `description` 
 
 - **`code-style.md`** loads at every Phase CODE entry. It holds the code style rules, the YAGNI ladder with its never-cut list, and the `WorkChecklist`, whose Form items Phase TEST verifies on every changed file through the heuristics in `governance.mjs`.
 - **Domain skills** (`api-design.md`, `data-access.md`, `sql-style.md`, `ci-cd.md`, `cloud.md`, `ui-ux.md`) load when the task touches that domain. The router groups them as Backend and Frontend.
-- **Surgical skills** (`testing.md`, `security.md`, `observability.md`, `review.md`, `performance.md`, `domain.md`, `visual-density.md`, `writing-soul.md`) load only when the task directly touches their concern. `review.md` also holds the fresh-context review that an `[M]` or `[L]` change gets before the TEST stop.
+- **Surgical skills** (`testing.md`, `security.md`, `observability.md`, `review.md`, `performance.md`, `domain.md`, `visual-density.md`, `writing-soul.md`) load only when the task directly touches their concern. `review.md` also holds the fresh-context review that an `[M]` or `[L]` change, or one touching auth, data or money, gets before the TEST stop.
 - **`versioning.md`** holds the commit subject the `commit-msg` hook enforces, the table that derives MAJOR, MINOR or PATCH from the commit type, and the two release modes a project declares as `release` in `context.md`: `derived`, where CI computes the version and writes `CHANGELOG.md` from the commit bodies, and `manual`, where the bump runs locally. `sdg-end.md` loads it on every Phase END.
 - **The writing skills.** `writing-soul.md` states each voice rule as a defect class plus the test that detects it. `checklist-soul.md` holds the passes that check a draft. `lexicon/<language>.md` holds the concrete instances of each class in one language, which `tooling/hooks/writing-lint.mjs` reads at runtime. `writing-readme.md` governs the banner above a README's first paragraph. `docs:`, `land:` and `end:` load the first two; `docs:` adds `writing-readme.md` when the cycle touches a README.
 
@@ -84,6 +84,7 @@ Each skill is a self-contained ruleset that opens with `name` and `description` 
 
 - **`templates/workflow.md`**: the five-phase Working Protocol, the Guardrails table, Task Handoff and Token Discipline. Every cycle command loads it when the cycle opens.
 - **`templates/agent-roles.md`**: the handoff for a subagent that takes CODE and TEST. Loaded only when the agent delegates.
+- **`templates/ai-driven.md`**: the ai-driven mode, every approval moved to the front of the run. Loaded only when a developer message turns the mode on, or while `## Mode` in `session.md` holds it.
 - **`templates/backlog/`**: the seeds for the files in `.ai/backlog/`, written only when the file does not exist yet.
 - **`flavor/principles.md`**: the architectural flavor chosen at init (`vertical-slice`, `mvc`, `lite` or `legacy`), which says where logic belongs. The quick reference lists [the pipeline of each one](CHEATSHEET.md#architecture-flavors---flavor).
 - **`competencies/delivery.md`**: both sides of the delivery contract. Its Backend section holds the BFF response envelope and the execution flow; its Frontend section holds the wireframe discipline and the HTTP integration path. A `feat:` SPEC loads the half that matches the task.
@@ -100,14 +101,15 @@ A catalog copied in and wired to nothing. The developer activates each piece by 
 
 | Directory             | What it holds                                                                              |
 | :-------------------- | :----------------------------------------------------------------------------------------- |
+| `agents/`             | The fresh-context reviewer, defined once per harness, inert until copied                   |
 | `hooks/`              | `git-guard.mjs`, the enforced half of the commit gate, and the advisory `writing-lint.mjs` |
 | `husky/`              | `commit-msg` and `pre-commit` hooks                                                        |
 | `eslint-rules/`       | The local ESLint rules behind the Form check                                               |
 | `eslint-config/`      | An ESLint snippet and a `.prettierrc`                                                      |
-| `scripts/`            | `bump.mjs` and `prune-backlog.mjs`                                                         |
+| `scripts/`            | `bump.mjs`, `prune-backlog.mjs` and `recall-backlog.mjs`                                   |
 | `line-endings/`       | A `.gitattributes` and an `.editorconfig` that agree on LF                                 |
 | `gitignore/`          | The managed `.gitignore` block                                                             |
-| `github-actions/`     | A release-please workflow and its config, for the `derived` release mode                   |
+| `github-actions/`     | A release-please workflow, its config and its manifest, for `derived`                      |
 | `biome/`, `sqlfluff/` | Baseline configs for Biome and SQLFluff                                                    |
 
 ## .ai/backlog/
@@ -116,8 +118,8 @@ The developer and the agent write this directory. It carries state across sessio
 
 - **`context.md`**: the project brief. Vision, the project's commands and declarations (`test`, `lint`, `build`, `release`, `bump`, `eol`), decisions and their reasons, and the developer's details under `## Partner`.
 - **`stack.md`**: languages, runtimes, frameworks and versions grouped by role (Backend, Frontend, Data, Scripts). A placeholder until `land:` fills it; edit it directly when versions change.
-- **`tasks.md`**: the queue and its record. `## Backlog` holds work not yet taken, with the reasoning behind each item; `## Done` holds closed cycles, pruned to the last three.
-- **`session.md`**: where this cycle stopped, for this developer. `## Now` holds the objective and `## Active` the plan, with the task in flight marked `[IN_PROGRESS]` and the phase the banner reads. It stays local because two developers in two tasks would collide on the one line that matters.
+- **`tasks.md`**: the queue and its record. `## Backlog` holds work not yet taken, with the reasoning behind each item; `### Decided against` keeps the proposals turned down, so nobody proposes them again; `## Done` holds closed cycles, newest first, pruned by `prune-backlog.mjs`.
+- **`session.md`**: where this cycle stopped, for this developer. `## Now` holds the objective and `## Active` the plan, with the task in flight marked `[IN_PROGRESS]` and the phase the banner reads. `## Mode` records the developer's message that keeps the ai-driven mode on, and `## Decision Log` the choices an ai-driven run took inside its plan. It stays local because two developers in two tasks would collide on the one line that matters.
 - **`learned.md`**: patterns and findings worth reusing, one lesson per entry with its origin, pruned when it stops being true.
 - **`troubleshoot.md`**: failures with their root cause, each naming the regression test that pins it.
 - **`impact-map.md`**: written at Phase PLAN and reset at Phase END. `## Changed` lists the files the tasks will touch, `## Blast Radius` what imports them, then `## Tests at Risk` and `## Safe`.
@@ -128,14 +130,14 @@ The developer and the agent write this directory. It carries state across sessio
 
 `AGENTS.md` and the three files Session Start reads are in context from the first message. Everything else loads when a phase or a domain calls for it.
 
-| Moment        | Files read                                                                                                |
-| :------------ | :-------------------------------------------------------------------------------------------------------- |
-| Session start | `AGENTS.md`, `.ai/backlog/context.md`, `stack.md`, `session.md`                                           |
-| SPEC          | `templates/workflow.md`, `commands/sdg-<cycle>.md`, `competencies/delivery.md` on a `feat:` that needs it |
-| PLAN          | writes `session.md` and `impact-map.md`                                                                   |
-| CODE          | `skills/code-style.md`, `flavor/principles.md`, the domain skills the task touches                        |
-| TEST          | the Form items of `code-style.md`; `review.md` for the fresh-context review of an `[M]` or `[L]` change   |
-| END           | `commands/sdg-end.md`, `versioning.md`, the writing skills, `tasks.md`, `learned.md`, `troubleshoot.md`   |
+| Moment        | Files read                                                                                                                                                                                                                                         |
+| :------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Session start | `AGENTS.md`, `.ai/backlog/context.md`, `stack.md`, `session.md`                                                                                                                                                                                    |
+| SPEC          | `templates/workflow.md`, `commands/sdg-<cycle>.md`, `competencies/delivery.md` on a `feat:` that needs it, the `learned.md` and `troubleshoot.md` entries `recall-backlog.mjs` prints for the files in play, and `troubleshoot.md` whole on `fix:` |
+| PLAN          | writes `session.md` and `impact-map.md`                                                                                                                                                                                                            |
+| CODE          | `skills/code-style.md`, `flavor/principles.md`, the domain skills the task touches                                                                                                                                                                 |
+| TEST          | the Form items of `code-style.md`; `review.md` for the fresh-context review of an `[M]` or `[L]` change, or one touching auth, data or money                                                                                                       |
+| END           | `commands/sdg-end.md`, `versioning.md`, the writing skills, `tasks.md`, `learned.md`, `troubleshoot.md`                                                                                                                                            |
 
 ### What it costs
 

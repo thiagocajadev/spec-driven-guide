@@ -33,21 +33,6 @@ const SESSION_TEMPLATE_PATH = path.join(
   "session.md",
 );
 const AI_DRIVEN_BANNER = "`SDG · ai-driven · fix: · Phase CODE`";
-const AI_DRIVEN_SAFETY_RULES = [
-  "Without one, that epic runs guided.",
-  "auth, secrets, permissions, personal data or money found during CODE that the SPEC did not foresee",
-  "**A readiness check runs before the approval is requested.**",
-  "## Decision Log",
-  "`ai-driven/<slug>`",
-  "never on the default branch and never pushed",
-  "## The final report",
-  "**Each cycle still opens with its own package and its one approval.**",
-  "**`## Mode` in `session.md` is the one place the mode lives**",
-  "**A developer message turns it off**",
-  "`ai-driven, this run` or `ai-driven, until turned off`",
-  "`guided`, `spec-driven`, or a plain request to turn the mode off",
-  "an `until turned off` line stays",
-];
 const COMMANDS_DIRECTORY = path.join(ASSETS, "instructions", "commands");
 const VERSIONING_PATH = path.join(ASSETS, "skills", "versioning.md");
 const COMMIT_MSG_PATH = path.join(ASSETS, "tooling", "husky", "commit-msg");
@@ -57,8 +42,9 @@ const RELEASE_CONFIG_PATH = path.join(
   "github-actions",
   "release-please-config.json",
 );
+const README_PATH = path.join(REPOSITORY_ROOT, "README.md");
 const GUARDRAIL_COPIES = [
-  path.join(REPOSITORY_ROOT, "README.md"),
+  README_PATH,
   path.join(REPOSITORY_ROOT, "docs", "reference", "CHEATSHEET.md"),
 ];
 const TRANSLATED_GUARDRAIL_COPIES = [
@@ -175,6 +161,62 @@ describe("canon agreement", () => {
     assert.deepEqual(actualRowCounts, expectedRowCounts);
   });
 
+  /**
+   * why: the translated copy was pinned by its row count, so a changed "3",
+   * a dropped hook name or a renamed command passed. The words are
+   * translated, but the numbers and the backticked names are not, so each row
+   * of each copy carries the same set of tokens as the canon's row.
+   */
+  it("keeps the numbers and names of every Guardrails row in every copy", () => {
+    const canonTokens = readGuardrailTokens(readText(WORKFLOW_PATH));
+    const copyPaths = [README_PATH, ...TRANSLATED_GUARDRAIL_COPIES];
+
+    const hasCanonTokens = canonTokens.flat().length > 0;
+    const expectedCopies = copyPaths.map(() => canonTokens);
+    const actualCopies = copyPaths.map((copyPath) =>
+      readGuardrailTokens(readText(copyPath)),
+    );
+
+    assert.ok(hasCanonTokens, "the Guardrails table carries no token");
+    assert.deepEqual(actualCopies, expectedCopies);
+  });
+
+  /**
+   * why: outside the Guardrails table the translation had no guard, so a
+   * section, a command or a number could drift in one language. Words are
+   * translated; heading levels, code fences, commands, paths and numbers
+   * are not, so each section of the two READMEs carries the same ones.
+   */
+  it("keeps the two READMEs alike in structure, commands and numbers", () => {
+    const expectedSections = readParitySections(readText(README_PATH));
+    const actualSections = readParitySections(
+      readText(TRANSLATED_GUARDRAIL_COPIES[0]),
+    );
+
+    const hasSections = expectedSections.length > 0;
+
+    assert.ok(hasSections, "README.md has no sections");
+    assert.deepEqual(actualSections, expectedSections);
+  });
+
+  it("reports a command renamed in one README only", () => {
+    const translatedText = readText(TRANSLATED_GUARDRAIL_COPIES[0]);
+    const plantedText = translatedText.replace(
+      "`ai-driven on`",
+      "`ai-driven-ligado`",
+    );
+
+    const hasPlant = plantedText !== translatedText;
+    const expectedSections = readParitySections(readText(README_PATH));
+    const plantedSections = readParitySections(plantedText);
+
+    const didReport =
+      JSON.stringify(plantedSections) !== JSON.stringify(expectedSections);
+
+    assert.ok(hasPlant, "the plant text is gone from README.pt-BR.md");
+    assert.ok(didReport, "a renamed command went unnoticed");
+  });
+
   it("routes the ai-driven mode to a template that exists", () => {
     const routerText = InstructionAssembler.buildMasterInstructions({
       flavor: "lite",
@@ -241,22 +283,6 @@ describe("canon agreement", () => {
     assert.deepEqual(actualOrder, expectedOrder);
     assert.ok(hasBannerMode, "the Phase Banner no longer names the mode");
   });
-
-  /**
-   * why: these are the rules that make a run without stops safe to audit
-   * afterwards. Each is stated once, in `ai-driven.md`, and a rewrite that
-   * dropped one would still read as a complete mode.
-   */
-  it("keeps the ai-driven safety rules in its template", () => {
-    const templateText = readText(AI_DRIVEN_PATH);
-
-    const expectedRules = [...AI_DRIVEN_SAFETY_RULES];
-    const actualRules = AI_DRIVEN_SAFETY_RULES.filter((rule) =>
-      templateText.includes(rule),
-    );
-
-    assert.deepEqual(actualRules, expectedRules);
-  });
 });
 
 function readText(targetPath) {
@@ -298,4 +324,45 @@ function readGuardrailNames(markdown) {
   );
 
   return guardrailNames;
+}
+
+function readGuardrailTokens(markdown) {
+  const lines = markdown.split("\n");
+  const headerIndex = lines.findIndex((line) =>
+    /^\| Guardrail\s+\|/.test(line),
+  );
+
+  const rowLines = lines.slice(headerIndex + 2);
+  const tableEnd = rowLines.findIndex((line) => !line.startsWith("|"));
+  const tableRows = tableEnd === -1 ? rowLines : rowLines.slice(0, tableEnd);
+
+  const rowTokens = tableRows.map(
+    (row) =>
+      row
+        .split("|")
+        .slice(2)
+        .join("|")
+        .match(/`[^`]+`|\d+/g)
+        ?.sort() ?? [],
+  );
+
+  return rowTokens;
+}
+
+function readParitySections(markdown) {
+  const sections = markdown.split(/\n(?=## )/).map((section) => {
+    const headingLevels = (section.match(/^#{2,6} /gm) ?? []).map((heading) =>
+      heading.trim(),
+    );
+
+    const fenceCount = (section.match(/^```/gm) ?? []).length;
+    const tokens = [
+      ...new Set(section.match(/`[^`\s]+`|\b\d+\b/g) ?? []),
+    ].sort();
+
+    const paritySection = { headingLevels, fenceCount, tokens };
+    return paritySection;
+  });
+
+  return sections;
 }

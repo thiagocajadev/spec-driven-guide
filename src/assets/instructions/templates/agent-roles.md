@@ -15,7 +15,7 @@ The default on every harness:
 - **Planning mindset** during SPEC/PLAN (MODE: PLANNING, stop for approval). Focus on analysis/constraints.
 - **Fast mindset** during CODE/TEST (MODE: FAST, no strategic detours). Execute the contract only.
 - Mode annotations = behavioral discipline markers, not execution boundaries. Do not deviate from approved PLAN during CODE.
-- **Commit gate**: no `git commit` until the developer approves that specific message, in every mode. A commit is where the work leaves the agent's hands; the `git-guard` recipe in `tooling/README.md` enforces it where the harness runs hooks.
+- **Commit gate**: no `git commit` until the developer approves that specific message. The one exception is `workflow.md`, Phase END: the local commits of an active ai-driven run, which its approved package signs off. A commit is where the work leaves the agent's hands; the `git-guard` recipe in `tooling/README.md` holds pushes, and its `ask` permission holds commits, where the harness runs them.
 
 ## Extension: Multi-Agent Mode (Native Orchestration)
 
@@ -42,14 +42,15 @@ Otherwise Planning executes directly. A sequential change, whatever its size, is
 
 **Boundaries.** Fast never commits, never writes under `.ai/backlog/`, and never widens scope. Planning owns `session.md`, `tasks.md` and END, so two agents never write the same file. A blocker returns early as a question, not as a workaround.
 
-**Return**: tasks completed, files changed, `WorkChecklist` Form results, test output, lint status, open blockers.
+**Return**: tasks completed, files changed, each SPEC checklist item with its evidence, `WorkChecklist` Form results, test output, lint status, open blockers.
 
 **Review gate** (before reporting to Dev):
 
 - Every PLAN task complete
+- Every SPEC checklist item passed, each with the output that verifies it
 - `WorkChecklist` Form items verified on the changed files
-- For an [M] or [L] change, a fresh-context review on its two axes (`review.md`), every finding answered
+- For an [M] or [L] change, or one touching auth, data or money, a fresh-context review on its two axes (`review.md`), every finding answered
 - Tests pass (no regressions)
 - Linter clean
 
-If Fast fails any item → Planning fixes inline or sends back one targeted correction. A second failure stops the cycle with a Failure Report to the Dev (Circuit Breaker). Planning then checkpoints `session.md`.
+If Fast fails any item → Planning fixes inline or sends back one targeted correction. Each failed round counts toward the three attempts of the Circuit Breaker (`workflow.md`, Phase TEST); the third stops the cycle with a Failure Report to the Dev, or, in an ai-driven run, parks the epic (`ai-driven.md`, Obstacle or impediment). Planning then checkpoints `session.md`.

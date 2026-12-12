@@ -1,16 +1,22 @@
 import fileSystem from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { createRequire } from "node:module";
 
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
 import { ManifestUtils } from "../../lib/domain/manifest-utils.mjs";
 import { ResultUtils } from "../../lib/core/result-utils.mjs";
 import { KitEmission } from "../../lib/domain/kit-emission.mjs";
+import { InstructionAssembler } from "../../lib/domain/instruction-assembler.mjs";
 
 const { bootstrapIfDirect, isMaintainerMode } = FsUtils;
 const { loadManifest } = ManifestUtils;
 const { success, fail } = ResultUtils;
 const { resolveKitDirectory, verifyAgainstManifest } = KitEmission;
+const { buildMasterInstructions, findManagedRootFiles } = InstructionAssembler;
+
+const require = createRequire(import.meta.url);
+const packageJson = require("../../../../package.json");
 
 const PROJECT_ROOT = process.cwd();
 const ASSETS_ROOT = path.join(PROJECT_ROOT, "src", "assets");
@@ -25,6 +31,8 @@ const MIRRORED_TREES = [
   { live: "skills", source: "skills" },
   { live: "tooling", source: "tooling" },
 ];
+
+const ROUTER_FILES = ["AGENTS.md", "AGENTS.sdg.md"];
 
 const LEGACY_PATH_PATTERN = /\.ai\/(skills|instructions|commands|tooling)\//;
 
@@ -356,14 +364,105 @@ function reportResult(drifts, legacyReferences) {
   }
 
   console.error(
-    "\n  Fix: apply the same edits to both copies, or re-run `npx spec-driven-guide init` to regenerate.\n",
+    "\n  Fix: .ai/kit/ is never edited by hand. Re-run `npx spec-driven-guide init` to regenerate it; a change it needs belongs in its source, `src/assets/` of spec-driven-guide.\n",
   );
 
   const driftFailure = fail({ message: "SYNC_DRIFT", count: drifts.length });
   return driftFailure;
 }
 
-export const SyncChecker = { check: checkDrift };
+/**
+ * why: the router is the one file every agent loads on every turn, and the kit
+ * comparison never reads it, so a pull request that dropped an `→ STOP` or
+ * the Persistence Policy from `AGENTS.md` left the audit green. The router is
+ * a pure function of the manifest's selections, so the check rebuilds it and
+ * compares. A manifest written by another version describes another router:
+ * that comparison would blame the project for the upgrade, so it is skipped
+ * and says why.
+ */
+function checkRouterDrift(projectRoot = PROJECT_ROOT) {
+  const manifest = loadManifest(projectRoot);
+  const managedFiles = findManagedRootFiles(projectRoot);
+
+  const routerName =
+    ROUTER_FILES.find((name) => managedFiles.includes(name)) ?? null;
+
+  const routerContent = routerName
+    ? fileSystem.readFileSync(path.join(projectRoot, routerName), "utf8")
+    : null;
+
+  const routerVerdict = judgeRouter({
+    manifest,
+    packageVersion: packageJson.version,
+    routerName,
+    routerContent,
+    buildRouter: buildMasterInstructions,
+  });
+
+  return routerVerdict;
+}
+
+function judgeRouter({
+  manifest,
+  packageVersion,
+  routerName,
+  routerContent,
+  buildRouter,
+}) {
+  if (!manifest?.selections) {
+    const noManifest = skipRouter("skipped: no manifest");
+    return noManifest;
+  }
+
+  if (manifest.sdgAgentVersion !== packageVersion) {
+    const otherVersion = skipRouter(
+      `skipped: installed by v${manifest.sdgAgentVersion}, audited by v${packageVersion}; run init to compare`,
+    );
+
+    return otherVersion;
+  }
+
+  if (routerName === null) {
+    const noRouter = {
+      isFailure: true,
+      reason: "no AGENTS.md carries the governance; run init",
+    };
+
+    return noRouter;
+  }
+
+  const expectedLines = buildRouter(manifest.selections).split("\n");
+  // why: a consumer checkout with `core.autocrlf` turns every line into a
+  // false drift; the router's text is what is compared, not its line endings.
+  const actualLines = routerContent.replace(/\r\n/g, "\n").split("\n");
+  const lineCount = Math.max(expectedLines.length, actualLines.length);
+
+  const differingIndex = Array.from(
+    { length: lineCount },
+    (_, index) => index,
+  ).find((index) => expectedLines[index] !== actualLines[index]);
+
+  const routerVerdict =
+    differingIndex === undefined
+      ? { isFailure: false, reason: `${routerName} matches its canon` }
+      : {
+          isFailure: true,
+          reason: `${routerName}:${differingIndex + 1} differs from its canon; run init to regenerate it`,
+        };
+
+  return routerVerdict;
+}
+
+function skipRouter(reason) {
+  const skippedVerdict = { isFailure: false, isSkipped: true, reason };
+  return skippedVerdict;
+}
+
+export const SyncChecker = {
+  check: checkDrift,
+  checkRouter: checkRouterDrift,
+  judgeRouter,
+};
 
 bootstrapIfDirect(import.meta.url, async () => {
   const result = checkDrift();

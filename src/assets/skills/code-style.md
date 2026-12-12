@@ -66,7 +66,7 @@ Climb it in order and stop at the first rung that answers:
 | Early return          | Exit early on failure; no `else` after `return`; max 2 indent levels                                                            |
 | Control flow          | Tool matches shape: guards / lookup table / `switch` / `Map` / ternary. `===` always; SLA per function                          |
 | Braced guards         | Every `if` / `else` / `for` / `while` body wrapped in `{ }` (enforced by `curly: all`)                                          |
-| Visual density        | 1 blank between groups, 0 within, never 2+. Wall-of-tight and double-blank are equal violations (in depth: `visual-density.md`) |
+| Vertical density      | 1 blank between groups, 0 within, never 2+. Wall-of-tight and double-blank are equal violations (in depth: `visual-density.md`) |
 | Expressive names      | Domain intent over storage detail: banned verbs / nouns / abbreviations (see anchors)                                           |
 | Boolean prefix        | `is` / `has` / `can` / `should` / `did` / `needs` / `supports` / `allows`                                                       |
 | Import aliasing       | Single-letter or meaningless imports renamed at the import site                                                                 |
@@ -80,9 +80,8 @@ Climb it in order and stop at the first rung that answers:
 - **Banned nouns**: `data`, `info`, `obj`, `item`, `thing`, `helpers`, `utils`, `common`, `shared`, `misc`.
 - **Banned abbreviations**: `req` → `request`, `res` → `response`, `ctx` → `context`, plus `idx`, `prev`, `arr`, `val`, `tmp`, `cb`, `fn`, `mgr`, `ctrl`, `svc`.
 - **Name distinctiveness**: a new identifier returns under five `grep` hits across the repository. The banned lists catch the names already known to be generic; this test catches the ones that are not on any list yet. It matters because agents navigate by lexical search, so a name colliding with forty lines costs a read of each.
-- **Braced guards** examples: ❌ `if (isEmpty) return null;` ✅ `if (isEmpty) {\n  return null;\n}`.
 - **Import aliasing** examples: `import z from 'zod'` → `import { z as validate } from 'zod'`; `import fs from 'node:fs'` → `import fileSystem from 'node:fs'`. Carve-out: identifiers ≥3 chars that are English words or established acronyms (`path`, `os`, `url`, `http`, `crypto`) stay as-is.
-- **WHY discipline**: `// why:` permitted only for hidden constraints (invariants, workarounds, bug references). Multi-line WHY → extract named const / function or move to docstring. On drift (maintenance, evolution, fix-on-fix): replace stale WHY, never stack `// update:` / `// 2026:` / `// also:` chains. Stale WHY ≥ no comment. No section banners (`// --- Section ---`). A sound WHY survives refactor: it holds the constraint, workaround or bug reference the code cannot show on its own, and deleting it discards the only copy. Move it with the code it explains, rewrite it when the mechanism changes, and remove it only once the constraint is gone.
+- **WHY discipline**: `// why:` permitted only for hidden constraints (invariants, workarounds, bug references). Multi-line WHY → extract named const / function or move to docstring. On drift (maintenance, evolution, fix-on-fix): replace stale WHY, never stack `// update:` / `// 2026:` / `// also:` chains. Stale WHY ≥ no comment. A sound WHY survives refactor: it holds the constraint, workaround or bug reference the code cannot show on its own, and deleting it discards the only copy. Move it with the code it explains, rewrite it when the mechanism changes, and remove it only once the constraint is gone.
 - **Magic values**: any string whose visible form does not match its purpose is magic: `'en-CA'` used to emit ISO dates, single-letter locale codes for formatting side-effects. Exception messages include the offending value and the expected shape.
 
 ---
@@ -111,17 +110,17 @@ Climb it in order and stop at the first rung that answers:
 
 ## Work Checklist
 
-> Phase TEST checks every file the cycle changed against these items, through the `governance.mjs` heuristics, and each one is pass or fail. They are written here so the code takes this shape from its first line. The linter table below already enforces part of them mechanically.
+> Phase TEST checks every changed file against these items, each pass or fail. A label with no rule beside it is defined in the tables above.
 
 ### Form (verified at Phase TEST)
 
-- [ ] **Pure entry point**: `run()` as headline caller only (single-statement or canonical 2-statement form).
-- [ ] **Narrative Siblings**: one-use helpers as siblings below callers.
-- [ ] **Explaining Returns**: named `const` above every meaningful `return` (void-terminator exempt).
+- [ ] **Pure entry point**: the `Clean entry point` row above.
+- [ ] **Narrative Siblings**
+- [ ] **Explaining Returns**
 - [ ] **Revealing Module Pattern**: named export at footer.
-- [ ] **Vertical Density**: 1 blank between groups, 0 within, never 2+.
-- [ ] **Boolean prefix**: `is` / `has` / `can` / `should` / `did` / `needs` / `supports` / `allows`.
-- [ ] **No framework abbreviations**: `req` / `res` / `ctx` forbidden; plus SDG taboos (banned verbs / nouns / abbrs).
+- [ ] **Vertical Density**
+- [ ] **Boolean prefix**
+- [ ] **No framework abbreviations**: the banned lists above.
 - [ ] **No section banners**: no `// --- Section ---` dividers.
 
 </rule>
@@ -139,7 +138,7 @@ Climb it in order and stop at the first rung that answers:
 | `local/blank-before-assertion`          | Blank line before first `assert.*` / `expect()` in a block; no blank between consecutive assertions (test files)                                         |
 | `local/duplicate-consecutive-statement` | Two adjacent statements with identical source text; deliberate repetition carries an `eslint-disable-next-line` plus a WHY comment                       |
 | `padding-line-between-statements`       | Blank line before/after top-level function declarations                                                                                                  |
-| `prettier`                              | Formatting, indentation, quotes, semicolons, dot-chain wrapping (printWidth 80)                                                                          |
+| `prettier`                              | Formatting, indentation, quotes, semicolons, dot-chain wrapping (width from `.prettierrc`)                                                               |
 
 Activation recipe: `.ai/kit/tooling/eslint-config/snippet.mjs` + `.ai/kit/tooling/README.md`.
 

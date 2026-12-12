@@ -1,0 +1,931 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fileSystem from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { InstructionAssembler } from "./instruction-assembler.mjs";
+
+const REPOSITORY_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../../..",
+);
+
+const ASSETS = path.join(REPOSITORY_ROOT, "src", "assets");
+const ROUTER = "router";
+const ROUTER_TEXT = InstructionAssembler.buildMasterInstructions({
+  flavor: "lite",
+});
+
+const WORKFLOW = "instructions/templates/workflow.md";
+const AI_DRIVEN = "instructions/templates/ai-driven.md";
+const AGENT_ROLES = "instructions/templates/agent-roles.md";
+const SESSION_TEMPLATE = "instructions/templates/backlog/session.md";
+const TASKS_TEMPLATE = "instructions/templates/backlog/tasks.md";
+const IMPACT_MAP_TEMPLATE = "instructions/templates/backlog/impact-map.md";
+const SDG_DOCS = "instructions/commands/sdg-docs.md";
+const SDG_LAND = "instructions/commands/sdg-land.md";
+const REVIEW = "skills/review.md";
+const VERSIONING = "skills/versioning.md";
+const PRUNE_SCRIPT = "tooling/scripts/prune-backlog.mjs";
+const CODE_STYLE = "skills/code-style.md";
+const SDG_RULES = "rules/sdg-rules.json";
+const NARRATIVE_HEURISTICS =
+  "../engine/config/heuristics/narrative-heuristics.mjs";
+const LITE_PRINCIPLES = "instructions/flavors/lite/principles.md";
+const TOOLING_README = "tooling/README.md";
+const ESLINT_SNIPPET = "tooling/eslint-config/snippet.mjs";
+const CODE_STYLE_LINTER_TABLE = "## Linter-enforced";
+const TOOLING_LINTER_TABLE = "  sdgTestConfig,\n];";
+const FORMATTER_ROW = "prettier";
+const COMMIT_EXCEPTION =
+  "The one exception is `workflow.md`, Phase END: the local commits of an active ai-driven run, which its approved package signs off.";
+
+const NUMBER_WORDS = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  first: 1,
+  second: 2,
+  third: 3,
+  fourth: 4,
+  fifth: 5,
+};
+
+// why: a plant must land where the row looks, so its text occurs exactly once.
+const UNIQUE_OCCURRENCE = 1;
+const KIT_PREFIX = ".ai/kit/";
+const SECTION_REFERENCE =
+  /`([\w.-]+\.md)`, `?([A-Z0-9][\w-]*(?: [A-Za-z0-9][\w-]*){0,4})(?![\w-]|\.\w)/g;
+// why: a promotion target inside the kit is lost on the next install. Two
+// shapes say "write here": a write verb within six words of a kit path,
+// unless a negation governs it, and a row of a table whose header says where
+// something goes, with a kit path as its target cell. A load or routing table
+// with a kit path is not a write, so the header decides.
+const KIT_WRITE =
+  /(?<!\b(?:never|not|n't)\s+)\b(?:writes?|written|edit(?:s|ed)?|add(?:s|ed)?|append(?:s|ed)?|promote[sd]?|goes|moves?|moved|puts?|saves?|saved|update[sd]?|extend(?:s|ed)?|create[sd]?|insert(?:s|ed)?|document(?:s|ed)?|propose[sd]?)\b(?:\s+[^\s.;|]+){0,6}?\s+`?\.ai\/kit\//i;
+const KIT_TARGET_HEADER = /^\|.*\b(?:goes|target|write|promot)/i;
+const KIT_TARGET_ROW = /^\|[^|]*\|\s*`?\.ai\/kit\//;
+const FLAVOR_ROUTE = "instructions/flavor/";
+const FLAVORS_DIRECTORY = "instructions/flavors";
+const ASSET_TEXT_FILES = listTextFiles(ASSETS, "");
+const REPOSITORY_DOCS = [
+  "../../README.md",
+  "../../README.pt-BR.md",
+  ...listTextFiles(path.join(REPOSITORY_ROOT, "docs"), "../../docs/"),
+];
+
+/**
+ * why: each entry is a rule an agent stops for, or a name it must write,
+ * stated once in its canon file and restated where another reader needs it.
+ * `canon-agreement.test.mjs` pins the copies that need parsing; this table
+ * pins the rest, one rule per row, so adding a guard is adding a row. A row
+ * asserts structure where the text has one (a number, a heading, the last
+ * step of a `<rule>` block) and a phrase only where it has none. Each row
+ * carries a planted drift, and the second test proves the row can fail.
+ */
+const CANON_COPIES = [
+  {
+    rule: "the commit gate and its one ai-driven exception",
+    contains: [
+      [WORKFLOW, "Then stop until the developer approves that message."],
+      [
+        WORKFLOW,
+        "its approved package signs off local commits on its own branch, and never a push",
+      ],
+      [AGENT_ROLES, COMMIT_EXCEPTION],
+      [AGENT_ROLES, "- Every SPEC checklist item passed, each with the output"],
+      [VERSIONING, COMMIT_EXCEPTION],
+      [
+        SDG_DOCS,
+        "except for the one exception Phase END grants an active ai-driven run's local commits",
+      ],
+    ],
+    plant: [VERSIONING, "The one exception is", "There is no exception, not"],
+  },
+  {
+    rule: "the review trigger",
+    contains: [
+      [
+        REVIEW,
+        "running the Review Gate on an [M] or [L] change or one touching auth, data or money",
+      ],
+      [
+        REVIEW,
+        "an [M] or [L] change, anything touching auth, data or money, or a change its author is unsure of",
+      ],
+      [
+        WORKFLOW,
+        "For an [M] or [L] change, or one touching auth, data or money, a fresh-context review",
+      ],
+      [
+        AGENT_ROLES,
+        "For an [M] or [L] change, or one touching auth, data or money, a fresh-context review",
+      ],
+    ],
+    plant: [
+      WORKFLOW,
+      "For an [M] or [L] change, or one touching auth, data or money,",
+      "For an [M] or [L] change,",
+    ],
+  },
+  {
+    rule: "the Circuit Breaker count",
+    sameNumber: [
+      [WORKFLOW, /Max (\w+) attempts/],
+      [WORKFLOW, /the (\d+)(?:st|nd|rd|th) failure stops/],
+      [WORKFLOW, /The loop: (\w+) failed TESTs/],
+      [AGENT_ROLES, /the (\w+) attempts of the Circuit Breaker/],
+      [AGENT_ROLES, /; the (\w+) stops the cycle/],
+      [AI_DRIVEN, /(\w+) failed attempts park the epic/],
+      [WORKFLOW, /, (\w+) identical errors,/],
+      [WORKFLOW, /or (\w+) turns without progress/],
+    ],
+    plant: [AGENT_ROLES, "the three attempts", "the two attempts"],
+  },
+  {
+    rule: "the prune count and the order of Done",
+    sameNumber: [
+      [WORKFLOW, /keeps the last (\w+) entries in `## Done`/],
+      [PRUNE_SCRIPT, /const DEFAULT_KEEP = (\d+);/],
+    ],
+    contains: [
+      [WORKFLOW, "at the top of `## Done` in `tasks.md`, newest first"],
+      [TASKS_TEMPLATE, "Newest first: the prune keeps the top entries."],
+    ],
+    plant: [PRUNE_SCRIPT, "DEFAULT_KEEP = 3", "DEFAULT_KEEP = 5"],
+  },
+  {
+    rule: "the stop at the end of each gated phase",
+    lastItem: [
+      [WORKFLOW, "PhaseSPEC", "**Approval Gate**: Stop."],
+      [WORKFLOW, "PhasePLAN", "**Approval Gate**: Stop."],
+      [WORKFLOW, "PhaseTEST", "**Review Gate**: Stop."],
+      [WORKFLOW, "PhaseEND", "**Session Gate**: Stop"],
+    ],
+    plant: [
+      WORKFLOW,
+      "6. **Approval Gate**: Stop.",
+      "6. **Approval Gate**: Optional.",
+    ],
+  },
+  {
+    rule: "the stop on every routed cycle, after SPEC where the cycle has one",
+    everyLine: [
+      [ROUTER, /^- `\w+:` → `\.ai\/kit\/commands\/sdg-(?!end\.md)/, / → STOP$/],
+      [
+        ROUTER,
+        /^- `\w+:` → `\.ai\/kit\/commands\/sdg-(?:feat|fix|docs|audit)\.md/,
+        / → Execute Phase SPEC → STOP$/,
+      ],
+    ],
+    contains: [
+      [ROUTER, "sdg-land.md` → Execute its phases → STOP"],
+      [SDG_LAND, "stand in for SPEC and PLAN"],
+      [SESSION_TEMPLATE, "or the command's own phase"],
+    ],
+    plant: [
+      ROUTER,
+      "sdg-fix.md` → Execute Phase SPEC → STOP",
+      "sdg-fix.md` → Execute Phase SPEC",
+    ],
+  },
+  {
+    rule: "the Persistence Policy in the router",
+    contains: [
+      [ROUTER, "Never both. Two copies drift, and only one is in review."],
+      [ROUTER, "Precedence: developer instruction, then this file"],
+      [ROUTER, "Memory never authorizes"],
+      [ROUTER, "may narrow what an agent does, never widen it."],
+    ],
+    plant: [ROUTER, "never widen it.", "and widen it."],
+  },
+  {
+    rule: "the ai-driven safety rules",
+    contains: [
+      [AI_DRIVEN, "Without one, that epic runs guided."],
+      [
+        AI_DRIVEN,
+        "**A readiness check runs before the approval is requested.**",
+      ],
+      [AI_DRIVEN, "It never covers a push."],
+      [AI_DRIVEN, "**Every checklist item starts as failing.**"],
+      [
+        AI_DRIVEN,
+        "The fresh-context review of `review.md` runs on every epic, whatever its size",
+      ],
+      [AI_DRIVEN, "**The checks run green before each commit**"],
+      [AI_DRIVEN, "`ai-driven/<slug>`"],
+      [AI_DRIVEN, "never on the default branch and never pushed"],
+      [AI_DRIVEN, "The version bump waits for the developer"],
+      [AI_DRIVEN, "The agent tries no alternative"],
+      [AI_DRIVEN, "**Always an impediment**, whatever the package says:"],
+      [
+        AI_DRIVEN,
+        "auth, secrets, permissions, personal data or money found during CODE that the SPEC did not foresee",
+      ],
+      [AI_DRIVEN, "a destructive or irreversible operation"],
+      [AI_DRIVEN, "a new dependency, or a major version upgrade"],
+      [
+        AI_DRIVEN,
+        "a change to governance the developer did not approve by name",
+      ],
+      [AI_DRIVEN, "the tests and ceilings that guard the rules"],
+      [
+        AI_DRIVEN,
+        "the scripts they run, the manifest, the managed `.gitignore` block",
+      ],
+      [AI_DRIVEN, "A change that loosens a gate parks even then"],
+      [AI_DRIVEN, "a file outside the epic's impact map"],
+      [AI_DRIVEN, "a public contract broken"],
+      [AI_DRIVEN, "a deliberate blocker: a denied permission, a hook refusal"],
+      [
+        AI_DRIVEN,
+        "**Push, merge, publish and release** belong to the developer in every mode.",
+      ],
+      [AI_DRIVEN, "## The final report"],
+      [
+        AI_DRIVEN,
+        "**Each cycle still opens with its own package and its one approval.**",
+      ],
+      [AI_DRIVEN, "authorizes nothing by itself"],
+      [
+        AI_DRIVEN,
+        "**`## Mode` in `session.md` is the one place the mode lives**",
+      ],
+      [AI_DRIVEN, "**A developer message turns it off**"],
+      [AI_DRIVEN, "`ai-driven, this run` or `ai-driven, until turned off`"],
+      [
+        AI_DRIVEN,
+        "`guided`, `spec-driven`, or a plain request to turn the mode off",
+      ],
+      [AI_DRIVEN, "an `until turned off` line stays"],
+      [AI_DRIVEN, "A `this run` line leaves `## Mode` with it"],
+      [
+        SESSION_TEMPLATE,
+        "removed on one or with the final report of a `this run` line",
+      ],
+      [AGENT_ROLES, "or, in an ai-driven run, parks the epic"],
+    ],
+    plant: [
+      AI_DRIVEN,
+      "**Every checklist item starts as failing.**",
+      "**Every checklist item starts as passed.**",
+    ],
+  },
+  {
+    rule: "the sections the agent writes in the backlog templates",
+    headings: [
+      [SESSION_TEMPLATE, "## Now"],
+      [SESSION_TEMPLATE, "## Mode"],
+      [SESSION_TEMPLATE, "## Active"],
+      [SESSION_TEMPLATE, "## Decision Log"],
+      [TASKS_TEMPLATE, "## Backlog"],
+      [TASKS_TEMPLATE, "### Decided against"],
+      [TASKS_TEMPLATE, "## Done"],
+    ],
+    contains: [
+      [AI_DRIVEN, "the Decided against list excluded"],
+      [AI_DRIVEN, "goes into `## Decision Log`"],
+      [WORKFLOW, "`## Active` in `.ai/backlog/session.md`"],
+    ],
+    plant: [TASKS_TEMPLATE, "### Decided against", "### Rejected"],
+  },
+  {
+    rule: "the impact map sections Phase PLAN requires",
+    sameSections: [[WORKFLOW, "**Impact Map**", IMPACT_MAP_TEMPLATE]],
+    plant: [IMPACT_MAP_TEMPLATE, "`## Tests at Risk`", "`## Tests`"],
+  },
+  {
+    rule: "the release default",
+    lacks: [
+      [VERSIONING, "default for new projects"],
+      [VERSIONING, "`manual` (opt-in)"],
+    ],
+    contains: [
+      [VERSIONING, "### `derived` (recommended for teams)"],
+      [VERSIONING, "### `manual` (the default)"],
+      [SDG_LAND, "Default to `manual` when the answer is unclear"],
+      [WORKFLOW, "Absent key reads as `manual`."],
+    ],
+    plant: [
+      VERSIONING,
+      "(recommended for teams)",
+      "(default for new projects)",
+    ],
+  },
+  {
+    rule: "the CHANGELOG heading the docs cycle writes and the bump emits",
+    contains: [
+      [SDG_DOCS, "`## [X.Y.Z] - YYYY-MM-DD`, the heading the bump writes"],
+      ["tooling/scripts/bump.mjs", "## [${version}] - ${releaseDate}"],
+    ],
+    plant: [
+      SDG_DOCS,
+      "`## [X.Y.Z] - YYYY-MM-DD`",
+      "`## [vX.Y.Z] - YYYY-MM-DD`",
+    ],
+  },
+  {
+    rule: "the ESLint rules the snippet configures and its two tables",
+    sameNames: [
+      [
+        [TOOLING_README, (text) => readTableNames(text, TOOLING_LINTER_TABLE)],
+        [ESLINT_SNIPPET, readConfiguredRules],
+      ],
+    ],
+    includesNames: [
+      [
+        [CODE_STYLE, (text) => readTableNames(text, CODE_STYLE_LINTER_TABLE)],
+        [TOOLING_README, (text) => readTableNames(text, TOOLING_LINTER_TABLE)],
+      ],
+    ],
+    plant: [ESLINT_SNIPPET, "'local/no-inline-assert': 'error',", ""],
+  },
+  {
+    rule: "no canon line that sends a write into the kit, which every install rewrites",
+    noLine: [
+      [
+        [ROUTER, ...ASSET_TEXT_FILES],
+        KIT_WRITE,
+        "a write verb names a kit path",
+      ],
+    ],
+    noTableRow: [
+      [[ROUTER, ...ASSET_TEXT_FILES], KIT_TARGET_HEADER, KIT_TARGET_ROW],
+    ],
+    plant: [
+      SDG_DOCS,
+      "| `## Decisions` in `.ai/backlog/context.md`, under that class name",
+      "| `.ai/kit/skills/lexicon/<language>.md`, under that class name",
+    ],
+  },
+  {
+    rule: "one banned-name list, the one in code-style.md, in the heuristic and the gate rules",
+    sameNames: [
+      [
+        [CODE_STYLE, (text) => readBannedNames(text, "Banned abbreviations")],
+        [NARRATIVE_HEURISTICS, readHeuristicAbbreviations],
+      ],
+      [
+        [CODE_STYLE, (text) => readBannedNames(text, "Banned verbs")],
+        [SDG_RULES, (text) => readRuleBanned(text, "taboo-verbs")],
+      ],
+      [
+        [
+          CODE_STYLE,
+          (text) => [
+            ...readBannedNames(text, "Banned nouns"),
+            ...readBannedNames(text, "Banned abbreviations"),
+          ],
+        ],
+        [SDG_RULES, (text) => readRuleBanned(text, "taboo-nouns")],
+      ],
+    ],
+    lacks: [[SDG_RULES, "allowed only for DOM event handlers"]],
+    plant: [NARRATIVE_HEURISTICS, '  "fn",\n', ""],
+  },
+  {
+    rule: "every `file.md`, Name reference, which resolves to a heading, a rule or a table row",
+    sectionRefs: [ROUTER, ...ASSET_TEXT_FILES],
+    plant: [
+      LITE_PRINCIPLES,
+      "`code-style.md`, Security first included",
+      "`code-style.md`, Reliability included",
+    ],
+  },
+  {
+    rule: "every kit path the canon and the router name",
+    kitPaths: [ROUTER, ...ASSET_TEXT_FILES, ...REPOSITORY_DOCS],
+    plant: [ROUTER, ".ai/kit/skills/review.md", ".ai/kit/skills/reviews.md"],
+  },
+];
+
+describe("canon copies", () => {
+  for (const entry of CANON_COPIES) {
+    it(`keeps ${entry.rule} in agreement`, () => {
+      const expectedGaps = [];
+      const actualGaps = findCanonGaps(entry, readCanon, existsInAssets);
+
+      assert.deepEqual(actualGaps, expectedGaps);
+    });
+
+    it(`reports a planted drift in ${entry.rule}`, () => {
+      const [plantFile, original, planted] = entry.plant;
+      const isUniquePlant =
+        countOccurrences(readCanon(plantFile), original) === UNIQUE_OCCURRENCE;
+
+      const readPlanted = (key) =>
+        key === plantFile
+          ? readCanon(key).replace(original, planted)
+          : readCanon(key);
+
+      const plantedGaps = findCanonGaps(entry, readPlanted, existsInAssets);
+      const didReport = plantedGaps.length > 0;
+
+      assert.ok(isUniquePlant, `the plant text is not unique in ${plantFile}`);
+      assert.ok(didReport, "the planted drift went unnoticed");
+    });
+  }
+});
+
+function readCanon(key) {
+  if (key === ROUTER) {
+    return ROUTER_TEXT;
+  }
+
+  const content = fileSystem.readFileSync(path.join(ASSETS, key), "utf8");
+  return content;
+}
+
+function countOccurrences(text, phrase) {
+  const occurrences = text.split(phrase).length - 1;
+  return occurrences;
+}
+
+function existsInAssets(relativePath) {
+  const doesExist = fileSystem.existsSync(path.join(ASSETS, relativePath));
+  return doesExist;
+}
+
+/**
+ * why: a kit path can sit in any text the kit ships (a hook's message, a
+ * config comment) or in the docs a developer follows, not only in markdown.
+ */
+function listTextFiles(rootDirectory, keyPrefix) {
+  const textFiles = fileSystem
+    .readdirSync(rootDirectory, { recursive: true })
+    .filter((relativePath) => /\.(md|mjs|json|toml|ya?ml)$/.test(relativePath))
+    .map((relativePath) => keyPrefix + relativePath.split(path.sep).join("/"))
+    .sort();
+
+  return textFiles;
+}
+
+/**
+ * why: the reader and the existence check are injected, so the planted test
+ * runs the same checker on altered text and the real test on the files.
+ */
+function findCanonGaps(entry, read, exists) {
+  const gaps = [
+    ...findMissingPhrases(entry.contains ?? [], read),
+    ...findPresentPhrases(entry.lacks ?? [], read),
+    ...findNumberDisagreement(entry.sameNumber ?? [], read),
+    ...findLastItemGaps(entry.lastItem ?? [], read),
+    ...findLineGaps(entry.everyLine ?? [], read),
+    ...findForbiddenLines(entry.noLine ?? [], read),
+    ...findForbiddenTableRows(entry.noTableRow ?? [], read),
+    ...findHeadingGaps(entry.headings ?? [], read),
+    ...findSectionGaps(entry.sameSections ?? [], read),
+    ...findUnresolvedKitPaths(entry.kitPaths ?? [], read, exists),
+    ...findNameSetGaps(entry.sameNames ?? [], read, true),
+    ...findNameSetGaps(entry.includesNames ?? [], read, false),
+    ...findUnresolvedSectionRefs(entry.sectionRefs ?? [], read),
+  ];
+
+  return gaps;
+}
+
+function findMissingPhrases(claims, read) {
+  const gaps = claims
+    .filter(([key, phrase]) => !read(key).includes(phrase))
+    .map(([key, phrase]) => `${key}: missing "${phrase}"`);
+
+  return gaps;
+}
+
+function findPresentPhrases(claims, read) {
+  const gaps = claims
+    .filter(([key, phrase]) => read(key).includes(phrase))
+    .map(([key, phrase]) => `${key}: still says "${phrase}"`);
+
+  return gaps;
+}
+
+function findNumberDisagreement(claims, read) {
+  const readings = claims.map(([key, pattern]) => {
+    const captured = read(key).match(pattern)?.[1];
+    const value = captured === undefined ? Number.NaN : readNumber(captured);
+
+    const reading = { key, pattern, value };
+    return reading;
+  });
+
+  const unreadable = readings
+    .filter((reading) => Number.isNaN(reading.value))
+    .map((reading) => `${reading.key}: no number at ${reading.pattern}`);
+
+  const values = new Set(
+    readings
+      .map((reading) => reading.value)
+      .filter((value) => !Number.isNaN(value)),
+  );
+
+  const disagreement =
+    values.size > 1 ? [`copies disagree: ${[...values].join(" vs ")}`] : [];
+
+  const gaps = [...unreadable, ...disagreement];
+  return gaps;
+}
+
+function readNumber(captured) {
+  const lowered = captured.toLowerCase();
+  const value = NUMBER_WORDS[lowered] ?? Number(lowered);
+  return value;
+}
+
+function findLastItemGaps(claims, read) {
+  const gaps = claims.flatMap(([key, ruleName, phrase]) => {
+    const block = read(key).match(
+      new RegExp(`<rule name="${ruleName}">([\\s\\S]*?)</rule>`),
+    )?.[1];
+
+    const lastItem = (block ?? "")
+      .split("\n")
+      .filter((line) => /^\d+\. /.test(line))
+      .at(-1);
+
+    const hasStop = lastItem?.replace(/^\d+\. /, "").startsWith(phrase);
+    const ruleGaps = hasStop
+      ? []
+      : [`${key}: ${ruleName} no longer ends in "${phrase}"`];
+
+    return ruleGaps;
+  });
+
+  return gaps;
+}
+
+function findLineGaps(claims, read) {
+  const gaps = claims.flatMap(([key, selector, requirement]) => {
+    const selectedLines = read(key)
+      .split("\n")
+      .filter((line) => selector.test(line));
+
+    const failingLines = selectedLines.filter(
+      (line) => !requirement.test(line),
+    );
+
+    const lineGaps =
+      selectedLines.length === 0
+        ? [`${key}: no line matches ${selector}`]
+        : failingLines.map((line) => `${key}: "${line}" lacks ${requirement}`);
+
+    return lineGaps;
+  });
+
+  return gaps;
+}
+
+function findForbiddenLines(claims, read) {
+  const gaps = claims.flatMap(([keys, pattern, label]) =>
+    keys.flatMap((key) =>
+      read(key)
+        .split("\n")
+        .filter((line) => pattern.test(line))
+        .map((line) => `${key}: ${label}: "${line.trim().slice(0, 80)}"`),
+    ),
+  );
+
+  return gaps;
+}
+
+/**
+ * why: a table maps a case to a target in its rows, so the write verb sits in
+ * the header, never in the row that names the kit path.
+ */
+function findForbiddenTableRows(claims, read) {
+  const gaps = claims.flatMap(([keys, headerPattern, rowPattern]) =>
+    keys.flatMap((key) => {
+      const lines = read(key).split("\n");
+
+      const keyGaps = lines
+        .map((line, index) => ({ line, header: readTableHeader(lines, index) }))
+        .filter(
+          ({ line, header }) =>
+            rowPattern.test(line) && headerPattern.test(header),
+        )
+        .map(
+          ({ line }) =>
+            `${key}: a target table row names a kit path: "${line.trim().slice(0, 80)}"`,
+        );
+
+      return keyGaps;
+    }),
+  );
+
+  return gaps;
+}
+
+function readTableHeader(lines, rowIndex) {
+  let headerIndex = rowIndex;
+
+  while (headerIndex > 0 && lines[headerIndex - 1].startsWith("|")) {
+    headerIndex -= 1;
+  }
+
+  const header = lines[headerIndex];
+  return header;
+}
+
+function findHeadingGaps(claims, read) {
+  const gaps = claims
+    .filter(([key, heading]) => !read(key).split("\n").includes(heading))
+    .map(([key, heading]) => `${key}: no "${heading}" heading`);
+
+  return gaps;
+}
+
+function findSectionGaps(claims, read) {
+  const gaps = claims.flatMap(([canonKey, lineMarker, copyKey]) => {
+    const canonLine = read(canonKey)
+      .split("\n")
+      .find((line) => line.includes(lineMarker));
+
+    const sectionNames = [
+      ...(canonLine ?? "").matchAll(/`(#{2,3} [^`]+)`/g),
+    ].map((match) => match[1]);
+
+    const copyText = read(copyKey);
+    const missingNames = sectionNames.filter(
+      (name) => !copyText.includes(name),
+    );
+
+    const sectionGaps =
+      sectionNames.length === 0
+        ? [`${canonKey}: "${lineMarker}" names no section`]
+        : missingNames.map((name) => `${copyKey}: missing "${name}"`);
+
+    return sectionGaps;
+  });
+
+  return gaps;
+}
+
+/**
+ * why: a route to a file the CLI never installs fails silently, since the
+ * agent reads nothing and carries on. The mapping is the one `kit-emission`
+ * writes: `commands/` sits under `instructions/` in the source, and
+ * `instructions/flavor/` holds whichever flavor init chose, so every flavor
+ * has to carry the routed file. A path with a placeholder is skipped.
+ */
+function findUnresolvedKitPaths(keys, read, exists) {
+  const gaps = keys.flatMap((key) =>
+    [...read(key).matchAll(/\.ai\/kit\/[\w./<>*-]*/g)]
+      .map((match) => match[0].replace(/\.+$/, ""))
+      .filter((kitPath) => !/[<*]/.test(kitPath))
+      .flatMap((kitPath) =>
+        resolveKitSources(kitPath)
+          .filter((sourcePath) => !exists(sourcePath))
+          .map(() => `${key}: ${kitPath} resolves to no source`),
+      ),
+  );
+
+  const uniqueGaps = [...new Set(gaps)];
+  return uniqueGaps;
+}
+
+function resolveKitSources(kitPath) {
+  const relativePath = kitPath.slice(KIT_PREFIX.length);
+
+  if (relativePath.startsWith("commands/")) {
+    const commandSources = [`instructions/${relativePath}`];
+    return commandSources;
+  }
+
+  if (relativePath.startsWith(FLAVOR_ROUTE)) {
+    const routedFile = relativePath.slice(FLAVOR_ROUTE.length);
+
+    const flavorSources = fileSystem
+      .readdirSync(path.join(ASSETS, FLAVORS_DIRECTORY), {
+        withFileTypes: true,
+      })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => `${FLAVORS_DIRECTORY}/${entry.name}/${routedFile}`);
+
+    return flavorSources;
+  }
+
+  const directSources = [relativePath];
+  return directSources;
+}
+
+/**
+ * why: the ESLint table had drifted to five rows in `tooling/README.md` while
+ * the snippet configured nine rules. The snippet is the one that runs, so
+ * the README lists exactly what it configures (plus the formatter, which is
+ * a plugin, not a rule), and `code-style.md` names a subset of it.
+ */
+function findNameSetGaps(claims, read, isExact) {
+  const gaps = claims.flatMap(
+    ([[leftKey, readLeft], [rightKey, readRight]]) => {
+      const leftNames = readLeft(read(leftKey)).filter(
+        (name) => name !== FORMATTER_ROW,
+      );
+
+      const rightNames = new Set(
+        readRight(read(rightKey)).filter((name) => name !== FORMATTER_ROW),
+      );
+
+      const leftSet = new Set(leftNames);
+
+      const missingRight = leftNames
+        .filter((name) => !rightNames.has(name))
+        .map((name) => `${rightKey}: lacks "${name}" that ${leftKey} lists`);
+
+      const missingLeft = isExact
+        ? [...rightNames]
+            .filter((name) => !leftSet.has(name))
+            .map((name) => `${leftKey}: lacks "${name}" that ${rightKey} lists`)
+        : [];
+
+      const emptyGap =
+        leftNames.length === 0 ? [`${leftKey}: no rule names found`] : [];
+
+      const setGaps = [...emptyGap, ...missingRight, ...missingLeft];
+      return setGaps;
+    },
+  );
+
+  return gaps;
+}
+
+function readTableNames(text, marker) {
+  const markerIndex = text.indexOf(marker);
+
+  if (markerIndex === -1) {
+    const noTable = [];
+    return noTable;
+  }
+
+  const afterMarker = text.slice(markerIndex);
+  const lines = afterMarker.split("\n");
+  const tableStart = lines.findIndex((line) => line.startsWith("|"));
+  const tableLines = lines.slice(tableStart + 2);
+  const tableEnd = tableLines.findIndex((line) => !line.startsWith("|"));
+
+  const names = (tableEnd === -1 ? tableLines : tableLines.slice(0, tableEnd))
+    .map((row) => row.match(/^\| `([\w/.-]+)/)?.[1])
+    .filter(Boolean);
+
+  return names;
+}
+
+/**
+ * why: `code-style.md` is the one banned-name list. The heuristic, the gate
+ * rules and the skill had drifted into three lists, so each copy is read and
+ * compared to it. A name after "→" is the replacement, and a verb after ";"
+ * is banned only in one use, so neither is part of the list.
+ */
+function readBannedNames(text, label) {
+  const line = text
+    .split("\n")
+    .find((candidate) => candidate.startsWith(`- **${label}**`));
+
+  if (line === undefined) {
+    throw new Error(`code-style.md has no "${label}" line to read`);
+  }
+
+  const listPart = line.split(";")[0];
+  const names = [...listPart.matchAll(/(?<!→ )`(\w+)`/g)].map(
+    (match) => match[1],
+  );
+
+  return names;
+}
+
+function readHeuristicAbbreviations(text) {
+  const listText =
+    text.match(/const BANNED_ABBREVIATIONS = \[([\s\S]*?)\]/)?.[1] ?? "";
+
+  const names = [...listText.matchAll(/"(\w+)"/g)].map((match) => match[1]);
+  return names;
+}
+
+function readRuleBanned(text, ruleId) {
+  const rule = JSON.parse(text).rules.find((entry) => entry.id === ruleId);
+
+  const names = rule?.banned ?? [];
+  return names;
+}
+
+/**
+ * why: a reference such as "`workflow.md`, Phase END" sends the agent to a
+ * section by name. The flavor files said "Inherits Security, Reliability,
+ * Narrative" from a skill with no such sections. A reference resolves when
+ * its words equal a section's (a heading, the heading's text before a colon,
+ * a rule name, the first cell of a table's data row), or when the shorter of
+ * the two has at least two words and is a prefix of the longer, so "Phase"
+ * or "Security" alone never resolves a longer name. Only the shape
+ * "`file.md`, Name" is read; an unquoted file name is not seen.
+ */
+function findUnresolvedSectionRefs(keys, read) {
+  const gaps = keys.flatMap((key) =>
+    [...read(key).matchAll(SECTION_REFERENCE)].flatMap((match) => {
+      const [, fileName, sectionName] = match;
+      const targetKeys = resolveReferencedFile(fileName);
+      const referenceWords = splitWords(sectionName);
+
+      const isResolved = targetKeys.some((targetKey) =>
+        readSectionNames(read(targetKey)).some((name) =>
+          isWordPrefixPair(splitWords(name), referenceWords),
+        ),
+      );
+
+      const referenceGaps = isResolved
+        ? []
+        : [`${key}: "${fileName}", ${sectionName} names no section`];
+
+      return referenceGaps;
+    }),
+  );
+
+  const uniqueGaps = [...new Set(gaps)];
+  return uniqueGaps;
+}
+
+function resolveReferencedFile(fileName) {
+  if (fileName === "AGENTS.md") {
+    const routerKeys = [ROUTER];
+    return routerKeys;
+  }
+
+  const targetKeys = ASSET_TEXT_FILES.filter(
+    (key) => key.split("/").at(-1) === fileName,
+  );
+
+  return targetKeys;
+}
+
+function readSectionNames(text) {
+  const headings = [...text.matchAll(/^#+\s+(.+)$/gm)].map((match) => match[1]);
+  const headingNames = headings.map((heading) => heading.split(":")[0]);
+  const ruleNames = [...text.matchAll(/<rule(?:set)? name="(\w+)">/g)].map(
+    (match) => match[1],
+  );
+
+  const tableLabels = readDataRowLabels(text);
+
+  const sectionNames = [
+    ...headings,
+    ...headingNames,
+    ...ruleNames,
+    ...tableLabels,
+  ];
+
+  return sectionNames;
+}
+
+function readDataRowLabels(text) {
+  const lines = text.split("\n");
+
+  const labels = lines
+    .filter(
+      (line, index) =>
+        line.startsWith("|") &&
+        index >= 2 &&
+        lines[index - 1].startsWith("|") &&
+        !/^\|\s*:?-/.test(line),
+    )
+    .map((line) => line.match(/^\|\s*([^|]+?)\s*\|/)?.[1])
+    .filter(Boolean);
+
+  return labels;
+}
+
+function splitWords(name) {
+  const words = name
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+
+  return words;
+}
+
+function isWordPrefixPair(sectionWords, referenceWords) {
+  const shorter =
+    sectionWords.length <= referenceWords.length
+      ? sectionWords
+      : referenceWords;
+
+  const longer = shorter === sectionWords ? referenceWords : sectionWords;
+  const isPrefix =
+    shorter.length > 0 &&
+    shorter.every((word, index) => word === longer[index]);
+
+  const isEqual = isPrefix && shorter.length === longer.length;
+
+  const isPrefixPair = isEqual || (isPrefix && shorter.length >= 2);
+  return isPrefixPair;
+}
+
+function readConfiguredRules(text) {
+  const configuredRules = [
+    ...text.matchAll(/^\s+'?([\w/-]+)'?: \[?\s*'error'/gm),
+  ].map((match) => match[1]);
+
+  return configuredRules;
+}

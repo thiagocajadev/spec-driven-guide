@@ -1,6 +1,6 @@
 {
   "name": "spec-driven-guide",
-  "version": "11.4.0",
+  "version": "11.4.1",
   "description": "Your spec guide for developers and agents. A CLI that installs AGENTS.md and on-demand skills so Claude Code, Hermes Agent, Codex, Cursor, Copilot, Gemini, Grok, Windsurf and OpenCode follow one cycle: spec, plan, code, test, end.",
   "type": "module",
   "main": "./src/engine/bin/index.mjs",
@@ -19,7 +19,7 @@
     "prune": "node src/assets/tooling/scripts/prune-backlog.mjs",
     "test": "node --test \"src/engine/**/*.test.mjs\" \"src/assets/tooling/**/*.test.mjs\" \"scripts/**/*.test.mjs\"",
     "test:watch": "node --test --watch \"src/engine/**/*.test.mjs\" \"src/assets/tooling/**/*.test.mjs\" \"scripts/**/*.test.mjs\"",
-    "ssot": "node --test src/engine/lib/domain/canon-agreement.test.mjs src/engine/lib/domain/skill-frontmatter.test.mjs src/engine/lib/domain/context-budget.test.mjs src/assets/tooling/scripts/version-table.test.mjs src/assets/tooling/github-actions/release-config.test.mjs src/assets/tooling/gitignore/gitignore-sample.test.mjs src/assets/tooling/line-endings/line-endings-sample.test.mjs && node src/engine/bin/index.mjs audit --skip-hygiene",
+    "ssot": "node --test src/engine/lib/domain/canon-agreement.test.mjs src/engine/lib/domain/canon-copies.test.mjs src/engine/lib/domain/skill-frontmatter.test.mjs src/engine/lib/domain/skill-content.test.mjs src/engine/lib/domain/instruction-assembler.test.mjs src/engine/config/governance.test.mjs src/assets/tooling/agents/reviewer-agents.test.mjs src/engine/lib/domain/context-budget.test.mjs src/assets/tooling/scripts/version-table.test.mjs src/assets/tooling/github-actions/release-config.test.mjs src/assets/tooling/gitignore/gitignore-sample.test.mjs src/assets/tooling/line-endings/line-endings-sample.test.mjs && node src/engine/bin/index.mjs audit --skip-hygiene",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "links": "node scripts/check-links.mjs",

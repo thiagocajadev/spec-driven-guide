@@ -11,6 +11,7 @@ const BANNED_ABBREVIATIONS = [
   "ctrl",
   "svc",
   "prev",
+  "fn",
 ];
 
 const ATOMIC_DECLARATION_PATTERN =

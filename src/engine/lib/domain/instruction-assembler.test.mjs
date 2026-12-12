@@ -7,6 +7,11 @@ import { fileURLToPath } from "node:url";
 
 import { InstructionAssembler } from "./instruction-assembler.mjs";
 
+const FLAVORS_DIRECTORY = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../../assets/instructions/flavors",
+);
+
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 
 const {
@@ -519,7 +524,7 @@ describe("InstructionAssembler", () => {
         "audit:",
         "land:",
         "end:",
-        "`ai-driven` right after a prefix",
+        "`ai-driven` after a prefix, or a request to turn the mode on or off",
       ];
 
       const actual = buildMasterInstructions(baseSelections);
@@ -576,7 +581,20 @@ describe("InstructionAssembler", () => {
   });
 
   describe("Token Budget Guard", () => {
-    const WORST_CASE_INPUT = { flavor: "vertical-slice" };
+    /**
+     * why: the flavor line is the only part of the router that varies, and the
+     * hand-picked worst case was not the worst: `legacy` rendered a byte
+     * more. Every flavor on disk is measured and the largest is held.
+     */
+    const FLAVOR_SELECTIONS = fileSystem
+      .readdirSync(FLAVORS_DIRECTORY, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => ({ flavor: entry.name }));
+
+    const WORST_CASE_INPUT = FLAVOR_SELECTIONS.reduce((largest, selection) =>
+      measureRouter(selection) > measureRouter(largest) ? selection : largest,
+    );
+
     /**
      * why: raised from 2700 when the Persistence Policy landed. That section is
      * the one rule that has to outrank a harness default, which puts it in the
@@ -602,8 +620,18 @@ describe("InstructionAssembler", () => {
      * router carries the one line that says when to load it: 127 bytes,
      * rounded to the next ten. The developer asked for the mode first and the
      * trimming after, so a backlog item tracks bringing this back down.
+     *
+     * why: raised again from 3490 by the SSOT audit of 2026-12-11. The mode
+     * can stay on until turned off, and a request to turn it on or off arrives with
+     * no prefix, so the router said "Ask: feat, fix..." to the one message it
+     * had to route. The line now names it and sits above the no-prefix
+     * fallback: 35 bytes, 3518 in the largest flavor, rounded to the next ten.
+     *
+     * why: lowered to 3450 by the same audit. The Skill Loading note restated
+     * Session Start, which already reads `stack.md`: 68 bytes, 3450 in the
+     * largest flavor.
      */
-    const TOKEN_BUDGET_BYTES = 3490;
+    const TOKEN_BUDGET_BYTES = 3450;
 
     it(`should stay under ${TOKEN_BUDGET_BYTES} bytes`, () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);
@@ -1138,3 +1166,12 @@ describe("InstructionAssembler", () => {
     });
   });
 });
+
+function measureRouter(selections) {
+  const routerBytes = Buffer.byteLength(
+    InstructionAssembler.buildMasterInstructions(selections),
+    "utf8",
+  );
+
+  return routerBytes;
+}

@@ -18,7 +18,26 @@ const PROJECT_ROOT = process.cwd();
 const SKIPPED_SCAN_REASON = "skipped: no files to scan";
 const AI_DRIVEN_BRANCH_PREFIX = "ai-driven/";
 const NARRATIVE_NOISE_LENGTH = 5;
-const RESULT_ICON = { passed: "✅", failed: "❌", pending: "⏳" };
+const HYGIENE_SKIPPED = "SKIPPED";
+const PINNED_BY_LABEL = /\bPinned by\**:\**\s*(.*)$/;
+const BACKTICKED_PATH = /`([^`\s]+\.[A-Za-z]\w*)`/g;
+const QUOTED_SPANS = /`[^`]*`|"[^"]*"/g;
+const TEST_FILE_NAME =
+  /(?:^tests?[_.-]|[._-](?:test|spec)s?\.\w+$|(?:Test|Spec)s?\.\w+$)/;
+const RELEASE_LINE = /^release:\s*`?(\w+)/m;
+const NO_TEST_REASON = /(?:^|[.;:]\s*)no\s+(?:\S+\s+){0,2}?(?:test|case)/i;
+
+/**
+ * why: a check with nothing to inspect printed ✅ beside the checks that
+ * passed, so a reader could not tell "verified" from "never looked". Skipped
+ * gets its own icon and never counts as a pass or a failure.
+ */
+const RESULT_ICON = {
+  passed: "✅",
+  failed: "❌",
+  pending: "⏳",
+  skipped: "⏭️ ",
+};
 const { bootstrapIfDirect, isMaintainerMode } = FsUtils;
 
 async function auditGovernance(options = {}) {
@@ -44,12 +63,14 @@ function orchestrateGovernanceAudit(options) {
 
   const results = {
     drift: SyncChecker.check(),
+    router: SyncChecker.checkRouter(),
     narrative: checkChangelogHealth(),
     codeStyle: checkCodeStyleCompliance(),
     tests: checkTestNamedExpectations(),
-    soul: checkSoulPulse(),
+    docs: checkDocsPresent(),
     hygiene: AuditHygiene.check(PROJECT_ROOT, options),
     backlog: checkBacklogHealth(),
+    backlogShape: checkBacklogShape(),
   };
 
   const auditResults = results;
@@ -65,13 +86,40 @@ function printHeader() {
   console.log(`${"─".repeat(50)}\n`);
 }
 
-function checkChangelogHealth() {
-  const changelogPath = path.join(PROJECT_ROOT, "CHANGELOG.md");
+/**
+ * why: on `release: derived` the release tooling writes CHANGELOG.md from the
+ * commit messages, and `workflow.md` tells the agent not to touch it, so an
+ * empty or pending `[Unreleased]` is the expected state, not a gap. An
+ * absent or unreadable key reads as `manual`, as `workflow.md` says.
+ */
+function readReleaseMode(projectRoot) {
+  const contextPath = path.join(projectRoot, ".ai", "backlog", "context.md");
+  const contextText = fileSystem.existsSync(contextPath)
+    ? fileSystem.readFileSync(contextPath, "utf8")
+    : "";
+
+  const releaseMode = contextText.match(RELEASE_LINE)?.[1] ?? "manual";
+  return releaseMode;
+}
+
+function checkChangelogHealth(projectRoot = PROJECT_ROOT) {
+  if (readReleaseMode(projectRoot) === "derived") {
+    const derivedReleaseResult = {
+      isFailure: false,
+      isSkipped: true,
+      reason: "skipped: release is derived, CI writes the changelog",
+    };
+
+    return derivedReleaseResult;
+  }
+
+  const changelogPath = path.join(projectRoot, "CHANGELOG.md");
   // why: a project before its first release, or on `derived` before CI writes
   // one, has no changelog yet. That is a state, not a narrative violation.
   if (!fileSystem.existsSync(changelogPath)) {
     const missingChangelogResult = {
       isFailure: false,
+      isSkipped: true,
       reason: "skipped: no CHANGELOG.md",
     };
 
@@ -92,6 +140,7 @@ function checkChangelogHealth() {
   if (hasUnreleased) {
     const branchName =
       spawnSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
+        cwd: projectRoot,
         encoding: "utf8",
       }).stdout?.trim() ?? "";
 
@@ -104,6 +153,7 @@ function checkChangelogHealth() {
 
   // 2. Block if changes are staged but [Unreleased] is empty (The "Thiago" Gate)
   const stagedChanges = spawnSync("git", ["diff", "--staged", "--name-only"], {
+    cwd: projectRoot,
     encoding: "utf8",
   }).stdout.trim();
 
@@ -195,6 +245,7 @@ function checkCodeStyleCompliance() {
 
   const codeStyleResult = {
     isFailure: violations.length > 0,
+    scannedCount: files.length,
     violations,
     score:
       violations.length === 0
@@ -258,6 +309,7 @@ function checkTestNamedExpectations() {
 
   const expectationsResult = {
     isFailure: violations.length > 0,
+    scannedCount: testFiles.length,
     violations,
     score:
       violations.length === 0
@@ -274,7 +326,8 @@ function checkBacklogHealth() {
   if (!fileSystem.existsSync(backlogDir)) {
     const missingBacklogResult = {
       isFailure: false,
-      message: "Backlog not initialized",
+      isSkipped: true,
+      message: "skipped: backlog not initialized",
     };
 
     return missingBacklogResult;
@@ -299,7 +352,90 @@ function checkBacklogHealth() {
   return backlogHealthResult;
 }
 
-function checkSoulPulse() {
+function checkBacklogShape() {
+  const troubleshootPath = path.join(
+    PROJECT_ROOT,
+    ".ai",
+    "backlog",
+    "troubleshoot.md",
+  );
+
+  if (!fileSystem.existsSync(troubleshootPath)) {
+    const missingTroubleshootResult = {
+      isFailure: false,
+      isSkipped: true,
+      reason: "skipped: no troubleshoot.md",
+    };
+
+    return missingTroubleshootResult;
+  }
+
+  const troubleshootText = fileSystem.readFileSync(troubleshootPath, "utf8");
+  const shapeResult = judgeBacklogShape(troubleshootText, (relativePath) =>
+    fileSystem.existsSync(path.join(PROJECT_ROOT, relativePath)),
+  );
+
+  return shapeResult;
+}
+
+/**
+ * why: a failure record says which test keeps it from coming back. A
+ * "Pinned by" that names a deleted or renamed test reads as protection that
+ * no longer runs, so each one must name a test file that exists, or say why
+ * no test exists, in a sentence that starts with "No". A bracketed template
+ * placeholder is not a record. The label is read anywhere on its line, since
+ * the template puts it at the end of a one-line entry.
+ */
+function judgeBacklogShape(troubleshootText, exists) {
+  const pinnedLines = troubleshootText
+    .split(/\r?\n/)
+    .map((line, index) => ({
+      lineNumber: index + 1,
+      value: line.match(PINNED_BY_LABEL)?.[1]?.trim(),
+    }))
+    .filter(({ value }) => value !== undefined && !value.startsWith("["));
+
+  if (pinnedLines.length === 0) {
+    const nothingPinnedResult = {
+      isFailure: false,
+      isSkipped: true,
+      reason: "skipped: no Pinned by line in troubleshoot.md",
+    };
+
+    return nothingPinnedResult;
+  }
+
+  const unpinnedLines = pinnedLines.filter(({ value }) => {
+    const namesExistingTest = [...value.matchAll(BACKTICKED_PATH)]
+      .map((match) => match[1])
+      .some(
+        (testPath) =>
+          TEST_FILE_NAME.test(testPath.split("/").at(-1)) && exists(testPath),
+      );
+
+    const proseOnly = value.replace(QUOTED_SPANS, "");
+    const isUnpinned = !namesExistingTest && !NO_TEST_REASON.test(proseOnly);
+    return isUnpinned;
+  });
+
+  const firstGap = unpinnedLines[0];
+  const shapeResult = {
+    isFailure: unpinnedLines.length > 0,
+    scannedCount: pinnedLines.length,
+    reason: firstGap
+      ? `troubleshoot.md:${firstGap.lineNumber}: "Pinned by" names no test file that exists and says no reason (${unpinnedLines.length} such lines)`
+      : `${pinnedLines.length} Pinned by lines name a test that exists or say why none does`,
+  };
+
+  return shapeResult;
+}
+
+/**
+ * why: named for what it inspects. It confirms the documents exist and reads
+ * none of their prose; the voice check is `tooling/hooks/writing-lint.mjs`,
+ * which the audit does not run yet.
+ */
+function checkDocsPresent() {
   const requiredFiles = ["README.md"];
   const maintainerOnlyFiles = isMaintainerMode()
     ? ["README.pt-BR.md", "docs/ROADMAP.md"]
@@ -310,8 +446,13 @@ function checkSoulPulse() {
     (file) => !fileSystem.existsSync(path.join(PROJECT_ROOT, file)),
   );
 
-  const soulPulse = { isFailure: missing.length > 0, missing };
-  return soulPulse;
+  const docsPresence = {
+    isFailure: missing.length > 0,
+    missing,
+    scannedCount: files.length,
+  };
+
+  return docsPresence;
 }
 
 function reportSummary(results) {
@@ -319,11 +460,15 @@ function reportSummary(results) {
   console.log("  AUDIT SUMMARY");
   console.log("─".repeat(50));
 
-  const driftReason = results.drift.value?.skipped
+  const isDriftSkipped = Boolean(results.drift.value?.skipped);
+  const driftVerdict = { ...results.drift, isSkipped: isDriftSkipped };
+
+  const driftReason = isDriftSkipped
     ? "skipped: no manifest"
     : results.drift.error?.message?.message;
 
-  printResult("Instruction Sync", results.drift, driftReason);
+  printResult("Kit Sync", driftVerdict, driftReason);
+  printResult("Router Sync", results.router, results.router.reason);
 
   printResult(
     "Narrative (Changelog)",
@@ -336,33 +481,55 @@ function reportSummary(results) {
 
   const testsReason = results.tests.isSkipped
     ? SKIPPED_SCAN_REASON
-    : results.tests.violations[0];
+    : (results.tests.violations[0] ?? describeScan(results.tests));
 
   printResult("Test Expectations", results.tests, testsReason);
 
-  const soulReason = results.soul.missing.length
-    ? `Missing: ${results.soul.missing.join(", ")}`
-    : null;
+  const docsReason = results.docs.missing.length
+    ? `Missing: ${results.docs.missing.join(", ")}`
+    : describeScan(results.docs);
 
-  printResult("Writing Soul", results.soul, soulReason);
+  printResult("Docs Present", results.docs, docsReason);
 
+  const isHygieneSkipped =
+    results.hygiene.lint === HYGIENE_SKIPPED &&
+    results.hygiene.test === HYGIENE_SKIPPED;
+
+  const hygieneVerdict = { ...results.hygiene, isSkipped: isHygieneSkipped };
   const hygieneReason = `Lint: ${results.hygiene.lint} | Tests: ${results.hygiene.test}`;
-  printResult("Code Hygiene", results.hygiene, hygieneReason);
+  printResult("Code Hygiene", hygieneVerdict, hygieneReason);
 
-  printResult("Backlog Health", results.backlog, results.backlog.message);
+  printResult("Backlog Size", results.backlog, results.backlog.message);
+  printResult(
+    "Backlog Shape",
+    results.backlogShape,
+    results.backlogShape.reason,
+  );
 
-  const totalFailures = [
-    results.drift,
+  const verdicts = [
+    driftVerdict,
+    results.router,
     results.narrative,
     results.codeStyle,
-    results.soul,
+    results.docs,
     results.tests,
-    results.hygiene,
+    hygieneVerdict,
     results.backlog,
-  ].filter((result) => result && result.isFailure).length;
+    results.backlogShape,
+  ];
+
+  const totalFailures = verdicts.filter((result) => result?.isFailure).length;
+
+  const skippedCount = verdicts.filter(
+    (result) => !result?.isFailure && result?.isSkipped,
+  ).length;
+
+  const pendingCount = verdicts.filter(
+    (result) => !result?.isFailure && result?.isPending,
+  ).length;
 
   if (totalFailures === 0) {
-    console.log("\n  ✅ PROJECT COMPLIANT. Governance at 100%.\n");
+    console.log(describeCompliance(skippedCount, pendingCount));
   } else {
     const driftLine = `\n  ⚠️  PROJECT DRIFT: ${totalFailures} governance gaps found.\n`;
     console.log(driftLine);
@@ -371,14 +538,29 @@ function reportSummary(results) {
   return totalFailures;
 }
 
+function describeCompliance(skippedCount, pendingCount) {
+  if (skippedCount + pendingCount === 0) {
+    const fullCompliance = "\n  ✅ PROJECT COMPLIANT. Governance at 100%.\n";
+    return fullCompliance;
+  }
+
+  const partialCompliance = `\n  ✅ PROJECT COMPLIANT on the checks that ran; ${skippedCount} skipped, ${pendingCount} pending.\n`;
+  return partialCompliance;
+}
+
+function describeScan(verdict) {
+  const scanReason = `${verdict.scannedCount} files inspected`;
+  return scanReason;
+}
+
 function describeCodeStyle(codeStyle) {
   if (codeStyle.isSkipped) {
     return SKIPPED_SCAN_REASON;
   }
 
   if (!codeStyle.isFailure) {
-    const noReason = null;
-    return noReason;
+    const scanReason = describeScan(codeStyle);
+    return scanReason;
   }
 
   const violationList = codeStyle.violations.join("\n      - ");
@@ -387,11 +569,7 @@ function describeCodeStyle(codeStyle) {
 }
 
 function printResult(label, verdict, reason) {
-  const settledIcon = verdict.isFailure
-    ? RESULT_ICON.failed
-    : RESULT_ICON.passed;
-
-  const icon = verdict.isPending ? RESULT_ICON.pending : settledIcon;
+  const icon = pickResultIcon(verdict);
   const truncatedReason = smartTruncate(reason, 10, 5);
   const paddedLabel = label.padEnd(25);
   const suffix = reason ? `· ${truncatedReason}` : "";
@@ -399,7 +577,32 @@ function printResult(label, verdict, reason) {
   console.log(line);
 }
 
-export const AuditRunner = { audit: auditGovernance, judgePendingNarrative };
+function pickResultIcon(verdict) {
+  if (verdict.isFailure) {
+    const failedIcon = RESULT_ICON.failed;
+    return failedIcon;
+  }
+
+  if (verdict.isPending) {
+    const pendingIcon = RESULT_ICON.pending;
+    return pendingIcon;
+  }
+
+  const settledIcon = verdict.isSkipped
+    ? RESULT_ICON.skipped
+    : RESULT_ICON.passed;
+
+  return settledIcon;
+}
+
+export const AuditRunner = {
+  audit: auditGovernance,
+  judgePendingNarrative,
+  judgeBacklogShape,
+  checkChangelogHealth,
+  pickResultIcon,
+  describeCompliance,
+};
 
 bootstrapIfDirect(import.meta.url, () =>
   auditGovernance().catch(reportAuditError),

@@ -1,9 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fileSystem from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
 
 import { AuditRunner } from "./audit-bundle.mjs";
 
-const { judgePendingNarrative } = AuditRunner;
+const { judgePendingNarrative, pickResultIcon, describeCompliance } =
+  AuditRunner;
+
+const PASSED_ICON = "✅";
 
 const PENDING_NARRATIVE =
   "- **`npm run gate` passes `npm audit` again.** The lockfile moved.";
@@ -75,5 +82,298 @@ describe("AuditRunner.judgePendingNarrative", () => {
     const actual = judgePendingNarrative(emptyNarrative, branchName);
 
     assert.equal(actual, expected);
+  });
+});
+
+/**
+ * why: a check with nothing to inspect used to print the pass icon, so the
+ * summary could not tell a verified check from one that never looked.
+ */
+describe("AuditRunner.pickResultIcon", () => {
+  it("never shows a skipped check as passed", () => {
+    const skippedVerdict = { isFailure: false, isSkipped: true };
+
+    const actualIcon = pickResultIcon(skippedVerdict);
+    const isDistinctFromPass = actualIcon !== PASSED_ICON;
+
+    assert.ok(isDistinctFromPass, "a skipped check printed the pass icon");
+  });
+
+  it("shows a failure as failed even when it is also marked skipped", () => {
+    const failedVerdict = { isFailure: true, isSkipped: true };
+    const passedVerdict = { isFailure: false };
+
+    const actualIcons = new Set([
+      pickResultIcon(failedVerdict),
+      pickResultIcon(passedVerdict),
+    ]);
+
+    const expectedIconCount = 2;
+    const actualIconCount = actualIcons.size;
+
+    assert.equal(actualIconCount, expectedIconCount);
+  });
+});
+
+/**
+ * why: a pending check printed "Governance at 100%", the same line as a run
+ * where every check passed.
+ */
+describe("AuditRunner.describeCompliance", () => {
+  it("claims 100% only when nothing was skipped or pending", () => {
+    const skippedCount = 0;
+    const pendingCount = 1;
+
+    const actualLine = describeCompliance(skippedCount, pendingCount);
+    const isPartialClaim = !actualLine.includes("100%");
+
+    assert.ok(isPartialClaim, "a pending check was summarized as 100%");
+  });
+});
+
+describe("AuditRunner.judgeBacklogShape", () => {
+  const EXISTING_TESTS = new Set(["src/a.test.mjs"]);
+  const exists = (relativePath) => EXISTING_TESTS.has(relativePath);
+
+  it("passes a Pinned by that names a test file that exists", () => {
+    const troubleshootText =
+      '- **Entry**:\n  - **Pinned by**: `src/a.test.mjs`, "keeps a".\n';
+
+    const actualVerdict = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      exists,
+    );
+
+    const expectedFailure = false;
+    const actualFailure = actualVerdict.isFailure;
+
+    assert.equal(actualFailure, expectedFailure);
+  });
+
+  it("fails a Pinned by whose test file no longer exists, naming its line", () => {
+    const troubleshootText =
+      '# Log\n\n- **Entry**:\n  - **Pinned by**: `src/gone.test.mjs`, "kept a".\n';
+
+    const actualVerdict = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      exists,
+    );
+
+    const expectedFailure = true;
+    const expectedReason =
+      /^troubleshoot\.md:4: "Pinned by" names no test file/;
+
+    const actualFailure = actualVerdict.isFailure;
+    const actualReason = actualVerdict.reason;
+
+    assert.equal(actualFailure, expectedFailure);
+    assert.match(actualReason, expectedReason);
+  });
+
+  it("passes a Pinned by that says why no test exists", () => {
+    const troubleshootText =
+      "  - **Pinned by**: the `gate` script in `package.json`. No `node:test` case: it needs the network.\n";
+
+    const actualVerdict = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      exists,
+    );
+
+    const expectedFailure = false;
+    const actualFailure = actualVerdict.isFailure;
+
+    assert.equal(actualFailure, expectedFailure);
+  });
+
+  it("fails a Pinned by that names an existing file that is not a test", () => {
+    const troubleshootText = "  - **Pinned by**: `package.json`.\n";
+
+    const actualVerdict = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      () => true,
+    );
+
+    const expectedFailure = true;
+    const actualFailure = actualVerdict.isFailure;
+
+    assert.equal(actualFailure, expectedFailure);
+  });
+
+  it("reads a CRLF file as well as an LF one", () => {
+    const troubleshootText =
+      "# Log\r\n\r\n- **Entry**:\r\n  - **Pinned by**: `src/gone.test.mjs`.\r\n";
+
+    const actualVerdict = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      exists,
+    );
+
+    const expectedFailure = true;
+    const actualFailure = actualVerdict.isFailure;
+
+    assert.equal(actualFailure, expectedFailure);
+  });
+
+  it("does not take a quoted test title for a reason", () => {
+    const troubleshootText =
+      '  - **Pinned by**: `src/gone.test.mjs`, "no test left behind".\n';
+
+    const actualVerdict = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      exists,
+    );
+
+    const expectedFailure = true;
+    const actualFailure = actualVerdict.isFailure;
+
+    assert.equal(actualFailure, expectedFailure);
+  });
+
+  it("does not take a directory named test for a test file", () => {
+    const troubleshootText =
+      "  - **Pinned by**: `src/test-utils/fixture.mjs`.\n";
+
+    const actualVerdict = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      () => true,
+    );
+
+    const expectedFailure = true;
+    const actualFailure = actualVerdict.isFailure;
+
+    assert.equal(actualFailure, expectedFailure);
+  });
+
+  it("skips a backlog whose only Pinned by is the template placeholder", () => {
+    const troubleshootText =
+      "- [date] [topic]: [what failed]. Pinned by: [test file and test name]\n";
+
+    const actualVerdict = AuditRunner.judgeBacklogShape(
+      troubleshootText,
+      exists,
+    );
+
+    const expectedSkipped = true;
+    const expectedFailure = false;
+    const actualSkipped = actualVerdict.isSkipped;
+    const actualFailure = actualVerdict.isFailure;
+
+    assert.equal(actualSkipped, expectedSkipped);
+    assert.equal(actualFailure, expectedFailure);
+  });
+});
+
+describe("AuditRunner.checkChangelogHealth on the release mode", () => {
+  const EMPTY_UNRELEASED =
+    "# Changelog\n\n## [Unreleased]\n\n### Added\n\n## [1.0.0] - 2020-01-01\n\n- First.\n";
+
+  function buildProject(releaseLine) {
+    const projectRoot = fileSystem.mkdtempSync(
+      path.join(os.tmpdir(), "audit-release-"),
+    );
+
+    const backlogDirectory = path.join(projectRoot, ".ai", "backlog");
+    fileSystem.mkdirSync(backlogDirectory, { recursive: true });
+    fileSystem.writeFileSync(
+      path.join(backlogDirectory, "context.md"),
+      `# Project\n\n${releaseLine}\n`,
+    );
+
+    fileSystem.writeFileSync(
+      path.join(projectRoot, "CHANGELOG.md"),
+      EMPTY_UNRELEASED,
+    );
+
+    fileSystem.writeFileSync(
+      path.join(projectRoot, "feature.mjs"),
+      "export {};\n",
+    );
+
+    // why: inside a git hook GIT_DIR and GIT_INDEX_FILE point at this
+    // repository, and the fixture's git calls would write to its index.
+    const isolatedEnvironment = { ...process.env };
+    delete isolatedEnvironment.GIT_DIR;
+    delete isolatedEnvironment.GIT_INDEX_FILE;
+    delete isolatedEnvironment.GIT_WORK_TREE;
+
+    const gitOptions = { cwd: projectRoot, env: isolatedEnvironment };
+    const initOutcome = spawnSync("git", ["init", "--quiet"], gitOptions);
+    const addOutcome = spawnSync("git", ["add", "feature.mjs"], gitOptions);
+    const didPrepareGit = initOutcome.status === 0 && addOutcome.status === 0;
+
+    assert.ok(didPrepareGit, "git could not prepare the fixture project");
+
+    return projectRoot;
+  }
+
+  it("skips the narrative check on release: derived, where CI writes the changelog", () => {
+    const projectRoot = buildProject("release: `derived`");
+
+    try {
+      const actualVerdict = AuditRunner.checkChangelogHealth(projectRoot);
+
+      const expectedSkipped = true;
+      const expectedFailure = false;
+      const expectedReason = /release is derived/;
+      const actualSkipped = actualVerdict.isSkipped;
+      const actualFailure = actualVerdict.isFailure;
+      const actualReason = actualVerdict.reason;
+
+      assert.equal(actualSkipped, expectedSkipped);
+      assert.equal(actualFailure, expectedFailure);
+      assert.match(actualReason, expectedReason);
+    } finally {
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("reads an unquoted release: derived the same way", () => {
+    const projectRoot = buildProject("release: derived");
+
+    try {
+      const actualVerdict = AuditRunner.checkChangelogHealth(projectRoot);
+
+      const expectedSkipped = true;
+      const actualSkipped = actualVerdict.isSkipped;
+
+      assert.equal(actualSkipped, expectedSkipped);
+    } finally {
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("still fails staged work with an empty [Unreleased] on release: manual", () => {
+    const projectRoot = buildProject("release: `manual`");
+
+    try {
+      const actualVerdict = AuditRunner.checkChangelogHealth(projectRoot);
+
+      const expectedFailure = true;
+      const expectedReason =
+        /Staged changes detected but \[Unreleased\] is empty/;
+
+      const actualFailure = actualVerdict.isFailure;
+      const actualReason = actualVerdict.reason;
+
+      assert.equal(actualFailure, expectedFailure);
+      assert.match(actualReason, expectedReason);
+    } finally {
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("reads an absent release key as manual", () => {
+    const projectRoot = buildProject("stack: Node.js");
+
+    try {
+      const actualVerdict = AuditRunner.checkChangelogHealth(projectRoot);
+
+      const expectedFailure = true;
+      const actualFailure = actualVerdict.isFailure;
+
+      assert.equal(actualFailure, expectedFailure);
+    } finally {
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+    }
   });
 });

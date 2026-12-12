@@ -124,13 +124,13 @@ The same conversation plays phase by phase at [specdrivenguide.org](https://spec
 <details>
 <summary><strong>What the instruction set covers</strong></summary>
 
-- **Working protocol**: a 5-phase cycle (SPEC → PLAN → CODE → TEST → END) with Form items verified at TEST and a 3-strike Circuit Breaker that stops regression loops. The agent stops for you at SPEC, at PLAN, after TEST and before the commit. A broad request is planned in waves, groups of tasks that share files, each closed with the tests green.
+- **Working protocol**: a 5-phase cycle (SPEC → PLAN → CODE → TEST → END) with Form items verified at TEST and a Circuit Breaker that stops the agent when it loops (see Guardrails). The agent stops for you at SPEC, at PLAN, after TEST and before the commit. A broad request is planned in waves, groups of tasks that share files, each closed with the tests green.
 
-- **Fresh-context review**: before the TEST stop, an `[M]` or `[L]` change is read by a second reader that gets the SPEC and the diff but not the conversation, and reports fidelity to the SPEC and code quality apart.
+- **Fresh-context review**: before the TEST stop, an `[M]` or `[L]` change, or one touching auth, data or money, is read by a second reader that gets the SPEC and the diff but not the conversation, and reports fidelity to the SPEC and code quality apart.
 
 - **Code style and quality gates**: one `WorkChecklist` in `code-style.md`, whose Form items are verified at TEST and wired to the narrative heuristics in `governance.mjs`. Before writing, the YAGNI ladder asks whether the code needs to exist, whether the codebase, the standard library or an installed dependency already has it, and whether a one-liner does it. Validation at trust boundaries, data-loss handling, security controls and accessibility are never cut.
 
-- **Skills, on-demand**: self-contained skill units loaded only when the cycle needs them, covering code style, testing, security, API design, data access, observability, CI/CD, cloud, SQL style, UI/UX, review, performance, domain modeling, versioning, and README writing.
+- **Skills, on-demand**: self-contained skill units loaded only when the cycle needs them, covering code style, testing, security, API design, data access, observability, CI/CD, cloud, SQL style, UI/UX, visual density, writing voice with its lexicons and checklist, review, performance, domain modeling, versioning, and README writing.
 
 - **Versioning, as a skill**: `versioning.md` owns the commit shape and the table that derives the version from the commit types, so the number is computed from the commits instead of picked by hand. It also declares the two release modes: `derived`, where CI computes the version and generates the changelog from the commit bodies, and `manual`, where the bump runs locally and the release commit carries the number. Phase END loads it on every cycle.
 
@@ -158,7 +158,7 @@ npx spec-driven-guide
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/sdg-menu.svg" alt="The spec-driven-guide menu in a terminal: install the guide, settings, exit" width="600" height="330">
 </p>
 
-The interactive wizard guides you through selecting an architectural flavor. Stack discovery (languages + versions) happens later via the `land:` cycle. It stays out of install so the developer can declare it deliberately, once the project brief is clear.
+The interactive wizard asks for an architectural flavor and, optionally, your name and role. Stack discovery (languages + versions) happens later via the `land:` cycle. It stays out of install so the developer can declare it deliberately, once the project brief is clear.
 
 <details>
 <summary><strong>Non-interactive install</strong></summary>
@@ -182,7 +182,7 @@ After install, open the agent chat and run `land: <vision>`. The agent elicits t
 
 ## What Gets Installed
 
-`AGENTS.md` is a minimal router and the one file always in context: it names every skill and loads each on demand. `workflow.md` (the 5-phase protocol) loads when a cycle starts, and everything else only when the cycle needs it.
+`AGENTS.md` is a minimal router and the one file always in context: it names the skills a cycle loads on a trigger, and the cycle commands load the rest. `workflow.md` (the 5-phase protocol) loads when a cycle starts, and everything else only when the cycle needs it.
 
 Claude Code, Hermes Agent, Codex, Cursor, Copilot and most other agents read the root `AGENTS.md` natively, so nothing else is written beside it. The few that need one line of configuration are listed in "Using with other agents" below.
 
@@ -202,7 +202,8 @@ your-project/
 │   │   ├── learned.md           ← Patterns that worked
 │   │   ├── troubleshoot.md      ← Failures and their root cause
 │   │   ├── tasks.md             ← The queue, and the record of what closed
-│   │   └── session.md           ← Where this cycle stopped. Gitignored
+│   │   ├── session.md           ← Where this cycle stopped. Gitignored
+│   │   └── impact-map.md        ← The files the current cycle touches. Gitignored
 │   └── kit/                     ← The CLI writes it, and rewrites it on every install. Gitignored
 │       ├── skills/              ← Engineering skills, loaded on demand per cycle phase
 │       ├── instructions/        ← Working protocol, flavor, delivery competency
@@ -218,17 +219,17 @@ your-project/
 
 ## How the Protocol Works
 
-When you prefix a message to the agent, it enters the corresponding cycle:
+When you prefix a message to the agent, it enters the corresponding cycle. They are text prefixes, not slash commands (commands that start with a slash, such as `/build`): nothing is installed into your tool.
 
-| Trigger                        | Cycle           | What happens                                                                                                               |
-| :----------------------------- | :-------------- | :------------------------------------------------------------------------------------------------------------------------- |
-| `land: <your vision here>`     | First contact   | Define your project's vision and scope before writing the first line                                                       |
-| `feat: <describe the feature>` | Feature         | Walk through SPEC → PLAN → CODE → TEST → END for any new feature                                                           |
-| `fix: <describe the problem>`  | Bug fix         | Diagnose the root cause, fix it, and confirm nothing else broke                                                            |
-| `docs: <what to document>`     | Documentation   | Write ADRs, changelogs, and technical specs with the right template                                                        |
-| `audit: <scope to audit>`      | Audit           | Check whether the governance rules are applied to the project and get back a correction plan                               |
-| `end: <optional instruction>`  | Close the cycle | Summarize what was done, update the changelog, and commit. Also recovers a cycle if the agent loses track mid-conversation |
-| No prefix                      | n/a             | Agent asks: "land, feat, fix, docs, or audit?", then proceeds                                                              |
+| Trigger                        | Cycle           | What happens                                                                                                                                            |
+| :----------------------------- | :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `land: <your vision here>`     | First contact   | Define your project's vision and scope before writing the first line                                                                                    |
+| `feat: <describe the feature>` | Feature         | Walk through SPEC → PLAN → CODE → TEST → END for any new feature                                                                                        |
+| `fix: <describe the problem>`  | Bug fix         | Diagnose the root cause, fix it, and confirm nothing else broke                                                                                         |
+| `docs: <what to document>`     | Documentation   | Write ADRs, changelogs, and technical specs with the right template                                                                                     |
+| `audit: <scope to audit>`      | Audit           | Check whether the governance rules are applied to the project and get back a correction plan                                                            |
+| `end: <optional instruction>`  | Close the cycle | Summarize what was done, update the changelog in `manual` mode, and propose the commit. Also recovers a cycle if the agent loses track mid-conversation |
+| No prefix                      | n/a             | Agent asks: "feat, fix, docs, audit, or land?", then proceeds                                                                                           |
 
 The agent **stops and waits for you** four times:
 
@@ -240,7 +241,7 @@ The agent **stops and waits for you** four times:
 ```
   SPEC    the contract        what and why, in writing      ⏸  you approve
    │
-  PLAN    the strategy        ordered, followable tasks     ⏸  you approve
+  PLAN    the strategy        tasks ordered by their links  ⏸  you approve
    │
   CODE    the execution       the plan, nothing more
    │
@@ -259,16 +260,16 @@ When you trust the process and would rather audit at the end, write `ai-driven` 
 2. **The agent runs CODE, TEST and END for every epic without stopping.** Each epic gets the fresh-context review and green checks, then one local commit on an `ai-driven/<slug>` branch.
 3. **You read one final report**: what was delivered, the review findings and the answer to each, the choices the agent logged, and what it parked.
 
-Security stays first. Auth, secrets, data or money found during CODE without a SPEC that foresaw them, a new dependency, a destructive operation or a change to the governance itself parks the epic instead of being decided. The run continues with the epics that do not need it. Only your message turns the mode on, and push and merge stay with you. To keep it on across cycles, the way a chosen model stays chosen, say `ai-driven on`: every cycle still opens with its own package to approve, the phase banner reads `SDG · ai-driven ·` on every turn, and `guided` turns it off. Only the local, unversioned `session.md` remembers it. The rules in full: [`ai-driven.md`](src/assets/instructions/templates/ai-driven.md).
+Security stays first. Auth, secrets, permissions, personal data or money found during CODE without a SPEC that foresaw them, a new dependency, a destructive operation or a change to the governance you did not approve by name parks the epic instead of being decided, as do the other impediments `ai-driven.md` lists. The run continues with the epics that do not need it. Only your message turns the mode on, and push and merge stay with you. To keep it on across cycles, the way a chosen model stays chosen, say `ai-driven on`: every cycle still opens with its own package to approve, the phase banner reads `SDG · ai-driven ·` on every turn, and `guided` or `spec-driven` turns it off. A message sent inside a cycle takes effect at the next one. Only the local, unversioned `session.md` remembers it. The rules in full: [`ai-driven.md`](src/assets/instructions/templates/ai-driven.md).
 
 ---
 
 ## Guardrails
 
-The protocol guards ten points of the cycle, so you are not the one catching these in review. Most of them are advisory: text the model reads and follows. The rest have a check outside the model that refuses, named in the last column.
+The protocol guards the points of the cycle below, so you are not the one catching these in review. Most of them are advisory: text the model reads and follows. The rest have a check outside the model that refuses, named in the last column.
 
 <details>
-<summary><strong>The ten guardrails</strong></summary>
+<summary><strong>The guardrails</strong></summary>
 
 | Guardrail                    | What it prevents                                                                     | Enforced by                                      |
 | :--------------------------- | :----------------------------------------------------------------------------------- | :----------------------------------------------- |
@@ -276,7 +277,7 @@ The protocol guards ten points of the cycle, so you are not the one catching the
 | **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                        | advisory                                         |
 | **Assumptions stated**       | An unstated reading shipped as the request. Where two readings diverge, it asks      | advisory                                         |
 | **SPEC and PLAN gates**      | Code written before you agreed to the contract                                       | advisory                                         |
-| **Form check**               | Code that drifts from the standards reaching review                                  | `audit` Code Style check and the ESLint rules    |
+| **Form check**               | Code that drifts from the standards reaching review                                  | `audit` Code Style (`.mjs`) and the ESLint rules |
 | **Scope lock**               | The refactor nobody asked for, riding along with the fix                             | advisory                                         |
 | **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                | advisory                                         |
 | **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop | advisory; a Stop hook can cap continuations      |
@@ -289,13 +290,13 @@ The protocol guards ten points of the cycle, so you are not the one catching the
 
 **Evidence** is the one aimed straight at hallucination: a statement about your repository is grounded in a file read this session and carries its `file:line`, or it ships marked unverified. Absent means unverified, and "I did not check" is a cheap, valid answer.
 
-**What none of this does.** No instruction stops a model from being confident. The guardrails narrow where confidence can do damage and make an ungrounded claim visibly irregular. The checks that hold on their own are mechanical: the tests, the linter, `audit:`, the hooks.
+**What none of this does.** No instruction stops a model from being confident. The guardrails narrow where confidence can do damage and make an ungrounded claim visibly irregular. The checks that hold on their own are mechanical: the tests, the linter, the `audit` command, the hooks.
 
 ---
 
 ## Architectural Flavors
 
-Select the flavor that matches your project's structure:
+Select the flavor that matches your project's structure. It tells the agent which layer each kind of logic belongs in:
 
 | Flavor           | Pattern                                 | Use when                     |
 | :--------------- | :-------------------------------------- | :--------------------------- |
@@ -316,15 +317,18 @@ Stack is **dynamic, not cataloged**. After `spec-driven-guide init`, run the `la
 land: a Node.js + TypeScript API serving a React dashboard
 ```
 
-The agent asks for your languages and versions, classifies them by role, and writes `.ai/backlog/stack.md`. Phase CODE loads that file on every cycle. No static idiom catalog, no `--idiom` flag.
+The agent asks for your languages and versions, classifies them by role, and writes `.ai/backlog/stack.md`. Phase CODE loads that file on every cycle.
 
 <details>
 <summary><strong>What the <code>land:</code> cycle does, step by step</strong></summary>
 
-1. Asks you to list every language and version (free-form).
-2. Classifies each entry by role (Backend / Frontend / Data / Scripts).
-3. Offers **optional** enrichment from an allow-list of official documentation sources, kept in `.ai/kit/commands/sdg-land.md`.
-4. Writes `.ai/backlog/stack.md`, the single source of truth for stack-specific idioms. Edit it directly when versions change; no regen needed.
+1. Turns your vision into a scope, in and out, after surveying the code when the project already exists.
+2. Asks you to list every language and version (free-form).
+3. Classifies each entry by role (Backend / Frontend / Data / Scripts).
+4. Offers **optional** enrichment from an allow-list of official documentation sources, kept in `.ai/kit/commands/sdg-land.md`.
+5. Writes `.ai/backlog/stack.md`, the single source of truth for stack-specific idioms. Edit it directly when versions change; no regen needed.
+6. Records in `context.md` who cuts releases (`release`, `manual` when the answer is unclear) and the line endings the repository declares (`eol`).
+7. Writes the ordered epics to `tasks.md`, then stops for your approval before any `feat:`.
 
 </details>
 
@@ -363,7 +367,7 @@ The agent asks for your languages and versions, classifies them by role, and wri
 <summary><strong>If you prefer, run it straight from the CLI</strong></summary>
 
 ```bash
-npx spec-driven-guide gate       # Review the staged diff against the gate (language-agnostic pre-commit)
+npx spec-driven-guide gate       # Print how to run the gate: the staged diff through --prompt, an LLM, then --check
 npx spec-driven-guide review     # Detect drift between local rules and source
 npx spec-driven-guide audit      # Run the governance audit; exits non-zero on any gap
 npx spec-driven-guide narrative  # Check the changelog narrative on its own
@@ -393,6 +397,8 @@ Start with the [Quick Reference (CHEATSHEET)](docs/reference/CHEATSHEET.md) for 
 - [Migration guides](docs/guides/): one per breaking release that needs manual steps
 
 - [Reviewer evaluation](docs/reference/REVIEWER-EVAL.md): how the fresh-context reviewer was tested against planted defects, and what a review costs
+
+- [Audit evaluation](docs/reference/AUDIT-EVAL.md): the briefs that audit the canon against its copies, how a round is scored, and when one is worth its cost
 
 - [Credits and Philosophies](docs/reference/REFERENCES.md): project influences and research credits
 

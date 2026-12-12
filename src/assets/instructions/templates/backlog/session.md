@@ -12,13 +12,13 @@
 
 ## Mode
 
-<!-- ai-driven, <this run | until turned off>, <date>, "<the developer's words>". Written and removed only on a developer message; absent means guided. The Session Reset leaves this section alone. -->
+<!-- ai-driven, <this run | until turned off>, <date>, "<the developer's words>". Written only on a developer message, and removed on one or with the final report of a `this run` line; absent means guided. The Session Reset leaves this section alone. -->
 
 ## Active
 
-<!-- - [IN_PROGRESS] phase: <SPEC|PLAN|CODE|TEST|END>. description: where it stopped and what comes next -->
+<!-- - [IN_PROGRESS] phase: <SPEC|PLAN|CODE|TEST|END, or the command's own phase, such as land:'s SCOPE>. description: where it stopped and what comes next -->
 <!-- - [PARKED] <epic>: where it stopped, what it needs, what was tried -->
 
 ## Decision Log
 
-<!-- ai-driven only: a choice inside the plan that is not obvious. What was chosen, the alternatives, why, how to revert. -->
+<!-- ai-driven only: a choice inside the plan that is not obvious. What was chosen, the alternatives, why, how to revert. Cleared with ## Active after the final report. -->

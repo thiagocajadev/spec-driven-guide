@@ -124,13 +124,13 @@ A mesma conversa roda fase por fase em [specdrivenguide.org](https://specdriveng
 <details>
 <summary><strong>O que o conjunto de instruções cobre</strong></summary>
 
-- **Protocolo de trabalho**: um ciclo de 5 fases (SPEC → PLAN → CODE → TEST → END). Ele traz um **Work Checklist** (itens de forma que o código cumpre, conferidos na fase TEST) e um **Circuit Breaker** (disjuntor · para o agente após 3 tentativas na mesma falha). Você aprova SPEC e PLAN antes de qualquer linha ser escrita, revisa o resultado depois do TEST e aprova o commit. Um pedido amplo é planejado em **waves** (ondas · grupos de tarefas que mexem nos mesmos arquivos), cada uma fechada com os testes verdes.
+- **Protocolo de trabalho**: um ciclo de 5 fases (SPEC → PLAN → CODE → TEST → END). Ele traz um **Work Checklist** (itens de forma que o código cumpre, conferidos na fase TEST) e um **Circuit Breaker** (disjuntor · para o agente quando ele entra em loop, veja os Guardrails). Você aprova SPEC e PLAN antes de qualquer linha ser escrita, revisa o resultado depois do TEST e aprova o commit. Um pedido amplo é planejado em **waves** (ondas · grupos de tarefas que mexem nos mesmos arquivos), cada uma fechada com os testes verdes.
 
-- **Fresh-context review** (revisão com contexto limpo): antes da parada do TEST, uma mudança `[M]` ou `[L]` passa por um segundo leitor que recebe a SPEC e o diff, mas não a conversa, e reporta separadamente a fidelidade à SPEC e a qualidade do código.
+- **Fresh-context review** (revisão com contexto limpo): antes da parada do TEST, uma mudança `[M]` ou `[L]`, ou que toque auth, dados ou dinheiro, passa por um segundo leitor que recebe a SPEC e o diff, mas não a conversa, e reporta separadamente a fidelidade à SPEC e a qualidade do código.
 
-- **Estilo de código e quality gates** (barreiras de qualidade): uma regra só, o `WorkChecklist` em `code-style.md`. Seus itens de Form (forma) são verificados na fase TEST pelas heurísticas de `governance.mjs`. Antes de escrever, a **escada YAGNI** (You Aren't Gonna Need It · você não vai precisar disso) pergunta se o código precisa existir, se o projeto, a biblioteca padrão ou uma dependência já instalada já resolve, e se uma linha basta. Validação nas fronteiras de confiança, tratamento de perda de dados, controles de segurança e acessibilidade nunca são cortados.
+- **Estilo de código e quality gates** (barreiras de qualidade): uma regra só, o `WorkChecklist` em `code-style.md`. Seus itens de Form (forma) são verificados na fase TEST e ligados às heurísticas narrativas de `governance.mjs`. Antes de escrever, a **escada YAGNI** (You Aren't Gonna Need It · você não vai precisar disso) pergunta se o código precisa existir, se o projeto, a biblioteca padrão ou uma dependência já instalada já resolve, e se uma linha basta. Validação nas fronteiras de confiança, tratamento de perda de dados, controles de segurança e acessibilidade nunca são cortados.
 
-- **Skills sob demanda**: cada skill (habilidade · um arquivo de regras sobre um assunto) carrega somente quando o ciclo precisa dela. Há skills para code style, testes, segurança, API, acesso a dados, observabilidade, CI/CD, cloud, SQL, UI/UX, revisão, performance, modelagem de domínio, versionamento e escrita de README.
+- **Skills sob demanda**: cada skill (habilidade · um arquivo de regras sobre um assunto) carrega somente quando o ciclo precisa dela. Há skills para code style, testes, segurança, API, acesso a dados, observabilidade, CI/CD, cloud, SQL, UI/UX, densidade visual, voz da escrita com seus léxicos e checklist, revisão, performance, modelagem de domínio, versionamento e escrita de README.
 
 - **Versionamento como skill**: o `versioning.md` é dono do formato do commit e da tabela que deriva a versão a partir dos tipos de commit, então o número é calculado a partir dos commits em vez de escolhido na mão. Ele também declara os dois modos de release: `derived`, em que a CI calcula a versão e gera o changelog a partir dos corpos dos commits, e `manual`, em que o bump roda localmente e o commit de release carrega o número. A fase END carrega esse arquivo em todo ciclo.
 
@@ -158,7 +158,7 @@ npx spec-driven-guide
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/sdg-menu.svg" alt="O menu do spec-driven-guide no terminal: instalar o guia, configurações, sair" width="600" height="330">
 </p>
 
-O assistente interativo pede o **flavor** (sabor · o padrão estrutural que o projeto segue). O stack vem depois, pelo ciclo `land:`, porque você declara melhor com o projeto já definido.
+O assistente interativo pede o **flavor** (sabor · o padrão estrutural que o projeto segue) e, se você quiser, o seu nome e papel. O stack vem depois, pelo ciclo `land:`, e fica fora da instalação para que você o declare de propósito, com o resumo do projeto já claro.
 
 <details>
 <summary><strong>Instalação sem perguntas</strong></summary>
@@ -182,7 +182,7 @@ Depois de instalar, abra o chat do agente e escreva `land: <visão>`. O agente p
 
 ## O Que É Instalado
 
-O `AGENTS.md` é um roteador e o único arquivo sempre em contexto: ele lista as skills e manda carregar cada uma na hora certa. O `workflow.md` (o protocolo de 5 fases) entra quando um ciclo começa, e o resto só quando o ciclo pede.
+O `AGENTS.md` é um roteador e o único arquivo sempre em contexto: ele lista as skills que um ciclo carrega por gatilho, e os comandos de ciclo carregam o resto. O `workflow.md` (o protocolo de 5 fases) entra quando um ciclo começa, e o resto só quando o ciclo pede.
 
 Claude Code, Hermes Agent, Codex, Cursor, Copilot e a maioria dos agentes leem o `AGENTS.md` da raiz nativamente, então nada mais é escrito ao lado dele. Os poucos que pedem uma linha de configuração estão em "Usando com outros agentes" abaixo.
 
@@ -193,7 +193,7 @@ Claude Code, Hermes Agent, Codex, Cursor, Copilot e a maioria dos agentes leem o
 
 ```
 seu-projeto/
-├── AGENTS.md                    ← Ponto de entrada + registro de skills (canônico)
+├── AGENTS.md                    ← Ponto de entrada + registro de skills, lido nativamente pelos agentes
 ├── .ai/
 │   ├── .sdg-manifest.json       ← A versão instalada e um hash por arquivo. Commitado
 │   ├── backlog/                 ← Você e o agente escrevem. Commitado
@@ -202,7 +202,8 @@ seu-projeto/
 │   │   ├── learned.md           ← Padrões que deram certo
 │   │   ├── troubleshoot.md      ← Falhas e a causa raiz de cada uma
 │   │   ├── tasks.md             ← A fila, e o registro do que fechou
-│   │   └── session.md           ← Onde este ciclo parou. Fora do git
+│   │   ├── session.md           ← Onde este ciclo parou. Fora do git
+│   │   └── impact-map.md        ← Os arquivos que o ciclo atual toca. Fora do git
 │   └── kit/                     ← O CLI escreve, e reescreve a cada instalação. Fora do git
 │       ├── skills/              ← Habilidades de engenharia, carregadas sob demanda por fase
 │       ├── instructions/        ← Protocolo de trabalho, flavor, competência de entrega
@@ -220,15 +221,15 @@ seu-projeto/
 
 Você começa a mensagem com um prefixo, e o agente entra no ciclo correspondente. São prefixos de texto, não slash commands (comandos iniciados por barra, como `/build`): nada é instalado na sua ferramenta.
 
-| Trigger (gatilho)            | Ciclo            | O que acontece                                                                                                               |
-| :--------------------------- | :--------------- | :--------------------------------------------------------------------------------------------------------------------------- |
-| `land: <sua visão aqui>`     | Primeiro contato | Define a visão e o escopo do projeto antes de escrever a primeira linha                                                      |
-| `feat: <descreva a feature>` | Feature          | Percorre SPEC → PLAN → CODE → TEST → END para qualquer funcionalidade nova                                                   |
-| `fix: <descreva o problema>` | Correção de bug  | Diagnostica a causa raiz, corrige e confirma que nada mais quebrou                                                           |
-| `docs: <o que documentar>`   | Documentação     | Escreve ADRs (Architecture Decision Records · registros de decisão), changelogs e specs técnicas no template certo           |
-| `audit: <escopo a auditar>`  | Auditoria        | Verifica se as regras de governança estão aplicadas no projeto e devolve um plano de correção                                |
-| `end: <instrução opcional>`  | Fecha o ciclo    | Resume o que foi feito, atualiza o changelog e commita. Também recupera o ciclo se o agente perder o fio no meio da conversa |
-| Sem prefixo                  | n/a              | O agente pergunta: "land, feat, fix, docs ou audit?"                                                                         |
+| Trigger (gatilho)            | Ciclo            | O que acontece                                                                                                                                        |
+| :--------------------------- | :--------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `land: <sua visão aqui>`     | Primeiro contato | Define a visão e o escopo do projeto antes de escrever a primeira linha                                                                               |
+| `feat: <descreva a feature>` | Feature          | Percorre SPEC → PLAN → CODE → TEST → END para qualquer funcionalidade nova                                                                            |
+| `fix: <descreva o problema>` | Correção de bug  | Diagnostica a causa raiz, corrige e confirma que nada mais quebrou                                                                                    |
+| `docs: <o que documentar>`   | Documentação     | Escreve ADRs (Architecture Decision Records · registros de decisão), changelogs e specs técnicas no template certo                                    |
+| `audit: <escopo a auditar>`  | Auditoria        | Verifica se as regras de governança estão aplicadas no projeto e devolve um plano de correção                                                         |
+| `end: <instrução opcional>`  | Fecha o ciclo    | Resume o que foi feito, atualiza o changelog no modo `manual` e propõe o commit. Também recupera o ciclo se o agente perder o fio no meio da conversa |
+| Sem prefixo                  | n/a              | O agente pergunta: "feat, fix, docs, audit ou land?", e segue                                                                                         |
 
 O agente **para e espera por você** quatro vezes:
 
@@ -240,7 +241,7 @@ O agente **para e espera por você** quatro vezes:
 ```
   SPEC    o contrato       o que e por quê, escrito       ⏸  você aprova
    │
-  PLAN    a estratégia     tarefas em ordem, seguíveis    ⏸  você aprova
+  PLAN    a estratégia     tarefas na ordem das ligações  ⏸  você aprova
    │
   CODE    a execução       o plano, nada além dele
    │
@@ -259,29 +260,29 @@ Quando você confia no processo e prefere conferir no fim, escreva `ai-driven` l
 2. **O agente roda CODE, TEST e END de cada épico sem parar.** Cada épico passa pela revisão em contexto limpo e pelas verificações verdes, e termina num commit local num branch `ai-driven/<slug>`.
 3. **Você lê um relatório final**: o que foi entregue, os achados da revisão com a resposta a cada um, as escolhas que o agente registrou e o que ele estacionou.
 
-A segurança vem primeiro. Auth, segredos, dados ou dinheiro encontrados no CODE sem um SPEC que os previsse, uma dependência nova, uma operação destrutiva ou uma mudança na própria governança estacionam o épico em vez de virar decisão do agente. A execução segue com os épicos que não dependem dele. Só a sua mensagem liga o modo, e push e merge continuam com você. Para mantê-lo ligado entre ciclos, como um modelo escolhido, diga `ai-driven on`: cada ciclo ainda abre com o próprio pacote para aprovar, o banner de fase mostra `SDG · ai-driven ·` em todo turno, e `guided` desliga. Só o `session.md`, local e fora do git, guarda essa escolha. As regras completas: [`ai-driven.md`](src/assets/instructions/templates/ai-driven.md).
+A segurança vem primeiro. Auth, segredos, permissões, dados pessoais ou dinheiro encontrados no CODE sem um SPEC que os previsse, uma dependência nova, uma operação destrutiva ou uma mudança na governança que você não aprovou pelo nome estacionam o épico em vez de virar decisão do agente, assim como os outros impedimentos que o `ai-driven.md` lista. A execução segue com os épicos que não dependem dele. Só a sua mensagem liga o modo, e push e merge continuam com você. Para mantê-lo ligado entre ciclos, como um modelo escolhido, diga `ai-driven on`: cada ciclo ainda abre com o próprio pacote para aprovar, o banner de fase mostra `SDG · ai-driven ·` em todo turno, e `guided` ou `spec-driven` desliga. Uma mensagem enviada no meio de um ciclo vale a partir do próximo. Só o `session.md`, local e fora do git, guarda essa escolha. As regras completas: [`ai-driven.md`](src/assets/instructions/templates/ai-driven.md).
 
 ---
 
 ## Guardrails
 
-O protocolo protege dez pontos do ciclo, para que você não seja quem pega isso na revisão. A maioria é orientação: texto que o modelo lê e segue. Os demais têm uma checagem fora do modelo que recusa, nomeada na última coluna.
+O protocolo protege os pontos do ciclo abaixo, para que você não seja quem pega isso na revisão. A maioria é orientação: texto que o modelo lê e segue. Os demais têm uma checagem fora do modelo que recusa, nomeada na última coluna.
 
 <details>
-<summary><strong>Os dez guardrails</strong></summary>
+<summary><strong>Os guardrails</strong></summary>
 
-| Guardrail                  | O que evita                                                                                     | Garantido por                                           |
-| :------------------------- | :---------------------------------------------------------------------------------------------- | :------------------------------------------------------ |
-| **Prefixo obrigatório**    | Um ciclo adivinhado a partir de um pedido solto. Sem prefixo, o agente pergunta qual é          | orientação                                              |
-| **Mensagem classificada**  | Um recado no meio do ciclo reabrindo ele em silêncio como um ciclo novo                         | orientação                                              |
-| **Assumptions declaradas** | Uma leitura não dita entregue como se fosse o pedido. Onde duas leituras divergem, ele pergunta | orientação                                              |
-| **Gates de SPEC e PLAN**   | Código escrito antes de você concordar com o contrato                                           | orientação                                              |
-| **Form check**             | Código fora dos padrões chegando à revisão                                                      | check de Code Style do `audit` e as regras do ESLint    |
-| **Trava de escopo**        | A refatoração que ninguém pediu, pegando carona no fix                                          | orientação                                              |
-| **Blocker à vista**        | Um contorno inventado em silêncio no lugar de uma pergunta feita em voz alta                    | orientação                                              |
-| **Circuit Breaker**        | O loop: 3 TESTs falhos, 3 erros iguais, ou 3 turnos sem progresso, e então para                 | orientação; um Stop hook pode limitar continuações      |
-| **Gate de commit**         | Um commit que você nunca aprovou, ou um push que ninguém revisou                                | hook `git-guard` e uma permissão `ask`, se configurados |
-| **Evidência**              | Uma afirmação sobre o seu código feita de memória, não de um arquivo que ele leu                | orientação                                              |
+| Guardrail                  | O que evita                                                                                     | Garantido por                                                 |
+| :------------------------- | :---------------------------------------------------------------------------------------------- | :------------------------------------------------------------ |
+| **Prefixo obrigatório**    | Um ciclo adivinhado a partir de um pedido solto. Sem prefixo, o agente pergunta qual é          | orientação                                                    |
+| **Mensagem classificada**  | Um recado no meio do ciclo reabrindo ele em silêncio como um ciclo novo                         | orientação                                                    |
+| **Assumptions declaradas** | Uma leitura não dita entregue como se fosse o pedido. Onde duas leituras divergem, ele pergunta | orientação                                                    |
+| **Gates de SPEC e PLAN**   | Código escrito antes de você concordar com o contrato                                           | orientação                                                    |
+| **Form check**             | Código fora dos padrões chegando à revisão                                                      | check de Code Style do `audit` (`.mjs`) e as regras do ESLint |
+| **Trava de escopo**        | A refatoração que ninguém pediu, pegando carona no fix                                          | orientação                                                    |
+| **Blocker à vista**        | Um contorno inventado em silêncio no lugar de uma pergunta feita em voz alta                    | orientação                                                    |
+| **Circuit Breaker**        | O loop: 3 TESTs falhos, 3 erros iguais, ou 3 turnos sem progresso, e então para                 | orientação; um Stop hook pode limitar continuações            |
+| **Gate de commit**         | Um commit que você nunca aprovou, ou um push que ninguém revisou                                | hook `git-guard` e uma permissão `ask`, se configurados       |
+| **Evidência**              | Uma afirmação sobre o seu código feita de memória, não de um arquivo que ele leu                | orientação                                                    |
 
 O `init` não liga o `git-guard` nem a permissão. A receita está em [`tooling/README.md`](src/assets/tooling/README.md), instalado como `.ai/kit/tooling/README.md`.
 
@@ -289,7 +290,7 @@ O `init` não liga o `git-guard` nem a permissão. A receita está em [`tooling/
 
 **Evidência** é a que mira direto na alucinação: uma afirmação sobre o seu repositório nasce de um arquivo lido nesta sessão e carrega o `file:line`, ou vai marcada como não verificada. Ausente significa não verificado, e "não conferi" é uma resposta barata e válida.
 
-**O que nada disso faz.** Nenhuma instrução impede um modelo de ser confiante. Os guardrails estreitam onde a confiança causa dano e tornam visivelmente irregular a afirmação sem base. O que barra sozinho é mecânico: os testes, o linter, o `audit:`, os hooks.
+**O que nada disso faz.** Nenhuma instrução impede um modelo de ser confiante. Os guardrails estreitam onde a confiança causa dano e tornam visivelmente irregular a afirmação sem base. O que barra sozinho é mecânico: os testes, o linter, o comando `audit`, os hooks.
 
 ---
 
@@ -321,13 +322,19 @@ O agente pergunta as suas linguagens e versões, classifica cada uma por papel e
 <details>
 <summary><strong>O que o ciclo <code>land:</code> faz, passo a passo</strong></summary>
 
-1. Pede que você liste cada linguagem e versão, em texto livre.
+1. Transforma a sua visão num escopo, o que entra e o que fica de fora, depois de mapear o código quando o projeto já existe.
 
-2. Classifica cada entrada por papel (Backend / Frontend / Data / Scripts).
+2. Pede que você liste cada linguagem e versão, em texto livre.
 
-3. Oferece buscar a documentação oficial para completar o que faltar. É opcional, e só das fontes listadas em `.ai/kit/commands/sdg-land.md`.
+3. Classifica cada entrada por papel (Backend / Frontend / Data / Scripts).
 
-4. Escreve `.ai/backlog/stack.md`. Quando uma versão mudar, edite o arquivo à mão: não precisa gerar nada de novo.
+4. Oferece buscar a documentação oficial para completar o que faltar. É opcional, e só das fontes listadas em `.ai/kit/commands/sdg-land.md`.
+
+5. Escreve `.ai/backlog/stack.md`, a fonte única de verdade para as convenções de cada linguagem do stack. Quando uma versão mudar, edite o arquivo à mão: não precisa gerar nada de novo.
+
+6. Registra no `context.md` quem corta as releases (`release`, `manual` quando a resposta não é clara) e as quebras de linha que o repositório declara (`eol`).
+
+7. Escreve os épicos em ordem no `tasks.md` e para, esperando a sua aprovação antes de qualquer `feat:`.
 
 </details>
 
@@ -366,7 +373,7 @@ O `npx spec-driven-guide` abre um menu cuja opção **Settings** roda a auditori
 <summary><strong>Se preferir, rode direto pelo CLI</strong></summary>
 
 ```bash
-npx spec-driven-guide gate       # Passar o diff em staged pela barreira (serve como pre-commit, em qualquer linguagem)
+npx spec-driven-guide gate       # Mostrar como rodar a barreira: o diff em staged pelo --prompt, um LLM, e o --check
 npx spec-driven-guide review     # Apontar o drift entre as regras locais e a fonte
 npx spec-driven-guide audit      # Rodar a auditoria de governança; sai com erro em qualquer gap
 npx spec-driven-guide narrative  # Checar só a narrativa do changelog
@@ -391,11 +398,13 @@ Comece pela [Referência Rápida (CHEATSHEET)](docs/reference/CHEATSHEET.md), co
 
 - [Roadmap](docs/ROADMAP.md): os marcos entregues, uma major por vez
 
-- [Guias de migração](docs/guides/): um por release com breaking change que pede passos manuais
-
 - [Changelog](CHANGELOG.md): as releases da major atual, com [o arquivo histórico](docs/CHANGELOG-archive.md) guardando todas as anteriores desde a v0.x
 
+- [Guias de migração](docs/guides/): um por release com breaking change que pede passos manuais
+
 - [Avaliação do revisor](docs/reference/REVIEWER-EVAL.md): como o revisor de contexto limpo foi testado contra defeitos plantados, e quanto custa uma revisão
+
+- [Avaliação da auditoria](docs/reference/AUDIT-EVAL.md): os briefs que auditam o canon contra as cópias, como uma rodada é pontuada, e quando ela vale o custo
 
 - [Créditos e Filosofias](docs/reference/REFERENCES.md): influências do projeto e créditos de pesquisa
 

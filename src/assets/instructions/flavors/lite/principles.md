@@ -1,6 +1,6 @@
 # Architecture Flavor: LITE
 
-> Inherits Security, Reliability, Narrative from code-style.md.
+> Inherits all of `code-style.md`, Security first included.
 > For small-scale projects and experimental scripts where layered complexity is a liability.
 
 ## Core Principles
