@@ -122,7 +122,7 @@ The constraints the protocol enforces on every cycle. Full text in `.ai/kit/inst
 | Assumptions stated       | Phase SPEC, Assumptions                                                                                        |
 | SPEC and PLAN gates      | Phase SPEC and Phase PLAN, Approval Gate                                                                       |
 | Form check               | Phase TEST, Form items verified on changed files                                                               |
-| Scope lock               | Phase CODE, Plan Adherence; `check-scope` in a run                                                             |
+| Scope lock               | Phase CODE, Plan Adherence; `check-scope` refuses in a run, warns in a guided cycle                            |
 | Blocker surface          | Phase CODE, Blocker Surface                                                                                    |
 | Circuit Breaker          | Phase TEST, Circuit Breaker                                                                                    |
 | Commit gate              | Phase END, Commit; `git-guard` hook where installed                                                            |

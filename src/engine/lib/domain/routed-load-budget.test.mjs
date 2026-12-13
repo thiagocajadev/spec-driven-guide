@@ -31,13 +31,18 @@ import { LoadMeasure } from "./load-measure.mjs";
  * (216 bytes in every cycle): audit 19956, docs 44677, end 48689, feat 18952,
  * fix 19440, land 48897, each rounded up to the next ten. `update:` does not
  * load `workflow.md`.
+ *
+ * why: re-measured after epic 7 of the same run, with the developer's
+ * approval by name. The Scope lock row says `check-scope` warns in a guided
+ * cycle and widens the column by two (12 bytes): audit 19968, docs 44689,
+ * end 48701, feat 18964, fix 19452, land 48909, each rounded up to the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 19960;
-const DOCS_LOAD_BUDGET_BYTES = 44680;
-const END_LOAD_BUDGET_BYTES = 48690;
-const FEAT_LOAD_BUDGET_BYTES = 18960;
-const FIX_LOAD_BUDGET_BYTES = 19440;
-const LAND_LOAD_BUDGET_BYTES = 48900;
+const AUDIT_LOAD_BUDGET_BYTES = 19970;
+const DOCS_LOAD_BUDGET_BYTES = 44690;
+const END_LOAD_BUDGET_BYTES = 48710;
+const FEAT_LOAD_BUDGET_BYTES = 18970;
+const FIX_LOAD_BUDGET_BYTES = 19460;
+const LAND_LOAD_BUDGET_BYTES = 48910;
 const UPDATE_LOAD_BUDGET_BYTES = 5790;
 
 const CYCLE_LOAD_BUDGETS = {

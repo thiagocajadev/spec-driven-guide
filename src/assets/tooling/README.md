@@ -38,8 +38,8 @@ node .ai/kit/tooling/scripts/recall-backlog.mjs <path> [<path>...]
 
 ### `scripts/check-scope.mjs`
 
-Holds an ai-driven run's commits to its impact map. Run from a git
-`pre-commit` hook at the project root:
+Holds an ai-driven run's commits to its impact map, and warns on a guided
+cycle's. Run from a git `pre-commit` hook at the project root:
 
 ```
 node .ai/kit/tooling/scripts/check-scope.mjs
@@ -54,7 +54,12 @@ node .ai/kit/tooling/scripts/check-scope.mjs
   globs, a span with no `/` matches by file name, and `./README.md` names the
   root file only.
 - During a run with no map, or a map that names no path, it refuses: the
-  run's package requires the map. Outside a run it says it skipped and exits 0.
+  run's package requires the map.
+- Outside a run, in a guided cycle (an `[IN_PROGRESS]` task under `## Active`
+  of `session.md`) whose map names paths, each staged path outside the map
+  is printed to stderr as a warning and the commit goes on: the developer
+  approves a guided commit and reads the warning there. With no task in
+  progress or an idle map it says it skipped and exits 0.
 - It cannot tell an approved map from one edited later; it holds the commit to
   the map as written. With `--message <file>`, run from the `commit-msg` hook,
   it records which map that was: during a run it adds
@@ -734,7 +739,8 @@ no package covers a push, a merge or a hard reset.
 node .ai/kit/tooling/scripts/check-scope.mjs || exit 1
 ```
 
-Outside a run it prints that it skipped. `git-guard` refuses
+Outside a run it warns on a guided cycle's path outside its map, or says it
+skipped. `git-guard` refuses
 `--no-verify` and `HUSKY=0`, so the agent cannot commit around it. The
 shipped `husky/commit-msg` adds the `Scope-Map` trailer to each run commit.
 

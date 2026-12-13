@@ -275,6 +275,172 @@ describe("check-scope as a pre-commit script", () => {
   });
 });
 
+const GUIDED_SESSION = [
+  "## Mode",
+  "",
+  "## Active",
+  "",
+  "- [IN_PROGRESS] phase: CODE. fix the parser",
+  "",
+].join("\n");
+
+const IDLE_MAP = "# Impact Map\n\n## Changed\n\n<!-- `src/a.mjs` -->\n";
+
+describe("check-scope.judgeGuidedScope", () => {
+  function judgeGuided({ sessionText, mapText, stagedPaths }) {
+    const readCounts = { staged: 0 };
+    const verdict = CheckScope.judgeGuidedScope({
+      sessionText,
+      mapText,
+      readStaged: () => {
+        readCounts.staged += 1;
+        return stagedPaths;
+      },
+    });
+
+    const judged = { ...verdict, stagedReads: readCounts.staged };
+    return judged;
+  }
+
+  it("warns, never refuses, on a staged path outside a guided cycle's map", () => {
+    const judged = judgeGuided({
+      sessionText: GUIDED_SESSION,
+      mapText: MAP_FIXTURE,
+      stagedPaths: ["src/engine/bin/index.mjs", "README.md"],
+    });
+
+    const expectedWarning = true;
+    const expectedMessage =
+      /warning\. Staged outside .*\n {2}src\/engine\/bin\/index\.mjs\n(?!.*README)/s;
+
+    const actualWarning = judged.isWarning;
+    const actualMessage = judged.message;
+
+    assert.equal(actualWarning, expectedWarning);
+    assert.match(actualMessage, expectedMessage);
+  });
+
+  it("skips with no task in progress, no map or an idle map, and reads nothing staged", () => {
+    const inputCases = [
+      { sessionText: "## Active\n\n- [DONE] x\n", mapText: MAP_FIXTURE },
+      {
+        sessionText: "## Active\n\n<!-- - [IN_PROGRESS] phase -->\n",
+        mapText: MAP_FIXTURE,
+      },
+      {
+        sessionText:
+          "## Now\n\nresume [IN_PROGRESS] later\n\n## Active\n\n- [DONE] x\n",
+        mapText: MAP_FIXTURE,
+      },
+      { sessionText: null, mapText: MAP_FIXTURE },
+      { sessionText: GUIDED_SESSION, mapText: null },
+      { sessionText: GUIDED_SESSION, mapText: IDLE_MAP },
+    ];
+
+    const expectedVerdicts = inputCases.map(() => ({
+      isWarning: false,
+      isSkipped: true,
+      stagedReads: 0,
+    }));
+
+    const actualVerdicts = inputCases.map((inputCase) => {
+      const judged = judgeGuided({ ...inputCase, stagedPaths: ["x.mjs"] });
+
+      const verdict = {
+        isWarning: judged.isWarning,
+        isSkipped: /skipped/.test(judged.message),
+        stagedReads: judged.stagedReads,
+      };
+
+      return verdict;
+    });
+
+    assert.deepEqual(actualVerdicts, expectedVerdicts);
+  });
+
+  it("skips the warning, never refuses, when git cannot list the staged paths", () => {
+    const judged = judgeGuided({
+      sessionText: GUIDED_SESSION,
+      mapText: MAP_FIXTURE,
+      stagedPaths: null,
+    });
+
+    const expectedVerdict = { isWarning: false, isSkipped: true };
+    const actualVerdict = {
+      isWarning: judged.isWarning,
+      isSkipped: /could not read the staged paths.*skipped/.test(
+        judged.message,
+      ),
+    };
+
+    assert.deepEqual(actualVerdict, expectedVerdict);
+  });
+
+  it("says a guided commit is inside the map when it is", () => {
+    const judged = judgeGuided({
+      sessionText: GUIDED_SESSION,
+      mapText: MAP_FIXTURE,
+      stagedPaths: ["README.md", ".ai/backlog/tasks.md"],
+    });
+
+    const expectedVerdict = {
+      isWarning: false,
+      message:
+        "check-scope: guided cycle, 2 staged path(s) inside the impact map.\n",
+    };
+
+    const actualVerdict = {
+      isWarning: judged.isWarning,
+      message: judged.message,
+    };
+
+    assert.deepEqual(actualVerdict, expectedVerdict);
+  });
+});
+
+describe("check-scope in a guided cycle, as a pre-commit script", () => {
+  it("says it skipped, on stdout, when no task is in progress beside a map", () => {
+    const repositoryDirectory = makeRepository({
+      sessionText: "## Mode\n\n## Active\n\n- [DONE] x\n",
+      mapText: MAP_FIXTURE,
+      stagedFiles: ["src/engine/bin/index.mjs"],
+    });
+
+    const outcome = runScript(repositoryDirectory);
+
+    fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+
+    const expectedOutcome = { status: 0, stderr: "", isSkipped: true };
+    const actualOutcome = {
+      status: outcome.status,
+      stderr: outcome.stderr,
+      isSkipped: /skipped/.test(outcome.stdout),
+    };
+
+    assert.deepEqual(actualOutcome, expectedOutcome);
+  });
+
+  it("exits 0 and names the path outside the map on stderr", () => {
+    const repositoryDirectory = makeRepository({
+      sessionText: GUIDED_SESSION,
+      mapText: MAP_FIXTURE,
+      stagedFiles: ["src/engine/bin/index.mjs"],
+    });
+
+    const outcome = runScript(repositoryDirectory);
+
+    fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+
+    const expectedStatus = 0;
+    const expectedStderr = /warning\..*\n {2}src\/engine\/bin\/index\.mjs/s;
+    const actualStatus = outcome.status;
+    const actualStderr = outcome.stderr;
+
+    assert.equal(actualStatus, expectedStatus);
+    assert.match(actualStderr, expectedStderr);
+  });
+});
+
 describe("check-scope.computeScopeStamp", () => {
   it("keeps the stamp when only comments, other sections or line endings change", () => {
     const reworded = MAP_FIXTURE.replace(

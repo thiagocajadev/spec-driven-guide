@@ -16,7 +16,11 @@
  * and `**` are globs, and a span with no `/` is a bare file name that matches
  * by its last segment, as `recall-backlog.mjs` reads them.
  *
- * Outside a run it says it skipped and exits 0. During a run with no map, or
+ * Outside a run, in a guided cycle (`session.md` holds an `[IN_PROGRESS]`
+ * task under `## Active`) whose map names paths, each staged path outside the
+ * map is printed to stderr as a warning and the commit goes on: the developer
+ * approves each guided commit and reads the warning. With no task in progress
+ * or an idle map it says it skipped and exits 0. During a run with no map, or
  * a `## Changed` that names no path, it exits 1: the run's package requires
  * the map, and a check with nothing to compare against has not passed.
  *
@@ -40,6 +44,9 @@ import { fileURLToPath } from "node:url";
 import { SessionMode } from "./session-mode.mjs";
 
 const IMPACT_MAP_FILE = path.join(".ai", "backlog", "impact-map.md");
+const SESSION_FILE = path.join(".ai", "backlog", "session.md");
+const ACTIVE_SECTION = /^## Active\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m;
+const TASK_IN_PROGRESS = /\[IN_PROGRESS\]/;
 const ALWAYS_IN_SCOPE = [/^CHANGELOG\.md$/, /^\.ai\/backlog\//];
 const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 const CHANGED_SECTION = /^## Changed\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m;
@@ -61,7 +68,10 @@ const STAGED_ARGUMENTS = [
 // why: a span of only globs and dots (`**`, `*`, `./**`) covers the whole
 // tree, which is no scope at all.
 const MATCH_ALL_SPAN = /^[*./]+$/;
-const SKIPPED_MESSAGE = "check-scope: no ai-driven run in progress, skipped.\n";
+const SKIPPED_MESSAGE =
+  "check-scope: no ai-driven run in progress, skipped (no guided cycle with an impact map either).\n";
+const UNREAD_STAGED_MESSAGE =
+  "check-scope: could not read the staged paths from git; the guided warning is skipped.\n";
 const MESSAGE_FLAG = "--message";
 const STAMP_LENGTH = 12;
 
@@ -150,11 +160,43 @@ function computeScopeStamp(mapText) {
 }
 
 function reportProjectScope(projectDirectory) {
-  if (!SessionMode.isAiDrivenRun(projectDirectory)) {
-    process.stdout.write(SKIPPED_MESSAGE);
+  if (SessionMode.isAiDrivenRun(projectDirectory)) {
+    reportRunScope(projectDirectory);
     return;
   }
 
+  const verdict = judgeGuidedScope({
+    sessionText: readBacklogFile(projectDirectory, SESSION_FILE),
+    mapText: readImpactMap(projectDirectory),
+    readStaged: () => readGuidedStagedPaths(projectDirectory),
+  });
+
+  const outputStream = verdict.isWarning ? process.stderr : process.stdout;
+  outputStream.write(verdict.message);
+}
+
+/**
+ * why: a guided cycle only warns, so a staged list git cannot give (no
+ * repository, no git on the path) is reported and the commit goes on; during
+ * a run the same failure refuses, as it did.
+ */
+function readGuidedStagedPaths(projectDirectory) {
+  try {
+    const stagedOutput = execFileSync("git", STAGED_ARGUMENTS, {
+      cwd: projectDirectory,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+
+    const stagedPaths = stagedOutput.split("\0").filter(Boolean);
+    return stagedPaths;
+  } catch {
+    const unreadPaths = null;
+    return unreadPaths;
+  }
+}
+
+function reportRunScope(projectDirectory) {
   const mapText = readImpactMap(projectDirectory);
   const stagedPaths = readStagedPaths(projectDirectory);
   const verdict = judgeScope({ mapText, stagedPaths });
@@ -165,15 +207,20 @@ function reportProjectScope(projectDirectory) {
 }
 
 function readImpactMap(projectDirectory) {
-  const mapPath = path.join(projectDirectory, IMPACT_MAP_FILE);
+  const mapText = readBacklogFile(projectDirectory, IMPACT_MAP_FILE);
+  return mapText;
+}
 
-  if (!fileSystem.existsSync(mapPath)) {
-    const missingMap = null;
-    return missingMap;
+function readBacklogFile(projectDirectory, relativePath) {
+  const filePath = path.join(projectDirectory, relativePath);
+
+  if (!fileSystem.existsSync(filePath)) {
+    const missingFile = null;
+    return missingFile;
   }
 
-  const mapText = fileSystem.readFileSync(mapPath, "utf8");
-  return mapText;
+  const fileText = fileSystem.readFileSync(filePath, "utf8");
+  return fileText;
 }
 
 function readStagedPaths(projectDirectory) {
@@ -222,6 +269,62 @@ function judgeScope({ mapText, stagedPaths }) {
   };
 
   return outOfScopeVerdict;
+}
+
+/**
+ * why: a guided cycle writes an impact map at Phase PLAN too, and nothing
+ * held its commit to it once a run ended. Outside a run the developer
+ * approves each commit, so a path outside the map is named, never refused:
+ * the warning reaches the person who signs off. Pure over the session, the
+ * map and a reader of the staged list, which runs only when there is a map
+ * to compare against.
+ */
+function judgeGuidedScope({ sessionText, mapText, readStaged }) {
+  const activeText =
+    (sessionText ?? "").replace(HTML_COMMENT, "").match(ACTIVE_SECTION)?.[1] ??
+    "";
+
+  const hasTaskInProgress = TASK_IN_PROGRESS.test(activeText);
+
+  const scopePatterns =
+    hasTaskInProgress && mapText !== null ? readScopePatterns(mapText) : [];
+
+  if (scopePatterns.length === 0) {
+    const skippedVerdict = { isWarning: false, message: SKIPPED_MESSAGE };
+    return skippedVerdict;
+  }
+
+  const stagedPaths = readStaged();
+
+  if (stagedPaths === null) {
+    const unreadVerdict = { isWarning: false, message: UNREAD_STAGED_MESSAGE };
+    return unreadVerdict;
+  }
+
+  const outOfScope = stagedPaths.filter(
+    (stagedPath) => !isInScope(stagedPath, scopePatterns),
+  );
+
+  const guidedVerdict =
+    outOfScope.length === 0
+      ? {
+          isWarning: false,
+          message: `check-scope: guided cycle, ${stagedPaths.length} staged path(s) inside the impact map.\n`,
+        }
+      : { isWarning: true, message: formatGuidedWarning(outOfScope) };
+
+  return guidedVerdict;
+}
+
+function formatGuidedWarning(outOfScope) {
+  const message = [
+    "check-scope: warning. Staged outside `## Changed` of the impact map, in a guided cycle (the commit goes on):",
+    ...outOfScope.map((stagedPath) => `  ${stagedPath}`),
+    "Unstage it, or name it in the map with the developer's word before the commit is approved.",
+    "",
+  ].join("\n");
+
+  return message;
 }
 
 function formatOutOfScope(outOfScope) {
@@ -331,6 +434,7 @@ function isInScope(stagedPath, scopePatterns) {
 
 export const CheckScope = {
   judgeScope,
+  judgeGuidedScope,
   computeScopeStamp,
   readScopePatterns,
   expandBraces,

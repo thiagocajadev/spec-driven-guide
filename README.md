@@ -273,18 +273,18 @@ The protocol guards the points of the cycle below, so you are not the one catchi
 <details>
 <summary><strong>The guardrails</strong></summary>
 
-| Guardrail                    | What it prevents                                                                     | Enforced by                                                        |
-| :--------------------------- | :----------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
-| **Prefix required**          | A cycle guessed from a loose ask. No prefix, the agent asks which one                | advisory                                                           |
-| **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                        | advisory                                                           |
-| **Assumptions stated**       | An unstated reading shipped as the request. Where two readings diverge, it asks      | advisory                                                           |
-| **SPEC and PLAN gates**      | Code written before you agreed to the contract                                       | advisory                                                           |
-| **Form check**               | Code that drifts from the standards reaching review                                  | `audit` Code Style (`.mjs`) and the ESLint rules                   |
-| **Scope lock**               | The refactor nobody asked for, riding along with the fix                             | `check-scope` in an ai-driven run, if set                          |
-| **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                | advisory                                                           |
-| **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop | advisory; a Stop hook can cap continuations                        |
-| **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | `git-guard` hook and an `ask` permission, if set                   |
-| **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read      | advisory; `check-citations` checks that a cited `file:line` exists |
+| Guardrail                    | What it prevents                                                                     | Enforced by                                                         |
+| :--------------------------- | :----------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| **Prefix required**          | A cycle guessed from a loose ask. No prefix, the agent asks which one                | advisory                                                            |
+| **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                        | advisory                                                            |
+| **Assumptions stated**       | An unstated reading shipped as the request. Where two readings diverge, it asks      | advisory                                                            |
+| **SPEC and PLAN gates**      | Code written before you agreed to the contract                                       | advisory                                                            |
+| **Form check**               | Code that drifts from the standards reaching review                                  | `audit` Code Style (`.mjs`) and the ESLint rules                    |
+| **Scope lock**               | The refactor nobody asked for, riding along with the fix                             | `check-scope`: refuses in an ai-driven run, warns in a guided cycle |
+| **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                | advisory                                                            |
+| **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop | advisory; a Stop hook can cap continuations                         |
+| **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | `git-guard` hook and an `ask` permission, if set                    |
+| **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read      | advisory; `check-citations` checks that a cited `file:line` exists  |
 
 `git-guard`, `check-scope` and the permission are not wired by `init`. The recipe is in [`tooling/README.md`](src/assets/tooling/README.md), installed as `.ai/kit/tooling/README.md`.
 

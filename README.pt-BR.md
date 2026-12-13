@@ -280,7 +280,7 @@ O protocolo protege os pontos do ciclo abaixo, para que você não seja quem peg
 | **Assumptions declaradas** | Uma leitura não dita entregue como se fosse o pedido. Onde duas leituras divergem, ele pergunta | orientação                                                               |
 | **Gates de SPEC e PLAN**   | Código escrito antes de você concordar com o contrato                                           | orientação                                                               |
 | **Form check**             | Código fora dos padrões chegando à revisão                                                      | check de Code Style do `audit` (`.mjs`) e as regras do ESLint            |
-| **Trava de escopo**        | A refatoração que ninguém pediu, pegando carona no fix                                          | `check-scope` num run ai-driven, se configurado                          |
+| **Trava de escopo**        | A refatoração que ninguém pediu, pegando carona no fix                                          | `check-scope`: recusa num run ai-driven, avisa num ciclo guiado          |
 | **Blocker à vista**        | Um contorno inventado em silêncio no lugar de uma pergunta feita em voz alta                    | orientação                                                               |
 | **Circuit Breaker**        | O loop: 3 TESTs falhos, 3 erros iguais, ou 3 turnos sem progresso, e então para                 | orientação; um Stop hook pode limitar continuações                       |
 | **Gate de commit**         | Um commit que você nunca aprovou, ou um push que ninguém revisou                                | hook `git-guard` e uma permissão `ask`, se configurados                  |

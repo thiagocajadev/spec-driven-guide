@@ -78,8 +78,12 @@ import { LoadMeasure } from "./load-measure.mjs";
  * with the developer's approval by name. The Guardrails Evidence row names
  * `check-citations`, which widens the table's last column for every row:
  * 216 bytes, 33234, rounded to the next ten.
+ *
+ * why: raised from 33240 by epic 7 of the same run, with the developer's
+ * approval by name. The Scope lock row says `check-scope` warns in a guided
+ * cycle, which widens the same column by two: 33246, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 33240;
+const PHASE_CODE_BUDGET_BYTES = 33250;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {
