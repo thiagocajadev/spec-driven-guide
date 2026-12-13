@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The README opens with the install command and names fewer harnesses.** `npx spec-driven-guide` sits right after the opening paragraph, in `README.md` and `README.pt-BR.md`. The README names Claude Code, Codex and Antigravity, and the new `docs/reference/HARNESSES.md` lists every harness whose official documentation says how it reads `AGENTS.md`, with its condition and its page, checked on 2026-12-13. Cursor and Windsurf appear under their current names, Grok Build and Devin Desktop; Jules, which Google winds down on 2026-12-31, and Aider, whose documentation never names `AGENTS.md`, left the list. The conversation, the ai-driven run, the instruction set and the CLI commands fold into `<details>`; the installed tree, the flavors and the steps of `land:` live in `PROJECT-STRUCTURE.md` and `CHEATSHEET.md`, which gained the `release`, `eol` and epic steps it lacked.
+
 ## [11.8.0] - 2026-12-13
 
 ### Added

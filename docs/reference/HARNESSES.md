@@ -1,0 +1,64 @@
+# Harnesses that read AGENTS.md
+
+`spec-driven-guide` writes one governance file, `AGENTS.md`, at the repository root, and any harness that reads it runs the cycle. This page lists the harnesses whose official documentation says how they read `AGENTS.md`, with the condition each one sets. A developer choosing a harness reads the first table; a contributor updating this page reads How this list is kept.
+
+Verified against each vendor's official documentation on 2026-12-13. Harnesses change often, so the vendor page linked in each row is the source when the two disagree.
+
+## Fundamental concepts
+
+| Concept          | What it is                                                                                                                                               |
+| :--------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Harness**      | The agent program around the model: it reads the context files, runs the tools and asks for permission. Claude Code, Codex and Antigravity are harnesses |
+| **Context file** | A markdown file the harness loads into every session as instructions: `AGENTS.md`, or a file of its own such as `CLAUDE.md` or `GEMINI.md`               |
+| **Model**        | The language model the harness calls. The model never reads `AGENTS.md` itself; the harness hands it the text                                            |
+
+## Reads AGENTS.md with no setup
+
+| Harness        | Condition                                                                                                                                                                                    | Official page                                                                                           |
+| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------ |
+| Claude Code    | Reads it while no `CLAUDE.md` or `CLAUDE.local.md` exists in the working directory or above. A `CLAUDE.md` of your own needs `@AGENTS.md` as its first line; `init` warns when it is missing | [Memory](https://code.claude.com/docs/en/memory)                                                        |
+| Codex          | Reads every `AGENTS.md` from the Git root down to the working directory; an `AGENTS.override.md` in the same folder comes first                                                              | [AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md)                               |
+| GitHub Copilot | The cloud agent, the CLI and VS Code read it; the nearest file in the tree takes precedence                                                                                                  | [Custom instructions support](https://docs.github.com/en/copilot/reference/custom-instructions-support) |
+| Antigravity    | Reads `AGENTS.md` and `GEMINI.md` together, from the project folder up to the repository root                                                                                                | [Rules](https://antigravity.google/docs/rules)                                                          |
+| Grok Build     | Reads it at the root and in subfolders. Formerly Cursor: `cursor.com/docs` redirects to Grok Build's documentation                                                                           | [Rules](https://docs.grok.com/build/agents-window/rules)                                                |
+| Devin Desktop  | Reads it as an always-on rule. Formerly Windsurf: `windsurf.com` redirects to Devin Desktop                                                                                                  | [AGENTS.md](https://docs.devin.ai/desktop/cascade/agents-md)                                            |
+| OpenCode       | Reads `CLAUDE.md` only in a folder without an `AGENTS.md`                                                                                                                                    | [Rules](https://opencode.ai/docs/rules/)                                                                |
+| Kiro           | Always included, at the workspace root and in subfolders                                                                                                                                     | [Steering](https://kiro.dev/docs/steering/)                                                             |
+| Amp            | Reads it in the working directory and above, and in a subfolder when it reads a file there                                                                                                   | [AGENTS.md](https://ampcode.com/docs/customize/agents-md)                                               |
+| Factory Droid  | Reads every `AGENTS.md` from the working directory up to the Git root, at startup and when it discovers one in a folder it works in                                                          | [AGENTS.md](https://docs.factory.com/cli/configuration/agents-md)                                       |
+| Qwen Code      | Reads an existing `AGENTS.md` beside its own `QWEN.md`                                                                                                                                       | [Memory](https://qwenlm.github.io/qwen-code-docs/en/users/features/memory/)                             |
+| Kimi Code CLI  | Reads `AGENTS.md` or `.kimi-code/AGENTS.md` in the project                                                                                                                                   | [Agents](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/agents.html)                     |
+| Hermes Agent   | Loads one kind of project context file per session, and a `.hermes.md` or an `AGENTS.override.md` comes before `AGENTS.md`                                                                   | [Context files](https://hermesagent.com/docs/user-guide/features/context-files)                         |
+| Junie          | Looks for `.junie/AGENTS.md` before the root `AGENTS.md`                                                                                                                                     | [Guidelines and memory](https://junie.jetbrains.com/docs/guidelines-and-memory.html)                    |
+| Zed            | Uses the first file it finds in its list, and `.rules`, `.cursorrules` and other files come before `AGENTS.md`                                                                               | [Instructions](https://zed.dev/docs/ai/instructions)                                                    |
+
+## Reads AGENTS.md after one line of configuration
+
+| Harness    | Configuration                                                                                                                                                               | Official page                                          |
+| :--------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------- |
+| Gemini CLI | `.gemini/settings.json`: `{ "context": { "fileName": ["AGENTS.md", "GEMINI.md"] } }`. Google replaced it with Antigravity CLI for unpaid and Google One users on 2026-06-18 | [GEMINI.md](https://geminicli.com/docs/cli/gemini-md/) |
+
+Other harnesses may read `AGENTS.md` too. A harness enters these tables once its official documentation says how it reads the file.
+
+## Models inside a harness
+
+A model gateway or a model plan changes the model, not the harness. Z.ai (GLM), Moonshot (Kimi), DeepSeek, MiniMax and Alibaba (Qwen) each document how to run their models inside Claude Code through an Anthropic-compatible endpoint, and most of them also name Codex and OpenCode. The harness reads `AGENTS.md` the same way whichever model answers.
+
+- [Z.ai, GLM Coding Plan](https://docs.z.ai/devpack/overview)
+- [Moonshot, agent support](https://platform.kimi.ai/docs/guide/agent-support)
+- [DeepSeek, Claude Code integration](https://api-docs.deepseek.com/quick_start/agent_integrations/claude_code/)
+- [MiniMax, Claude Code](https://platform.minimax.io/docs/m-plan/claude-code.md)
+- [Alibaba Cloud Model Studio, Coding Plan](https://www.alibabacloud.com/help/en/model-studio/coding-plan)
+
+OpenRouter works the same way: an agent from the tables above running a model through it reads `AGENTS.md` unchanged.
+
+## What depends on the harness
+
+The cycle itself needs only `AGENTS.md`. Two optional pieces of the tooling catalog are tied to a harness:
+
+- **`git-guard` and `writing-lint`** read Claude Code's hook input. The `pre-commit` and `commit-msg` hooks work in every harness, since git runs them.
+- **The fresh-context reviewer** ships one adapter per harness that defines subagents in a file. [`tooling/README.md`](../../src/assets/tooling/README.md#activate-reviewer-agent) lists them.
+
+## How this list is kept
+
+A row needs the vendor's own documentation page, read on the date at the top. A harness drops out when its vendor shuts it down or its documentation stops describing `AGENTS.md`, and a renamed harness keeps one row under its current name.

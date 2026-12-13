@@ -21,7 +21,13 @@
 
 <br>
 
-Spec-Driven Guide (SDG) is a guide for working with AI agents. `npx spec-driven-guide` installs a set of markdown instruction files into your project, and the agent you already use (Claude Code, Hermes Agent, Codex, Cursor, Copilot and others) reads them and runs every task through the same five phases: SPEC, PLAN, CODE, TEST and END. You make the decisions, and the agent follows the process the guide lays out.
+Spec-Driven Guide (SDG) is a guide for working with AI agents. `npx spec-driven-guide` installs a set of markdown instruction files into your project, and the agent you already use reads them and runs every task through the same five phases: SPEC, PLAN, CODE, TEST and END. It works with any harness that reads `AGENTS.md`, such as Claude Code, Codex and Antigravity, and possibly with others: [Harnesses](docs/reference/HARNESSES.md) lists the confirmed ones. You make the decisions, and the agent follows the process the guide lays out.
+
+```bash
+npx spec-driven-guide
+```
+
+Then open the agent chat and run `land: <your vision>`. [Quick Start](#quick-start) has the requirements and the non-interactive flags.
 
 A developer meeting the guide for the first time reads from the top: Thiago and Cadija walk through the cycle, and Quick Start installs it. A contributor changing the instruction set reads from What Gets Installed down, where every generated file is named and pointed at its source.
 
@@ -49,23 +55,20 @@ A developer meeting the guide for the first time reads from the top: Thiago and 
 | :----------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Cycle**          | One unit of work, opened by a prefix (`feat:`, `fix:`, `docs:`, `audit:`, `land:`) and closed by `end:`                                                                                                                         |
 | **Phase**          | One of the five steps a cycle runs through: SPEC, PLAN, CODE, TEST, END                                                                                                                                                         |
-| **Wave**           | In a cycle that takes a broad request, a group of PLAN tasks that touch the same files, so each file is edited once; each wave ends with the tests green                                                                        |
 | **Skill**          | A self-contained ruleset in `.ai/kit/skills/`, loaded only when the cycle's domain calls for it                                                                                                                                 |
 | **Flavor**         | The architectural shape of the project, chosen at install: vertical slice, MVC, lite, or legacy                                                                                                                                 |
 | **Work Checklist** | The Form items in `code-style.md`: the shape the code takes from its first line, verified at TEST                                                                                                                               |
 | **Backlog**        | `.ai/backlog/`, what you and the agent write about this project: brief, stack, patterns, failures and the task queue. Versioned, so the team reads it, apart from `session.md` and `impact-map.md`, which hold one developer's cycle and stay out of git                                                                           |
 | **Kit**            | `.ai/kit/`, what the CLI installs: skills, protocol, commands and tooling. Rewritten on every install and restored from the manifest, so it stays out of git                                                                    |
-| **Harness**        | Everything around the model: the guides that steer it before it acts, the sensors that check it after, and the memory it carries. SDG is the portable layer of it; Claude Code, Hermes Agent or Codex is the runtime it installs into |
+| **Harness**        | Everything around the model: the guides that steer it before it acts, the sensors that check it after, and the memory it carries. SDG is the portable layer of it; Claude Code, Codex or Antigravity is the runtime it installs into |
 
 </details>
 
 ## A guide, without the bureaucracy
 
-SDG is a flexible guide. The protocol, the phases and the checks live in the instruction files, so you write one line with a prefix and the agent runs the process. There is no folder of spec documents to maintain and no template to fill in for a typo.
+SDG is a flexible guide. The protocol, the phases and the checks live in the instruction files, so you write one line with a prefix and the agent runs the process. There is no folder of spec documents to maintain and no template to fill in for a typo, and everything the agent writes has a reason to exist.
 
 **The spec scales with the demand. The gates do not.** A typo earns three lines; a new domain earns a contract. This is the balance the guide exists for: the engineering that changes the outcome, without the ceremony that makes a protocol get skipped.
-
-Avoid AI slop: everything the agent writes has a reason to exist.
 
 ## Start with a prefix
 
@@ -99,7 +102,10 @@ The habit works outside code too. A business process, a product launch or a prod
 
 ## The cycle as a conversation
 
-A `feat:` cycle, as Thiago and Cadija run it. Each ⏸ is a stop where Cadija waits for Thiago.
+A `feat:` cycle, as Thiago and Cadija run it, also plays phase by phase at [specdrivenguide.org](https://specdrivenguide.org). Each ⏸ is a stop where Cadija waits for Thiago.
+
+<details>
+<summary><strong>The conversation, phase by phase</strong></summary>
 
 <!-- prettier-ignore-start -->
 
@@ -119,105 +125,46 @@ A `feat:` cycle, as Thiago and Cadija run it. Each ⏸ is a stop where Cadija wa
 
 <!-- prettier-ignore-end -->
 
-The same conversation plays phase by phase at [specdrivenguide.org](https://specdrivenguide.org).
-
-<details>
-<summary><strong>What the instruction set covers</strong></summary>
-
-- **Working protocol**: a 5-phase cycle (SPEC → PLAN → CODE → TEST → END) with Form items verified at TEST and a Circuit Breaker that stops the agent when it loops (see Guardrails). The agent stops for you at SPEC, at PLAN, after TEST and before the commit. A broad request is planned in waves, groups of tasks that share files, each closed with the tests green.
-
-- **Fresh-context review**: before the TEST stop, an `[M]` or `[L]` change, one touching auth, data or money, or one its author is unsure of, is read by a second reader that gets the SPEC and the diff but not the conversation, and reports fidelity to the SPEC and code quality apart.
-
-- **Code style and quality gates**: one `WorkChecklist` in `code-style.md`, whose Form items are verified at TEST and wired to the narrative heuristics in `governance.mjs`. Before writing, the YAGNI ladder asks whether the code needs to exist, whether the codebase, the standard library or an installed dependency already has it, and whether a one-liner does it. Validation at trust boundaries, data-loss handling, security controls and accessibility are never cut.
-
-- **Skills, on-demand**: self-contained skill units loaded only when the cycle needs them, covering code style, testing, security, API design, data access, observability, CI/CD, cloud, SQL style, UI/UX, visual density, writing voice with its lexicons and checklist, review, performance, domain modeling, versioning, and README writing.
-
-- **Versioning, as a skill**: `versioning.md` owns the commit shape and the table that derives the version from the commit types, so the number is computed from the commits instead of picked by hand. It also declares the two release modes: `derived`, where CI computes the version and generates the changelog from the commit bodies, and `manual`, where the bump runs locally and the release commit carries the number. Phase END loads it on every cycle.
-
-- **Dynamic stack context**: the `land:` cycle elicits your languages and versions and writes `.ai/backlog/stack.md`, which Phase CODE reads as the single source of truth. No static idiom catalog to maintain.
-
-- **Any-agent compatible**: one canonical `AGENTS.md` at the repo root, which Claude Code, Hermes Agent, Codex, Cursor, Copilot, Grok, Windsurf, OpenCode and most other agents read natively. A file you wrote yourself is never overwritten.
-
-- **Memory across sessions**: `.ai/backlog/` persists the project brief, stack, task state, and accumulated team knowledge. An Impact Map lists the files the active cycle touches, what imports them and the tests at risk.
-
-- **Inert tooling catalog**: a bundle copied into `.ai/kit/tooling/` with nothing wired by default. No `.husky/` created, no devDep installed. Activate on demand. It carries `git-guard`, a hook that refuses the agent's `git push`, `git merge`, `git reset --hard`, publish, release, the discards with no undo (`git stash drop`, a whole-tree `git restore`), the ways around the hooks (`--no-verify`, `HUSKY=0`), a recursive delete outside the project and a download piped into a shell in every mode, and its history rewrites during an ai-driven run; `check-secrets`, which refuses a commit that stages a credential, and `check-dependencies`, which refuses a package the registry does not know, both wired in the shipped `pre-commit`; `check-citations`, which refuses a commit message that cites a `file:line` that does not exist, wired in the shipped `commit-msg` and run by the audit over the backlog; `check-scope`, which holds a run's commits to its impact map and, from the `commit-msg` hook, stamps each one with the map it was checked against (`Scope-Map`); and a `.gitattributes` and `.editorconfig` pair that agree on line endings. Outside `.ai/`, `init` writes `AGENTS.md`, or the `AGENTS.sdg.md` sidecar beside one you wrote, and the managed block of `.gitignore`; it removes the `CLAUDE.md` pointer earlier releases left; and on a Node project it adds `scripts/bump.mjs`, a `bump` script in `package.json` and, where `.husky/` exists, an `npm test` line in `.husky/pre-push`, all of which `--no-bump` skips. Nothing else outside `.ai/` is touched.
-
 </details>
-
----
 
 ## Quick Start
 
-Requires a current **Node.js LTS**. The minimum is `engines.node` in `package.json`, the line the CLI is built and tested on.
-
-```bash
-npx spec-driven-guide
-```
+Requires a current **Node.js LTS**. The minimum is `engines.node` in `package.json`, the line the CLI is built and tested on. `npx spec-driven-guide` opens this menu:
 
 <p align="left">
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/sdg-menu.svg" alt="The spec-driven-guide menu in a terminal: install the guide, settings, exit" width="600" height="330">
 </p>
 
-The interactive wizard asks for an architectural flavor and, optionally, your name and role. Stack discovery (languages + versions) happens later via the `land:` cycle. It stays out of install so the developer can declare it deliberately, once the project brief is clear.
+The interactive wizard asks for an architectural flavor and, optionally, your name and role. The flavor tells the agent which layer each kind of logic belongs in: `vertical-slice`, `mvc`, `lite` or `legacy`. The Quick Reference compares [the flavors](docs/reference/CHEATSHEET.md#architecture-flavors---flavor) and lists the [non-interactive install](docs/reference/CHEATSHEET.md#quick-setup) flags, from a zero-prompt `init --quick` to a dry run.
 
-<details>
-<summary><strong>Non-interactive install</strong></summary>
-
-```bash
-# Zero-prompt install (lite flavor + placeholder stack.md)
-npx spec-driven-guide init --quick
-
-# Vertical Slice, any stack
-npx spec-driven-guide init --flavor vertical-slice
-
-# MVC, any stack
-npx spec-driven-guide init --flavor mvc
-```
-
-</details>
-
-After install, open the agent chat and run `land: <vision>`. The agent elicits the stack, writes `.ai/backlog/stack.md`, and seeds the backlog.
+After install, open the agent chat and run `land: <vision>`. The agent elicits the stack, writes `.ai/backlog/stack.md`, and seeds the backlog. The [Quick Reference](docs/reference/CHEATSHEET.md#stack-declaration-land) lists each step of the cycle.
 
 Install it once per project, at the root of each repository. The backlog, the manifest and the kit describe one project, and many agents also read an `AGENTS.md` from parent folders, so one install over a folder of several projects mixes its router with each project's own. The `audit` warns when it finds one.
-
----
 
 ## What Gets Installed
 
 `AGENTS.md` is a minimal router and the one file always in context: it names the skills a cycle loads on a trigger, and the cycle commands load the rest. `workflow.md` (the 5-phase protocol) loads when a cycle starts, and everything else only when the cycle needs it.
 
-Claude Code, Hermes Agent, Codex, Cursor, Copilot and most other agents read the root `AGENTS.md` natively, so nothing else is written beside it. The few that need one line of configuration are listed in "Using with other agents" below.
+Outside `.ai/`, `init` writes `AGENTS.md`, or the `AGENTS.sdg.md` sidecar beside one you wrote, and the managed block of `.gitignore`; it removes the `CLAUDE.md` pointer earlier releases left; and on a Node project it adds `scripts/bump.mjs`, a `bump` script in `package.json` and, where `.husky/` exists, an `npm test` line in `.husky/pre-push`, all of which `--no-bump` skips. Nothing else outside `.ai/` is touched.
 
 > **Cloning a project that already uses SDG?** `.ai/kit/` is not in git. Run `npx spec-driven-guide restore` once after the clone: it rebuilds the kit from the committed manifest, at the pinned version. `AGENTS.md` tells the agent the same when the kit is missing.
 
-<details>
-<summary><strong>Full tree written by <code>init</code></strong></summary>
+The full tree `init` writes, with the role of each file, is in [Project Structure](docs/reference/PROJECT-STRUCTURE.md#installed-tree).
 
-```
-your-project/
-├── AGENTS.md                    ← Main entry point + skill registry, read natively by the agents
-├── .ai/
-│   ├── .sdg-manifest.json       ← The installed version and one hash per file. Committed
-│   ├── backlog/                 ← You and the agent write it. Committed
-│   │   ├── context.md           ← Project brief: vision, decisions, current state
-│   │   ├── stack.md             ← Languages, runtimes and versions, declared by `land:`
-│   │   ├── learned.md           ← Patterns that worked
-│   │   ├── troubleshoot.md      ← Failures and their root cause
-│   │   ├── tasks.md             ← The queue, and the record of what closed
-│   │   ├── session.md           ← Where this cycle stopped. Gitignored
-│   │   └── impact-map.md        ← The files the current cycle touches. Gitignored
-│   └── kit/                     ← The CLI writes it, and rewrites it on every install. Gitignored
-│       ├── skills/              ← Engineering skills, loaded on demand per cycle phase
-│       ├── instructions/        ← Working protocol, flavor, delivery competency
-│       ├── commands/            ← Cycle commands (feat/fix/docs/audit/land/end)
-│       └── tooling/             ← Lint rules, hooks, release scripts. Nothing wired by default
-```
+<details>
+<summary><strong>What the instruction set covers</strong></summary>
+
+- **Working protocol**: the five phases, with Form items verified at TEST and a Circuit Breaker that stops the agent when it loops; a broad request is planned in waves, groups of tasks that share files.
+- **Fresh-context review**: before the TEST stop, an `[M]` or `[L]` change, one touching auth, data or money, or one its author is unsure of, is read by a second reader that gets the SPEC and the diff but not the conversation.
+- **Code style**: one `WorkChecklist` in `code-style.md`, and a YAGNI ladder that asks whether the code needs to exist before it is written.
+- **Skills, on demand**: testing, security, API design, data access, UI/UX, writing voice and more, each loaded only when the cycle's domain calls for it.
+- **Versioning**: `versioning.md` derives the version from the commit types, in a `derived` or a `manual` release mode.
+- **Dynamic stack context**: the `land:` cycle writes `.ai/backlog/stack.md`, which Phase CODE reads as the single source of truth for the stack.
+- **Any-agent compatible**: one `AGENTS.md` at the repository root, and a file you wrote yourself is never overwritten.
+- **Memory across sessions**: `.ai/backlog/` keeps the brief, the stack, the task state and what the team learned, and an Impact Map lists the files the active cycle touches.
+- **Inert tooling catalog**: hooks and scripts copied into `.ai/kit/tooling/` with nothing wired by default, such as `git-guard` and the `check-secrets` and `check-citations` checks. [`tooling/README.md`](src/assets/tooling/README.md) holds each recipe.
 
 </details>
-
-> For a detailed breakdown of each file's role, see [Project Structure](docs/reference/PROJECT-STRUCTURE.md).
-
----
 
 ## How the Protocol Works
 
@@ -233,12 +180,7 @@ When you prefix a message to the agent, it enters the corresponding cycle. They 
 | `end: <optional instruction>`  | Close the cycle | Summarize what was done, update the changelog in `manual` mode, and propose the commit. Also recovers a cycle if the agent loses track mid-conversation |
 | No prefix                      | n/a             | Agent asks: "feat, fix, docs, audit, or land?", then proceeds                                                                                           |
 
-The agent **stops and waits for you** four times:
-
-1. At SPEC, before any plan.
-2. At PLAN, before any code.
-3. After TEST, where it reports what it verified and you settle the last details. Your `end:` opens END.
-4. Before the commit, which waits for your approval of the message.
+The agent **stops and waits for you** at each ⏸ below. After TEST it reports what it verified, and your `end:` opens END.
 
 ```
   SPEC    the contract        what and why, in writing      ⏸  you approve
@@ -256,15 +198,18 @@ For each phase, its rules and a diagram of the gates and loops, see [Spec-Driven
 
 ### ai-driven mode
 
-When you trust the process and would rather audit at the end, write `ai-driven` right after the prefix: `feat: ai-driven the three epics below`. You answer every question before the run instead of during it:
+When you trust the process and would rather audit at the end, write `ai-driven` right after the prefix: `feat: ai-driven the three epics below`. You approve one package with every question answered, the agent runs CODE, TEST and END for each epic without stopping, and you read one final report. To keep it on across cycles, say `ai-driven on`: every cycle still opens with its own package to approve, and `guided` or `spec-driven` turns it off.
+
+<details>
+<summary><strong>How a run goes</strong></summary>
 
 1. **You approve one package.** It holds a SPEC and a PLAN for each epic, with no question left open and the epics ordered by what each one produces and consumes. Ten epics run in the order their links set, whatever their numbers.
 2. **The agent runs CODE, TEST and END for every epic without stopping.** Each epic gets the fresh-context review and green checks, then one local commit on an `ai-driven/<slug>` branch.
 3. **You read one final report**: what was delivered, the review findings and the answer to each, the choices the agent logged, and what it parked.
 
-Security stays first. Auth, secrets, permissions, personal data or money found during CODE without a SPEC that foresaw them, a new dependency, a destructive operation or a change to the governance you did not approve by name parks the epic instead of being decided, as do the other impediments `ai-driven.md` lists. The run continues with the epics that do not need it. Only your message turns the mode on. The run ends by fast-forwarding your default branch to its branch, and the push and the release stay with you. To keep it on across cycles, the way a chosen model stays chosen, say `ai-driven on`: every cycle still opens with its own package to approve, the phase banner reads `SDG · ai-driven ·` on every turn, and `guided` or `spec-driven` turns it off. A message sent inside a cycle takes effect at the next one. Only the local, unversioned `session.md` remembers it. The rules in full: [`ai-driven.md`](src/assets/instructions/templates/ai-driven.md).
+Security stays first. Auth, secrets, permissions, personal data or money found during CODE without a SPEC that foresaw them, a new dependency, a destructive operation or a change to the governance you did not approve by name parks the epic instead of being decided, as do the other impediments `ai-driven.md` lists. The run continues with the epics that do not need it. Only your message turns the mode on. The run ends by fast-forwarding your default branch to its branch, and the push and the release stay with you. The phase banner reads `SDG · ai-driven ·` on every turn, and a message sent inside a cycle takes effect at the next one. Only the local, unversioned `session.md` remembers it. The rules in full: [`ai-driven.md`](src/assets/instructions/templates/ai-driven.md).
 
----
+</details>
 
 ## Guardrails
 
@@ -294,72 +239,13 @@ The protocol guards the points of the cycle below, so you are not the one catchi
 
 **What none of this does.** No instruction stops a model from being confident. The guardrails narrow where confidence can do damage and make an ungrounded claim visibly irregular. The checks that hold on their own are mechanical: the tests, the linter, the `audit` command, the hooks.
 
----
-
-## Architectural Flavors
-
-Select the flavor that matches your project's structure. It tells the agent which layer each kind of logic belongs in:
-
-| Flavor           | Pattern                                 | Use when                     |
-| :--------------- | :-------------------------------------- | :--------------------------- |
-| `vertical-slice` | Feature-driven vertical cuts            | Monorepo or domain-heavy API |
-| `mvc`            | Classic layered (Model-View-Controller) | Standard REST service        |
-| `lite`           | Minimal scaffold                        | Scripts, CLIs, utilities     |
-| `legacy`         | Refactor-safe bridge patterns           | Migrating existing codebases |
-
-For the pipeline each flavor gives a request, see the [Quick Reference](docs/reference/CHEATSHEET.md#architecture-flavors---flavor).
-
----
-
-## Stack Declaration via `land:`
-
-Stack is **dynamic, not cataloged**. After `spec-driven-guide init`, run the `land:` cycle to declare the project's languages, runtimes, and framework versions:
-
-```
-land: a Node.js + TypeScript API serving a React dashboard
-```
-
-The agent asks for your languages and versions, classifies them by role, and writes `.ai/backlog/stack.md`. Phase CODE loads that file on every cycle.
-
-<details>
-<summary><strong>What the <code>land:</code> cycle does, step by step</strong></summary>
-
-1. Turns your vision into a scope, in and out, after surveying the code when the project already exists.
-2. Asks you to list every language and version (free-form).
-3. Classifies each entry by role (Backend / Frontend / Data / Scripts).
-4. Offers **optional** enrichment from an allow-list of official documentation sources, kept in `.ai/kit/commands/sdg-land.md`.
-5. Writes `.ai/backlog/stack.md`, the single source of truth for stack-specific idioms. Edit it directly when versions change; no regen needed.
-6. Records in `context.md` who cuts releases (`release`, `manual` when the answer is unclear) and the line endings the repository declares (`eol`).
-7. Writes the ordered epics to `tasks.md`, then stops for your approval before any `feat:`.
-
-</details>
-
----
-
 ## Using with other agents
 
-`spec-driven-guide` writes one governance file, `AGENTS.md`, at the repo root. Most agents read it with no extra step, and the [AGENTS.md site](https://agents.md) keeps the current list.
+`spec-driven-guide` writes one governance file, `AGENTS.md`, at the repo root, and any harness that reads it runs the cycle. [Harnesses](docs/reference/HARNESSES.md) lists the ones whose official documentation confirms it, with the condition each one sets.
 
-| Agent          | Reads `AGENTS.md` | What to know                                                                                                                          |
-| :------------- | :---------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
-| Claude Code    | natively          | Reads it while no `CLAUDE.md` exists. A `CLAUDE.md` of your own needs `@AGENTS.md` as its first line; `init` warns when it is missing |
-| Hermes Agent   | natively          | Loads one project context file per session, and a `.hermes.md` takes precedence over `AGENTS.md`                                      |
-| Codex          | natively          |                                                                                                                                       |
-| Cursor         | natively          |                                                                                                                                       |
-| GitHub Copilot | natively          |                                                                                                                                       |
-| Gemini CLI     | one line          | `.gemini/settings.json`: `{ "context": { "fileName": "AGENTS.md" } }`                                                                 |
-| Grok           | natively          | xAI's Grok Build CLI. Reads `CLAUDE.md` too, in every directory from the root down                                                    |
-| Windsurf       | natively          |                                                                                                                                       |
-| OpenCode       | natively          | Reads `CLAUDE.md` only where no `AGENTS.md` exists                                                                                    |
-| Aider          | one line          | `.aider.conf.yml`: `read: AGENTS.md`                                                                                                  |
-
-**OpenRouter** is a model gateway, not an agent. An agent from the table running a model through OpenRouter reads `AGENTS.md` the same way.
-
-**Always-on assistants** such as Claude Duet and OpenAI Dots work outside a repository, so the CLI has nothing to install into. The cycle still applies: ask them for the SPEC and the PLAN, and approve both before they act.
+Claude Code reads `AGENTS.md` while no `CLAUDE.md` exists. A `CLAUDE.md` of your own needs `@AGENTS.md` as its first line; `init` warns when it is missing.
 
 > **Need a rule the kit does not carry?** Write it under `## Decisions` in `.ai/backlog/context.md`, which the agent reads at every session start and no install overwrites. An edit inside `.ai/kit/` is lost on the next install; a change that belongs to every project goes upstream.
-
----
 
 ## Maintenance
 
@@ -384,8 +270,6 @@ npx spec-driven-guide clear      # Remove .ai/ and the root files the CLI wrote
 
 </details>
 
----
-
 ## Reference
 
 Start with the [Quick Reference (CHEATSHEET)](docs/reference/CHEATSHEET.md) for every CLI flag and agent trigger on one page.
@@ -394,26 +278,17 @@ Start with the [Quick Reference (CHEATSHEET)](docs/reference/CHEATSHEET.md) for 
 <summary><strong>Full documentation index</strong></summary>
 
 - [Project Structure](docs/reference/PROJECT-STRUCTURE.md): every generated file, when the agent reads it, and what loading it costs
-
+- [Harnesses](docs/reference/HARNESSES.md): the harnesses that read `AGENTS.md`, each with its condition and its official page
 - [Spec-Driven Guide](docs/concepts/SPEC-DRIVEN-GUIDE.md): each phase, its rules, and the diagram of its gates and loops
-
 - [Roadmap](docs/ROADMAP.md): the milestones shipped, one major at a time
-
 - [Changelog](CHANGELOG.md): the releases of the current major, with [the archive](docs/CHANGELOG-archive.md) holding every earlier one back to v0.x
-
 - [Migration guides](docs/guides/): one per breaking release that needs manual steps
-
 - [Reviewer evaluation](docs/reference/REVIEWER-EVAL.md): how the fresh-context reviewer was tested against planted defects, and what a review costs
-
 - [Audit evaluation](docs/reference/AUDIT-EVAL.md): the briefs that audit the canon against its copies, how a round is scored, and when one is worth its cost
-
 - [Anti-slop survey](docs/research/ANTI-SLOP-SURVEY.md): what published guidance and tooling exist against AI slop, what the kit enforces of it, and the gaps queued in the backlog
-
 - [Credits and Philosophies](docs/reference/REFERENCES.md): project influences and research credits
 
 </details>
-
----
 
 ## Make it yours
 

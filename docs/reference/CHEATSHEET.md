@@ -60,7 +60,15 @@ There is no `--idiom` flag: stack is declared at project inception through the `
 land: a Node.js + TypeScript API serving a React dashboard
 ```
 
-The agent elicits every language/runtime/framework with its version, classifies entries by role (Backend / Frontend / Data / Scripts), optionally enriches via an allow-listed doc fetch, and writes the result to `.ai/backlog/stack.md`. Phase CODE reads that file on every session. Edit it directly when versions change.
+The cycle, step by step:
+
+1. Turns your vision into a scope, in and out, after surveying the code when the project already exists.
+2. Asks you to list every language, runtime and framework with its version (free-form).
+3. Classifies each entry by role (Backend / Frontend / Data / Scripts).
+4. Offers **optional** enrichment from the allow-list below.
+5. Writes `.ai/backlog/stack.md`, which Phase CODE reads on every session. Edit it directly when versions change; no regen needed.
+6. Records in `context.md` who cuts releases (`release`, `manual` when the answer is unclear) and the line endings the repository declares (`eol`).
+7. Writes the ordered epics to `tasks.md`, then stops for your approval before any `feat:`.
 
 ### WebFetch allow-list
 
