@@ -49,6 +49,10 @@ const CRATES_IO_HEADERS = {
 };
 
 const CRATES_IO_INTERVAL_MS = 1000;
+// why: a module path `go` downloads: a first element with a dot, then the
+// characters Go allows, never a `.` or `..` element.
+const GO_MODULE_PATH =
+  /^(?!-)[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/(?!\.{1,2}(?:\/|$))[A-Za-z0-9._~-]+)*$/;
 
 function readNpmRegistry(registryName) {
   const npmCommand = resolveNpmCommand();
@@ -236,6 +240,17 @@ function readCratesBody(bodyText) {
   return fields;
 }
 
+// why: the proxy's escaping: a capital letter is `!` and the letter in lower
+// case, so a path never depends on a case-insensitive file system.
+function escapeGoModulePath(modulePath) {
+  const escapedPath = modulePath.replace(
+    /[A-Z]/g,
+    (letter) => `!${letter.toLowerCase()}`,
+  );
+
+  return escapedPath;
+}
+
 /**
  * why: a registry that asks for a pause between requests gets it: each
  * lookup starts at least `intervalMs` after the one before. `wait` and
@@ -296,6 +311,20 @@ const ADAPTERS = {
       }),
     ),
   },
+  // why: the proxy answers 200 for a module it knows, with an empty list
+  // when it has no tagged version; it gives no first-publish time (Q4: a
+  // missing module warns, since a private one looks the same).
+  go: {
+    label: "Go",
+    isValidName: (name) => GO_MODULE_PATH.test(name),
+    isMissingWarned: true,
+    lookUp: (name, { fetchUrl }) =>
+      askHttpRegistry({
+        url: `https://proxy.golang.org/${escapeGoModulePath(name)}/@v/list`,
+        fetchUrl,
+        readBody: () => ({}),
+      }),
+  },
 };
 
 export const DependencyRegistries = {
@@ -306,6 +335,7 @@ export const DependencyRegistries = {
   readPypiBody,
   readCratesBody,
   paceLookUp,
+  escapeGoModulePath,
   parseJson,
   FOUND,
   MISSING,

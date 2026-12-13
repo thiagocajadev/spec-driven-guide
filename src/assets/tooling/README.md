@@ -105,7 +105,7 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   `devDependencies`, `optionalDependencies` or `peerDependencies`, and asks
   `npm view` about each. A staged `requirements*.txt`, a file of a
   `requirements/` folder, or a `pyproject.toml` is read the same way, and PyPI is asked over HTTPS; a staged
-  `Cargo.toml` asks crates.io. A name the registry does
+  `Cargo.toml` asks crates.io, and a `go.mod` the Go module proxy. A name the registry does
   not know is refused: an agent can write one, and anyone can register it
   later. A package first
   published less than 30 days ago warns. A private registry that refuses the
@@ -137,7 +137,11 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   includes too, and a file staged alone that such a file includes), a
   `pyproject.toml` that declares a Poetry, uv or PDM index, a `Cargo.toml`
   under a `.cargo/config.toml` (or `.cargo/config`) that replaces crates.io,
-  in its folder, any folder above it, or `CARGO_HOME`.
+  in its folder, any folder above it, or `CARGO_HOME`, a `go.mod` read while
+  `GOPROXY` names another proxy first (its value is never printed). A Go
+  module that `GOPRIVATE` or `GONOPROXY` matches is skipped on its own. Each
+  Go setting is read as `go` reads it: the environment, then the file
+  `go env -w` writes.
   npm never needs this: it answers through the project's `.npmrc`.
 - Rust: `Cargo.toml` is read in `[dependencies]`, `[dev-dependencies]`,
   `[build-dependencies]`, their `[target.<cfg>.*]` forms and
@@ -146,7 +150,14 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   looked up, and one with `registry` names the project's own registry, so its
   name never reaches crates.io. crates.io is asked with a `User-Agent` that
   names the tool, at most once a second, as its policy asks.
-- `go.mod`, `pom.xml` and `*.csproj` are not covered yet.
+- Go: every `require` of a `go.mod`, single or in a block, is asked of the
+  public proxy, `proxy.golang.org`, with each capital letter escaped as the
+  proxy wants. A `replace` to a folder keeps the module off the proxy; one to
+  another module asks that module, the one `go` fetches. A module the proxy
+  does not know warns and never refuses: a private module looks the same, and
+  belongs in `GOPRIVATE`. No age warning: the proxy gives no first-publish
+  time.
+- `pom.xml` and `*.csproj` are not covered yet.
 - A new dependency in an ai-driven run stays an impediment whatever this
   says (`ai-driven.md`): the check informs, the developer decides.
 

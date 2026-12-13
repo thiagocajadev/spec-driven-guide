@@ -26,6 +26,7 @@
 
 ## Done
 
+- [DONE] feat: backlog zero, epic M3, Go (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `check-dependencies` reads `go.mod`, asks the Go module proxy, warns on an unknown module without refusing, and skips a module routed elsewhere by `replace`, GOPRIVATE, GONOPROXY or GOPROXY.
 - [DONE] feat: backlog zero, epic M2, Rust (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `check-dependencies` reads `Cargo.toml`, asks crates.io one request a second, and skips a dependency or a manifest routed to another registry.
 - [DONE] feat: backlog zero, epic M1, Python (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `check-dependencies` reads `requirements*.txt` (includes followed) and `pyproject.toml`, asks PyPI, and skips a file routed to a private index.
 - [DONE] feat: backlog zero, epic M0, the manifest foundation (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `check-dependencies` reads every staged manifest through `dependency-manifests.mjs` and asks through `dependency-registries.mjs`.

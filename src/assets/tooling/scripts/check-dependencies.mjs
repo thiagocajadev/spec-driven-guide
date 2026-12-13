@@ -9,7 +9,8 @@
  * `dependency-manifests.mjs` knows), lists the names each adds, and asks the
  * ecosystem's registry about each (`dependency-registries.mjs`):
  * - a name the registry answers with 404 is refused: an agent can write a
- *   package that does not exist, and an attacker can register it later;
+ *   package that does not exist, and an attacker can register it later; the
+ *   Go proxy's 404 warns instead, since a private module looks the same there;
  * - a package first published less than 30 days ago warns;
  * - a private registry that refuses the question (401, 403) warns that it
  *   could not verify;
@@ -47,6 +48,9 @@ const SKIPPED = "skipped";
 const UNCHANGED = "unchanged";
 const UNREADABLE = "unreadable";
 const READ = "read";
+// why: a missing answer from a registry that cannot tell a private name from
+// an unknown one (the Go proxy) warns instead of refusing.
+const UNKNOWN = "unknown";
 
 async function run() {
   await orchestrateCheck();
@@ -219,6 +223,7 @@ function readManifestChange(projectDirectory, options, manifestPath) {
     environment: process.env,
     rootDirectory: projectDirectory,
     readLocalFile,
+    platform: process.platform,
   });
 
   const beforeText = readBefore(manifestPath);
@@ -447,9 +452,14 @@ async function judgeManifests({
         unreachableEcosystems.add(manifest.ecosystem);
       }
 
+      const judgedAnswer =
+        answer.outcome === MISSING && adapter.isMissingWarned
+          ? { ...answer, outcome: UNKNOWN }
+          : answer;
+
       lines.push({
-        outcome: answer.outcome,
-        text: `${location}: ${describeAnswer(entry, answer, now)}`,
+        outcome: judgedAnswer.outcome,
+        text: `${location}: ${describeAnswer(entry, judgedAnswer, now)}`,
       });
     }
   }
@@ -492,6 +502,7 @@ function describeAnswer(entry, answer, now) {
     [MISSING]: `${name}: ${answer.detail ?? "not on the registry. Check the name before installing it"}`,
     [UNVERIFIABLE]: `${name}: the registry refused the question (${answer.detail}); not verified`,
     [UNREACHABLE]: `${name}: the registry could not be reached; skipped, not verified`,
+    [UNKNOWN]: `${name}: ${answer.detail ?? "unknown to the public proxy"}. A warning, not a refusal: a private module belongs in GOPRIVATE`,
     [FOUND]: answer.isLocal
       ? `${entry.name}: ${entry.skipReason}, not looked up`
       : foundText,

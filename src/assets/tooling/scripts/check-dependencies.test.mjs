@@ -894,3 +894,101 @@ describe("check-dependencies, Cargo manifests", () => {
     }
   });
 });
+
+describe("check-dependencies, go.mod", () => {
+  it("warns on a module the proxy does not know, never refuses, and skips a GOPRIVATE one", async () => {
+    const repositoryDirectory = makeRepository({
+      "go.mod": "module example.com/demo\n\ngo 1.22\n",
+    });
+
+    const asked = [];
+    // why: the machine's own Go settings would route or skip the manifest;
+    // the test sets each one, and GOENV=off keeps `go env -w`'s file out.
+    const goSettings = {
+      GOPRIVATE: "corp.example",
+      GONOPROXY: "",
+      GOPROXY: "",
+      GOENV: "off",
+    };
+
+    const savedSettings = Object.fromEntries(
+      Object.keys(goSettings).map((key) => [key, process.env[key]]),
+    );
+
+    Object.assign(process.env, goSettings);
+
+    try {
+      writeFiles(repositoryDirectory, {
+        "go.mod": [
+          "module example.com/demo",
+          "",
+          "go 1.22",
+          "",
+          "require (",
+          "\tgithub.com/zz-unknown/module v0.1.0",
+          "\tcorp.example/lib v1.0.0",
+          "\tmycompany/internal v1.0.0",
+          "\tgolang.org/x/text v0.14.0",
+          ")",
+        ].join("\n"),
+      });
+
+      const reading = CheckDependencies.readManifests(
+        repositoryDirectory,
+        STAGED,
+      );
+
+      const verdict = await CheckDependencies.judgeManifests({
+        manifests: reading.manifests,
+        lookUps: {
+          go: (name) => {
+            asked.push(name);
+
+            const answer =
+              name === "golang.org/x/text"
+                ? { outcome: "found" }
+                : { outcome: "missing" };
+
+            return answer;
+          },
+        },
+        now: NOW,
+        isStrict: true,
+      });
+
+      const expectedResult = [
+        ["github.com/zz-unknown/module", "golang.org/x/text"],
+        0,
+        true,
+        true,
+        true,
+      ];
+
+      const actualResult = [
+        asked,
+        verdict.exitCode,
+        verdict.message.includes(
+          "go.mod:6: github.com/zz-unknown/module: unknown to the public proxy. A warning, not a refusal",
+        ),
+        verdict.message.includes(
+          "go.mod:7: corp.example/lib: a private module (GOPRIVATE or GONOPROXY), not looked up",
+        ),
+        verdict.message.includes(
+          "go.mod:8: mycompany/internal: not a valid Go package name. A warning, not a refusal",
+        ),
+      ];
+
+      assert.deepEqual(actualResult, expectedResult);
+    } finally {
+      for (const [key, value] of Object.entries(savedSettings)) {
+        if (value === undefined) {
+          delete process.env[key];
+        } else {
+          process.env[key] = value;
+        }
+      }
+
+      fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+    }
+  });
+});

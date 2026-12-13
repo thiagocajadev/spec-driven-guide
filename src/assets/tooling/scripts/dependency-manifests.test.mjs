@@ -574,3 +574,199 @@ describe("dependency-manifests, a Cargo source that replaces crates.io", () => {
     assert.deepEqual(actualEntries, expectedEntries);
   });
 });
+
+describe("dependency-manifests, go.mod", () => {
+  const goModText = [
+    "module example.com/demo",
+    "",
+    "go 1.22",
+    "",
+    "require (",
+    "\tgithub.com/BurntSushi/toml v1.3.2 // indirect",
+    '\t"golang.org/x/text" v0.14.0',
+    "\tcorp.example/lib v1.0.0",
+    "\tgithub.com/acme/private/tool v0.1.0",
+    "\tgithub.com/acme/public v0.2.0",
+    "\t// example.com/commented-in-block v1.0.0",
+    ")",
+    "// require example.com/commented v1.0.0",
+    "",
+    "require example.com/old v1.0.0 // a single line",
+    "require example.com/pinned v1.0.0",
+    "require example.com/parent v1.0.0",
+    "require example.com/forked v1.0.0",
+    "",
+    "replace example.com/old => ./old",
+    "replace golang.org/x/text v0.14.0 => github.com/fork/text v0.14.1",
+    "replace example.com/pinned v9.9.9 => ../pinned",
+    "replace example.com/parent => ..",
+    "replace example.com/forked => ./forked",
+    "replace example.com/forked v1.0.0 => github.com/fork/forked v1.0.1",
+    "exclude example.com/excluded v1.0.0",
+  ].join("\n");
+
+  function makeContext(environment, localFiles = {}, platform = "linux") {
+    const context = {
+      manifestPath: "go.mod",
+      readSibling: () => null,
+      listFiles: () => [],
+      environment,
+      rootDirectory: "",
+      readLocalFile: (filePath) => localFiles[filePath] ?? null,
+      platform,
+    };
+
+    return context;
+  }
+
+  it("reads every require, single and in a block, and asks a replaced module by its replacement", () => {
+    const reading = DependencyManifests.readGoManifest(
+      goModText,
+      makeContext({
+        GOPRIVATE: "*.example",
+        GONOPROXY: "github.com/*/private",
+      }),
+    );
+
+    const expectedEntries = [
+      ["github.com/BurntSushi/toml", "v1.3.2", "github.com/BurntSushi/toml", 6],
+      ["golang.org/x/text", "v0.14.0", "github.com/fork/text", 7],
+      [
+        "corp.example/lib",
+        "v1.0.0",
+        "a private module (GOPRIVATE or GONOPROXY)",
+        8,
+      ],
+      [
+        "github.com/acme/private/tool",
+        "v0.1.0",
+        "a private module (GOPRIVATE or GONOPROXY)",
+        9,
+      ],
+      ["github.com/acme/public", "v0.2.0", "github.com/acme/public", 10],
+      ["example.com/old", "v1.0.0", "a module replaced by a folder", 15],
+      ["example.com/pinned", "v1.0.0", "example.com/pinned", 16],
+      ["example.com/parent", "v1.0.0", "a module replaced by a folder", 17],
+      ["example.com/forked", "v1.0.0", "github.com/fork/forked", 18],
+    ];
+
+    const actualEntries = reading.entries.map(
+      ({ name, spec, target, skipReason, line }) => [
+        name,
+        spec,
+        target ?? skipReason,
+        line,
+      ],
+    );
+
+    assert.deepEqual(actualEntries, expectedEntries);
+  });
+
+  it("matches each pattern against a prefix with as many elements, with * inside one element", () => {
+    const inputPatterns = [
+      "github.com/acme",
+      "github.com/acme/",
+      "github.com/*",
+      "*",
+      "github.com/acme/tool/extra",
+      "github.com/ac*",
+      " , github.com/acme",
+      "[",
+    ];
+
+    // why: a lone `*` matches the first element, so every module, as in Go.
+    const expectedMatches = [true, true, true, true, false, true, true, false];
+    const actualMatches = inputPatterns.map(
+      (pattern) =>
+        DependencyManifests.readGoManifest(
+          "require github.com/acme/tool v1.0.0\n",
+          makeContext({ GOPRIVATE: pattern }),
+        ).entries[0].target === null,
+    );
+
+    assert.deepEqual(actualMatches, expectedMatches);
+  });
+
+  it("routes the manifest when GOPROXY names another proxy first, never printing it", () => {
+    const inputProxies = [
+      "https://user:secret@goproxy.corp.example,https://proxy.golang.org",
+      "direct",
+      "off",
+      "https://proxy.golang.org,direct",
+      "https://proxy.golang.org|https://goproxy.corp.example",
+      "",
+    ];
+
+    const routed = "GOPROXY names a source other than proxy.golang.org first";
+    const expectedSources = [routed, routed, routed, null, null, null];
+    const actualSources = inputProxies.map(
+      (goProxy) =>
+        DependencyManifests.readGoManifest(
+          "module x\n",
+          makeContext({ GOPROXY: goProxy }),
+        ).privateSource,
+    );
+
+    assert.deepEqual(actualSources, expectedSources);
+  });
+
+  it("reads the settings go env -w keeps in its file, the environment first", () => {
+    const linuxFile = path.join("/home/dev", ".config", "go", "env");
+    const windowsFile = path.join("C:/Users/dev/AppData", "go", "env");
+    const customFile = path.join("/custom", "goenv");
+    const privateFile = "GOPRIVATE=github.com/acme\n";
+    const required = "require github.com/acme/tool v1.0.0\n";
+
+    const inputContexts = [
+      makeContext({ HOME: "/home/dev" }, { [linuxFile]: privateFile }),
+      makeContext(
+        { APPDATA: "C:/Users/dev/AppData" },
+        { [windowsFile]: privateFile },
+        "win32",
+      ),
+      makeContext({ GOENV: customFile }, { [customFile]: privateFile }),
+      makeContext(
+        { HOME: "/home/dev", GOENV: "off" },
+        { [linuxFile]: privateFile, off: privateFile },
+      ),
+      makeContext(
+        { HOME: "/home/dev", GOPRIVATE: "other.example" },
+        { [linuxFile]: privateFile },
+      ),
+      makeContext(
+        { HOME: "/home/dev" },
+        { [linuxFile]: "GOPROXY=https://goproxy.corp.example\n" },
+      ),
+    ];
+
+    const expectedResult = [
+      [true, null],
+      [true, null],
+      [true, null],
+      [false, null],
+      [false, null],
+      [false, "GOPROXY names a source other than proxy.golang.org first"],
+    ];
+
+    const actualResult = inputContexts.map((context) => {
+      const reading = DependencyManifests.readGoManifest(required, context);
+      return [reading.entries[0].target === null, reading.privateSource];
+    });
+
+    assert.deepEqual(actualResult, expectedResult);
+  });
+
+  it("finds go.mod at any depth, and refuses one whose block never closes", () => {
+    const inputPaths = ["go.mod", "tools/go.mod", "go.sum", "go.mod.bak"];
+    const expectedResult = [["go", "go", null, null], null];
+    const actualResult = [
+      inputPaths.map(
+        (filePath) =>
+          DependencyManifests.findManifestKind(filePath)?.ecosystem ?? null,
+      ),
+      DependencyManifests.readGoManifest("require (\n\tx.example/a v1\n"),
+    ];
+
+    assert.deepEqual(actualResult, expectedResult);
+  });
+});

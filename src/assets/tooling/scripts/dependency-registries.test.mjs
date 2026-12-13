@@ -262,3 +262,68 @@ describe("dependency-registries, the crates.io adapter", () => {
     assert.deepEqual(actualResult, expectedResult);
   });
 });
+
+describe("dependency-registries, the Go proxy adapter", () => {
+  it("asks the proxy with each capital letter escaped, and reads an empty list as found", async () => {
+    const actualUrls = [];
+    const fetchUrl = async (url) => {
+      actualUrls.push(url);
+
+      const response = { status: 200, text: async () => "" };
+      return response;
+    };
+
+    const answer = await DependencyRegistries.ADAPTERS.go.lookUp(
+      "github.com/BurntSushi/toml",
+      { fetchUrl },
+    );
+
+    const expectedResult = [
+      ["https://proxy.golang.org/github.com/!burnt!sushi/toml/@v/list"],
+      { outcome: "found" },
+      true,
+    ];
+
+    const actualResult = [
+      actualUrls,
+      answer,
+      DependencyRegistries.ADAPTERS.go.isMissingWarned,
+    ];
+
+    assert.deepEqual(actualResult, expectedResult);
+  });
+
+  it("accepts only a module path go downloads", () => {
+    const inputNames = [
+      "github.com/BurntSushi/toml",
+      "golang.org/x/text",
+      "gopkg.in/yaml.v3",
+      "example.com/a/v2",
+      "mycompany/internal",
+      "Example.com/x",
+      "example.com/../x",
+      "example.com/./x",
+      "-x.com/y",
+      "example.com/a b",
+    ];
+
+    const expectedValidity = [
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ];
+
+    const actualValidity = inputNames.map((name) =>
+      DependencyRegistries.ADAPTERS.go.isValidName(name),
+    );
+
+    assert.deepEqual(actualValidity, expectedValidity);
+  });
+});
