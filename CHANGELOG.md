@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Fixed
+
+## [11.7.0] - 2026-12-13
+
+### Added
+
 - **A cited `file:line` that does not exist is refused in a commit message and fails the audit in the backlog.** The Evidence rule asks a claim about the repository to carry its `file:line`, and nothing checked that the line exists. `tooling/scripts/check-citations.mjs` reads every backticked `path:line` or `path:line-line` whose extension a file of the project uses, so a time or `localhost:3000` never fires. The path resolves from the root or as the one tracked file it ends (`sdg-end.md:18`), then in the installed kit; a missing file, an ambiguous name or a line past the end is named where it sits. The shipped `husky/commit-msg` runs it before the scope stamp, and the audit's new "Citations" check runs it over `.ai/backlog/` in every project. If a commit is refused, correct the path or the line, or drop the backticks around a span that is not a citation. It proves the citation resolves, not that the line says what the claim says; the Guardrails Evidence row says so.
 
 - **The guard refuses a recursive delete outside the project and a download piped into an interpreter.** `git-guard` read git, `gh` and package scripts only, so `rm -rf ~` or a remote script piped into `sh` passed. It now refuses, in every mode, `rm -r`, `Remove-Item -Recurse` or `rd /s` whose target is outside the project's git top-level, the project itself, the root, the home folder, or a path it cannot resolve (a variable, a substitution, a folder an earlier `cd` left unknown), also when `sudo`, `bash -c`, `xargs` or `find -exec` runs it; and `curl`, `wget`, `iwr` or `irm` piped into `sh`, `bash`, `iex`, `python` or `node`, or handed to one (`sh -c "$(curl ...)"`, `iex (iwr ...)`). A delete inside the project and a download saved to a file pass. `sudo`, `mkfs`, `dd` and `chmod -R` stay with the harness's `deny` permissions, an entry under Decided against in `tasks.md`.
@@ -23,8 +29,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`check-scope` warns on a guided cycle's commit that stages a path outside its impact map.** A guided cycle writes an impact map at Phase PLAN too, and nothing held its commit to it once a run ended. Outside a run, when `session.md` holds an `[IN_PROGRESS]` task and the map names paths under `## Changed`, each staged path outside the map is printed to stderr and the commit goes on: the developer approves a guided commit and reads the warning there. An ai-driven run still refuses; no task in progress or an idle map still reports skipped. The Guardrails Scope lock row reads "`check-scope`: refuses in an ai-driven run, warns in a guided cycle".
 - **The shipped release workflow and this repository's CI pin every action by commit and grant write access per job.** A tag can be moved to other code; a commit cannot. `release-please.yml` pins `release-please-action` at v4.4.1 and grants `contents` and `pull-requests` write to its one job, with `permissions: {}` above it; its commented publish steps carry pins too. `ci.yml` pins `checkout` and `setup-node` at v4.4.0 and reads with `contents: read`. `workflow-pins.test.mjs` fails on an action pinned by tag, a pin without its tag comment, or a workflow whose default token can write. Projects that copied the template keep their copy until they copy it again.
 - **A mistyped line in this repository's `CODEOWNERS` fails the suite.** GitHub skips a line it cannot read, or an owner it does not know, without an error. `codeowners.test.mjs` checks that every rule has a pattern and owners shaped `@user`, `@org/team` or an email, and that the six governance paths it covers keep an owner.
-
-### Fixed
 
 ## [11.6.0] - 2026-12-13
 
