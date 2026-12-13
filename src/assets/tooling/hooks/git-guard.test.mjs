@@ -868,6 +868,167 @@ describe("git-guard, a lone star at the root in PowerShell", () => {
   });
 });
 
+// why: a folder link on Windows is made as a junction, which needs no
+// privilege; where the system still refuses a link, the test says so and
+// skips instead of passing on nothing.
+function makeLinkedProject() {
+  const baseDirectory = fileSystem.realpathSync.native(
+    fileSystem.mkdtempSync(path.join(os.tmpdir(), "sdg-git-guard-link-")),
+  );
+
+  const projectDirectory = path.join(baseDirectory, "project");
+  const outsideDirectory = path.join(baseDirectory, "outside");
+  const linkType = process.platform === "win32" ? "junction" : "dir";
+
+  for (const folder of ["dist", ".git/hooks"]) {
+    fileSystem.mkdirSync(path.join(projectDirectory, folder), {
+      recursive: true,
+    });
+  }
+
+  fileSystem.mkdirSync(path.join(outsideDirectory, "deep"), {
+    recursive: true,
+  });
+
+  try {
+    for (const [linkName, target] of [
+      ["outside-link", outsideDirectory],
+      ["dist-link", path.join(projectDirectory, "dist")],
+      ["git-link", path.join(projectDirectory, ".git")],
+      ["deep-link", path.join(outsideDirectory, "deep")],
+    ]) {
+      fileSystem.symlinkSync(
+        target,
+        path.join(projectDirectory, linkName),
+        linkType,
+      );
+    }
+  } catch (error) {
+    fileSystem.rmSync(baseDirectory, { recursive: true, force: true });
+
+    const noLinks = { skipReason: `cannot create a link here (${error.code})` };
+    return noLinks;
+  }
+
+  const linkedProject = { baseDirectory, projectDirectory };
+  return linkedProject;
+}
+
+describe("git-guard, a link inside the project", () => {
+  it("reads a link where it points: outside or at .git refused, inside allowed", (context) => {
+    const linked = makeLinkedProject();
+
+    if (linked.skipReason) {
+      context.skip(linked.skipReason);
+      return;
+    }
+
+    try {
+      const linkOptions = {
+        workingDirectory: linked.projectDirectory,
+        readProjectRoot: () => linked.projectDirectory,
+        homeDirectory: path.join(linked.baseDirectory, "home"),
+        resolvePath: GitGuard.readPhysicalPath,
+      };
+
+      const inputCommands = [
+        "rm -rf outside-link",
+        "rm -rf outside-link/sub",
+        "rm -rf git-link",
+        "rm -rf git-link/hooks",
+        "rm -rf deep-link/../other",
+        "rm -rf outside-link/*",
+        "cd outside-link && rm -rf x",
+        "cd git-link && rm -rf hooks",
+        "rm -rf dist-link",
+        "rm -rf dist-link/old",
+        "rm -rf dist",
+        "cd dist-link && rm -rf old",
+      ];
+
+      const expectedRefusals = [
+        ...Array.from({ length: 8 }, () => true),
+        ...Array.from({ length: 4 }, () => false),
+      ];
+
+      const actualRefusals = inputCommands.map((command) =>
+        isShellRefused(command, linkOptions),
+      );
+
+      assert.deepEqual(actualRefusals, expectedRefusals);
+    } finally {
+      fileSystem.rmSync(linked.baseDirectory, { recursive: true, force: true });
+    }
+  });
+
+  it("reads the text of the path when no resolver is given", (context) => {
+    const linked = makeLinkedProject();
+
+    if (linked.skipReason) {
+      context.skip(linked.skipReason);
+      return;
+    }
+
+    try {
+      const lexicalOptions = {
+        workingDirectory: linked.projectDirectory,
+        readProjectRoot: () => linked.projectDirectory,
+        homeDirectory: path.join(linked.baseDirectory, "home"),
+      };
+
+      const expectedRefusals = [false, false];
+      const actualRefusals = ["rm -rf outside-link", "rm -rf dist-link"].map(
+        (command) => isShellRefused(command, lexicalOptions),
+      );
+
+      assert.deepEqual(actualRefusals, expectedRefusals);
+    } finally {
+      fileSystem.rmSync(linked.baseDirectory, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses a rooted path with no folder and a resolver that throws", () => {
+    const throwingOptions = {
+      ...SHELL_OPTIONS,
+      resolvePath: () => {
+        throw new Error("unreadable");
+      },
+    };
+
+    const expectedRefusals = [true, true, true, true];
+    const actualRefusals = [
+      isShellRefused(String.raw`rm -rf \outside`),
+      isShellRefused("rm -rf Z:foo"),
+      isShellRefused("rm -rf Z:"),
+      isShellRefused("rm -rf dist", throwingOptions),
+    ];
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("refuses, as a hook, a delete through a link that points outside", (context) => {
+    const linked = makeLinkedProject();
+
+    if (linked.skipReason) {
+      context.skip(linked.skipReason);
+      return;
+    }
+
+    try {
+      const expectedStatuses = [2, 0];
+      const actualStatuses = ["rm -rf outside-link", "rm -rf dist-link"].map(
+        (command) =>
+          runHook(buildPayload(command, "Bash", linked.projectDirectory))
+            .status,
+      );
+
+      assert.deepEqual(actualStatuses, expectedStatuses);
+    } finally {
+      fileSystem.rmSync(linked.baseDirectory, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("git-guard.isRecursiveFlag and readDeletion", () => {
   it("reads rm's, Remove-Item's and cmd's recursive flags, and no other", () => {
     const inputFlags = [

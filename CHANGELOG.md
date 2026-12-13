@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The guard reads a delete through a link where the link points.** A symlink or junction inside the project that points outside it, or at `.git`, read as a path inside the project, so `rm -rf link` passed. The hook now resolves each component of a delete's target to its real path, the way the system does (`link/..` is the parent of the link's target), also for a folder a `cd` moved into. A link to a folder inside the project still passes. `findBlockedCommand` takes the resolver as the `resolvePath` option; without one it reads the path as text, as before, and a resolver that throws refuses instead of letting the command through.
+
 - **The guard refuses PowerShell's delete of `*` at the project root.** PowerShell's `*` matches a leading dot, so `Remove-Item -Recurse -Force *` at the root deletes `.git` with the rest, and the lone star passed because bash's `rm -rf *` never matches a dot. A lone `*` at the root is now refused when the delete is `Remove-Item` or `ri`, or carries `-Force` (from `-fo` up, any case, bound or not), also through a wrapper such as `pwsh -c`; `rm -rf *` and `rm -r -f *` still pass, and so does a forced delete below the root.
 
 ### Fixed

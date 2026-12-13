@@ -514,6 +514,7 @@ async function orchestrateGuard() {
     workingDirectory,
     homeDirectory: readRealPath(os.homedir()),
     readProjectRoot: readOnce(() => readProjectRoot(workingDirectory)),
+    resolvePath: readPhysicalPath,
   });
 
   if (refusal === null) {
@@ -640,6 +641,31 @@ function readRealPath(folder) {
   }
 }
 
+/**
+ * why: `rm` reaches a path through the links in it, not through its text, so
+ * a link inside the project that points outside it, or at `.git`, is read
+ * where it points. Each component is resolved in turn, as the system does,
+ * so `link/..` is the parent of the link's target; a component that does not
+ * exist yet keeps its name, and the ones after it are joined to it.
+ */
+function readPhysicalPath(rawPath) {
+  const { root } = path.parse(rawPath);
+  const components = rawPath
+    .slice(root.length)
+    .split(/[\\/]+/)
+    .filter((component) => component !== "" && component !== ".");
+
+  const physicalPath = components.reduce(
+    (currentPath, component) =>
+      component === ".."
+        ? path.dirname(currentPath)
+        : readRealPath(path.join(currentPath, component)),
+    root,
+  );
+
+  return physicalPath;
+}
+
 function readOnce(reader) {
   const memo = { isRead: false, value: null };
 
@@ -675,6 +701,7 @@ function findBlockedCommand(command, guardOptions = {}) {
     workingDirectory,
     homeDirectory: guardOptions.homeDirectory ?? os.homedir(),
     readProjectRoot: guardOptions.readProjectRoot ?? (() => workingDirectory),
+    resolvePath: guardOptions.resolvePath ?? null,
     scriptDepth: 0,
   };
 
@@ -1162,11 +1189,50 @@ function resolveLiteralPath(literal, directory, guard) {
   const isRelativeToUnknown =
     !path.isAbsolute(expandedPath) && directory === null;
 
-  const resolvedPath = isRelativeToUnknown
-    ? null
-    : path.resolve(directory ?? "", expandedPath);
+  if (isRelativeToUnknown) {
+    const unknownPath = null;
+    return unknownPath;
+  }
+
+  const resolvedPath = resolveRawPath(
+    readRawPath(expandedPath, directory),
+    guard,
+  );
 
   return resolvedPath;
+}
+
+/**
+ * why: the path goes to the resolver as written, `..` included, since
+ * `link/..` is lexically the project and physically the link target's parent.
+ * A Windows path with a root but no folder (`\\x`, `C:foo`) is resolved as
+ * Windows does, against the folder's drive or the drive named, never joined
+ * to the folder as text.
+ */
+function readRawPath(expandedPath, directory) {
+  if (path.isAbsolute(expandedPath)) {
+    const absolutePath = expandedPath;
+    return absolutePath;
+  }
+
+  const isRootRelative = path.parse(expandedPath).root !== "";
+  const rawPath = isRootRelative
+    ? path.resolve(directory, expandedPath)
+    : `${directory}${path.sep}${expandedPath}`;
+
+  return rawPath;
+}
+
+// why: a resolver that throws would throw out of the hook, and the harness
+// reads that as a non-blocking error, letting the command through.
+function resolveRawPath(rawPath, guard) {
+  try {
+    const resolvedPath = (guard.resolvePath ?? path.resolve)(rawPath);
+    return resolvedPath;
+  } catch {
+    const unresolvedPath = null;
+    return unresolvedPath;
+  }
 }
 
 function findToolOf(executable) {
@@ -1402,6 +1468,7 @@ export const GitGuard = {
   readDeletion,
   isRecursiveFlag,
   resolveLiteralPath,
+  readPhysicalPath,
   isDownloadEvaluated,
   run,
 };
