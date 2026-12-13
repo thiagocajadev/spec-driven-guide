@@ -58,6 +58,16 @@ Both styles: zero infrastructure dependencies, fully testable without DB/HTTP mo
 
 Presenter maps entity → Response DTO. Sensitive/internal fields never reach client.
 
+## When Slices Grow into Modules (Modular Monolith)
+
+Code that several slices share has become a module. It is still one deployable, so give it the boundary a service would have, without the network:
+
+- **One public interface per module**: other modules call it through that, never through its internals.
+- **Own data**: a module reads and writes its own tables only. Another module's data arrives through its interface, never by a join across the boundary.
+- **No cycles**: when two modules need each other, the shared part becomes a third module, or, where the project already publishes events, one reacts to an event the other publishes.
+
+This is the step before splitting a service out, not a flavor of its own: a module with a clean boundary is the one that can leave later at the cost of a network call.
+
 ## Layer Rules
 
 - **Isolation**: Each layer = single responsibility. No mixing.
