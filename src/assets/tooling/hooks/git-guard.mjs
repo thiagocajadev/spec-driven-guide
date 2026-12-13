@@ -17,6 +17,13 @@
  * needs. `session-mode.mjs` says whether a run is in progress, read from the
  * payload's `cwd`.
  *
+ * Beyond git, two shell forms in every mode: a recursive delete whose target
+ * is outside the project (its git top-level), the project itself, the root,
+ * the home folder, or a path the guard cannot resolve (a variable, a
+ * substitution, a folder an earlier `cd` left unknown); and a download piped
+ * into an interpreter, or handed to one as an argument (`sh -c "$(curl ...)"`,
+ * `iex (iwr ...)`), which runs code nobody read.
+ *
  * It inspects the `command` string of any tool that carries one, so the same
  * refusal holds for `Bash`, `PowerShell` and any other shell tool, and it
  * splits a command line the same way for every shell.
@@ -43,6 +50,7 @@
 
 import process from "node:process";
 import path from "node:path";
+import os from "node:os";
 import fileSystem from "node:fs";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
@@ -50,8 +58,10 @@ import { execFileSync } from "node:child_process";
 const BLOCKED_EXIT_CODE = 2;
 const REVISION_TIMEOUT_MS = 1000;
 // why: a lone `&` is bash's background operator and PowerShell's call
-// operator; `2>&1` and `&>` are redirections, not separators.
-const SEGMENT_SEPARATOR = /&&|\|\||[;|\r\n]|(?<![<>])&(?!>)/;
+// operator; `2>&1` and `&>` are redirections, not separators, and `|&` is a
+// pipe. The pipes are split apart from the rest, so a pipeline stays whole.
+const COMMAND_SEPARATOR = /&&|\|\||[;\r\n]|(?<![<>|])&(?!>)/;
+const PIPE = /\|&?/;
 const SUBSTITUTION = /\$\(([^)]*)\)|<\(([^)]*)\)|`([^`]*)`/g;
 const ENVIRONMENT_PREFIX = /^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)+/;
 const DOT_SOURCE_PREFIX = /^\.\s+/;
@@ -139,6 +149,105 @@ const EVALUATORS = new Set([
   "xargs",
   "source",
 ]);
+
+// why: the download row reads its interpreters from the evaluators, plus the
+// script runtimes a remote installer is piped into; the evaluators alone stay
+// the search-tool exemption's list.
+const INTERPRETERS = new Set([
+  ...EVALUATORS,
+  "python",
+  "python3",
+  "py",
+  "node",
+  "perl",
+  "ruby",
+  "php",
+]);
+
+// why: `curl x | sudo bash` and `| env sh` run the interpreter through a
+// wrapper, which names it among its own arguments.
+const PRIVILEGE_WRAPPERS = new Set([
+  "sudo",
+  "doas",
+  "env",
+  "command",
+  "exec",
+  "nohup",
+  "time",
+  "nice",
+]);
+
+const DOWNLOADER_MENTION =
+  /(?<![\w.-])(?:curl|wget|invoke-webrequest|iwr|invoke-restmethod|irm)(?:\.exe)?(?![\w./\\-])|\.Download(?:String|Data)\s*\(/i;
+
+// why: PowerShell maps `rm`, `del`, `erase`, `rmdir`, `rd` and `ri` to
+// Remove-Item, and cmd reads `del`, `erase`, `rmdir` and `rd` with `/s`.
+const DELETE_EXECUTABLES = new Set([
+  "rm",
+  "rmdir",
+  "rd",
+  "del",
+  "erase",
+  "remove-item",
+  "ri",
+]);
+
+const CMD_DELETE_EXECUTABLES = new Set(["rmdir", "rd", "del", "erase"]);
+const DELETE_MENTION =
+  /(?<![\w.-])(rm|rmdir|rd|del|erase|remove-item|ri)(?:\.exe)?(?![\w.\\-]|\/(?![A-Za-z]))/gi;
+// why: cmd reads `rd/s/q C:\x` with no space after the command and `/s/q`
+// as two switches; the mention reads that form, since a split on `/` reads
+// the command as `q`.
+const CMD_SWITCHES = /^(?:\/[A-Za-z])+$/;
+const CMD_SWITCH = /\/[A-Za-z]/g;
+// why: PowerShell binds a value with a colon (`-Path:..`); a boolean such as
+// `-Recurse:$true` names no target.
+const BOUND_PARAMETER = /^-[A-Za-z][\w-]*:(.+)$/s;
+const BOOLEAN_VALUE = /^\$(?:true|false)$/i;
+// why: cmd's `cd..` and `cd\` change folder with no space after the command.
+const GLUED_DIRECTORY_CHANGE = /^(?:cd|chdir)[.\\/]/i;
+
+const DIRECTORY_CHANGES = new Set([
+  "cd",
+  "chdir",
+  "pushd",
+  "set-location",
+  "sl",
+  "push-location",
+]);
+
+const DIRECTORY_CHANGE_MENTION =
+  /(?<![\w.-])(?:cd|chdir|pushd|popd|set-location|push-location|pop-location|sl)(?![\w.-])/i;
+
+// why: a wrapper that runs a delete in another folder (`env -C /`,
+// `sudo -D /`) leaves its relative targets unresolvable.
+const DIRECTORY_OPTION =
+  /(?:^|\s)(?:-C|-D|--chdir|--cwd|--directory|--working-directory)(?:[=\s]|$)/;
+
+const ARGUMENT_TOKEN = /"[^"]*"|'[^']*'|\S+/g;
+const LEADING_GROUPING = /^[({]+/;
+const QUOTES_AND_BRACES = /["'{}]/g;
+const QUOTES = /["']/g;
+const BRACES = /[{}]/g;
+// why: a variable, a substitution, a cmd `%VAR%` or `!VAR!`, a PowerShell
+// splat or a `~user` is read only by the shell that runs the line.
+const UNRESOLVABLE_PATH = /[$`()]|%[^%\s]+%|![^!\s]+!|^@|^~[^\\/]/;
+const HOME_PREFIX = /^~(?=$|[\\/])/;
+const WINDOWS_DRIVE = /^[A-Za-z]:/;
+const MSYS_DRIVE = /^\/([A-Za-z])(?=\/|$)/;
+const GLOB = /[*?[]/;
+const REDIRECTION = /^(?:\d*|\*)[<>]/;
+const REDIRECTION_OPERATOR = /^(?:\d*|\*)[<>]+&?$/;
+const CMD_OPTION = /^\/[A-Za-z]$/;
+// why: `.*` and `..*` match `..`, so the glob reaches the parent folder.
+const PARENT_GLOB = /^\.(?:\.|[*?[])/;
+const PARENT_COMPONENT = /(?:^|[\\/])\.\.(?:[\\/]|$)/;
+const IS_WINDOWS = process.platform === "win32";
+
+const RECURSIVE_DELETE_REASON =
+  "A recursive delete whose target is outside the project, the project itself, the root, the home folder, or a path the guard cannot resolve (a variable, a substitution, a folder an earlier cd left unknown) has no undo the project holds. Delete inside the project by a literal path, or ask the developer.";
+const DOWNLOAD_EVALUATION_REASON =
+  "A download piped into an interpreter, or handed to one, runs code nobody read. Save it to a file (curl -o, Invoke-WebRequest -OutFile), read it, then run it, or ask the developer.";
 
 const UNPARSED_FORM_NOTE = [
   " This line names it in a form the guard cannot parse.",
@@ -370,11 +479,15 @@ async function orchestrateGuard() {
     typeof payload.cwd === "string" ? payload.cwd : process.cwd();
 
   const isAiDrivenRun = await readAiDrivenRun(startDirectory);
+  const workingDirectory = readRealPath(startDirectory);
   const refusal = findBlockedCommand(command, {
     isAiDrivenRun,
     readPackageScript: (scriptName) =>
       readPackageScript(startDirectory, scriptName),
     resolvesToCommit: (revision) => resolvesToCommit(startDirectory, revision),
+    workingDirectory,
+    homeDirectory: readRealPath(os.homedir()),
+    readProjectRoot: readOnce(() => readProjectRoot(workingDirectory)),
   });
 
   if (refusal === null) {
@@ -465,12 +578,66 @@ function resolvesToCommit(startDirectory, revision) {
 }
 
 /**
+ * why: the folder a delete is measured against is the repository, not the
+ * folder the agent stands in, so a delete in a subfolder still reaches the
+ * whole project. No git, or no repository, leaves the payload's folder.
+ */
+function readProjectRoot(workingDirectory) {
+  try {
+    const topLevel = execFileSync("git", ["rev-parse", "--show-toplevel"], {
+      cwd: workingDirectory,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: REVISION_TIMEOUT_MS,
+    }).trim();
+
+    const projectRoot = readRealPath(topLevel);
+    return projectRoot;
+  } catch {
+    const projectRoot = workingDirectory;
+    return projectRoot;
+  }
+}
+
+/**
+ * why: git and the harness may name one folder two ways (a symlink, an 8.3
+ * short name on Windows), and a delete inside the project must not read as
+ * outside it.
+ */
+function readRealPath(folder) {
+  try {
+    const realPath = fileSystem.realpathSync.native(folder);
+    return realPath;
+  } catch {
+    const givenPath = folder;
+    return givenPath;
+  }
+}
+
+function readOnce(reader) {
+  const memo = { isRead: false, value: null };
+
+  const readCached = () => {
+    if (!memo.isRead) {
+      memo.value = reader();
+      memo.isRead = true;
+    }
+
+    const value = memo.value;
+    return value;
+  };
+
+  return readCached;
+}
+
+/**
  * why: pure over the command and its options, so a test reads the verdict
  * without a session file, a `package.json` or a repository; the hook passes
  * readers bound to the payload's folder.
  */
 function findBlockedCommand(command, guardOptions = {}) {
   const isAiDrivenRun = Boolean(guardOptions.isAiDrivenRun);
+  const workingDirectory = guardOptions.workingDirectory ?? process.cwd();
 
   const guard = {
     isAiDrivenRun,
@@ -479,6 +646,9 @@ function findBlockedCommand(command, guardOptions = {}) {
     ),
     readPackageScript: guardOptions.readPackageScript ?? (() => null),
     resolvesToCommit: guardOptions.resolvesToCommit ?? (() => false),
+    workingDirectory,
+    homeDirectory: guardOptions.homeDirectory ?? os.homedir(),
+    readProjectRoot: guardOptions.readProjectRoot ?? (() => workingDirectory),
     scriptDepth: 0,
   };
 
@@ -502,7 +672,16 @@ function findCommandRefusal(command, guard) {
     return substitutionRefusal;
   }
 
-  const segments = command.split(SEGMENT_SEPARATOR).map(readSegment);
+  const pipelines = command.split(COMMAND_SEPARATOR).map(readPipeline);
+  const downloadRefusal = pipelines.some(isDownloadEvaluated)
+    ? DOWNLOAD_EVALUATION_REASON
+    : null;
+
+  if (downloadRefusal !== null) {
+    return downloadRefusal;
+  }
+
+  const segments = placeSegments(pipelines.flat(), guard);
   const isEvaluated = segments.some((segment) =>
     EVALUATORS.has(segment.executable),
   );
@@ -515,11 +694,124 @@ function findCommandRefusal(command, guard) {
   return refusal;
 }
 
+function readPipeline(commandText) {
+  const pipeline = commandText.split(PIPE).map(readSegment);
+  return pipeline;
+}
+
+/**
+ * why: `curl x | sh` pipes the script in, while `sh -c "$(curl x)"`,
+ * `bash <(curl x)` and `iex (iwr x)` hand it over as an argument; both run
+ * what nobody read. A mention is enough, since the guard does not parse
+ * quotes: a false refusal costs a retry with `-o <file>`. `| { sh; }` and
+ * `| (bash)` group the interpreter, which a lone brace leaves among the
+ * arguments; `| $SHELL` names it through a variable, which may hold any.
+ */
+function isDownloadEvaluated(pipeline) {
+  const isEvaluated = pipeline.some((segment, index) => {
+    const strippedExecutable = segment.executable.replace(LEADING_GROUPING, "");
+    const firstArgument =
+      segment.argumentsText.match(ARGUMENT_TOKEN)?.[0] ?? "";
+
+    const executable =
+      strippedExecutable === ""
+        ? readExecutableName(firstArgument)
+        : strippedExecutable;
+
+    const isWrappedInterpreter =
+      PRIVILEGE_WRAPPERS.has(executable) &&
+      (segment.argumentsText.match(ARGUMENT_TOKEN) ?? []).some((token) =>
+        INTERPRETERS.has(readExecutableName(token)),
+      );
+
+    const isInterpreter =
+      INTERPRETERS.has(executable) ||
+      VARIABLE_CALL.test(executable) ||
+      isWrappedInterpreter ||
+      segment.isDotSourced;
+
+    const isFedDownload =
+      isInterpreter &&
+      pipeline
+        .slice(0, index + 1)
+        .some((earlier) => DOWNLOADER_MENTION.test(earlier.text));
+
+    return isFedDownload;
+  });
+
+  return isEvaluated;
+}
+
+/**
+ * why: a relative delete target is read against the folder the shell stands
+ * in when it runs, so each segment carries the folder the `cd` before it left;
+ * `null` is a folder the guard cannot know.
+ */
+function placeSegments(segments, guard) {
+  const directoriesAfter = segments.reduce(
+    (directories, segment) => [
+      ...directories,
+      readDirectoryAfter(segment, directories.at(-1), guard),
+    ],
+    [guard.workingDirectory],
+  );
+
+  const placedSegments = segments.map((segment, index) => ({
+    ...segment,
+    directory: directoriesAfter[index],
+  }));
+
+  return placedSegments;
+}
+
+function readDirectoryAfter(segment, directory, guard) {
+  const executable = segment.executable.replace(LEADING_GROUPING, "");
+
+  if (GLUED_DIRECTORY_CHANGE.test(segment.text.replace(LEADING_GROUPING, ""))) {
+    const unknownDirectory = null;
+    return unknownDirectory;
+  }
+
+  if (DIRECTORY_CHANGES.has(executable)) {
+    const changedDirectory = readChangedDirectory(segment, directory, guard);
+    return changedDirectory;
+  }
+
+  const isToolSegment = findToolOf(executable) !== null;
+  const isUnknownChange =
+    !isToolSegment && DIRECTORY_CHANGE_MENTION.test(segment.text);
+
+  const nextDirectory = isUnknownChange ? null : directory;
+  return nextDirectory;
+}
+
+/**
+ * why: a `cd` inside a subshell ends with it, and the guard cannot tell
+ * where; `cd` alone, `cd -` and a destination it cannot resolve leave the
+ * folder unknown.
+ */
+function readChangedDirectory(segment, directory, guard) {
+  const isSubshell = segment.executable.startsWith("(");
+  const destination = (segment.argumentsText.match(ARGUMENT_TOKEN) ?? []).find(
+    (token) => !token.startsWith("-") && !/^\/d$/i.test(token),
+  );
+
+  const changedDirectory =
+    isSubshell || destination === undefined
+      ? null
+      : resolveLiteralPath(
+          destination.replace(QUOTES_AND_BRACES, ""),
+          directory,
+          guard,
+        );
+
+  return changedDirectory;
+}
+
 function readSegment(rawSegment) {
   const rawText = rawSegment.trim();
-  const invocation = rawText
-    .replace(ENVIRONMENT_PREFIX, "")
-    .replace(DOT_SOURCE_PREFIX, "");
+  const unprefixedText = rawText.replace(ENVIRONMENT_PREFIX, "");
+  const invocation = unprefixedText.replace(DOT_SOURCE_PREFIX, "");
 
   const parts = invocation.match(EXECUTABLE_AND_ARGUMENTS);
   const executableToken = parts?.[1] ?? parts?.[2] ?? parts?.[3] ?? "";
@@ -529,6 +821,7 @@ function readSegment(rawSegment) {
     text: invocation,
     executable: readExecutableName(executableToken),
     argumentsText: parts?.[4] ?? "",
+    isDotSourced: DOT_SOURCE_PREFIX.test(unprefixedText),
   };
 
   return segment;
@@ -549,6 +842,14 @@ function findSegmentRefusal(segment, isEvaluated, guard) {
 
   if (isHookSkip) {
     return HOOK_SKIP_REASON;
+  }
+
+  const deleteRefusal = isExemptSearch
+    ? null
+    : findRecursiveDeleteRefusal(segment, guard);
+
+  if (deleteRefusal !== null) {
+    return deleteRefusal;
   }
 
   const tool = findToolOf(segment.executable);
@@ -580,6 +881,223 @@ function findSegmentRefusal(segment, isEvaluated, guard) {
 
   const mentionRefusal = findMentionRefusal(segment.text, guard.activeRules);
   return mentionRefusal;
+}
+
+/**
+ * why: a delete named as the command is read in full; one named inside a
+ * wrapper (`sudo rm`, `bash -c "rm ..."`, `xargs rm`, `find -exec rm`) is
+ * read from the mention, and one with no target there gets its targets from
+ * input the guard never sees, so it is refused. A git, npm or gh line is left
+ * to its own rows, so `git rm -r` and a commit message pass.
+ */
+function findRecursiveDeleteRefusal(segment, guard) {
+  const executable = segment.executable.replace(LEADING_GROUPING, "");
+
+  if (DELETE_EXECUTABLES.has(executable)) {
+    const deletion = readDeletion(executable, segment.argumentsText);
+
+    const isRefused =
+      deletion.isRecursive &&
+      !areTargetsInside(deletion.targets, segment.directory, guard);
+
+    const parsedRefusal = isRefused ? RECURSIVE_DELETE_REASON : null;
+    return parsedRefusal;
+  }
+
+  const isWrapped = findToolOf(executable) === null;
+  const mentionRefusal = isWrapped
+    ? findDeleteMentionRefusal(segment, guard)
+    : null;
+
+  return mentionRefusal;
+}
+
+function findDeleteMentionRefusal(segment, guard) {
+  const isRefused = [...segment.text.matchAll(DELETE_MENTION)].some(
+    (mention) => {
+      const textBefore = segment.text.slice(0, mention.index);
+      const deletion = readDeletion(
+        mention[1].toLowerCase(),
+        segment.text.slice(mention.index + mention[0].length),
+      );
+
+      const isElsewhere =
+        DIRECTORY_CHANGE_MENTION.test(textBefore) ||
+        DIRECTORY_OPTION.test(textBefore);
+
+      const mentionDirectory = isElsewhere ? null : segment.directory;
+      const isMentionRefused =
+        deletion.isRecursive &&
+        !areTargetsInside(deletion.targets, mentionDirectory, guard);
+
+      return isMentionRefused;
+    },
+  );
+
+  const refusal = isRefused ? RECURSIVE_DELETE_REASON : null;
+  return refusal;
+}
+
+/**
+ * why: options come before `--` and targets after it; cmd's `/s` and `/q`
+ * are options only for its own delete commands, since `/s` is a path to
+ * `rm`. A PowerShell comma list names several targets.
+ */
+function readDeletion(executable, argumentsText) {
+  const isCmdStyle = CMD_DELETE_EXECUTABLES.has(executable);
+  const tokens = (argumentsText.match(ARGUMENT_TOKEN) ?? []).flatMap((token) =>
+    isCmdStyle && CMD_SWITCHES.test(token) ? token.match(CMD_SWITCH) : [token],
+  );
+
+  const endIndex = tokens.indexOf("--");
+  const optionTokens = endIndex === -1 ? tokens : tokens.slice(0, endIndex);
+  const boundValues = optionTokens
+    .map((token) => token.match(BOUND_PARAMETER)?.[1])
+    .filter((value) => value !== undefined && !BOOLEAN_VALUE.test(value));
+
+  const isOption = (token) =>
+    token.startsWith("-") ||
+    REDIRECTION.test(token) ||
+    (isCmdStyle && CMD_OPTION.test(token));
+
+  const isRedirectedFile = (index) =>
+    REDIRECTION_OPERATOR.test(optionTokens[index - 1] ?? "");
+
+  const targetTokens = [
+    ...optionTokens.filter(
+      (token, index) => !isOption(token) && !isRedirectedFile(index),
+    ),
+    ...boundValues,
+    ...(endIndex === -1 ? [] : tokens.slice(endIndex + 1)),
+  ];
+
+  const deletion = {
+    isRecursive: optionTokens.some((token) =>
+      isRecursiveFlag(token, isCmdStyle),
+    ),
+    targets: targetTokens
+      .flatMap((token) => token.split(","))
+      .map((target) => target.replace(QUOTES, ""))
+      .filter((target) => target !== ""),
+  };
+
+  return deletion;
+}
+
+/**
+ * why: `rm` takes `-r`, `-R` and `--recursive` (any prefix git-style tools
+ * accept), alone or in a cluster of GNU and BSD flags such as `-rf` or `-rPf`; Remove-Item takes any prefix
+ * of `-Recurse`, with or without `:$true`; cmd takes `/s`.
+ */
+function isRecursiveFlag(token, isCmdStyle) {
+  const flag = token.toLowerCase().replace(/:.*$/s, "");
+  const isLongRecursive = flag.length > 2 && "--recursive".startsWith(flag);
+  const isShortCluster = /^-[dfiprvwx]+$/.test(flag) && flag.includes("r");
+  const isRecurseParameter = flag.length > 1 && "-recurse".startsWith(flag);
+  const isCmdRecursive = isCmdStyle && flag === "/s";
+
+  const isRecursive =
+    isLongRecursive || isShortCluster || isRecurseParameter || isCmdRecursive;
+
+  return isRecursive;
+}
+
+/**
+ * why: a recursive delete with no target the guard can read gets them from
+ * input it never sees (a pipe, `xargs`) or from a form it did not parse
+ * (`-Path:` bound differently), so none reads as outside.
+ */
+function areTargetsInside(targets, directory, guard) {
+  const isEveryTargetInside =
+    targets.length > 0 &&
+    targets.every((target) => isTargetInside(target, directory, guard));
+
+  return isEveryTargetInside;
+}
+
+/**
+ * why: a glob deletes what it matches inside the folder before it, so
+ * `rm -rf *` at the project root passes while `/*`, `~/*` and a glob that
+ * can match `..` (`.*`, or a `..` after the glob) do not.
+ */
+function isTargetInside(braceTarget, directory, guard) {
+  const target = braceTarget.replace(BRACES, "");
+  const globIndex = target.search(GLOB);
+  const isGlob = globIndex !== -1;
+  const staticPart = isGlob ? target.slice(0, globIndex) : target;
+  const separatorIndex = Math.max(
+    staticPart.lastIndexOf("/"),
+    staticPart.lastIndexOf("\\"),
+  );
+
+  const globTail = isGlob ? target.slice(separatorIndex + 1) : "";
+  const isParentGlob =
+    PARENT_GLOB.test(globTail) || PARENT_COMPONENT.test(globTail);
+
+  const folderPart = isGlob
+    ? staticPart.slice(0, separatorIndex + 1) || "."
+    : target;
+
+  const resolvedPath = isParentGlob
+    ? null
+    : resolveLiteralPath(folderPart, directory, guard);
+
+  if (resolvedPath === null) {
+    const isUnresolvedInside = false;
+    return isUnresolvedInside;
+  }
+
+  const isRootOrHome =
+    path.parse(resolvedPath).root === resolvedPath ||
+    path.relative(guard.homeDirectory, resolvedPath) === "";
+
+  const relativePath = path.relative(guard.readProjectRoot(), resolvedPath);
+  const isBelowProject =
+    relativePath !== "" &&
+    !path.isAbsolute(relativePath) &&
+    relativePath !== ".." &&
+    !relativePath.startsWith(`..${path.sep}`);
+
+  const isProjectGlob = isGlob && relativePath === "";
+
+  const isInside = !isRootOrHome && (isBelowProject || isProjectGlob);
+  return isInside;
+}
+
+/**
+ * why: an empty path (what is left of `find -exec rm -rf {}`, whose targets
+ * the guard never sees), a Windows drive path read on another system, and a
+ * relative path in a folder the guard does not know have no answer; Git Bash
+ * writes `C:\` as `/c/`, and PowerShell on Linux or macOS reads `\` as a
+ * separator.
+ */
+function resolveLiteralPath(literal, directory, guard) {
+  const isUnresolvable =
+    literal === "" ||
+    UNRESOLVABLE_PATH.test(literal) ||
+    (!IS_WINDOWS && WINDOWS_DRIVE.test(literal));
+
+  if (isUnresolvable) {
+    const unresolvedPath = null;
+    return unresolvedPath;
+  }
+
+  const nativePath = IS_WINDOWS
+    ? literal.replace(MSYS_DRIVE, "$1:/")
+    : literal.replaceAll("\\", "/");
+
+  const expandedPath = HOME_PREFIX.test(nativePath)
+    ? path.join(guard.homeDirectory, nativePath.slice(1))
+    : nativePath;
+
+  const isRelativeToUnknown =
+    !path.isAbsolute(expandedPath) && directory === null;
+
+  const resolvedPath = isRelativeToUnknown
+    ? null
+    : path.resolve(directory ?? "", expandedPath);
+
+  return resolvedPath;
 }
 
 function findToolOf(executable) {
@@ -795,6 +1313,10 @@ async function readStdinJson() {
 export const GitGuard = {
   findBlockedCommand,
   readScriptNames,
+  readDeletion,
+  isRecursiveFlag,
+  resolveLiteralPath,
+  isDownloadEvaluated,
   run,
 };
 

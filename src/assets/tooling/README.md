@@ -281,14 +281,16 @@ Blocking PreToolUse hook for shell commands. It reads the `command` of any tool
 that carries one, `Bash`, `PowerShell` or another shell tool, and refuses two
 sets of commands.
 
-| Refused                                                                                                                                                                                                                                               | When                    |
-| :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------- |
-| `git push`, `git merge`, `npm`/`pnpm`/`yarn` `publish` and `unpublish`, `gh pr merge`, `gh release create\|edit\|delete\|upload`                                                                                                                      | always                  |
-| `git reset --hard`, `git clean -f`: no undo                                                                                                                                                                                                           | always                  |
-| `git commit --no-verify` or `-n`, `git -c core.hooksPath=...`, `HUSKY=0` or `GIT_CONFIG_*` set in the environment: they skip the commit hooks                                                                                                         | always                  |
-| `git checkout` or `git restore` of the whole tree (`.`, `:/`, `*`), `git checkout -f`, `git switch --discard-changes`, `git stash drop` and `clear`: no undo                                                                                          | always                  |
-| `gh api` with a method other than `GET`, or a field or input that makes it write; an `npm run` script whose body, or its `pre` or `post` script, read from `package.json`, runs a refused command                                                     | always                  |
-| `git rebase`, `git commit --amend`, a `git reset` that moves the branch (to a revision `git rev-parse` resolves, or `~N`, `^`, a hash), `git branch -D`, `git filter-branch` and `filter-repo`: history rewrites; `git pull`, which a run never needs | during an ai-driven run |
+| Refused                                                                                                                                                                                                                                                                       | When                    |
+| :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------- |
+| `git push`, `git merge`, `npm`/`pnpm`/`yarn` `publish` and `unpublish`, `gh pr merge`, `gh release create\|edit\|delete\|upload`                                                                                                                                              | always                  |
+| `git reset --hard`, `git clean -f`: no undo                                                                                                                                                                                                                                   | always                  |
+| `git commit --no-verify` or `-n`, `git -c core.hooksPath=...`, `HUSKY=0` or `GIT_CONFIG_*` set in the environment: they skip the commit hooks                                                                                                                                 | always                  |
+| `git checkout` or `git restore` of the whole tree (`.`, `:/`, `*`), `git checkout -f`, `git switch --discard-changes`, `git stash drop` and `clear`: no undo                                                                                                                  | always                  |
+| `gh api` with a method other than `GET`, or a field or input that makes it write; an `npm run` script whose body, or its `pre` or `post` script, read from `package.json`, runs a refused command                                                                             | always                  |
+| A recursive delete (`rm -r`, `Remove-Item -Recurse`, `rd /s`) whose target is outside the project's git top-level, the project itself, the root, the home folder, or a path the guard cannot resolve (a variable, a substitution, a folder an earlier `cd` left unknown)      | always                  |
+| A download (`curl`, `wget`, `Invoke-WebRequest`, `iwr`, `irm`) piped into an interpreter (`sh`, `bash`, `iex`, `python`, `node`), also through `sudo`, or handed to one as an argument (`sh -c "$(curl ...)"`, `bash <(curl ...)`, `iex (iwr ...)`): it runs code nobody read | always                  |
+| `git rebase`, `git commit --amend`, a `git reset` that moves the branch (to a revision `git rev-parse` resolves, or `~N`, `^`, a hash), `git branch -D`, `git filter-branch` and `filter-repo`: history rewrites; `git pull`, which a run never needs                         | during an ai-driven run |
 
 Push, merge, publish and release belong to the developer in every mode, and
 work with no undo needs the developer's word in every mode. A history rewrite
@@ -298,7 +300,13 @@ reads the run from `session.md` through `scripts/session-mode.mjs`. The
 neighbours stay allowed: `git merge-base`, `git merge --abort`,
 `git rebase --abort`, `git branch -d`, `git clean -n`, `gh release view`,
 `npm run publish-docs`, `git checkout -- <file>`, `git restore <file>`,
-`git stash list`, `gh api` reads, and outside a run `git pull`. A `-n` or
+`git stash list`, `gh api` reads, and outside a run `git pull`. A recursive
+delete inside the project passes (`rm -rf node_modules`, `rm -rf ./dist`,
+`rm -rf *` at its root), measured against the git top-level, not the folder
+the agent stands in, and so does a download saved to a file (`curl -o`,
+`Invoke-WebRequest -OutFile`). Any other command a machine wants kept from
+the agent (`sudo`, `mkfs`, `dd`, `chmod -R`) belongs in the harness's `deny`
+permissions, which differ per machine. A `-n` or
 `--no-verify` inside a quoted `-m` message is text, not a flag.
 
 It finds them inside a chain (`npm test && git push`, `cd ..; git push`),
