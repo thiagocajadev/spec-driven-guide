@@ -183,6 +183,11 @@ that mapping those cycles ship invisibly.
 Publishing to a registry ships commented out, since a registry push is the one
 step that cannot be taken back.
 
+Each action is pinned by commit, with its tag in a comment, and write access
+is granted to the release job alone: a tag can be moved to other code, a commit
+cannot, and a step added later starts with a read-only token. Dependabot and
+Renovate read the comment to propose the next pin. OpenSSF Scorecard checks both.
+
 ### `biome/biome.json`
 
 Opt-in Biome config: fast baseline formatter plus the ES style rules listed under
