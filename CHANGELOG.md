@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **The shipped release workflow and this repository's CI pin every action by commit and grant write access per job.** A tag can be moved to other code; a commit cannot. `release-please.yml` pins `release-please-action` at v4.4.1 and grants `contents` and `pull-requests` write to its one job, with `permissions: {}` above it; its commented publish steps carry pins too. `ci.yml` pins `checkout` and `setup-node` at v4.4.0 and reads with `contents: read`. `workflow-pins.test.mjs` fails on an action pinned by tag, a pin without its tag comment, or a workflow whose default token can write. Projects that copied the template keep their copy until they copy it again.
+- **A mistyped line in this repository's `CODEOWNERS` fails the suite.** GitHub skips a line it cannot read, or an owner it does not know, without an error. `codeowners.test.mjs` checks that every rule has a pattern and owners shaped `@user`, `@org/team` or an email, and that the six governance paths it covers keep an owner.
 
 ### Fixed
 
