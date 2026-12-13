@@ -19,9 +19,9 @@
  * payload's `cwd`.
  *
  * Beyond git, two shell forms in every mode: a recursive delete whose target
- * is outside the project (its git top-level), the project itself, the root,
- * the home folder, or a path the guard cannot resolve (a variable, a
- * substitution, a folder an earlier `cd` left unknown); and a download piped
+ * is outside the project (its git top-level), the project itself, its `.git`,
+ * the root, the home folder, or a path the guard cannot resolve (a variable,
+ * a substitution, a folder an earlier `cd` left unknown); and a download piped
  * into an interpreter, or handed to one as an argument (`sh -c "$(curl ...)"`,
  * `iex (iwr ...)`), which runs code nobody read.
  *
@@ -242,11 +242,20 @@ const REDIRECTION_OPERATOR = /^(?:\d*|\*)[<>]+&?$/;
 const CMD_OPTION = /^\/[A-Za-z]$/;
 // why: `.*` and `..*` match `..`, so the glob reaches the parent folder.
 const PARENT_GLOB = /^\.(?:\.|[*?[])/;
+// why: the project's `.git` holds every commit, so deleting it, or a folder
+// in it, has no undo. Windows drops trailing dots and spaces and answers to
+// the 8.3 name `GIT~1`. A `.git` of a nested repository is its own project's.
+const GIT_FOLDER = /^(?:\.git[. ]*|git~\d+)(?:[\\/]|$)/i;
+const GIT_FOLDER_NAME = ".git";
+// why: PowerShell's wildcards match a leading dot (`?git`, `*git`, `[.]git`),
+// so a glob at the root is read as a pattern and tried against `.git`; a lone
+// `*`, which bash never lets match a dot, keeps passing.
+const LONE_STAR = "*";
 const PARENT_COMPONENT = /(?:^|[\\/])\.\.(?:[\\/]|$)/;
 const IS_WINDOWS = process.platform === "win32";
 
 const RECURSIVE_DELETE_REASON =
-  "A recursive delete whose target is outside the project, the project itself, the root, the home folder, or a path the guard cannot resolve (a variable, a substitution, a folder an earlier cd left unknown) has no undo the project holds. Delete inside the project by a literal path, or ask the developer.";
+  "A recursive delete whose target is outside the project, the project itself, its .git, the root, the home folder, or a path the guard cannot resolve (a variable, a substitution, a folder an earlier cd left unknown) has no undo the project holds. Delete inside the project by a literal path, or ask the developer.";
 const DOWNLOAD_EVALUATION_REASON =
   "A download piped into an interpreter, or handed to one, runs code nobody read. Save it to a file (curl -o, Invoke-WebRequest -OutFile), read it, then run it, or ask the developer.";
 
@@ -1071,9 +1080,35 @@ function isTargetInside(braceTarget, directory, guard) {
     !relativePath.startsWith(`..${path.sep}`);
 
   const isProjectGlob = isGlob && relativePath === "";
+  const globHead = globTail.split(/[\\/]/)[0];
+  const isGitFolder =
+    GIT_FOLDER.test(relativePath) ||
+    (isProjectGlob &&
+      globHead !== LONE_STAR &&
+      compileGlob(globHead).test(GIT_FOLDER_NAME));
 
-  const isInside = !isRootOrHome && (isBelowProject || isProjectGlob);
+  const isInside =
+    !isRootOrHome && !isGitFolder && (isBelowProject || isProjectGlob);
+
   return isInside;
+}
+
+function compileGlob(globText) {
+  const source = globText
+    .replace(/[.+^${}()|\\]/g, (character) => `\\${character}`)
+    .replaceAll("[!", "[^")
+    .replaceAll("*", ".*")
+    .replaceAll("?", ".");
+
+  // why: a bracket left open is no pattern the guard can read, so it reads
+  // as one that may match; a hook that throws lets the command through.
+  try {
+    const matcher = new RegExp(`^${source}$`, "i");
+    return matcher;
+  } catch {
+    const anyName = /^/;
+    return anyName;
+  }
 }
 
 /**

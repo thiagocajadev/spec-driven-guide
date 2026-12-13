@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The guard refuses a recursive delete of the project's `.git`.** Deleting it, or a folder in it, removes every commit with no undo, and the delete row let it through as a path inside the project. `rm -rf .git`, `rm -rf ./.git/hooks`, `Remove-Item -Recurse .git` and a dot glob at the root such as `rm -rf .g*` are refused; `.github`, `.gitignore` and a nested repository's `.git` still pass.
+
 ### Changed
 
 - **An ai-driven run ends by merging its own branch.** The merge was the developer's in every mode. After the final report, with the checks green, the run fast-forwards the default branch to its branch (`git merge --ff-only ai-driven/<slug>`) while its last task is still in progress, then runs the session reset; a merge that cannot fast-forward stops the run for the developer. `git-guard` lets that one form through during a run and refuses every other merge, and every merge outside a run, as before. Push, bump and publish stay the developer's.

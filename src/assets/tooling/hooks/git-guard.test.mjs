@@ -775,6 +775,56 @@ describe("git-guard, a recursive delete outside the project", () => {
   });
 });
 
+describe("git-guard, a recursive delete of the project's .git", () => {
+  it("refuses the project's .git and a folder in it, by any path", () => {
+    const inputCommands = [
+      "rm -rf .git",
+      "rm -rf ./.git/hooks",
+      "Remove-Item -Recurse .git",
+      `rm -rf ${path.join(SHELL_PROJECT, ".git")}`,
+      "rm -rf .GIT",
+      "rm -rf .g*",
+      "cd packages && rm -rf ../.git",
+      "rm -rf .git/",
+      "rm -rf .git/*",
+      "Remove-Item -Recurse -LiteralPath:.git",
+      String.raw`rd /s /q .git`,
+      "Remove-Item -Recurse -Force ?git",
+      "Remove-Item -Recurse -Force *git",
+      "Remove-Item -Recurse -Force [.]git",
+      "rm -rf .git.",
+      "rm -rf GIT~1",
+      "Remove-Item -Recurse -Force [.git",
+    ];
+
+    const expectedRefusals = inputCommands.map(() => true);
+    const actualRefusals = inputCommands.map((command) =>
+      isShellRefused(command),
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("allows .github, .gitignore and a nested repository's .git", () => {
+    const inputCommands = [
+      "rm -rf .github",
+      "rm -rf .gitignore",
+      "rm -rf vendor/lib/.git",
+      "rm -rf node_modules",
+      "rm -rf .cache*",
+      "rm -rf ?ist",
+      "rm -rf *",
+    ];
+
+    const expectedRefusals = inputCommands.map(() => false);
+    const actualRefusals = inputCommands.map((command) =>
+      isShellRefused(command),
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+});
+
 describe("git-guard.isRecursiveFlag and readDeletion", () => {
   it("reads rm's, Remove-Item's and cmd's recursive flags, and no other", () => {
     const inputFlags = [
