@@ -24,13 +24,20 @@ import { LoadMeasure } from "./load-measure.mjs";
  * 48473, feat 18736, fix 19224, land 48681. `sdg-update.md` now names the
  * `npm test` line `init` adds to `.husky/pre-push`, which its list of files
  * outside `.ai/` had left out: `update:` 5784, rounded up to 5790.
+ *
+ * why: re-measured after epic 6 of the anti-slop gaps run (2026-12-13), with
+ * the developer's approval by name. The Guardrails Evidence row of
+ * `workflow.md` names `check-citations` and widens the table's last column
+ * (216 bytes in every cycle): audit 19956, docs 44677, end 48689, feat 18952,
+ * fix 19440, land 48897, each rounded up to the next ten. `update:` does not
+ * load `workflow.md`.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 19740;
-const DOCS_LOAD_BUDGET_BYTES = 44470;
-const END_LOAD_BUDGET_BYTES = 48480;
-const FEAT_LOAD_BUDGET_BYTES = 18740;
-const FIX_LOAD_BUDGET_BYTES = 19230;
-const LAND_LOAD_BUDGET_BYTES = 48690;
+const AUDIT_LOAD_BUDGET_BYTES = 19960;
+const DOCS_LOAD_BUDGET_BYTES = 44680;
+const END_LOAD_BUDGET_BYTES = 48690;
+const FEAT_LOAD_BUDGET_BYTES = 18960;
+const FIX_LOAD_BUDGET_BYTES = 19440;
+const LAND_LOAD_BUDGET_BYTES = 48900;
 const UPDATE_LOAD_BUDGET_BYTES = 5790;
 
 const CYCLE_LOAD_BUDGETS = {

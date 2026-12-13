@@ -26,6 +26,14 @@ if ! echo "$first_line" | grep -qE "$pattern"; then
   exit 1
 fi
 
+# why: the Evidence rule asks a claim to carry its `file:line`; a body that
+# cites a file or a line that does not exist is refused before it becomes
+# history. Only backticked references are read. It runs before the scope
+# stamp, so a refused message is not stamped.
+if [ -f .ai/kit/tooling/scripts/check-citations.mjs ]; then
+  node .ai/kit/tooling/scripts/check-citations.mjs --message "$1" || exit 1
+fi
+
 # why: during an ai-driven run each commit records a digest of the impact map
 # it was checked against (check-scope.mjs, --message), so a map edited mid-run
 # shows in the history. A project without the kit skips the line.

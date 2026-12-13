@@ -73,8 +73,13 @@ import { LoadMeasure } from "./load-measure.mjs";
  * backlog entry follows (122 bytes), and `code-style.md` says the audit does
  * not check the linter table, which the recipe wires (4 bytes): 33018,
  * rounded to the next ten.
+ *
+ * why: raised from 33020 by epic 6 of the anti-slop gaps run (2026-12-13),
+ * with the developer's approval by name. The Guardrails Evidence row names
+ * `check-citations`, which widens the table's last column for every row:
+ * 216 bytes, 33234, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 33020;
+const PHASE_CODE_BUDGET_BYTES = 33240;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

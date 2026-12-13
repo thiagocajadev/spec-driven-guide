@@ -140,7 +140,7 @@ The same conversation plays phase by phase at [specdrivenguide.org](https://spec
 
 - **Memory across sessions**: `.ai/backlog/` persists the project brief, stack, task state, and accumulated team knowledge. An Impact Map lists the files the active cycle touches, what imports them and the tests at risk.
 
-- **Inert tooling catalog**: a bundle copied into `.ai/kit/tooling/` with nothing wired by default. No `.husky/` created, no devDep installed. Activate on demand. It carries `git-guard`, a hook that refuses the agent's `git push`, `git merge`, `git reset --hard`, publish, release, the discards with no undo (`git stash drop`, a whole-tree `git restore`), the ways around the hooks (`--no-verify`, `HUSKY=0`), a recursive delete outside the project and a download piped into a shell in every mode, and its history rewrites during an ai-driven run; `check-secrets`, which refuses a commit that stages a credential, and `check-dependencies`, which refuses a package the registry does not know, both wired in the shipped `pre-commit`; `check-scope`, which holds a run's commits to its impact map and, from the `commit-msg` hook, stamps each one with the map it was checked against (`Scope-Map`); and a `.gitattributes` and `.editorconfig` pair that agree on line endings. Outside `.ai/`, `init` writes `AGENTS.md`, or the `AGENTS.sdg.md` sidecar beside one you wrote, and the managed block of `.gitignore`; it removes the `CLAUDE.md` pointer earlier releases left; and on a Node project it adds `scripts/bump.mjs`, a `bump` script in `package.json` and, where `.husky/` exists, an `npm test` line in `.husky/pre-push`, all of which `--no-bump` skips. Nothing else outside `.ai/` is touched.
+- **Inert tooling catalog**: a bundle copied into `.ai/kit/tooling/` with nothing wired by default. No `.husky/` created, no devDep installed. Activate on demand. It carries `git-guard`, a hook that refuses the agent's `git push`, `git merge`, `git reset --hard`, publish, release, the discards with no undo (`git stash drop`, a whole-tree `git restore`), the ways around the hooks (`--no-verify`, `HUSKY=0`), a recursive delete outside the project and a download piped into a shell in every mode, and its history rewrites during an ai-driven run; `check-secrets`, which refuses a commit that stages a credential, and `check-dependencies`, which refuses a package the registry does not know, both wired in the shipped `pre-commit`; `check-citations`, which refuses a commit message that cites a `file:line` that does not exist, wired in the shipped `commit-msg` and run by the audit over the backlog; `check-scope`, which holds a run's commits to its impact map and, from the `commit-msg` hook, stamps each one with the map it was checked against (`Scope-Map`); and a `.gitattributes` and `.editorconfig` pair that agree on line endings. Outside `.ai/`, `init` writes `AGENTS.md`, or the `AGENTS.sdg.md` sidecar beside one you wrote, and the managed block of `.gitignore`; it removes the `CLAUDE.md` pointer earlier releases left; and on a Node project it adds `scripts/bump.mjs`, a `bump` script in `package.json` and, where `.husky/` exists, an `npm test` line in `.husky/pre-push`, all of which `--no-bump` skips. Nothing else outside `.ai/` is touched.
 
 </details>
 
@@ -273,18 +273,18 @@ The protocol guards the points of the cycle below, so you are not the one catchi
 <details>
 <summary><strong>The guardrails</strong></summary>
 
-| Guardrail                    | What it prevents                                                                     | Enforced by                                      |
-| :--------------------------- | :----------------------------------------------------------------------------------- | :----------------------------------------------- |
-| **Prefix required**          | A cycle guessed from a loose ask. No prefix, the agent asks which one                | advisory                                         |
-| **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                        | advisory                                         |
-| **Assumptions stated**       | An unstated reading shipped as the request. Where two readings diverge, it asks      | advisory                                         |
-| **SPEC and PLAN gates**      | Code written before you agreed to the contract                                       | advisory                                         |
-| **Form check**               | Code that drifts from the standards reaching review                                  | `audit` Code Style (`.mjs`) and the ESLint rules |
-| **Scope lock**               | The refactor nobody asked for, riding along with the fix                             | `check-scope` in an ai-driven run, if set        |
-| **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                | advisory                                         |
-| **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop | advisory; a Stop hook can cap continuations      |
-| **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | `git-guard` hook and an `ask` permission, if set |
-| **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read      | advisory                                         |
+| Guardrail                    | What it prevents                                                                     | Enforced by                                                        |
+| :--------------------------- | :----------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
+| **Prefix required**          | A cycle guessed from a loose ask. No prefix, the agent asks which one                | advisory                                                           |
+| **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                        | advisory                                                           |
+| **Assumptions stated**       | An unstated reading shipped as the request. Where two readings diverge, it asks      | advisory                                                           |
+| **SPEC and PLAN gates**      | Code written before you agreed to the contract                                       | advisory                                                           |
+| **Form check**               | Code that drifts from the standards reaching review                                  | `audit` Code Style (`.mjs`) and the ESLint rules                   |
+| **Scope lock**               | The refactor nobody asked for, riding along with the fix                             | `check-scope` in an ai-driven run, if set                          |
+| **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                | advisory                                                           |
+| **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop | advisory; a Stop hook can cap continuations                        |
+| **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | `git-guard` hook and an `ask` permission, if set                   |
+| **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read      | advisory; `check-citations` checks that a cited `file:line` exists |
 
 `git-guard`, `check-scope` and the permission are not wired by `init`. The recipe is in [`tooling/README.md`](src/assets/tooling/README.md), installed as `.ai/kit/tooling/README.md`.
 

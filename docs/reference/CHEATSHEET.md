@@ -115,18 +115,18 @@ Prefix your message to the AI Agent to activate the corresponding governance cyc
 
 The constraints the protocol enforces on every cycle. Full text in `.ai/kit/instructions/templates/workflow.md`, rule `Guardrails`.
 
-| Guardrail                | Where it applies                                     |
-| :----------------------- | :--------------------------------------------------- |
-| Prefix required          | `AGENTS.md` router, no prefix means the agent asks   |
-| Mid-cycle classification | `workflow.md`, Mid-cycle Messages                    |
-| Assumptions stated       | Phase SPEC, Assumptions                              |
-| SPEC and PLAN gates      | Phase SPEC and Phase PLAN, Approval Gate             |
-| Form check               | Phase TEST, Form items verified on changed files     |
-| Scope lock               | Phase CODE, Plan Adherence; `check-scope` in a run   |
-| Blocker surface          | Phase CODE, Blocker Surface                          |
-| Circuit Breaker          | Phase TEST, Circuit Breaker                          |
-| Commit gate              | Phase END, Commit; `git-guard` hook where installed  |
-| Evidence                 | Rule Guardrails, binding SPEC research, TEST and END |
+| Guardrail                | Where it applies                                                                                               |
+| :----------------------- | :------------------------------------------------------------------------------------------------------------- |
+| Prefix required          | `AGENTS.md` router, no prefix means the agent asks                                                             |
+| Mid-cycle classification | `workflow.md`, Mid-cycle Messages                                                                              |
+| Assumptions stated       | Phase SPEC, Assumptions                                                                                        |
+| SPEC and PLAN gates      | Phase SPEC and Phase PLAN, Approval Gate                                                                       |
+| Form check               | Phase TEST, Form items verified on changed files                                                               |
+| Scope lock               | Phase CODE, Plan Adherence; `check-scope` in a run                                                             |
+| Blocker surface          | Phase CODE, Blocker Surface                                                                                    |
+| Circuit Breaker          | Phase TEST, Circuit Breaker                                                                                    |
+| Commit gate              | Phase END, Commit; `git-guard` hook where installed                                                            |
+| Evidence                 | Rule Guardrails, binding SPEC research, TEST and END; `check-citations` on the commit message and in the audit |
 
 ---
 

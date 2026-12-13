@@ -7,6 +7,7 @@ import { AuditFileScanner } from "./audit-file-scanner.mjs";
 import { AuditHygiene } from "./audit-hygiene.mjs";
 import { ParentRouter } from "./parent-router.mjs";
 import { WritingLint } from "../../../assets/tooling/hooks/writing-lint.mjs";
+import { CheckCitations } from "../../../assets/tooling/scripts/check-citations.mjs";
 import { NARRATIVE_CHECKLIST } from "../../config/governance.mjs";
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
 import { DisplayUtils } from "../../lib/core/display-utils.mjs";
@@ -95,6 +96,7 @@ function orchestrateGovernanceAudit(options) {
     backlog: checkBacklogHealth(),
     backlogShape: checkBacklogShape(),
     voice: checkWritingVoice(),
+    citations: checkCitationHealth(),
     parentRouter: ParentRouter.checkParentRouters(PROJECT_ROOT),
   };
 
@@ -650,6 +652,51 @@ function collectEntryGaps(lines) {
 }
 
 /**
+ * why: the Evidence rule asks a claim about the repository to carry its
+ * `file:line`, and a backlog that cites a line which no longer exists misleads
+ * the next session that reads it. This proves each citation resolves, not
+ * that the line says what the claim says; it runs in projects too.
+ */
+function checkCitationHealth(projectRoot = PROJECT_ROOT) {
+  const sources = CheckCitations.readBacklogSources(projectRoot);
+
+  if (sources.length === 0) {
+    const noBacklog = {
+      isFailure: false,
+      isSkipped: true,
+      reason: "skipped: no .ai/backlog/ file to read",
+    };
+
+    return noBacklog;
+  }
+
+  const verdict = CheckCitations.judgeSources(
+    sources,
+    CheckCitations.buildFileIndex(projectRoot),
+  );
+
+  const citationResult = {
+    isFailure: verdict.exitCode !== 0,
+    scannedCount: sources.length,
+    reason: describeCitations(verdict, sources.length),
+  };
+
+  return citationResult;
+}
+
+function describeCitations(verdict, sourceCount) {
+  const extraCount = verdict.problems.length - 1;
+  const firstProblem = verdict.problems[0]?.trim();
+
+  const citationReason =
+    firstProblem === undefined
+      ? `${sourceCount} files inspected, ${verdict.citationCount} citation(s) resolve`
+      : `${firstProblem}${extraCount > 0 ? ` (and ${extraCount} more)` : ""}`;
+
+  return citationReason;
+}
+
+/**
  * why: the voice check is `writing-lint.mjs`, the hook an agent meets on each
  * write; run here over every file in its scope, it catches what was written
  * without the hook. A project may not keep a lexicon or wire the hook, so the
@@ -841,6 +888,11 @@ function listSummaryEntries(results) {
       reason: results.backlogShape.reason,
     },
     {
+      label: "Citations",
+      verdict: results.citations,
+      reason: results.citations.reason,
+    },
+    {
       label: "Parent Router",
       verdict: results.parentRouter,
       reason: results.parentRouter.reason,
@@ -963,6 +1015,7 @@ export const AuditRunner = {
   judgeBacklogShape,
   judgeTestBlocks,
   checkChangelogHealth,
+  checkCitationHealth,
   pickResultIcon,
   describeCompliance,
   judgeStrict,

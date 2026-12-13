@@ -496,6 +496,83 @@ describe("AuditRunner.checkChangelogHealth on the release mode", () => {
   });
 });
 
+describe("AuditRunner.checkCitationHealth", () => {
+  function makeBacklogProject(tasksText) {
+    const projectRoot = fileSystem.mkdtempSync(
+      path.join(os.tmpdir(), "sdg-audit-citations-"),
+    );
+
+    fileSystem.mkdirSync(path.join(projectRoot, ".ai", "backlog"), {
+      recursive: true,
+    });
+
+    fileSystem.writeFileSync(path.join(projectRoot, "notes.md"), "a\nb\nc\n");
+
+    if (tasksText !== null) {
+      fileSystem.writeFileSync(
+        path.join(projectRoot, ".ai", "backlog", "tasks.md"),
+        tasksText,
+      );
+    }
+
+    return projectRoot;
+  }
+
+  it("fails on a backlog citation past the end and names it", () => {
+    const projectRoot = makeBacklogProject(
+      "- see `notes.md:7`\n- and `notes.md:8`\n",
+    );
+
+    const verdict = AuditRunner.checkCitationHealth(projectRoot);
+
+    fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+
+    const expectedFailure = true;
+    const expectedReason =
+      /tasks\.md:1: `notes\.md:7` is past the end.*\(and 1 more\)$/;
+
+    const actualFailure = verdict.isFailure;
+    const actualReason = verdict.reason;
+
+    assert.equal(actualFailure, expectedFailure);
+    assert.match(actualReason, expectedReason);
+  });
+
+  it("passes a backlog whose citations resolve, and skips a project with no backlog file", () => {
+    const resolvingRoot = makeBacklogProject("- see `notes.md:3`\n");
+    const emptyRoot = makeBacklogProject(null);
+
+    const resolvingVerdict = AuditRunner.checkCitationHealth(resolvingRoot);
+    const emptyVerdict = AuditRunner.checkCitationHealth(emptyRoot);
+
+    fileSystem.rmSync(resolvingRoot, { recursive: true, force: true });
+    fileSystem.rmSync(emptyRoot, { recursive: true, force: true });
+
+    const expectedVerdicts = [
+      {
+        isFailure: false,
+        isSkipped: false,
+        reason: "1 files inspected, 1 citation(s) resolve",
+      },
+      {
+        isFailure: false,
+        isSkipped: true,
+        reason: "skipped: no .ai/backlog/ file to read",
+      },
+    ];
+
+    const actualVerdicts = [resolvingVerdict, emptyVerdict].map(
+      ({ isFailure, isSkipped, reason }) => ({
+        isFailure,
+        isSkipped: Boolean(isSkipped),
+        reason,
+      }),
+    );
+
+    assert.deepEqual(actualVerdicts, expectedVerdicts);
+  });
+});
+
 describe("the audit's Writing Voice check", () => {
   const ENTRY_POINT = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),

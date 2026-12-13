@@ -7,7 +7,6 @@
 ## Backlog
 
 - **Dependencies in manifests other than package.json** (anti-slop gaps run, epic 1, 2026-12-13): `check-dependencies.mjs` reads `package.json` only; `requirements.txt`, `pyproject.toml`, `Cargo.toml`, `go.mod` and the other manifests a project may hold add names nobody verifies. Done when each manifest the `land:` survey can find has a reader and a registry lookup with an injected test double, offline still reported as skipped.
-- **A cited file:line is never checked** (anti-slop survey, 2026-12-12, `docs/research/ANTI-SLOP-SURVEY.md`): the Evidence rule is advisory. Done when a script reads the `file:line` references in a commit body and in the `.ai/backlog/` files and fails on one that does not resolve, with a planted case.
 - **Scope lock stops at the end of the run** (anti-slop survey, 2026-12-12, `docs/research/ANTI-SLOP-SURVEY.md`): a guided cycle writes an impact map too, and nothing holds its commit to it. Done when `check-scope` warns, without refusing, on a staged path outside an active guided map, with a test.
 - **Padded text in a project** (anti-slop survey, 2026-12-12, `docs/research/ANTI-SLOP-SURVEY.md`): the voice check enforces only in this repository. Done when a fixture of at least thirty padded sentences sits beside the `writing-lint` tests, and a test asserts that the lexicon flags each one or that the fixture names it as excluded, with its reason.
 
@@ -29,6 +28,7 @@
 
 ## Done
 
+- [DONE] feat: anti-slop gaps, epic 6, citations (2026-12-13, branch `ai-driven/anti-slop-gaps`, not pushed). `check-citations.mjs` refuses a commit message that cites a `file:line` that does not resolve, and the audit's "Citations" check fails on one in the backlog, in projects too; the Guardrails Evidence row names it.
 - [DONE] feat: anti-slop gaps, epic 3, guard beyond git (2026-12-13, branch `ai-driven/anti-slop-gaps`, not pushed). `git-guard` refuses, in every mode, a recursive delete outside the project's git top-level or on a path it cannot resolve, and a download piped into or handed to an interpreter; the other shell commands went to Decided against.
 - [DONE] feat: anti-slop gaps, epic 1, dependencies (2026-12-13, branch `ai-driven/anti-slop-gaps`, not pushed). `check-dependencies.mjs` refuses a package the registry does not know and warns on one younger than 30 days; wired after the secret scan and in CI with `--strict`.
 - [DONE] feat: anti-slop gaps, epic 2, secrets (2026-12-13, branch `ai-driven/anti-slop-gaps`, not pushed). `check-secrets.mjs` refuses a staged credential of a known shape, wired first in the shipped pre-commit; the recipe names Gitleaks and push protection. Fourteen planted defects each turned a test red.

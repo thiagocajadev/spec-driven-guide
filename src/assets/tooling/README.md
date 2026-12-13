@@ -117,6 +117,31 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
 - A new dependency in an ai-driven run stays an impediment whatever this
   says (`ai-driven.md`): the check informs, the developer decides.
 
+### `scripts/check-citations.mjs`
+
+Checks that every `file:line` a text cites exists. The shipped
+`husky/commit-msg` runs it on the commit message, and the audit's
+"Citations" check runs it on `.ai/backlog/`, in every project:
+
+```
+node .ai/kit/tooling/scripts/check-citations.mjs --message "$1"
+node .ai/kit/tooling/scripts/check-citations.mjs
+```
+
+- A citation is a backticked span shaped `path:line` or `path:line-line`
+  whose extension a file of the project uses, so a time, `localhost:3000` or
+  a name without backticks never fires.
+- The path resolves from the project root, or as the one tracked file whose
+  path ends with it (`sdg-end.md:18` resolves), then as the one file of the
+  installed kit, which git does not track. A file that does not resolve, a
+  name two files end with, and a line past the end are refused, each named by
+  where the citation sits.
+- The backlog read is every `.ai/backlog/*.md` but `session.md` and
+  `impact-map.md`; a commit message is read without git's comment lines.
+- It proves the citation resolves, not that the line says what the claim
+  says. A refused message names the fix: correct the path or the line, or
+  drop the backticks when the span is not a citation.
+
 ### `scripts/session-mode.mjs`
 
 Tells a check whether an ai-driven run is in progress: `.ai/backlog/session.md`,
@@ -198,8 +223,10 @@ silent pass is worse than a false alarm.
 
 Validates conventional-commit prefix:
 `feat|fix|docs|audit|land|chore|refactor|test|perf`. Where the kit holds
-`scripts/check-scope.mjs`, it then runs it with `--message`, which stamps an
-ai-driven run's commits with the impact map they were checked against.
+`scripts/check-citations.mjs`, it refuses a message that cites a `file:line`
+that does not exist; where it holds `scripts/check-scope.mjs`, it then runs it
+with `--message`, which stamps an ai-driven run's commits with the impact map
+they were checked against.
 
 Sources no shim. The `. "$(dirname -- "$0")/_/husky.sh"` line that husky 8 hooks
 carried prints a deprecation banner on husky 9.1 and exits 2 on v10, which no

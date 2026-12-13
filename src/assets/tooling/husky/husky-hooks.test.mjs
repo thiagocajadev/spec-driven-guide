@@ -344,6 +344,32 @@ describe("husky commit-msg", () => {
     assert.deepEqual(actualSourcingLines, expectedSourcingLines);
   });
 
+  it("checks the message's citations before the scope stamp, only where the kit holds it", () => {
+    const hookLines = fileSystem
+      .readFileSync(COMMIT_MSG_PATH, "utf8")
+      .split("\n");
+
+    const citationLine =
+      '  node .ai/kit/tooling/scripts/check-citations.mjs --message "$1" || exit 1';
+
+    const citationIndex = hookLines.indexOf(citationLine);
+    const scopeIndex = hookLines.indexOf(
+      '  node .ai/kit/tooling/scripts/check-scope.mjs --message "$1" || exit 1',
+    );
+
+    const expectedOrder = {
+      guard: "if [ -f .ai/kit/tooling/scripts/check-citations.mjs ]; then",
+      isBeforeScope: true,
+    };
+
+    const actualOrder = {
+      guard: hookLines[citationIndex - 1],
+      isBeforeScope: citationIndex !== -1 && citationIndex < scopeIndex,
+    };
+
+    assert.deepEqual(actualOrder, expectedOrder);
+  });
+
   it("stamps a run's commit with check-scope only where the kit holds it", () => {
     const hookSource = fileSystem.readFileSync(COMMIT_MSG_PATH, "utf8");
 
