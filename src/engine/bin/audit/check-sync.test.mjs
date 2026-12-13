@@ -281,6 +281,144 @@ describe("SyncChecker.checkInstalled", () => {
     }
   });
 
+  /**
+   * why: finding 1 of the v12 audit. `require` strips a byte order mark and
+   * `JSON.parse` does not, so a tampered kit beside a manifest saved by
+   * Windows PowerShell 5 passed as "skipped: no manifest".
+   */
+  it("fails a tampered kit whose manifest starts with a byte order mark", () => {
+    const projectRoot = installKit(PACKAGE_VERSION);
+
+    try {
+      const tamperedPath = path.join(
+        projectRoot,
+        ".ai",
+        "kit",
+        "tooling",
+        "hooks",
+        "git-guard.mjs",
+      );
+
+      fileSystem.appendFileSync(tamperedPath, "\nprocess.exit(0);\n");
+      rewriteManifestHash(projectRoot, TAMPERED_KEY, hashFile(tamperedPath));
+      prependByteOrderMark(projectRoot);
+
+      const actual = silenced(() =>
+        checkInstalled(projectRoot, PACKAGE_VERSION),
+      );
+
+      const expectedLine = `${TAMPERED_KEY} (differs from release v${PACKAGE_VERSION})`;
+      const actualIsFailure = actual.verdict.isFailure;
+      const actualNamesFile = actual.output.includes(expectedLine);
+
+      assert.ok(actualIsFailure);
+      assert.ok(actualNamesFile);
+    } finally {
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("fails a kit on disk whose manifest is missing or does not parse, telling the two apart", () => {
+    const missingRoot = installKit(PACKAGE_VERSION);
+    const conflictedRoot = installKit(PACKAGE_VERSION);
+
+    try {
+      const missingManifestPath = path.join(
+        missingRoot,
+        ".ai",
+        ".sdg-manifest.json",
+      );
+
+      const conflictedManifestPath = path.join(
+        conflictedRoot,
+        ".ai",
+        ".sdg-manifest.json",
+      );
+
+      fileSystem.rmSync(missingManifestPath);
+      fileSystem.writeFileSync(
+        conflictedManifestPath,
+        `<<<<<<< HEAD\n${fileSystem.readFileSync(conflictedManifestPath, "utf8")}`,
+      );
+
+      const actualCodes = [missingRoot, conflictedRoot].map(
+        (projectRoot) =>
+          silenced(() => checkInstalled(projectRoot, PACKAGE_VERSION)).verdict
+            .error?.message?.message,
+      );
+
+      const expectedCodes = ["MANIFEST_MISSING", "MANIFEST_UNREADABLE"];
+
+      assert.deepEqual(actualCodes, expectedCodes);
+    } finally {
+      fileSystem.rmSync(missingRoot, { recursive: true, force: true });
+      fileSystem.rmSync(conflictedRoot, { recursive: true, force: true });
+    }
+  });
+
+  /**
+   * why: a manifest that parses but names no pin went down the other-version
+   * path and reported the release comparison as skipped, so deleting one key
+   * switched the comparison off as surely as deleting the file.
+   */
+  it("fails a kit on disk whose manifest parses but lacks sdgAgentVersion or selections", () => {
+    const projectRoots = ["sdgAgentVersion", "selections"].map((droppedKey) => {
+      const projectRoot = installKit(PACKAGE_VERSION);
+      const manifestPath = path.join(projectRoot, ".ai", ".sdg-manifest.json");
+
+      const manifest = JSON.parse(
+        fileSystem.readFileSync(manifestPath, "utf8"),
+      );
+
+      delete manifest[droppedKey];
+      fileSystem.writeFileSync(manifestPath, JSON.stringify(manifest));
+
+      return projectRoot;
+    });
+
+    try {
+      const actualCodes = projectRoots.map(
+        (projectRoot) =>
+          silenced(() => checkInstalled(projectRoot, PACKAGE_VERSION)).verdict
+            .error?.message?.message,
+      );
+
+      const expectedCodes = ["MANIFEST_UNREADABLE", "MANIFEST_UNREADABLE"];
+
+      assert.deepEqual(actualCodes, expectedCodes);
+    } finally {
+      for (const projectRoot of projectRoots) {
+        fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it("still skips a project with neither kit nor manifest", () => {
+    const projectRoot = fileSystem.mkdtempSync(
+      path.join(operatingSystem.tmpdir(), "sdg-empty-"),
+    );
+
+    try {
+      const expectedVerdict = {
+        isFailure: false,
+        reason: "skipped: no manifest",
+      };
+
+      const actual = silenced(() =>
+        checkInstalled(projectRoot, PACKAGE_VERSION),
+      );
+
+      const actualVerdict = {
+        isFailure: actual.verdict.isFailure,
+        reason: actual.verdict.value?.reason,
+      };
+
+      assert.deepEqual(actualVerdict, expectedVerdict);
+    } finally {
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
   function installKit(pinnedVersion) {
     const projectRoot = fileSystem.mkdtempSync(
       path.join(operatingSystem.tmpdir(), "sdg-release-"),
@@ -368,6 +506,75 @@ describe("SyncChecker.judgeRouter", () => {
     };
 
     assert.deepEqual(actualVerdict, expectedVerdict);
+  });
+
+  it("fails without a manifest while the kit is on disk, naming the missing file", () => {
+    const missingInputs = [
+      ManifestUtils.MANIFEST_STATE.absent,
+      ManifestUtils.MANIFEST_STATE.unreadable,
+    ].map((manifestState) => ({
+      ...buildRouterInput(CANON_ROUTER),
+      manifest: null,
+      manifestState,
+      isKitPresent: true,
+    }));
+
+    const expectedVerdicts = [
+      { isFailure: true, namesProblem: true },
+      { isFailure: true, namesProblem: true },
+    ];
+
+    const expectedProblems = [
+      ".ai/.sdg-manifest.json is missing",
+      ".ai/.sdg-manifest.json does not parse as JSON",
+    ];
+
+    const actualVerdicts = missingInputs.map((input, index) => {
+      const verdict = judgeRouter(input);
+      const actualVerdict = {
+        isFailure: verdict.isFailure,
+        namesProblem: verdict.reason.includes(expectedProblems[index]),
+      };
+
+      return actualVerdict;
+    });
+
+    assert.deepEqual(actualVerdicts, expectedVerdicts);
+  });
+
+  it("fails a manifest without selections or pin while the kit is on disk, instead of skipping", () => {
+    const incompleteManifests = ["selections", "sdgAgentVersion"].map(
+      (droppedKey) =>
+        Object.fromEntries(
+          Object.entries(ROUTER_MANIFEST).filter(([key]) => key !== droppedKey),
+        ),
+    );
+
+    const expectedVerdicts = [
+      { isFailure: true, namesProblem: true },
+      { isFailure: true, namesProblem: true },
+    ];
+
+    const expectedProblem =
+      ".ai/.sdg-manifest.json lacks sdgAgentVersion or selections";
+
+    const actualVerdicts = incompleteManifests.map((manifest) => {
+      const verdict = judgeRouter({
+        ...buildRouterInput(CANON_ROUTER),
+        manifest,
+        manifestState: ManifestUtils.MANIFEST_STATE.loaded,
+        isKitPresent: true,
+      });
+
+      const actualVerdict = {
+        isFailure: verdict.isFailure,
+        namesProblem: verdict.reason.includes(expectedProblem),
+      };
+
+      return actualVerdict;
+    });
+
+    assert.deepEqual(actualVerdicts, expectedVerdicts);
   });
 
   /**
@@ -502,6 +709,13 @@ function rewriteManifestHash(projectRoot, manifestKey, newHash) {
 
   manifest.contentHashes[manifestKey] = newHash;
   fileSystem.writeFileSync(manifestPath, JSON.stringify(manifest));
+}
+
+function prependByteOrderMark(projectRoot) {
+  const manifestPath = path.join(projectRoot, ".ai", ".sdg-manifest.json");
+  const manifestText = fileSystem.readFileSync(manifestPath, "utf8");
+
+  fileSystem.writeFileSync(manifestPath, `\uFEFF${manifestText}`);
 }
 
 /**

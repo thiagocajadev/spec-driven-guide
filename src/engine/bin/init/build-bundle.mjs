@@ -193,7 +193,7 @@ async function finalizeExecutionPhase(state, targetDirectory, options = {}) {
 }
 
 /**
- * why: the kit no longer lives in git, so a re-install that asks again is a
+ * why: the kit is committed, so a re-install that asks again is a
  * re-install that can answer differently with nothing in the diff to show it.
  * Whatever the caller left unstated is taken from the manifest the last install
  * wrote, which is what lets a clone rebuild the tree its commit pinned instead

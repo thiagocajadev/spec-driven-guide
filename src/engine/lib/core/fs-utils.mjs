@@ -120,14 +120,48 @@ function safeReadJson(filePath) {
   }
 }
 
+// why: the CLI's own checkout, four levels above this file. Maintainer mode
+// compares the kit with `src/assets/` instead of the pinned release, so the
+// audited project must not be able to claim it: a pull request that names its
+// package spec-driven-guide and copies its kit under `src/assets/` would
+// otherwise be compared with its own copy.
+const CLI_PACKAGE_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "..",
+  "..",
+  "..",
+);
+
+function resolveRealPath(targetPath) {
+  try {
+    const realPath = fileSystem.realpathSync.native(targetPath);
+    return realPath;
+  } catch {
+    const resolvedPath = path.resolve(targetPath);
+    return resolvedPath;
+  }
+}
+
+// why: Windows paths compare without case; elsewhere case is part of the name.
+function normalizeForComparison(realPath) {
+  const comparablePath =
+    process.platform === "win32" ? realPath.toLowerCase() : realPath;
+
+  return comparablePath;
+}
+
 function isMaintainerMode() {
   const projectRoot = process.cwd();
-  const pkgPath = path.join(projectRoot, "package.json");
-  const pkg = safeReadJson(pkgPath);
+  const isCliCheckout =
+    normalizeForComparison(resolveRealPath(projectRoot)) ===
+    normalizeForComparison(resolveRealPath(CLI_PACKAGE_ROOT));
+
+  const pkg = safeReadJson(path.join(projectRoot, "package.json"));
   const assetsPath = path.join(projectRoot, "src", "assets", "instructions");
   const isFrameworkPackage = pkg?.name === "spec-driven-guide";
   const hasAssets = fileSystem.existsSync(assetsPath);
-  const maintainerMode = isFrameworkPackage && hasAssets;
+  const maintainerMode = isCliCheckout && isFrameworkPackage && hasAssets;
   return maintainerMode;
 }
 

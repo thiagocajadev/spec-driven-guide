@@ -322,6 +322,7 @@ function printHelp(version) {
   Audit Options:
     --skip-hygiene       Skip lint and tests (when the caller already ran them)
     --strict             Fail every check that skipped (the hygiene --skip-hygiene asked to skip aside)
+    --require <names>    Fail when a named check skips; comma-separated: kit (Kit Sync), router (Router Sync)
 
   Gate Options:
     --prompt             Read a diff on stdin, print the review prompt

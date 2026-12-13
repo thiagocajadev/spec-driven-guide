@@ -147,13 +147,13 @@ const CANON_COPIES = [
     contains: [
       [
         WORKFLOW,
-        "`tasks.md` is written at END, and when an ai-driven epic parks.",
+        "END removes the cycle's item from `tasks.md`, and an ai-driven epic parks there.",
       ],
       [AI_DRIVEN, "The epic moves to `## Backlog` in `tasks.md`."],
     ],
     plant: [
       WORKFLOW,
-      "`tasks.md` is written at END, and when an ai-driven epic parks.",
+      "END removes the cycle's item from `tasks.md`, and an ai-driven epic parks there.",
       "`tasks.md` is written once, at END.",
     ],
   },

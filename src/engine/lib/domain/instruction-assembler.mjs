@@ -175,7 +175,7 @@ function buildMasterInstructions(selections) {
     const headerString = dedent`
       # Staff Engineer: Governance Command Center
 
-      > \`.ai/kit/\` is committed. When \`audit\` flags it, run the \`restore\` command it prints.`;
+      > \`.ai/kit/\` ships with the repository. Missing, or flagged by \`audit\`: run the \`restore\` command it prints.`;
 
     return headerString;
   }

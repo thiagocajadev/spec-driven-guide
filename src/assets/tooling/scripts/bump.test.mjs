@@ -132,10 +132,23 @@ describe("bump.mjs", () => {
     it("maps the cycle types to a semver level", () => {
       const noCommits = () => [];
 
-      const expectedLevels = ["minor", "patch", "patch", "patch", "major"];
-      const actualLevels = ["feat", "fix", "land", "audit", "major"].map(
-        (type) => resolveLevel(type, noCommits),
-      );
+      const expectedLevels = [
+        "minor",
+        "patch",
+        "patch",
+        "patch",
+        "patch",
+        "major",
+      ];
+
+      const actualLevels = [
+        "feat",
+        "fix",
+        "land",
+        "audit",
+        "refactor",
+        "major",
+      ].map((type) => resolveLevel(type, noCommits));
 
       assert.deepEqual(actualLevels, expectedLevels);
     });

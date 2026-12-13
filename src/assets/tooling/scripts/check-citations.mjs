@@ -10,7 +10,8 @@
  * `localhost:3000` and an unbackticked name never fire. The path resolves
  * from the project root, or as the one tracked file whose path ends with it
  * (`sdg-end.md:18`, `hooks/git-guard.mjs:100`), then as the one file of the
- * installed kit under `.ai/kit/`, which git does not track. A file that does
+ * installed kit under `.ai/kit/`, whether the project commits the kit or keeps
+ * it out of git; a project file wins over a kit file of the same name. A file that does
  * not resolve, a name two files end with, and a line past the end each fail,
  * named by where the citation sits.
  *
@@ -102,17 +103,29 @@ function readProjectRoot(workingDirectory) {
 
 /**
  * why: a file name resolves against what the repository holds, so the index
- * is git's list plus the installed kit, which a project may keep out of git
- * with its own `.gitignore` line. Without git, the files on disk take git's place.
+ * is git's list plus the installed kit, which a project may commit or keep out
+ * of git with its own `.gitignore` line. The kit is indexed only through
+ * `listKitFiles`, so a committed kit stays the second tier: otherwise a name
+ * the project shares with a kit file (`context.md`, `learned.md`) matches two
+ * files. Without git, the files on disk take git's place.
  */
 function buildFileIndex(projectRoot) {
   const fileIndex = {
     projectRoot,
-    trackedFiles: listTrackedFiles(projectRoot),
+    trackedFiles: listTrackedFiles(projectRoot).filter(
+      (relativePath) => !isKitPath(relativePath),
+    ),
     kitFiles: listKitFiles(projectRoot),
   };
 
   return fileIndex;
+}
+
+function isKitPath(relativePath) {
+  const kitPrefix = `${KIT_DIRECTORY.split(path.sep).join("/")}/`;
+
+  const isKitFile = relativePath.startsWith(kitPrefix);
+  return isKitFile;
 }
 
 function listTrackedFiles(projectRoot) {

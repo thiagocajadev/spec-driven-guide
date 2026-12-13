@@ -9,7 +9,7 @@ description: AppSec tactics and the DevSecOps pipeline. Load in Phase CODE for a
 
 ## Baseline
 
-This skill tracks **OWASP Top 10:2025**, the eighth installment. The edition is named rather than left implicit, so the day it stops being current the gap is visible instead of silent. The `audit:` cycle carries the check, and it reads `owasp.org/Top10/2025/` rather than any summary of it.
+This skill tracks **OWASP Top 10:2025**, the eighth installment. The edition is named rather than left implicit, so the day it stops being current the gap is visible instead of silent. The `audit:` cycle carries the check, and it reads `top10.owasp.org/2025/` rather than any summary of it.
 
 | Category (2025)                                     | Where it lives here                                                                                     |
 | :-------------------------------------------------- | :------------------------------------------------------------------------------------------------------ |

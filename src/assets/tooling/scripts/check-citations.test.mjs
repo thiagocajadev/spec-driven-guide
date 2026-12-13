@@ -289,6 +289,28 @@ describe("check-citations as a command", () => {
     assert.doesNotMatch(actualStderr, unexpectedStderr);
   });
 
+  it("resolves a name the project shares with a committed kit file to the project's file", (testContext) => {
+    const projectRoot = makeRepository({
+      ".ai/backlog/context.md": FIVE_LINES,
+      ".ai/kit/instructions/templates/backlog/context.md": FIVE_LINES,
+      ".ai/backlog/tasks.md": "# Tasks\n\n- see `context.md:1`\n",
+    });
+
+    testContext.after(() =>
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true }),
+    );
+
+    const outcome = runScript(projectRoot, []);
+
+    const expectedStatus = 0;
+    const unexpectedStderr = /matches 2 files/;
+    const actualStatus = outcome.status;
+    const actualStderr = outcome.stderr;
+
+    assert.equal(actualStatus, expectedStatus, actualStderr);
+    assert.doesNotMatch(actualStderr, unexpectedStderr);
+  });
+
   it("passes a commit message whose citations resolve and refuses one that cannot be read", (testContext) => {
     const projectRoot = makeRepository({ "src/a.mjs": FIVE_LINES });
     const messagePath = path.join(projectRoot, "MESSAGE.txt");

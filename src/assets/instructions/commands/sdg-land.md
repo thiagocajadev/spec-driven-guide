@@ -35,7 +35,7 @@ The only sources `land:` fetches, and the ones `audit:` reads. Never invent a so
 
 **Security sources**, for any stack, read by Phase SECURITY, Phase STACK and `audit:` when it checks the baseline in `security.md`:
 
-- OWASP Top 10 → `owasp.org/Top10/`
+- OWASP Top 10 → `top10.owasp.org/`
 - OWASP ASVS → `owasp.org/www-project-application-security-verification-standard/`
 - OWASP Cheat Sheets → `cheatsheetseries.owasp.org/`
 - Advisory data → `nvd.nist.gov/`
@@ -197,4 +197,4 @@ Format, under `## Backlog`: `### Epic N: [Name]` with `- [TODO] feat: [atomic ta
 
 ## Phase: STOP → MODE: PLANNING
 
-Present: vision (3 lines), scope (in/out), **stack.md summary** (role counts), the security baseline (ASVS level, surfaces, advisories), the flavor with its evidence, epic list with task counts. Stop completely. No code. Wait for explicit approval.
+Present: vision (3 lines), scope (in/out), **stack.md summary** (role counts), the security baseline (ASVS level, surfaces, advisories), the flavor with its evidence, epic list with task counts. Stop completely. No code. Wait for explicit approval. On approval, END closes the cycle (`sdg-end.md`), and its commit stages, beside the backlog files, `.ai/.sdg-manifest.json` and `AGENTS.md` (or the `AGENTS.sdg.md` sidecar) when Phase ARCHITECTURE ran `set-flavor.mjs`, so teammates and `update --auto` see the chosen flavor and a clean tree.

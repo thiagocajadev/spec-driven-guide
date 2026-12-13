@@ -68,7 +68,9 @@
     "CHANGELOG.md",
     "docs/guides/",
     "npm-shrinkwrap.json",
-    "!src/engine/**/*.test.mjs"
+    "!src/engine/**/*.test.mjs",
+    "!src/assets/**/*.test.mjs",
+    "!src/assets/tooling/hooks/fixtures/"
   ],
   "repository": {
     "type": "git",

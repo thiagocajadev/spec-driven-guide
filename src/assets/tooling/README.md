@@ -6,9 +6,10 @@ these files into `.ai/kit/tooling/` and wires none of them: no devDep is added,
 it writes is a `.husky/pre-push` line that runs `npm test`, only where `.husky/`
 already exists (`--no-bump` skips both). Activate on demand with agent assistance or manually.
 
-The kit carries what runs and leaves out the package's own tests: no `*.test.mjs`
-and no `hooks/fixtures/` reach `.ai/kit/`. Where this file names a test, it
-names the one in the spec-driven-guide package, where `npm test` runs it.
+The kit carries what runs and leaves out the tests: no `*.test.mjs` and no
+`hooks/fixtures/` reach `.ai/kit/`, and the published package leaves them out
+too. Where this file names a test, it names the one in the spec-driven-guide
+repository, where `npm test` runs it.
 
 ## Inventory
 
@@ -208,7 +209,8 @@ node .ai/kit/tooling/scripts/check-citations.mjs
   a name without backticks never fires.
 - The path resolves from the project root, or as the one tracked file whose
   path ends with it (`sdg-end.md:18` resolves), then as the one file of the
-  installed kit, which git does not track. A file that does not resolve, a
+  installed kit, only when no project file matches (a project file wins, and
+  the kit is never a second candidate for the same name). A file that does not resolve, a
   name two files end with, and a line past the end are refused, each named by
   where the citation sits.
 - The backlog read is every `.ai/backlog/*.md` but `session.md` and
@@ -280,19 +282,20 @@ node .ai/kit/tooling/scripts/check-update.mjs --json   # one object
 the governance of every project that installs the kit, the developer's
 machine, where `npx` runs the package's code, and the commit gate.
 
-| STRIDE | Threat                                                             | Mitigation                                                                                                                                                                                                                             | Residual risk                                                                                                                                                                                 |
-| :----- | :----------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S      | A fake registry or a man in the middle serves a malicious version  | Fixed host, HTTPS only, no redirect; no host taken from an environment variable or a file                                                                                                                                              | A compromise of registry.npmjs.org itself                                                                                                                                                     |
-| T      | A compromised release (a hijacked maintainer account, an npm worm) | The cooldown, checked again by `update --auto` against the registry; deprecated releases skipped; a major never applies alone; only between cycles; the manifest diff goes through the commit gate; rollback when the audit gets worse | A malicious release undetected through the cooldown runs code under `npx`. The cooldown is the one control before execution, and releases carry no provenance: publishing is manual and local |
-| T      | Someone writes the cache to force an `apply`                       | Every cached version passes the plain `x.y.z` rule; `update --auto` checks every condition against the registry again                                                                                                                  | At most a false report, or the apply of a release that would already be eligible                                                                                                              |
-| T      | A pull request flips `autoUpdate: false` to `true`                 | `true` equals the CLI's default, so the file only narrows (Persistence Policy), and the change shows in the versioned manifest's diff                                                                                                  | None beyond pull request review                                                                                                                                                               |
-| R      | Who updated the kit, and when                                      | The version in the versioned manifest; the `chore:` commit the developer approved; `update --auto` prints its plan                                                                                                                     | None                                                                                                                                                                                          |
-| I      | The check leaks project data                                       | The request carries the package name and a fixed User-Agent only: no path, e-mail or hash. `SDG_AUTO_UPDATE=off` removes the request                                                                                                   | npm sees the IP once a day, as with any `npx`                                                                                                                                                 |
-| D      | A slow or absent registry holds the session                        | Three-second timeout, five-MiB cap, `skipped`, exit 0                                                                                                                                                                                  | None                                                                                                                                                                                          |
-| D      | An update breaks the project                                       | Snapshot, audit before and after, byte-for-byte rollback                                                                                                                                                                               | A break the audit cannot see: the commit gate is the last barrier                                                                                                                             |
-| E      | Command injection through a registry string                        | A version is checked before it becomes a command; the agent runs the printed command as is                                                                                                                                             | None                                                                                                                                                                                          |
-| E      | Prompt injection through the CHANGELOG or a deprecation message    | A deprecation message is never printed; `sdg-update.md` treats the output and the plan as data; the decision comes from the verdict, not the text                                                                                      | The agent still reads the CHANGELOG of a release past its cooldown                                                                                                                            |
-| E      | An auto-update inside an ai-driven run or a CI job                 | Blocked by `[IN_PROGRESS]` and by `CI`, in the check and again in `update --auto`                                                                                                                                                      | A CI runner that does not set `CI`                                                                                                                                                            |
+| STRIDE | Threat                                                                                                                                                    | Mitigation                                                                                                                                                                                                                                       | Residual risk                                                                                                                                                                                                                                                                                                                                                                       |
+| :----- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S      | A fake registry or a man in the middle serves a malicious version                                                                                         | Fixed host, HTTPS only, no redirect; no host taken from an environment variable or a file                                                                                                                                                        | A compromise of registry.npmjs.org itself                                                                                                                                                                                                                                                                                                                                           |
+| T      | A compromised release (a hijacked maintainer account, an npm worm)                                                                                        | The cooldown, checked again by `update --auto` against the registry; deprecated releases skipped; a major never applies alone; only between cycles; the manifest diff goes through the commit gate; rollback when the audit gets worse           | A malicious release undetected through the cooldown runs code under `npx`. The cooldown is the one control before execution, and releases carry no provenance: publishing is manual and local                                                                                                                                                                                       |
+| T      | Someone writes the cache to force an `apply`                                                                                                              | Every cached version passes the plain `x.y.z` rule; `update --auto` checks every condition against the registry again                                                                                                                            | At most a false report, or the apply of a release that would already be eligible                                                                                                                                                                                                                                                                                                    |
+| T      | A pull request flips `autoUpdate: false` to `true`                                                                                                        | `true` equals the CLI's default, so the file only narrows (Persistence Policy), and the change shows in the versioned manifest's diff                                                                                                            | None beyond pull request review                                                                                                                                                                                                                                                                                                                                                     |
+| R      | Who updated the kit, and when                                                                                                                             | The version in the versioned manifest; the `chore:` commit the developer approved; `update --auto` prints its plan                                                                                                                               | None                                                                                                                                                                                                                                                                                                                                                                                |
+| I      | The check leaks project data                                                                                                                              | The request carries the package name and a fixed User-Agent only: no path, e-mail or hash. `SDG_AUTO_UPDATE=off` removes the request                                                                                                             | npm sees the IP once a day, as with any `npx`                                                                                                                                                                                                                                                                                                                                       |
+| D      | A slow or absent registry holds the session                                                                                                               | Three-second timeout, five-MiB cap, `skipped`, exit 0                                                                                                                                                                                            | None                                                                                                                                                                                                                                                                                                                                                                                |
+| D      | An update breaks the project                                                                                                                              | Snapshot, audit before and after, byte-for-byte rollback                                                                                                                                                                                         | A break the audit cannot see: the commit gate is the last barrier                                                                                                                                                                                                                                                                                                                   |
+| E      | Command injection through a registry string                                                                                                               | A version is checked before it becomes a command; the agent runs the printed command as is                                                                                                                                                       | None                                                                                                                                                                                                                                                                                                                                                                                |
+| E      | Prompt injection through the CHANGELOG or a deprecation message                                                                                           | A deprecation message is never printed; `sdg-update.md` treats the output and the plan as data; the decision comes from the verdict, not the text                                                                                                | The agent still reads the CHANGELOG of a release past its cooldown                                                                                                                                                                                                                                                                                                                  |
+| E      | A pull request edits `scripts/check-update.mjs` in the committed kit, the script Session Start runs and whose `Apply:` line the agent executes as printed | The audit compares every kit file with the pinned release, and `kit-audit.yml` reads the pin from the pull request's base branch and requires the check. A `CODEOWNERS` entry for `.ai/kit/` and the manifest puts the diff in front of an owner | A pull request that moves the pin forward to a real release from v12 on, with that release's kit, passes, as an update must; the owner's review of the manifest diff is what stops an unwanted one. A pull request that edits `.github/workflows/kit-audit.yml` runs its own copy, so the workflow needs the same `CODEOWNERS` entry. A repository that has not copied the workflow |
+| E      | An auto-update inside an ai-driven run or a CI job                                                                                                        | Blocked by `[IN_PROGRESS]` and by `CI`, in the check and again in `update --auto`                                                                                                                                                                | A CI runner that does not set `CI`                                                                                                                                                                                                                                                                                                                                                  |
 
 ### `scripts/bump.mjs`
 
@@ -302,11 +305,11 @@ writes it to `package.json` (and to each lockfile present,
 promotes `## [Unreleased]` in `CHANGELOG.md` to that version, dated today.
 
 ```
-node .ai/kit/tooling/scripts/bump.mjs <feat|fix|docs|land|audit|major|patch|minor|auto>
+node .ai/kit/tooling/scripts/bump.mjs <feat|fix|refactor|docs|land|audit|major|patch|minor|auto>
 ```
 
 - A cycle type maps to a level by the table in `versioning.md`: `feat` to
-  MINOR, `fix`, `docs`, `land` and `audit` to PATCH, `major` to MAJOR. `patch`
+  MINOR, `fix`, `refactor`, `docs`, `land` and `audit` to PATCH, `major` to MAJOR. `patch`
   and `minor` pass through.
 - `auto` reads the commits since the last tag and applies the table
   `release-please` runs in CI, so a project that starts on a local bump and
@@ -382,7 +385,7 @@ away, since a failing `head` ends the hook before any `echo` runs.
 
 ### `husky/husky-hooks.test.mjs`
 
-Stays in the package, not in the kit. Characterization test for both hooks. It runs the real files through `sh -e`,
+Stays in the spec-driven-guide repository, not in the kit. Characterization test for both hooks. It runs the real files through `sh -e`,
 the way husky invokes them, inside a throwaway git repository with one staged
 file, and asserts the exit code.
 
@@ -446,7 +449,7 @@ lexicon tree, which quote banned instances by design.
 Always exits 0; reports go to stderr. When no lexicon resolves, the hook says so
 and names every path it tried, because a run that loaded no list proves nothing.
 
-What the lexicon catches is measured, in the package: `hooks/fixtures/padded-text.en.md` and
+What the lexicon catches is measured, in the spec-driven-guide repository: `hooks/fixtures/padded-text.en.md` and
 `padded-text.pt-BR.md` hold at least thirty padded sentences each, and a test in
 `writing-lint.test.mjs` asserts that each one is flagged by its language's
 entries, or that the fixture excludes it as `exclude: <sentence> | <reason>`
@@ -600,7 +603,7 @@ chmod +x .husky/pre-commit .husky/commit-msg
 ```
 
 Copy the two hooks. Their test, `husky-hooks.test.mjs`, stays in the
-spec-driven-guide package, whose `npm test` runs it against these files.
+spec-driven-guide repository, whose `npm test` runs it against these files.
 
 Both hooks run unchanged on husky 9 and on v10. `pre-commit` reviews nothing
 until `SDG_GATE_LLM` carries a command, so a fresh install validates commit
@@ -827,18 +830,30 @@ declares it, not which ending it picks.
 `.ai/kit/` is committed, so a pull request can change it. The `audit` compares
 the kit and the manifest with the release the manifest pins, but only when the
 CLI that runs it is that release; another version compares the kit with the
-manifest alone and reports the release comparison as skipped. CI runs the
-pinned version, so the full comparison happens on every pull request:
+manifest alone and reports the release comparison as skipped. CI therefore
+runs the pinned version, chosen so the pull request under audit cannot choose
+its own auditor: `github-actions/kit-audit.yml` reads the pin from the base
+branch, refuses a pin that is not a plain `x.y.z`, and installs that release
+outside the checkout, where a package the pull request commits under
+`node_modules/`, or its `.npmrc`, cannot stand in for it (`npx` run inside the
+checkout would let them). It then runs
+`audit --skip-hygiene --require kit,router`: `--require` turns a skipped Kit
+Sync or Router Sync into a failure, and `--skip-hygiene` leaves out the
+project's own `lint` and `test`, which its CI already runs. Copy it:
 
 ```
-npx spec-driven-guide@$(node -p "require('./.ai/.sdg-manifest.json').sdgAgentVersion") audit
+mkdir -p .github/workflows
+cp .ai/kit/tooling/github-actions/kit-audit.yml .github/workflows/kit-audit.yml
 ```
 
 A pull request that edits a kit file and its hash in the manifest together
-fails here, naming the file. One that moves the pin to another real release
-passes, since its kit matches that release: the version change shows in the
-manifest's diff, which the `CODEOWNERS` recipe of the git-guard section puts
-in front of an owner.
+fails here, naming the file. A kit with no manifest, or one the audit cannot
+parse, fails too. A pull request that moves the pin forward, as an
+update does, to a release from v12 on, is audited with that release, so every
+kit file must match it, and the workflow announces the move. One that moves the
+pin back, or to a release before v12, whose audit compares the kit with its own
+manifest only, fails. The pin change shows in the manifest's diff, which the
+`CODEOWNERS` recipe of the git-guard section puts in front of an owner.
 
 ### Merge `learned.md` by union (teams)
 

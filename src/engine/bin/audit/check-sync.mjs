@@ -10,7 +10,8 @@ import { KitEmission } from "../../lib/domain/kit-emission.mjs";
 import { InstructionAssembler } from "../../lib/domain/instruction-assembler.mjs";
 
 const { bootstrapIfDirect, isMaintainerMode } = FsUtils;
-const { computeHashes, isPackageOnlyAsset, loadManifest } = ManifestUtils;
+const { computeHashes, inspectManifest, isPackageOnlyAsset, MANIFEST_STATE } =
+  ManifestUtils;
 const { success, fail } = ResultUtils;
 const { listStrayFiles, resolveKitDirectory, verifyAgainstManifest } =
   KitEmission;
@@ -35,6 +36,31 @@ const MIRRORED_TREES = [
 ];
 
 const ROUTER_FILES = ["AGENTS.md", "AGENTS.sdg.md"];
+
+const MISSING_MANIFEST = {
+  code: "MANIFEST_MISSING",
+  problem: ".ai/.sdg-manifest.json is missing",
+};
+
+const UNREADABLE_MANIFEST = {
+  code: "MANIFEST_UNREADABLE",
+  problem: ".ai/.sdg-manifest.json does not parse as JSON",
+};
+
+/**
+ * why: a manifest that parses but names no pin or no selections is as
+ * unreadable to both checks as one that does not parse: there is no release
+ * to compare the kit with and no router to rebuild.
+ */
+const INCOMPLETE_MANIFEST = {
+  code: "MANIFEST_UNREADABLE",
+  problem: ".ai/.sdg-manifest.json lacks sdgAgentVersion or selections",
+};
+
+const INCOMPLETE_MANIFEST_STATE = "incomplete";
+
+const MANIFEST_REPAIR =
+  "bring it back from the base branch (`git checkout <base-branch> -- .ai/.sdg-manifest.json`), then audit again";
 
 const LEGACY_PATH_PATTERN = /\.ai\/(skills|instructions|commands|tooling)\//;
 
@@ -115,15 +141,11 @@ function checkInstalledKit(
   projectRoot = PROJECT_ROOT,
   packageVersion = packageJson.version,
 ) {
-  const manifest = loadManifest(projectRoot);
+  const { manifest, state } = inspectManifest(projectRoot);
 
   if (!manifest) {
-    const notInstalled = success({
-      skipped: true,
-      reason: "skipped: no manifest",
-    });
-
-    return notInstalled;
+    const manifestVerdict = judgeKitWithoutManifest(projectRoot, state);
+    return manifestVerdict;
   }
 
   const pinnedVersion = manifest.sdgAgentVersion;
@@ -132,6 +154,15 @@ function checkInstalledKit(
   if (!fileSystem.existsSync(resolveKitDirectory(projectRoot))) {
     const missingKit = reportMissingKit(repairCommand);
     return missingKit;
+  }
+
+  if (!isCompleteManifest(manifest)) {
+    const incompleteVerdict = judgeKitWithoutManifest(
+      projectRoot,
+      INCOMPLETE_MANIFEST_STATE,
+    );
+
+    return incompleteVerdict;
   }
 
   if (pinnedVersion !== packageVersion) {
@@ -155,6 +186,58 @@ function checkInstalledKit(
   );
 
   return releaseVerdict;
+}
+
+/**
+ * why: a pull request that deleted the manifest, left a merge conflict in it
+ * or saved it with a byte order mark turned the release comparison into a
+ * green skip while the kit it guards sat on disk, so the change it guards
+ * could switch it off. Only a project with neither kit nor manifest skips.
+ */
+function judgeKitWithoutManifest(projectRoot, manifestState) {
+  if (!fileSystem.existsSync(resolveKitDirectory(projectRoot))) {
+    const notInstalled = success({
+      skipped: true,
+      reason: "skipped: no manifest",
+    });
+
+    return notInstalled;
+  }
+
+  const { code, problem } = describeManifestProblem(manifestState);
+
+  console.error(
+    `\n  ❌ .ai/kit/ is on disk, but ${problem}, so nothing names the release it must match.`,
+  );
+
+  console.error(`      Fix: ${MANIFEST_REPAIR}.\n`);
+
+  const manifestFailure = fail({ message: code });
+  return manifestFailure;
+}
+
+function describeManifestProblem(manifestState) {
+  const problemsByState = {
+    [MANIFEST_STATE.absent]: MISSING_MANIFEST,
+    [INCOMPLETE_MANIFEST_STATE]: INCOMPLETE_MANIFEST,
+  };
+
+  const manifestProblem = problemsByState[manifestState] ?? UNREADABLE_MANIFEST;
+  return manifestProblem;
+}
+
+function isCompleteManifest(manifest) {
+  const hasPin =
+    typeof manifest?.sdgAgentVersion === "string" &&
+    manifest.sdgAgentVersion !== "";
+
+  const hasSelections =
+    typeof manifest?.selections === "object" &&
+    manifest.selections !== null &&
+    !Array.isArray(manifest.selections);
+
+  const isComplete = hasPin && hasSelections;
+  return isComplete;
 }
 
 function compareWithManifestOnly({
@@ -490,7 +573,8 @@ function reportResult(drifts, legacyReferences, repairCommand = null) {
  * and says why.
  */
 function checkRouterDrift(projectRoot = PROJECT_ROOT) {
-  const manifest = loadManifest(projectRoot);
+  const { manifest, state } = inspectManifest(projectRoot);
+  const isKitPresent = fileSystem.existsSync(resolveKitDirectory(projectRoot));
   const managedFiles = findManagedRootFiles(projectRoot);
 
   const routerName =
@@ -502,6 +586,8 @@ function checkRouterDrift(projectRoot = PROJECT_ROOT) {
 
   const routerVerdict = judgeRouter({
     manifest,
+    manifestState: state,
+    isKitPresent,
     packageVersion: packageJson.version,
     routerName,
     routerContent,
@@ -511,13 +597,34 @@ function checkRouterDrift(projectRoot = PROJECT_ROOT) {
   return routerVerdict;
 }
 
+/**
+ * why: without a manifest, or with one that names no pin or no selections, the
+ * router has no canon to be compared with, so a pull request that removed or
+ * broke the manifest skipped this check too. With
+ * the kit on disk that is a failure, named apart from a router that drifted.
+ */
 function judgeRouter({
   manifest,
+  manifestState = MANIFEST_STATE.absent,
+  isKitPresent = false,
   packageVersion,
   routerName,
   routerContent,
   buildRouter,
 }) {
+  if (isKitPresent && !isCompleteManifest(manifest)) {
+    const { problem } = describeManifestProblem(
+      manifest ? INCOMPLETE_MANIFEST_STATE : manifestState,
+    );
+
+    const manifestFailure = {
+      isFailure: true,
+      reason: `.ai/kit/ is on disk, but ${problem}; ${MANIFEST_REPAIR}`,
+    };
+
+    return manifestFailure;
+  }
+
   if (!manifest?.selections) {
     const noManifest = skipRouter("skipped: no manifest");
     return noManifest;

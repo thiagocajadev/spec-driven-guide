@@ -92,8 +92,13 @@ import { LoadMeasure } from "./load-measure.mjs";
  * (`context.md`, Ceilings rise with the product). The `hexagonal` flavor is
  * now the largest Phase CODE loads: 34565, rounded to the next ten. E8 adds
  * the router's `refactoring.md` line: 34650.
+ *
+ * why: raised from 34650 by the E12 fix run (2026-12-13), under the same
+ * standing approval. The router's first line covers a kit that is committed
+ * or kept out, and `workflow.md` maps `refactor:` to `### Changed` and
+ * states where END writes `tasks.md`: 34686, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 34650;
+const PHASE_CODE_BUDGET_BYTES = 34690;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

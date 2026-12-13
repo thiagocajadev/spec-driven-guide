@@ -58,7 +58,7 @@ Prefixes route through `AGENTS.md`. Inside an active cycle, a message is Q&A (an
 3. **Effort Tagging**: `[S]` small, `[M]` medium, `[L]` large (must split).
 4. **Sub-task Split**: Every `[L]` → numbered steps (1.1, 1.2...).
 5. **Waves** (broad requests only): when one cycle takes several items or domains, group the tasks into waves by the files they share, so each file is edited once instead of once per item. Waves run in dependency order, each is lettered with its tasks numbered inside it (A1, A2, B1...), and each ends with the `test` command green, which keeps a break inside the wave that caused it. A cycle with one item has no waves; the plan is a plain list.
-6. **Session Sync**: Write the objective to `## Now` and the task list to `## Active` in `.ai/backlog/session.md`, first task `[IN_PROGRESS]` with its phase. The plan is this developer's working state, so it stays out of the versioned `tasks.md` until END records the outcome.
+6. **Session Sync**: Write the objective to `## Now` and the task list to `## Active` in `.ai/backlog/session.md`, first task `[IN_PROGRESS]` with its phase. The plan is this developer's working state, so it never enters the versioned `tasks.md`.
 7. **Impact Map**: Write `.ai/backlog/impact-map.md`. `## Changed` lists the files the tasks will touch; trace their imports for `## Blast Radius`, then `## Tests at Risk` and `## Safe`.
 8. **Approval Gate**: Stop. Wait for approval.
 
@@ -96,7 +96,7 @@ Prefixes route through `AGENTS.md`. Inside an active cycle, a message is Q&A (an
 2. **Changelog**: read `release` in `context.md` first, because the two modes want opposite work. Absent key reads as `manual`.
    - `derived`: **do not touch `CHANGELOG.md`.** The release tooling generates it from the commit subjects and bodies, so the commit body **is** the changelog entry. Writing both creates two sources that drift by the second release. Spend the care on the body.
    - `manual`: ONE entry per completed task under `## [Unreleased]`, which the bump promotes on release.
-   - Section mapping, used by both modes: `feat:` → `### Added` | `land:` → `### Added` | `fix:` → `### Fixed` | `docs:` → `### Fixed` | `audit:` → `### Changed`
+   - Section mapping, used by both modes: `feat:` → `### Added` | `land:` → `### Added` | `fix:` → `### Fixed` | `docs:` → `### Fixed` | `audit:` → `### Changed` | `refactor:` → `### Changed`
 3. **Backlog Sync**: Remove the cycle's `## Backlog` item from `tasks.md` if it came from the queue. END writes no entry of its own there: a closed cycle is recorded by its CHANGELOG entry and its commit, and a list every branch adds to at the same line conflicts on every merge. A lesson worth keeping goes to `learned.md`, a failure with its cause to `troubleshoot.md`, and neither goes to the harness memory store: `AGENTS.md`, Persistence Policy. Each entry follows its file's header (its shape, its pruning, the paths it names), as `sdg-end.md`, Memory hygiene, says.
 4. **Session Reset**: Clear `## Active` in `session.md`. Set `## Now` to the next objective, or leave it empty.
 5. **Map Reset**: Overwrite `impact-map.md` with idle state. Missing → skip.
@@ -142,7 +142,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 
 `.ai/backlog/session.md` is the SSOT for where the cycle stopped, and `.ai/backlog/tasks.md` for the queue behind it. Any agent, any session can continue.
 
-**Checkpoint** (after each atomic task): In `## Active` of `session.md`, mark the finished task done and the next one `- [IN_PROGRESS]` with its phase, which the banner reads, and a context note. The end of a wave is the natural point to hand over to a new session, since the suite is green there. `tasks.md` is written at END, and when an ai-driven epic parks.
+**Checkpoint** (after each atomic task): In `## Active` of `session.md`, mark the finished task done and the next one `- [IN_PROGRESS]` with its phase, which the banner reads, and a context note. The end of a wave is the natural point to hand over to a new session, since the suite is green there. END removes the cycle's item from `tasks.md`, and an ai-driven epic parks there.
 
 **Proactive Handoff** (approaching limit): Write checkpoint. Announce: _"Approaching context limit. Saved checkpoint. Start new session."_
 

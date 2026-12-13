@@ -481,7 +481,7 @@ describe("InstructionAssembler", () => {
       assert.equal(actualHasSingularRoute, expectedHasSingularRoute);
     });
 
-    it("says the kit is committed and how a flagged kit is repaired", () => {
+    it("says the kit ships with the repository and how a missing or flagged kit is repaired", () => {
       const actual = buildMasterInstructions(baseSelections);
 
       const expectedRepair = "run the `restore` command it prints";
@@ -786,8 +786,12 @@ describe("InstructionAssembler", () => {
      * (`context.md`, Ceilings rise with the product). The router lists the
      * `refactoring.md` skill, and `hexagonal`'s flavor line is the longest:
      * 3832, rounded to the next ten.
+     *
+     * why: raised from 3840 by the E12 fix run (2026-12-13), under the same
+     * standing approval. The router's first line covers a kit that is
+     * committed or kept out: 3849, rounded to the next ten.
      */
-    const TOKEN_BUDGET_BYTES = 3840;
+    const TOKEN_BUDGET_BYTES = 3850;
 
     it(`should stay under ${TOKEN_BUDGET_BYTES} bytes`, () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);

@@ -29,6 +29,8 @@ const FLAVOR_DISPLAY_NAMES = {
   hexagonal: "Hexagonal (Ports & Adapters)",
 };
 
+const SWITCHED_EXIT = 0;
+const REFUSED_EXIT = 1;
 const MANIFEST_FILE = path.join(".ai", ".sdg-manifest.json");
 const FLAVORS_FOLDER = path.join(".ai", "kit", "instructions", "flavors");
 const ROUTER_FILES = ["AGENTS.md", "AGENTS.sdg.md"];
@@ -53,7 +55,7 @@ function switchFromCommandLine(args, projectRoot) {
 
   if (outcome.isFailure) {
     console.error(`❌ set-flavor: ${outcome.reason}`);
-    return 1;
+    return REFUSED_EXIT;
   }
 
   if (outcome.isUnchanged) {
@@ -61,7 +63,7 @@ function switchFromCommandLine(args, projectRoot) {
       `ℹ️  set-flavor: already on ${requestedFlavor}; nothing written.`,
     );
 
-    return 0;
+    return SWITCHED_EXIT;
   }
 
   writeProjectFiles(projectRoot, projectFiles.routerName, outcome);
@@ -70,7 +72,7 @@ function switchFromCommandLine(args, projectRoot) {
     `✅ set-flavor: ${outcome.previousFlavor} → ${requestedFlavor}, in the manifest and ${projectFiles.routerName}.`,
   );
 
-  return 0;
+  return SWITCHED_EXIT;
 }
 
 function readProjectFiles(projectRoot) {
@@ -225,9 +227,22 @@ function writeProjectFiles(projectRoot, routerName, outcome) {
   );
 }
 
-const isDirectRun = process.argv[1] === fileURLToPath(import.meta.url);
+function isDirectRun() {
+  if (!process.argv[1]) {
+    return false;
+  }
 
-if (isDirectRun) {
+  const currentFile = fileURLToPath(import.meta.url);
+  const entryFile = fileSystem.realpathSync(path.resolve(process.argv[1]));
+
+  const isEntry = currentFile === entryFile;
+  return isEntry;
+}
+
+// why: Node resolves the entry module through junctions and symlinks but
+// leaves `process.argv[1]` as typed, so the comparison resolves it too;
+// otherwise a project reached through a link prints nothing and exits 0.
+if (isDirectRun()) {
   run();
 }
 

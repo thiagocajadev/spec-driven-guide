@@ -316,6 +316,33 @@ describe("Updater, end to end on a fixture project", () => {
     }
   });
 
+  it("leaves out the commit-the-kit reminder when the project ignores the kit", () => {
+    const projectDirectory = seedOutdatedProject();
+
+    try {
+      spawnSync("git", ["init", "--quiet"], { cwd: projectDirectory });
+      fileSystem.appendFileSync(
+        path.join(projectDirectory, ".gitignore"),
+        "\n.ai/kit/\n",
+      );
+
+      const applyRun = runCli(projectDirectory, ["update", "--yes"]);
+
+      const expectedStatus = 0;
+      const unexpectedOutput = "Commit .ai/kit/ with the rest of the update";
+      const actualStatus = applyRun.status;
+      const actualOutput = applyRun.stdout;
+
+      assert.equal(actualStatus, expectedStatus, actualOutput);
+      const expectedRemindsCommit = false;
+      const actualRemindsCommit = actualOutput.includes(unexpectedOutput);
+
+      assert.equal(actualRemindsCommit, expectedRemindsCommit);
+    } finally {
+      fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+    }
+  });
+
   it("refuses without a manifest and writes nothing", () => {
     const projectDirectory = fileSystem.mkdtempSync(
       path.join(os.tmpdir(), "sdg-update-"),

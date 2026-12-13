@@ -50,7 +50,7 @@ The full catalog of smells is at [refactoring.guru/refactoring/smells](https://r
 
 ## In this kit
 
-- **Commit type** `refactor:`, alone in its commit (check 2).
+- **Commit type** `refactor:`, alone in its commit (check 2). It is a PATCH in the table of `versioning.md`, so on a `manual` project the bump is `npm run bump refactor` (or `patch`), and END records it under `### Changed`. A refactor starts from an `audit:` finding or a developer request; there is no `refactor:` cycle of its own in the router.
 - **Scope**: the refactor touches the files its SPEC names; a smell found next door is a finding for the backlog, not a second refactor in the same diff.
 - **Review**: the reviewer checks the three checks, the first one against the smell the SPEC named.
 

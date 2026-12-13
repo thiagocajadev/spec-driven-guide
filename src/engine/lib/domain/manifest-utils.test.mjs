@@ -1,9 +1,18 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fileSystem from "node:fs";
+import operatingSystem from "node:os";
+import path from "node:path";
 import { ManifestUtils } from "./manifest-utils.mjs";
 
-const { compareHashes, computeHashes, daysAgo, isPackageOnlyAsset } =
-  ManifestUtils;
+const {
+  compareHashes,
+  computeHashes,
+  daysAgo,
+  inspectManifest,
+  isPackageOnlyAsset,
+  MANIFEST_STATE,
+} = ManifestUtils;
 
 describe("ManifestUtils", () => {
   describe("compareHashes()", () => {
@@ -271,4 +280,55 @@ describe("ManifestUtils", () => {
       assert.deepEqual(actualMarks, expectedMarks);
     });
   });
+
+  /**
+   * why: Windows PowerShell 5 and Notepad save JSON with a byte order mark,
+   * which `require` accepts and `JSON.parse` rejects; the audit read such a
+   * manifest as none and skipped the release comparison.
+   */
+  describe("inspectManifest()", () => {
+    it("reads a manifest saved with a byte order mark, and tells absent from unreadable", () => {
+      const projectRoots = [
+        '\uFEFF{"sdgAgentVersion":"1.0.0"}',
+        null,
+        "<<<<<<< HEAD\n{}",
+      ].map(writeManifestProject);
+
+      try {
+        const expectedInspections = [
+          {
+            manifest: { sdgAgentVersion: "1.0.0" },
+            state: MANIFEST_STATE.loaded,
+          },
+          { manifest: null, state: MANIFEST_STATE.absent },
+          { manifest: null, state: MANIFEST_STATE.unreadable },
+        ];
+
+        const actualInspections = projectRoots.map(inspectManifest);
+
+        assert.deepEqual(actualInspections, expectedInspections);
+      } finally {
+        for (const projectRoot of projectRoots) {
+          fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+        }
+      }
+    });
+  });
 });
+
+function writeManifestProject(manifestContent) {
+  const projectRoot = fileSystem.mkdtempSync(
+    path.join(operatingSystem.tmpdir(), "sdg-manifest-"),
+  );
+
+  if (manifestContent !== null) {
+    fileSystem.mkdirSync(path.join(projectRoot, ".ai"));
+    fileSystem.writeFileSync(
+      path.join(projectRoot, ".ai", ".sdg-manifest.json"),
+      manifestContent,
+    );
+  }
+
+  const manifestProject = projectRoot;
+  return manifestProject;
+}

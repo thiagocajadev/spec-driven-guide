@@ -54,14 +54,22 @@ import { LoadMeasure } from "./load-measure.mjs";
  * approval: the router lists the `refactoring.md` skill (one line in every
  * route): audit 20185, docs 44906, end 48918, feat 19181, fix 19669, land
  * 52250, update 7556, each rounded up to the next ten.
+ *
+ * why: every route re-measured by the E12 fix run (2026-12-13), under the
+ * same standing approval: the router's first line covers a kit that is
+ * committed or kept out, and `workflow.md` maps `refactor:` and states where
+ * END writes `tasks.md`: audit 20508, docs 44942, end 48968, feat 19217, fix
+ * 19705, update 7573. `audit:` also reads `## Security baseline` (the 20508)
+ * and `land:` closes with the commit of the manifest and the router: land
+ * 52624. Each is rounded up to the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 20190;
-const DOCS_LOAD_BUDGET_BYTES = 44910;
-const END_LOAD_BUDGET_BYTES = 48930;
-const FEAT_LOAD_BUDGET_BYTES = 19190;
-const FIX_LOAD_BUDGET_BYTES = 19670;
-const LAND_LOAD_BUDGET_BYTES = 52250;
-const UPDATE_LOAD_BUDGET_BYTES = 7560;
+const AUDIT_LOAD_BUDGET_BYTES = 20510;
+const DOCS_LOAD_BUDGET_BYTES = 44950;
+const END_LOAD_BUDGET_BYTES = 48970;
+const FEAT_LOAD_BUDGET_BYTES = 19220;
+const FIX_LOAD_BUDGET_BYTES = 19710;
+const LAND_LOAD_BUDGET_BYTES = 52630;
+const UPDATE_LOAD_BUDGET_BYTES = 7580;
 
 const CYCLE_LOAD_BUDGETS = {
   audit: AUDIT_LOAD_BUDGET_BYTES,

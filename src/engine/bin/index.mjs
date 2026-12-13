@@ -174,6 +174,7 @@ async function dispatchSubcommand(args) {
       const auditResult = await AuditRunner.audit({
         isHygieneSkipped: args.isHygieneSkipped,
         isStrict: args.isStrict,
+        requiredChecks: args.requiredChecks,
       });
 
       return auditResult;

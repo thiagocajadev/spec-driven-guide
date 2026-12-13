@@ -6,7 +6,7 @@
  * package-lock.json), and promotes
  * `## [Unreleased]` in CHANGELOG.md to that version, dated today.
  *
- *   node bump.mjs <feat|fix|docs|land|audit|major|patch|minor|auto>
+ *   node bump.mjs <feat|fix|docs|land|audit|refactor|major|patch|minor|auto>
  *
  * `auto` derives the level from the commits since the last tag, with the table
  * release-please applies in CI. Git is only read, never written: staging,
@@ -28,6 +28,7 @@ const LEVEL_BY_TYPE = {
   docs: "patch",
   land: "patch",
   audit: "patch",
+  refactor: "patch",
   major: "major",
   patch: "patch",
   minor: "minor",

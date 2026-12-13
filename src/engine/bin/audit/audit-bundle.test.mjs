@@ -13,6 +13,7 @@ const {
   pickResultIcon,
   describeCompliance,
   judgeStrict,
+  judgeRequired,
   judgeTestBlocks,
 } = AuditRunner;
 
@@ -729,4 +730,162 @@ describe("AuditRunner.judgeTestBlocks", () => {
 
     assert.deepStrictEqual(actualFindings, expectedFindings);
   });
+});
+
+describe("AuditRunner.judgeRequired", () => {
+  it("fails only the skipped checks --require names, and leaves other skips alone", () => {
+    const entries = [
+      {
+        label: "Kit Sync",
+        verdict: { isSkipped: true },
+        reason: "release not compared",
+      },
+      {
+        label: "Router Sync",
+        verdict: { isFailure: false },
+        reason: "AGENTS.md matches its canon",
+      },
+      {
+        label: "Writing Voice",
+        verdict: { isSkipped: true },
+        reason: "skipped: runs on spec-driven-guide itself",
+      },
+    ];
+
+    const expectedFailures = [true, false, false];
+    const expectedReason = "required: release not compared";
+    const actualEntries = judgeRequired(entries, {
+      requiredChecks: ["kit", "router"],
+    });
+
+    const actualFailures = actualEntries.map((entry) =>
+      Boolean(entry.verdict.isFailure),
+    );
+
+    const actualReason = actualEntries[0].reason;
+
+    assert.deepEqual(actualFailures, expectedFailures);
+    assert.equal(actualReason, expectedReason);
+  });
+});
+
+/**
+ * why: findings 1 and 7 of the v12 audit, end to end through the CLI. A pull
+ * request could switch the release comparison off by deleting the manifest,
+ * and a consumer's CI had no flag that made "the comparison ran" a condition.
+ */
+describe("the audit's --require option", () => {
+  const ENTRY_POINT = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../index.mjs",
+  );
+
+  const REQUIRE_BOTH = ["--skip-hygiene", "--require", "kit,router"];
+
+  it("passes a healthy kit with --require kit,router", () => {
+    const projectRoot = installProject();
+
+    try {
+      const expectedStatus = 0;
+      const actualStatus = runAudit(projectRoot, REQUIRE_BOTH).status;
+
+      assert.equal(actualStatus, expectedStatus);
+    } finally {
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("turns a skipped Kit Sync and Router Sync into failures", () => {
+    const projectRoot = installProject();
+
+    try {
+      const manifestPath = path.join(projectRoot, ".ai", ".sdg-manifest.json");
+      const manifest = JSON.parse(
+        fileSystem.readFileSync(manifestPath, "utf8"),
+      );
+
+      fileSystem.writeFileSync(
+        manifestPath,
+        JSON.stringify({ ...manifest, sdgAgentVersion: "0.0.1" }),
+      );
+
+      const expectedStatuses = [0, 1];
+      const expectedKitLine = /Kit Sync\s+· required: release not compared/;
+      const expectedRouterLine = /Router Sync\s+· required: skipped/;
+      const plainRun = runAudit(projectRoot, ["--skip-hygiene"]);
+      const requiredRun = runAudit(projectRoot, REQUIRE_BOTH);
+      const actualStatuses = [plainRun.status, requiredRun.status];
+      const actualOutput = requiredRun.stdout;
+
+      assert.deepEqual(actualStatuses, expectedStatuses);
+      assert.match(actualOutput, expectedKitLine);
+      assert.match(actualOutput, expectedRouterLine);
+    } finally {
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("fails a kit whose manifest was deleted, with no flag asked", () => {
+    const projectRoot = installProject();
+
+    try {
+      fileSystem.rmSync(path.join(projectRoot, ".ai", ".sdg-manifest.json"));
+
+      const expectedStatus = 1;
+      const expectedKitLine = /Kit Sync\s+· MANIFEST_MISSING/;
+      const outcome = runAudit(projectRoot, ["--skip-hygiene"]);
+      const actualStatus = outcome.status;
+      const actualOutput = outcome.stdout;
+
+      assert.equal(actualStatus, expectedStatus);
+      assert.match(actualOutput, expectedKitLine);
+    } finally {
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("exits 1 on a name it does not know, listing the valid ones", () => {
+    const projectRoot = installProject();
+
+    try {
+      const expectedStatus = 1;
+      const expectedMessage =
+        /--require does not know "nope"\. Valid names: kit, router\./;
+
+      const outcome = runAudit(projectRoot, ["--require", "kit,nope"]);
+      const actualStatus = outcome.status;
+      const actualMessage = outcome.stderr;
+
+      assert.equal(actualStatus, expectedStatus);
+      assert.match(actualMessage, expectedMessage);
+    } finally {
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  function installProject() {
+    const projectRoot = fileSystem.mkdtempSync(
+      path.join(os.tmpdir(), "sdg-require-"),
+    );
+
+    spawnSync(process.execPath, [ENTRY_POINT, "init", "--quick"], {
+      cwd: projectRoot,
+      encoding: "utf8",
+    });
+
+    fileSystem.writeFileSync(path.join(projectRoot, "README.md"), "# Demo\n");
+
+    const installedRoot = projectRoot;
+    return installedRoot;
+  }
+
+  function runAudit(projectRoot, auditArguments) {
+    const outcome = spawnSync(
+      process.execPath,
+      [ENTRY_POINT, "audit", ...auditArguments],
+      { cwd: projectRoot, encoding: "utf8" },
+    );
+
+    return outcome;
+  }
 });

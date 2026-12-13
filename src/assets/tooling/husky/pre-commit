@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # SDG Gate: pre-commit code review.
 #
-# Four stages: staged diff -> review prompt -> LLM CLI -> verdict.
+# Stages: staged diff -> review prompt -> LLM CLI -> verdict.
 #
 # The review is opt-in. With SDG_GATE_LLM empty the hook exits 0 and reviews
 # nothing, so this file stays inert until a developer wires a command into it.
@@ -20,7 +20,7 @@ if [ -f .ai/kit/tooling/scripts/check-secrets.mjs ]; then
 fi
 
 # why: an agent can write a package name that does not exist, and anyone can
-# register that name later. Only a staged package.json is read, and an
+# register that name later. Every staged manifest is read, and an
 # unreachable registry skips with a note instead of blocking the commit.
 if [ -f .ai/kit/tooling/scripts/check-dependencies.mjs ]; then
   node .ai/kit/tooling/scripts/check-dependencies.mjs || exit 1

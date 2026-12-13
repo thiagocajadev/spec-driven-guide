@@ -62,6 +62,15 @@ const VOICE_DIRECTORIES = [
   path.join("src", "assets", "skills"),
   path.join("src", "content"),
 ];
+/**
+ * The names `--require` takes, each mapped to the summary label of the check
+ * whose skip it turns into a failure.
+ */
+const REQUIRABLE_CHECKS = Object.freeze({
+  kit: "Kit Sync",
+  router: "Router Sync",
+});
+const EXIT_FAILURE = 1;
 const { bootstrapIfDirect, isMaintainerMode } = FsUtils;
 
 async function auditGovernance(options = {}) {
@@ -76,14 +85,50 @@ async function auditGovernance(options = {}) {
  * the same process, `update --auto`, which compares two audits.
  */
 async function dispatchGovernanceAudit(options) {
+  const unknownChecks = listUnknownRequiredChecks(options.requiredChecks);
+
+  if (unknownChecks.length > 0) {
+    const rejectedAudit = rejectUnknownChecks(unknownChecks);
+    return rejectedAudit;
+  }
+
   const auditResults = orchestrateGovernanceAudit(options);
   const auditSummary = reportSummary(auditResults, options);
 
   if (auditSummary.totalFailures > 0) {
-    process.exitCode = 1;
+    process.exitCode = EXIT_FAILURE;
   }
 
   return auditSummary;
+}
+
+function listUnknownRequiredChecks(requiredChecks = []) {
+  const unknownChecks = requiredChecks.filter(
+    (checkName) => !Object.hasOwn(REQUIRABLE_CHECKS, checkName),
+  );
+
+  return unknownChecks;
+}
+
+/**
+ * why: a misspelt name required nothing, so the CI step that asked for the
+ * release comparison passed without it. The audit refuses to run instead.
+ */
+function rejectUnknownChecks(unknownChecks) {
+  const unknownList = unknownChecks
+    .map((checkName) => `"${checkName}"`)
+    .join(", ");
+
+  const validList = Object.keys(REQUIRABLE_CHECKS).join(", ");
+
+  console.error(
+    `\n  ❌ --require does not know ${unknownList}. Valid names: ${validList}.\n`,
+  );
+
+  process.exitCode = EXIT_FAILURE;
+
+  const rejectedAudit = { totalFailures: 0, failingChecks: [], unknownChecks };
+  return rejectedAudit;
 }
 
 function orchestrateGovernanceAudit(options) {
@@ -808,7 +853,10 @@ function reportSummary(results, options = {}) {
   console.log("  AUDIT SUMMARY");
   console.log("─".repeat(50));
 
-  const entries = judgeStrict(listSummaryEntries(results), options);
+  const entries = judgeRequired(
+    judgeStrict(listSummaryEntries(results), options),
+    options,
+  );
 
   for (const { label, verdict, reason } of entries) {
     printResult(label, verdict, reason);
@@ -931,23 +979,57 @@ function judgeStrict(entries, options = {}) {
     const isAskedSkip =
       entry.label === HYGIENE_LABEL && Boolean(options.isHygieneSkipped);
 
-    const isStrictFailure =
-      !entry.verdict?.isFailure &&
-      Boolean(entry.verdict?.isSkipped) &&
-      !isAskedSkip;
-
-    const judgedEntry = isStrictFailure
-      ? {
-          ...entry,
-          verdict: { ...entry.verdict, isFailure: true },
-          reason: `strict: ${entry.reason ?? "skipped"}`,
-        }
-      : entry;
+    const judgedEntry =
+      isSettledSkip(entry) && !isAskedSkip
+        ? failSkippedEntry(entry, "strict")
+        : entry;
 
     return judgedEntry;
   });
 
   return strictEntries;
+}
+
+/**
+ * why: `--strict` fails every skip, and in a project other than this one
+ * Writing Voice always skips, so CI had no flag that made "the release
+ * comparison ran" a condition. `--require` names the checks whose skip fails
+ * and leaves every other check as it is.
+ */
+function judgeRequired(entries, options = {}) {
+  const requiredLabels = new Set(
+    (options.requiredChecks ?? []).map(
+      (checkName) => REQUIRABLE_CHECKS[checkName],
+    ),
+  );
+
+  const requiredEntries = entries.map((entry) => {
+    const judgedEntry =
+      requiredLabels.has(entry.label) && isSettledSkip(entry)
+        ? failSkippedEntry(entry, "required")
+        : entry;
+
+    return judgedEntry;
+  });
+
+  return requiredEntries;
+}
+
+function isSettledSkip(entry) {
+  const settledSkip =
+    !entry.verdict?.isFailure && Boolean(entry.verdict?.isSkipped);
+
+  return settledSkip;
+}
+
+function failSkippedEntry(entry, prefix) {
+  const failedEntry = {
+    ...entry,
+    verdict: { ...entry.verdict, isFailure: true },
+    reason: `${prefix}: ${entry.reason ?? "skipped"}`,
+  };
+
+  return failedEntry;
 }
 
 function countSettled(verdicts, flag) {
@@ -1034,6 +1116,8 @@ export const AuditRunner = {
   pickResultIcon,
   describeCompliance,
   judgeStrict,
+  judgeRequired,
+  REQUIRABLE_CHECKS,
 };
 
 bootstrapIfDirect(import.meta.url, () =>
@@ -1042,5 +1126,5 @@ bootstrapIfDirect(import.meta.url, () =>
 
 function reportAuditError(error) {
   console.error("Audit failed:", error);
-  process.exit(1);
+  process.exit(EXIT_FAILURE);
 }

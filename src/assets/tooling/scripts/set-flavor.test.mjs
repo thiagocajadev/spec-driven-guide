@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import fileSystem from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 import { SetFlavor } from "./set-flavor.mjs";
 import { InstructionAssembler } from "../../../engine/lib/domain/instruction-assembler.mjs";
@@ -10,6 +12,11 @@ import { SyncChecker } from "../../../engine/bin/audit/check-sync.mjs";
 
 const { planFlavorSwitch, switchFromCommandLine } = SetFlavor;
 const { buildMasterInstructions } = InstructionAssembler;
+
+const SCRIPT_PATH = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "set-flavor.mjs",
+);
 
 const KIT_FLAVORS = ["hexagonal", "legacy", "lite", "mvc", "vertical-slice"];
 const PACKAGE_VERSION = "12.0.0";
@@ -246,5 +253,39 @@ describe("set-flavor", () => {
     );
 
     assert.equal(actualExitCode, expectedExitCode);
+  });
+
+  it("runs when the script is reached through a link, not only by its real path", (testContext) => {
+    const projectRoot = makeProject({ flavor: "lite" });
+    const linkRoot = fileSystem.mkdtempSync(
+      path.join(os.tmpdir(), "set-flavor-link-"),
+    );
+
+    const linkPath = path.join(linkRoot, "scripts");
+    fileSystem.symlinkSync(
+      path.dirname(SCRIPT_PATH),
+      linkPath,
+      process.platform === "win32" ? "junction" : "dir",
+    );
+
+    testContext.after(() => {
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+      fileSystem.rmSync(linkRoot, { recursive: true, force: true });
+    });
+
+    const outcome = spawnSync(
+      process.execPath,
+      [path.join(linkPath, "set-flavor.mjs"), "mvc"],
+      { cwd: projectRoot, encoding: "utf8" },
+    );
+
+    const expectedStatus = 0;
+    const expectedFlavor = "mvc";
+    const actualStatus = outcome.status;
+    const actualFlavor = readProject(projectRoot).manifest.selections.flavor;
+    const actualStderr = outcome.stderr;
+
+    assert.equal(actualStatus, expectedStatus, actualStderr);
+    assert.equal(actualFlavor, expectedFlavor);
   });
 });

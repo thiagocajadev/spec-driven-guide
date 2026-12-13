@@ -18,6 +18,7 @@ const REPOSITORY_ROOT = path.resolve(
 const WORKFLOW_FILES = [
   ".github/workflows/ci.yml",
   "src/assets/tooling/github-actions/release-please.yml",
+  "src/assets/tooling/github-actions/kit-audit.yml",
 ];
 
 // why: anchored at the indent, so a commented step (`# - uses:`) never matches.

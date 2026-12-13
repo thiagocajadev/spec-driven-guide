@@ -182,21 +182,52 @@ function daysAgo(isoDate) {
   return daysResult;
 }
 
+const MANIFEST_STATE = Object.freeze({
+  loaded: "loaded",
+  absent: "absent",
+  unreadable: "unreadable",
+});
+
+const LEADING_BYTE_ORDER_MARK = /^\uFEFF/;
+
 function loadManifest(projectRoot) {
+  const { manifest } = inspectManifest(projectRoot);
+  return manifest;
+}
+
+/**
+ * why: the audit has to tell a manifest that is not there from one that does
+ * not parse, since either one beside a kit on disk fails and each has its own
+ * fix. A UTF-8 byte order mark, which Windows PowerShell 5 and Notepad write,
+ * is stripped first: `require` accepts it and `JSON.parse` rejects it, so the
+ * same file read as a manifest to one tool and as nothing to the audit.
+ */
+function inspectManifest(projectRoot) {
   const manifestPath = path.join(projectRoot, ".ai", ".sdg-manifest.json");
 
   if (!fileSystem.existsSync(manifestPath)) {
-    const missingResult = null;
-    return missingResult;
+    const absentManifest = { manifest: null, state: MANIFEST_STATE.absent };
+    return absentManifest;
   }
 
   try {
-    const content = fileSystem.readFileSync(manifestPath, "utf8");
-    const manifest = JSON.parse(content);
-    return manifest;
+    const content = fileSystem
+      .readFileSync(manifestPath, "utf8")
+      .replace(LEADING_BYTE_ORDER_MARK, "");
+
+    const loadedManifest = {
+      manifest: JSON.parse(content),
+      state: MANIFEST_STATE.loaded,
+    };
+
+    return loadedManifest;
   } catch {
-    const errorResult = null;
-    return errorResult;
+    const unreadableManifest = {
+      manifest: null,
+      state: MANIFEST_STATE.unreadable,
+    };
+
+    return unreadableManifest;
   }
 }
 
@@ -208,4 +239,6 @@ export const ManifestUtils = {
   compareHashes,
   daysAgo,
   loadManifest,
+  inspectManifest,
+  MANIFEST_STATE,
 };

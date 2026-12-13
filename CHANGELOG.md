@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`audit --require kit,router` fails when the release comparison did not run.** A required check that skips counts as a failure, so a pipeline can demand that Kit Sync and Router Sync ran. An unknown name exits 1 and lists the valid ones.
+
+- **`kit-audit.yml`, a pull-request check that audits the committed kit against the release the base branch pins.** Inert in `.ai/kit/tooling/github-actions/` until copied to `.github/workflows/`. It reads the pin from the base branch, installs that release outside the checkout so the pull request cannot supply its own auditor, and runs `audit --skip-hygiene --require kit,router`. A pull request that moves the pin forward to a release from v12 on, as an update does, is audited with the new release and the move is announced; a move back, or below v12, fails.
+
 - **`land:` puts security first and proposes the flavor from evidence.** Two phases join the inception cycle: SECURITY, after the survey, models the product's threats (`security.md`, Phase 0), picks the ASVS level and writes `## Security baseline` into `context.md` with the date and the URL of every source read; ARCHITECTURE, after the stack, proposes a flavor from what the tree shows (layers → `mvc`, folders per feature → `vertical-slice`, no pattern → `legacy`, greenfield or no evidence → `lite`). STACK checks advisories per declared entry, and the security baseline (auth model, secrets, input validation, the advisories found) moves into the Foundation epic. The allow-list becomes its own section and gains `osv.dev`, for advisories per ecosystem. The order is now VISION, SURVEY, SECURITY, STACK, ARCHITECTURE, SCOPE, BACKLOG, STOP.
 
 - **A `hexagonal` flavor for projects laid out as Domain, Application and Infrastructure.** One rule, dependencies point inward to a core that owns its ports, with a table mapping the Onion and Clean layer names onto it, so one flavor covers the three styles. A started .NET or Java project in that layout fell to `vertical-slice` or `legacy` before. `land:`, Phase ARCHITECTURE, proposes it when the tree shows those layers; `--flavor hexagonal` and the wizard offer it.
@@ -49,11 +53,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The package no longer publishes the kit's tests and their fixtures.** `files` leaves out `src/assets/**/*.test.mjs` and `src/assets/tooling/hooks/fixtures/`, which no install reads; the repository keeps them, and `npm test` runs them there.
+
+- **`land:`'s END commit stages `.ai/.sdg-manifest.json` and `AGENTS.md` beside the backlog files** when Phase ARCHITECTURE switched the flavor, so teammates and `update --auto` see a clean tree. `audit:` reads `## Security baseline` in `context.md`, reports its age and offers the advisory lookup again when `stack.md` changed. Moving Off Legacy records the target flavor, loads its rules for the code that moves, and runs `set-flavor.mjs` when the last route has moved. The OWASP Top 10 source is `top10.owasp.org`, where `owasp.org/Top10/` now redirects. The router's first line covers a kit kept out of git: missing, or flagged by `audit`, run the `restore` command it prints.
+
+- **`refactor:` is a PATCH release**, as `versioning.md`'s table says: `bump.mjs` accepts it, and END files it under `### Changed`.
+
 - **BREAKING: the kit is committed with the project, and the audit compares it with the release the manifest pins.** The managed block of `.gitignore` no longer ignores `.ai/kit/`, so a clone carries the kit and its hooks with no `restore`, and a release's change to the text the agent obeys shows in a pull request. A `.ai/kit/` line the developer writes above the block survives every install, for a project that keeps the kit out of git. The kit ships every flavor under `instructions/flavors/<name>/`, replacing `instructions/flavor/`, and the router's flavor line names `flavors/<chosen>/principles.md`; it leaves out the package's `*.test.mjs` files and the fixtures only they read, which one predicate in `manifest-utils.mjs` decides for the hashes, the copy, the removal report and the maintainer mirror. With the CLI at the pinned version, Kit Sync fails a kit file or a manifest hash that differs from that release, and a kit file the release does not carry, naming each; this closes a pull request that edits a kit file and its hash together. A kit file is compared by its text, so a Windows checkout with `core.autocrlf` that turned its line endings into CRLF still matches, and a change to the text still fails. A `.DS_Store`, `Thumbs.db` or `desktop.ini` a file manager leaves in the kit is not counted as an extra file. Another version compares the kit with the manifest only and counts the release comparison as skipped, with the command that runs it. `restore` becomes the repair for a flagged kit: it checks the rebuilt kit against the manifest the install wrote, so an edited hash no longer fails the repair, and it ends by pointing at `git diff -- .ai/kit`. `update --auto` waits on an uncommitted change in `.ai/kit/`, and `update --yes` ends by asking for one commit with the kit. `tooling/README.md` gains a CI recipe that audits with the pinned version and widens its `CODEOWNERS` recipe to the kit and the manifest. `docs/guides/MIGRATION-v12.md` lists the steps, the opt-out and what the comparison leaves open. The router's restore line now says to run the `restore` command the audit prints, shorter than the line it replaces, so the router and every routed load stay under their ceilings.
 
 - **`check-dependencies` reads every manifest the change stages, and names it.** It read the root `package.json` only. It now finds each supported manifest at any depth (`node_modules` left out), so a nested `package.json` in a workspace is read too, and each finding starts with its manifest's path. A manifest the change deletes adds nothing, where a deleted `package.json` used to refuse the commit. Reading and asking moved into `dependency-manifests.mjs` and `dependency-registries.mjs`, the base the next ecosystems plug into: a reader per manifest kind, and an adapter per registry with an injected `fetch` that accepts HTTPS only. A registry that does not answer is asked once per run.
 
 ### Fixed
+
+- **A missing or unreadable manifest no longer turns the kit comparison into a green skip.** With `.ai/kit/` on disk, Kit Sync and Router Sync fail when `.ai/.sdg-manifest.json` is absent, does not parse, or lacks its version or selections, and say which. A leading UTF-8 BOM is stripped before parsing. A project with neither kit nor manifest still skips.
+
+- **`check-citations` resolves a name to the project's file again when the kit is committed.** Git's list now leaves out `.ai/kit/`, so `context.md:1` finds `.ai/backlog/context.md` instead of matching the kit's template too.
+
+- **`set-flavor.mjs` runs through a junction or symlink**, where it exited 0 and wrote nothing. Its exit codes are named.
+
+- **`update --yes` stops telling a project that keeps `.ai/kit/` out of git to commit it.**
+
+- **The v12 migration guide has a step for teammates**: after pulling the update commit, `git clean -fd .ai/kit` clears the old kit's test files, and a branch cut before the update is rebased.
 
 - **The npm description names fewer harnesses.** The `description` of `package.json`, shown on the npm page, names Claude Code, Codex and Antigravity and any harness that reads `AGENTS.md`, as the README does, instead of nine tools, two of them under names their vendors dropped.
 

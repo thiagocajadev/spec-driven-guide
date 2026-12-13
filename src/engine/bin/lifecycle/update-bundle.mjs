@@ -6,6 +6,7 @@
 import fileSystem from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 
 import { ManifestUtils } from "../../lib/domain/manifest-utils.mjs";
 import { KitEmission } from "../../lib/domain/kit-emission.mjs";
@@ -329,10 +330,33 @@ async function applyUpdate(targetDirectory, manifest, plan) {
 
   await auditWhereItReads(targetDirectory);
 
-  console.log(KIT_COMMIT_REMINDER);
+  if (!isKitIgnored(targetDirectory)) {
+    console.log(KIT_COMMIT_REMINDER);
+  }
 
   const appliedPlan = success(plan);
   return appliedPlan;
+}
+
+/**
+ * why: a project that keeps `.ai/kit/` out of git has nothing to commit there,
+ * so the reminder would send it to a commit that never includes the kit. Git
+ * answers 0 only for a path an ignore rule matches; no repository or no match
+ * is a non-zero exit, and the reminder stays.
+ */
+function isKitIgnored(targetDirectory) {
+  try {
+    execFileSync("git", ["check-ignore", "-q", ".ai/kit"], {
+      cwd: targetDirectory,
+      stdio: "ignore",
+    });
+
+    const isIgnored = true;
+    return isIgnored;
+  } catch {
+    const isIgnored = false;
+    return isIgnored;
+  }
 }
 
 /**

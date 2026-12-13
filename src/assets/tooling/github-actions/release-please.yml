@@ -3,7 +3,7 @@
 #
 # Inert until copied to .github/workflows/ in the consuming project.
 #
-# On every push to the default branch it reads the commits since the last tag,
+# On every push to `main` it reads the commits since the last tag,
 # computes the next version from their types (feat = minor, fix and perf =
 # patch, a `!` marker or a BREAKING CHANGE footer = major), and opens or updates
 # a release PR carrying the version bump and the generated CHANGELOG. Merging

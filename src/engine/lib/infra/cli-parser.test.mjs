@@ -136,6 +136,36 @@ describe("CliParser", () => {
       assert.deepEqual(actualAutoUpdates, expectedAutoUpdates);
     });
 
+    it("reads --require, spaced or with =, as a comma-separated list, keeps an empty value, and never takes it for the target", () => {
+      const inputs = [
+        ["audit", "--require", "kit, router"],
+        ["audit", "--require=kit,router"],
+        ["audit", "--require"],
+        ["audit", "--require="],
+        ["audit"],
+      ];
+
+      const expectedRequired = [
+        ["kit", "router"],
+        ["kit", "router"],
+        [""],
+        [""],
+        [],
+      ];
+
+      const expectedTargets = [null, null, null, null, null];
+      const actualRequired = inputs.map(
+        (input) => parseCliArgs(input).requiredChecks,
+      );
+
+      const actualTargets = inputs.map(
+        (input) => parseCliArgs(input).targetDirectory,
+      );
+
+      assert.deepEqual(actualRequired, expectedRequired);
+      assert.deepEqual(actualTargets, expectedTargets);
+    });
+
     it("does not expose an idioms field (legacy flag removed in v5.0)", () => {
       const input = ["init", "--flavor", "lite"];
 

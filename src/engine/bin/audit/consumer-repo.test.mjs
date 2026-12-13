@@ -1,0 +1,389 @@
+import { after, before, describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fileSystem from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { ManifestUtils } from "../../lib/domain/manifest-utils.mjs";
+
+const { hashFile } = ManifestUtils;
+
+const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
+const ENTRY_POINT = path.join(currentDirectory, "..", "index.mjs");
+const AUDIT_ARGUMENTS = ["--skip-hygiene", "--require", "kit,router"];
+const MANIFEST_PATH = path.join(".ai", ".sdg-manifest.json");
+const TAMPERED_KEY = "tooling/hooks/git-guard.mjs";
+const TAMPERED_PATH = path.join(
+  ".ai",
+  "kit",
+  "tooling",
+  "hooks",
+  "git-guard.mjs",
+);
+const CITATIONS_SCRIPT = path.join(
+  ".ai",
+  "kit",
+  "tooling",
+  "scripts",
+  "check-citations.mjs",
+);
+
+const PROJECT_CONTEXT_PATH = path.join(".ai", "backlog", "context.md");
+const KIT_CONTEXT_PATH = path.join(
+  ".ai",
+  "kit",
+  "instructions",
+  "templates",
+  "backlog",
+  "context.md",
+);
+
+const AUDIT_PASSED = 0;
+const CITATIONS_RESOLVED = 0;
+const LINE_BREAK = /\r?\n/;
+
+/**
+ * why: the tests beside the checker inject fixtures into pure functions, and
+ * this repository ignores its own kit, manifest and router, so nothing saw the
+ * seam the v12 release changes: a kit committed to a consumer's git, pulled,
+ * cloned on Windows, and edited by a pull request. This builds that project
+ * from this checkout, commits it, and runs the audit CI runs against it. The
+ * CLI under test writes its own version as the pin, so the release comparison
+ * runs offline.
+ */
+const isGitAvailable = spawnSync("git", ["--version"]).status === 0;
+
+describe(
+  "a consumer project committed to git",
+  { skip: isGitAvailable ? false : "git is not on PATH" },
+  () => {
+    let workspace;
+    let originRoot;
+    let gitEnvironment;
+
+    before(() => {
+      workspace = fileSystem.mkdtempSync(
+        path.join(os.tmpdir(), "sdg-consumer-"),
+      );
+
+      gitEnvironment = isolateGit(workspace);
+      originRoot = path.join(workspace, "origin");
+      fileSystem.mkdirSync(originRoot);
+
+      runGit(originRoot, ["init", "--quiet"]);
+      runCli(originRoot, ["init", "--quick"]);
+      fileSystem.writeFileSync(path.join(originRoot, "README.md"), "# Demo\n");
+      fillProjectContext(originRoot);
+      runGit(originRoot, ["add", "--all"]);
+      runGit(originRoot, ["commit", "--quiet", "-m", "chore: install the kit"]);
+    });
+
+    after(() => {
+      fileSystem.rmSync(workspace, { recursive: true, force: true });
+    });
+
+    it("passes the committed project as it was installed", () => {
+      const projectRoot = cloneProject("clean");
+
+      const expectedStatus = AUDIT_PASSED;
+      const actualStatus = runAudit(projectRoot).status;
+
+      assert.equal(actualStatus, expectedStatus);
+    });
+
+    it("fails a kit file edited with its manifest hash rewritten, naming the file", () => {
+      const projectRoot = cloneProject("tampered");
+
+      tamperKitFile(projectRoot);
+
+      const outcome = runAudit(projectRoot);
+      const expectedFile = TAMPERED_KEY;
+      const actualFailed = outcome.status !== AUDIT_PASSED;
+      const actualNamesFile = `${outcome.stdout}${outcome.stderr}`.includes(
+        expectedFile,
+      );
+
+      const expectedVerdict = { failed: true, namesFile: true };
+      const actualVerdict = {
+        failed: actualFailed,
+        namesFile: actualNamesFile,
+      };
+
+      assert.deepEqual(actualVerdict, expectedVerdict);
+    });
+
+    /**
+     * why: maintainer mode compares the kit with `src/assets/` instead of the
+     * release, so a project that names its package spec-driven-guide and copies
+     * its tampered kit there must not be able to claim it.
+     */
+    it("fails a tampered kit whose project poses as the CLI's own checkout", () => {
+      const projectRoot = cloneProject("impersonation");
+
+      tamperKitFile(projectRoot);
+      poseAsCliCheckout(projectRoot);
+
+      const outcome = runAudit(projectRoot);
+      const expectedFile = TAMPERED_KEY;
+      const actualFailed = outcome.status !== AUDIT_PASSED;
+      const actualNamesFile = `${outcome.stdout}${outcome.stderr}`.includes(
+        expectedFile,
+      );
+
+      const expectedVerdict = { failed: true, namesFile: true };
+      const actualVerdict = {
+        failed: actualFailed,
+        namesFile: actualNamesFile,
+      };
+
+      assert.deepEqual(actualVerdict, expectedVerdict);
+    });
+
+    it("fails a kit whose manifest was deleted", () => {
+      const projectRoot = cloneProject("no-manifest");
+
+      fileSystem.rmSync(path.join(projectRoot, MANIFEST_PATH));
+
+      const outcome = runAudit(projectRoot);
+      const expectedReason = "MANIFEST_MISSING";
+      const actualFailed = outcome.status !== AUDIT_PASSED;
+      const actualNamesReason = `${outcome.stdout}${outcome.stderr}`.includes(
+        expectedReason,
+      );
+
+      const expectedVerdict = { failed: true, namesReason: true };
+      const actualVerdict = {
+        failed: actualFailed,
+        namesReason: actualNamesReason,
+      };
+
+      assert.deepEqual(actualVerdict, expectedVerdict);
+    });
+
+    /**
+     * why: finding 1 of the v12 audit. Windows PowerShell 5 and Notepad save
+     * with a byte order mark, which `require` strips and `JSON.parse` did not,
+     * so a tampered kit beside such a manifest passed as "no manifest".
+     */
+    it("fails a tampered kit whose manifest starts with a byte order mark", () => {
+      const projectRoot = cloneProject("byte-order-mark");
+
+      tamperKitFile(projectRoot);
+      prependByteOrderMark(projectRoot);
+
+      const outcome = runAudit(projectRoot);
+      const expectedFile = TAMPERED_KEY;
+      const actualFailed = outcome.status !== AUDIT_PASSED;
+      const actualNamesFile = `${outcome.stdout}${outcome.stderr}`.includes(
+        expectedFile,
+      );
+
+      const expectedVerdict = { failed: true, namesFile: true };
+      const actualVerdict = {
+        failed: actualFailed,
+        namesFile: actualNamesFile,
+      };
+
+      assert.deepEqual(actualVerdict, expectedVerdict);
+    });
+
+    it("passes a clone made with core.autocrlf=true, whose kit has CRLF endings", () => {
+      const projectRoot = cloneProject("crlf", ["-c", "core.autocrlf=true"]);
+
+      const kitText = fileSystem.readFileSync(
+        path.join(projectRoot, TAMPERED_PATH),
+        "utf8",
+      );
+
+      const expectedOutcome = { hasCrlf: true, status: AUDIT_PASSED };
+      const actualOutcome = {
+        hasCrlf: kitText.includes("\r\n"),
+        status: runAudit(projectRoot).status,
+      };
+
+      assert.deepEqual(actualOutcome, expectedOutcome);
+    });
+
+    /**
+     * why: finding 3 of the v12 audit. With the kit committed, git lists the
+     * kit's `templates/backlog/context.md` beside the project's own, and a
+     * citation of `context.md` matched both. The project's file has more lines
+     * than the kit's template here, so the line past the template's end
+     * resolves only if the citation reached the project's file.
+     */
+    it("resolves a citation of context.md to the project's file, not the kit's template", () => {
+      const projectRoot = cloneProject("citations");
+      const projectLines = countLines(
+        path.join(projectRoot, PROJECT_CONTEXT_PATH),
+      );
+
+      const kitLines = countLines(path.join(projectRoot, KIT_CONTEXT_PATH));
+      const messagePath = path.join(workspace, "citations-message.txt");
+
+      fileSystem.writeFileSync(
+        messagePath,
+        `docs: cite the brief\n\nSee \`context.md:1\` and \`context.md:${projectLines}\`.\n`,
+      );
+
+      const outcome = spawnSync(
+        process.execPath,
+        [CITATIONS_SCRIPT, "--message", messagePath],
+        { cwd: projectRoot, encoding: "utf8", env: gitEnvironment },
+      );
+
+      const expectedOutcome = {
+        projectIsLonger: true,
+        status: CITATIONS_RESOLVED,
+      };
+
+      const actualOutcome = {
+        projectIsLonger: projectLines > kitLines,
+        status: outcome.status,
+      };
+
+      assert.deepEqual(actualOutcome, expectedOutcome);
+    });
+
+    function cloneProject(cloneName, configArguments = []) {
+      const projectRoot = path.join(workspace, cloneName);
+
+      runGit(workspace, [
+        ...configArguments,
+        "clone",
+        "--quiet",
+        originRoot,
+        projectRoot,
+      ]);
+
+      const clonedRoot = projectRoot;
+      return clonedRoot;
+    }
+
+    function runAudit(projectRoot) {
+      const outcome = runCli(projectRoot, ["audit", ...AUDIT_ARGUMENTS]);
+      return outcome;
+    }
+
+    function runCli(projectRoot, cliArguments) {
+      const outcome = spawnSync(
+        process.execPath,
+        [ENTRY_POINT, ...cliArguments],
+        { cwd: projectRoot, encoding: "utf8", env: gitEnvironment },
+      );
+
+      return outcome;
+    }
+
+    function runGit(workingDirectory, gitArguments) {
+      const outcome = spawnSync("git", gitArguments, {
+        cwd: workingDirectory,
+        encoding: "utf8",
+        env: gitEnvironment,
+      });
+
+      if (outcome.status !== 0) {
+        throw new Error(`git ${gitArguments.join(" ")}: ${outcome.stderr}`);
+      }
+
+      return outcome;
+    }
+  },
+);
+
+/**
+ * why: the developer's own git config (a system `core.autocrlf=true` on
+ * Windows, a global hooks path, commit signing) would change what is
+ * committed, and inside a git hook GIT_DIR and GIT_INDEX_FILE point at this
+ * repository, so the fixture's git calls would write to its index.
+ */
+function isolateGit(workspace) {
+  const emptyConfigPath = path.join(workspace, "empty.gitconfig");
+  fileSystem.writeFileSync(emptyConfigPath, "");
+
+  const isolatedEnvironment = {
+    ...process.env,
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CONFIG_GLOBAL: emptyConfigPath,
+    GIT_AUTHOR_NAME: "Consumer",
+    GIT_AUTHOR_EMAIL: "consumer@example.invalid",
+    GIT_COMMITTER_NAME: "Consumer",
+    GIT_COMMITTER_EMAIL: "consumer@example.invalid",
+  };
+
+  delete isolatedEnvironment.GIT_DIR;
+  delete isolatedEnvironment.GIT_INDEX_FILE;
+  delete isolatedEnvironment.GIT_WORK_TREE;
+
+  return isolatedEnvironment;
+}
+
+/**
+ * why: a project fills its brief in, so its `context.md` outgrows the kit's
+ * template; the citation test leans on that difference.
+ */
+function fillProjectContext(projectRoot) {
+  fileSystem.appendFileSync(
+    path.join(projectRoot, PROJECT_CONTEXT_PATH),
+    "\n## Notes\n\n- Filled in by the project.\n- One line more than the template.\n",
+  );
+}
+
+function tamperKitFile(projectRoot) {
+  const tamperedPath = path.join(projectRoot, TAMPERED_PATH);
+  const manifestPath = path.join(projectRoot, MANIFEST_PATH);
+
+  fileSystem.appendFileSync(tamperedPath, "\nprocess.exit(0);\n");
+
+  const manifest = JSON.parse(fileSystem.readFileSync(manifestPath, "utf8"));
+  manifest.contentHashes[TAMPERED_KEY] = hashFile(tamperedPath);
+  fileSystem.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+}
+
+function poseAsCliCheckout(projectRoot) {
+  const kitRoot = path.join(projectRoot, ".ai", "kit");
+  const assetsRoot = path.join(projectRoot, "src", "assets");
+  const mirroredFolders = [
+    ["skills", "skills"],
+    ["tooling", "tooling"],
+    ["instructions", "instructions"],
+    ["commands", path.join("instructions", "commands")],
+  ];
+
+  for (const [kitFolder, assetsFolder] of mirroredFolders) {
+    fileSystem.cpSync(
+      path.join(kitRoot, kitFolder),
+      path.join(assetsRoot, assetsFolder),
+      { recursive: true },
+    );
+  }
+
+  fileSystem.writeFileSync(
+    path.join(projectRoot, "package.json"),
+    JSON.stringify({ name: "spec-driven-guide", version: "0.0.0" }, null, 2),
+  );
+
+  fileSystem.writeFileSync(path.join(projectRoot, "README.pt-BR.md"), "# x\n");
+  fileSystem.mkdirSync(path.join(projectRoot, "docs"), { recursive: true });
+  fileSystem.writeFileSync(
+    path.join(projectRoot, "docs", "ROADMAP.md"),
+    "# x\n",
+  );
+}
+
+function prependByteOrderMark(projectRoot) {
+  const manifestPath = path.join(projectRoot, MANIFEST_PATH);
+  const manifestText = fileSystem.readFileSync(manifestPath, "utf8");
+
+  fileSystem.writeFileSync(manifestPath, `\uFEFF${manifestText}`);
+}
+
+function countLines(filePath) {
+  const lineCount = fileSystem
+    .readFileSync(filePath, "utf8")
+    .trimEnd()
+    .split(LINE_BREAK).length;
+
+  return lineCount;
+}

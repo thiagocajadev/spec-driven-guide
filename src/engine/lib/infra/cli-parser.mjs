@@ -20,6 +20,7 @@ function parseCliArgs(argv) {
     check: argv.includes("--check"),
     isStrict: argv.includes("--strict"),
     isHygieneSkipped: argv.includes("--skip-hygiene"),
+    requiredChecks: parseListArg(argv, "--require"),
     isApproved: argv.includes("--yes"),
     isAuto: argv.includes("--auto"),
   };
@@ -34,7 +35,12 @@ function isPositionalArg(arg, index, tokens) {
   }
 
   const precedingToken = tokens[index - 1];
-  const flagsThatConsumeNextArg = ["--flavor", "--mode", "--track"];
+  const flagsThatConsumeNextArg = [
+    "--flavor",
+    "--mode",
+    "--track",
+    "--require",
+  ];
 
   const isPositional =
     !precedingToken || !flagsThatConsumeNextArg.includes(precedingToken);
@@ -50,6 +56,32 @@ function getArgValue(argv, flag) {
       : null;
 
   return value;
+}
+
+/**
+ * why: a flag given with no value keeps one empty name instead of vanishing,
+ * so the caller can refuse it rather than run as if nothing was asked.
+ */
+function parseListArg(argv, flag) {
+  const inlinePrefix = `${flag}=`;
+  const inlineArgument = argv.find((argument) =>
+    argument.startsWith(inlinePrefix),
+  );
+
+  if (!argv.includes(flag) && inlineArgument === undefined) {
+    const unstatedList = [];
+    return unstatedList;
+  }
+
+  // why: `--require=kit,router` is the form many CI files write; read silently
+  // as absent, it would turn the required checks back into optional ones.
+  const rawList =
+    inlineArgument === undefined
+      ? getArgValue(argv, flag)
+      : inlineArgument.slice(inlinePrefix.length);
+
+  const listedNames = (rawList ?? "").split(",").map((name) => name.trim());
+  return listedNames;
 }
 
 function validateInit(args) {
