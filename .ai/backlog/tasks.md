@@ -24,6 +24,7 @@
 
 ## Done
 
+- [DONE] feat: auto-update, epic E2, the policy and the registry reader (2026-12-13, branch `ai-driven/auto-update`, not pushed). `auto-update-policy.mjs` reads the releases, picks the newest of the installed major past a seven-day cooldown, and returns `skipped`, `current`, `notify` or `apply`.
 - [DONE] feat: auto-update, epic E1, the opt-out recorded (2026-12-13, branch `ai-driven/auto-update`, not pushed). The wizard step and `init --no-auto-update` write `selections.autoUpdate`, which a re-install keeps; absent reads as on.
 - [DONE] docs: the npm description names fewer harnesses (2026-12-13, branch `ai-driven/package-description`, not pushed). `package.json` `description` matches the README: Claude Code, Codex, Antigravity and any harness that reads `AGENTS.md`.
 - [DONE] docs: README opens with the install command (2026-12-13, branch `ai-driven/readme-slim`, not pushed). Fewer harness names, detail folded into `<details>` or moved to `docs/`, and `docs/reference/HARNESSES.md` built from official documentation read on 2026-12-13.
