@@ -4,3 +4,9 @@
 * text=auto eol=lf
 
 *.png binary
+
+# why: two branches that each close a cycle with a lesson add a line at the end
+# of learned.md, and git stops the merge on it every time. A probe of two ENDs
+# and a merge (2026-12-13) showed union keeping both lessons cleanly. Only
+# learned.md: union interleaved troubleshoot.md's multi-line records.
+.ai/backlog/learned.md merge=union
