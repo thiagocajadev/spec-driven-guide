@@ -49,14 +49,19 @@ import { LoadMeasure } from "./load-measure.mjs";
  * (`context.md`, Ceilings rise with the product): Phase SECURITY, Phase
  * ARCHITECTURE and the allow-list as its own section, 52062; E6 names the
  * `hexagonal` evidence in Phase ARCHITECTURE, 52165, rounded up.
+ *
+ * why: every route re-measured by the same run's E8, under the same standing
+ * approval: the router lists the `refactoring.md` skill (one line in every
+ * route): audit 20185, docs 44906, end 48918, feat 19181, fix 19669, land
+ * 52250, update 7556, each rounded up to the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 20130;
-const DOCS_LOAD_BUDGET_BYTES = 44850;
-const END_LOAD_BUDGET_BYTES = 48870;
-const FEAT_LOAD_BUDGET_BYTES = 19130;
-const FIX_LOAD_BUDGET_BYTES = 19620;
-const LAND_LOAD_BUDGET_BYTES = 52170;
-const UPDATE_LOAD_BUDGET_BYTES = 7490;
+const AUDIT_LOAD_BUDGET_BYTES = 20190;
+const DOCS_LOAD_BUDGET_BYTES = 44910;
+const END_LOAD_BUDGET_BYTES = 48920;
+const FEAT_LOAD_BUDGET_BYTES = 19190;
+const FIX_LOAD_BUDGET_BYTES = 19670;
+const LAND_LOAD_BUDGET_BYTES = 52250;
+const UPDATE_LOAD_BUDGET_BYTES = 7560;
 
 const CYCLE_LOAD_BUDGETS = {
   audit: AUDIT_LOAD_BUDGET_BYTES,

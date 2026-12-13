@@ -52,6 +52,8 @@ The agent that wrote the code reads its own intent into the diff. A fresh contex
 - **Two axes, reported apart**:
   1. **Fidelity to the SPEC**: each verification item met or not, with `file:line`; anything in the diff the SPEC did not ask for; anything the SPEC asked for that the diff lacks.
   2. **Code quality**: correctness bugs, plus the Reviewer Checklist above where a hunk raises a question it answers. An unmet item is a finding in the one report, never a stop: the reviewer cannot wait for a fix, and a stop would hide every finding after it.
+- **A blocking finding names how the code breaks**: the input, state or path that makes it fail. One the reviewer cannot name is optional.
+- **A finding seen stays reported**: the reviewer does not argue itself out of what it saw; the author answers it.
 - **Every finding gets an answer**: fixed, or declined with a reason. A finding nobody answered is still open at the Review Gate.
 
 **What keeps it cheap.** A reviewer starts cold and resends its whole context on every turn, so its cost grows with what it reads and how many turns it takes. The independence is what the review buys; everything else is trimmed.

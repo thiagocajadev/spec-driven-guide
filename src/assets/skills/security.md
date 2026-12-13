@@ -109,6 +109,7 @@ Fail Closed if: vulnerability **HIGH+** or policy violation.
 - **SCA**: Detect CVEs, abandoned libs, license compliance
 - **SBOM**: Mandatory generation attached to artifacts
 - **Provenance**: Verify package origins (Sigstore/Cosign)
+- **Cooldown**: A new release of a dependency waits a few days before it is adopted, unless it fixes a CVE that affects the project, and version bumps arrive grouped. A fresh malicious release is a common way into a package registry, and one is often caught within days.
 - **Reproducible Builds**: Guarantee integrity and isolation
 
 Fail Closed if: untrusted signature or critical CVE.

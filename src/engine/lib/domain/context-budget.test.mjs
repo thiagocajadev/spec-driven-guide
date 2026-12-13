@@ -90,9 +90,10 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: raised from 33410 by the cli-future run's E6 (2026-12-13), under the
  * developer's standing approval for growth that improves the product
  * (`context.md`, Ceilings rise with the product). The `hexagonal` flavor is
- * now the largest Phase CODE loads: 34565, rounded to the next ten.
+ * now the largest Phase CODE loads: 34565, rounded to the next ten. E8 adds
+ * the router's `refactoring.md` line: 34650.
  */
-const PHASE_CODE_BUDGET_BYTES = 34570;
+const PHASE_CODE_BUDGET_BYTES = 34650;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

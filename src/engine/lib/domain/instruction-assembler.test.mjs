@@ -780,8 +780,14 @@ describe("InstructionAssembler", () => {
      * check, which has to happen before any task, so it sits in the router;
      * the command's rules load only on an `Apply:` line: 160 bytes, 3743 in
      * the largest flavor, rounded to the next ten.
+     *
+     * why: raised from 3750 by the cli-future run's E8 (2026-12-13), under the
+     * developer's standing approval for growth that improves the product
+     * (`context.md`, Ceilings rise with the product). The router lists the
+     * `refactoring.md` skill, and `hexagonal`'s flavor line is the longest:
+     * 3832, rounded to the next ten.
      */
-    const TOKEN_BUDGET_BYTES = 3750;
+    const TOKEN_BUDGET_BYTES = 3840;
 
     it(`should stay under ${TOKEN_BUDGET_BYTES} bytes`, () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);

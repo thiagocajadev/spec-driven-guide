@@ -121,6 +121,11 @@ const SKILL_CATALOG = [
     description: "PR craft, reviewer checklist, fresh-context review",
   },
   {
+    path: ".ai/kit/skills/refactoring.md",
+    category: "surgical",
+    description: "a refactor, or an `audit:` that proposes one",
+  },
+  {
     path: ".ai/kit/skills/performance.md",
     category: "surgical",
     description: "Big-O budget, hot paths, profiling",

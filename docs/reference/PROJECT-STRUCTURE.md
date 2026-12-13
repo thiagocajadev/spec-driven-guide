@@ -33,6 +33,7 @@ your-project/
 │   │   │   ├── ui-ux.md         ← Design contract, presets, UX standards
 │   │   │   ├── visual-density.md ← Visual density in depth
 │   │   │   ├── review.md        ← PR craft, reviewer checklist, fresh-context review
+│   │   │   ├── refactoring.md   ← Smells and their treatment; a refactor changes no behavior
 │   │   │   ├── performance.md   ← Big-O budget, hot paths, profiling
 │   │   │   ├── domain.md        ← DDD-Lite: aggregates, value objects, ubiquitous language
 │   │   │   ├── versioning.md    ← Commit shape, the bump table, the two release modes
@@ -76,7 +77,7 @@ Each skill is a self-contained ruleset that opens with `name` and `description` 
 
 - **`code-style.md`** loads at every Phase CODE entry. It holds the code style rules, the YAGNI ladder with its never-cut list, and the `WorkChecklist`, whose Form items Phase TEST verifies on every changed file through the heuristics in `governance.mjs`.
 - **Domain skills** (`api-design.md`, `data-access.md`, `sql-style.md`, `ci-cd.md`, `cloud.md`, `ui-ux.md`) load when the task touches that domain. The router groups them as Backend and Frontend.
-- **Surgical skills** (`testing.md`, `security.md`, `observability.md`, `review.md`, `performance.md`, `domain.md`, `visual-density.md`, `writing-soul.md`) load only when the task directly touches their concern. `review.md` also holds the fresh-context review that an `[M]` or `[L]` change, or one touching auth, data or money, gets before the TEST stop.
+- **Surgical skills** (`testing.md`, `security.md`, `observability.md`, `review.md`, `refactoring.md`, `performance.md`, `domain.md`, `visual-density.md`, `writing-soul.md`) load only when the task directly touches their concern. `review.md` also holds the fresh-context review that an `[M]` or `[L]` change, or one touching auth, data or money, gets before the TEST stop.
 - **`versioning.md`** holds the commit subject the `commit-msg` hook enforces, the table that derives MAJOR, MINOR or PATCH from the commit type, and the two release modes a project declares as `release` in `context.md`: `derived`, where CI computes the version and writes `CHANGELOG.md` from the commit bodies, and `manual`, where the bump runs locally. `sdg-end.md` loads it on every Phase END.
 - **The writing skills.** `writing-soul.md` states each voice rule as a defect class plus the test that detects it. `checklist-soul.md` holds the passes that check a draft. `lexicon/<language>.md` holds the concrete instances of each class in one language, which `tooling/hooks/writing-lint.mjs` reads at runtime. `writing-readme.md` governs the banner above a README's first paragraph. `docs:`, `land:` and `end:` load the first two; `docs:` adds `writing-readme.md` when the cycle touches a README.
 

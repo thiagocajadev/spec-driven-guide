@@ -37,6 +37,6 @@ UI file (.vb, .cs, .java) = Mute Shell. Displays only what Service provides.
 Leave one route or feature at a time, never in one rewrite:
 
 1. **Name the target flavor first** (`vertical-slice`, `mvc` or `hexagonal`), so each piece that moves lands in the same shape.
-2. **The old system's output is the spec.** Before anything moves, lock what it produces today with characterization or golden tests (`testing.md`, Legacy Approach): the responses, the files, the rows it writes. A difference the tests show is a decision, never a surprise.
+2. **The old system's output is the spec.** Before anything moves, lock what it produces today with characterization or golden tests (`testing.md`, Legacy Approach and Golden Snapshots): the responses, the files, the rows it writes. A difference the tests show is a decision, never a surprise.
 3. **Strangler Fig at the entry point.** Put a switch in front of the old path (a route, a feature flag, a proxy rule) that sends one route to the new code and can send it back. The old code is deleted only after the new path has served real traffic, for the period the team named before flipping the switch, with no switch back.
 4. **One route per change.** Each move is its own cycle with its own tests green, so a regression points at one route.

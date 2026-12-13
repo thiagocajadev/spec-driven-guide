@@ -130,6 +130,17 @@ Do NOT test: auto-generated DB migrations | trivial DTO mapping (zero logic) | D
 - Config via `.env.{environment}`; never hardcode environment assumptions
   </rule>
 
+## Rule: Golden Snapshots
+
+<rule name="GoldenSnapshots">
+
+For code that generates output for others (help text, config, a patch, a rendered file, an API payload), keep the expected output as a versioned file and compare byte for byte:
+
+- **A byte that changes shows up in review**, as a diff of the snapshot, instead of passing a test that checks only a few fields.
+- **Updating a snapshot is a decision**: the commit says why the output changed. Never a blanket `--update` run without reading the diff.
+- **Volatile parts are pinned, not ignored**: a date, an id or a path is fixed by the test's input, so the snapshot stays exact.
+  </rule>
+
 ## Rule: Legacy Approach
 
 <rule name="LegacyApproach">
