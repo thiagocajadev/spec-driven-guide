@@ -40,13 +40,13 @@ async function gatherUserSelections(targetDirectory = process.cwd()) {
     path.join(SOURCE_INSTRUCTIONS, "flavors"),
   );
 
-  // why: an existing install already answered these, and the kit is no longer
-  // in git to show a different answer taking effect.
+  // why: an existing install already answered these, and a re-run of init
+  // must not quietly put them back to the defaults.
   const recordedSelections = loadManifest(targetDirectory)?.selections;
 
   let selections = {
     mode: "agents",
-    flavor: recordedSelections?.flavor ?? "vertical-slice",
+    flavor: recordedSelections?.flavor ?? "lite",
     autoUpdate: recordedSelections?.autoUpdate ?? true,
   };
 
@@ -215,8 +215,8 @@ function buildFlavorChoices(flavors) {
 
 function toFlavorOption(flavorFolderKey) {
   const PRESET_LABELS = {
-    lite: (base) => `0. ${base} (Simple & Agile)`,
-    "vertical-slice": (base) => `1. ${base} (Recommended)`,
+    lite: (base) => `0. ${base} (Recommended)`,
+    "vertical-slice": (base) => `1. ${base} (Feature Slices)`,
     mvc: (base) => `2. ${base} (Standard Layers)`,
     legacy: (base) => `3. ${base} (Event-Driven / SSR)`,
   };

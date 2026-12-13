@@ -224,6 +224,24 @@ because a mode turned on until turned off stays in `## Mode` after the run, and
 the commits after the final report are the developer's. A missing or unreadable
 file reads as no run. `git-guard` and `check-scope` import it.
 
+### `scripts/set-flavor.mjs`
+
+Switches the project's architectural flavor without a reinstall:
+
+```bash
+node .ai/kit/tooling/scripts/set-flavor.mjs vertical-slice
+```
+
+The kit carries every flavor under `instructions/flavors/<name>/`, so the
+switch rewrites two records only: `selections.flavor` in
+`.ai/.sdg-manifest.json` and the flavor line of `AGENTS.md` (or the
+`AGENTS.sdg.md` sidecar). The audit rebuilds the router from the manifest's
+selections, so the two change together. It exits 1 and writes nothing on an
+unknown flavor (it lists the valid ones), a missing manifest, or a router
+with no flavor line; it exits 0 and writes nothing when the project is
+already on that flavor. `land:`, Phase ARCHITECTURE, runs it when the
+developer picks a flavor other than the installed one.
+
 ### `scripts/check-update.mjs` and `scripts/auto-update-policy.mjs`
 
 The kit's auto-update, on by default. The router's Session Start runs the

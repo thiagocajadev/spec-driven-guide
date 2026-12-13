@@ -1,14 +1,14 @@
+import { SetFlavor } from "../../../assets/tooling/scripts/set-flavor.mjs";
+
 /**
- * Returns a human-readable display name for a given flavor key.
- * Single source of truth, imported by all bin scripts.
+ * Returns a human-readable display name for a given flavor key. The names
+ * live in `set-flavor.mjs`, which ships in the kit and writes the same router
+ * line without the CLI.
  */
 function displayName(flavorKey) {
   const PRESET_DISPLAY_NAMES = {
     none: "(none)",
-    lite: "Lite",
-    "vertical-slice": "Vertical Slice",
-    mvc: "MVC",
-    legacy: "Legacy Pipeline",
+    ...SetFlavor.FLAVOR_DISPLAY_NAMES,
   };
 
   const key = flavorKey || "none";

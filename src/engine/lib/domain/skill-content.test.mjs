@@ -148,25 +148,37 @@ describe("Skill Content: Governance Layer", () => {
     });
   });
 
-  describe("sdg-land.md: Phase STACK shape", () => {
-    it("includes a Phase: STACK heading between SCOPE and BACKLOG", () => {
+  describe("sdg-land.md: phase order and STACK shape", () => {
+    it("runs its phases in the order SECURITY, STACK, ARCHITECTURE, SCOPE, BACKLOG", () => {
       const input = readAsset(LAND_COMMAND);
 
-      const scopeIndex = input.indexOf("## Phase: SCOPE");
-      const stackIndex = input.indexOf("## Phase: STACK");
-      const backlogIndex = input.indexOf("## Phase: BACKLOG");
+      const phaseOrder = [
+        "## Phase: VISION",
+        "## Phase: SURVEY",
+        "## Phase: SECURITY",
+        "## Phase: STACK",
+        "## Phase: ARCHITECTURE",
+        "## Phase: SCOPE",
+        "## Phase: BACKLOG",
+        "## Phase: STOP",
+      ];
 
-      const actualIsStackBetweenScopeAndBacklog =
-        scopeIndex !== -1 &&
-        stackIndex > scopeIndex &&
-        stackIndex < backlogIndex;
+      const headingIndexes = phaseOrder.map((heading) =>
+        input.indexOf(heading),
+      );
 
-      const expectedIsStackBetweenScopeAndBacklog = true;
+      const actualIsInOrder = headingIndexes.every(
+        (headingIndex, position) =>
+          headingIndex !== -1 &&
+          (position === 0 || headingIndex > headingIndexes[position - 1]),
+      );
+
+      const expectedIsInOrder = true;
 
       assert.strictEqual(
-        actualIsStackBetweenScopeAndBacklog,
-        expectedIsStackBetweenScopeAndBacklog,
-        "Phase STACK must sit between SCOPE and BACKLOG",
+        actualIsInOrder,
+        expectedIsInOrder,
+        `sdg-land.md must run ${phaseOrder.join(", ")} in that order`,
       );
     });
 

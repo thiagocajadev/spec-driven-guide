@@ -70,7 +70,7 @@ A10 is the category most easily mistaken for a style concern. It covers improper
 
 <rule name="ThreatModeling">
 
-Mandatory for Critical features (Auth, Payment, Data Shielding):
+For the whole product, `land:` Phase SECURITY runs it once and records the result as `## Security baseline` in `context.md`. Per feature, it is mandatory for Critical features (Auth, Payment, Data Shielding):
 
 1. **Map** attack surfaces and data flows
 2. **Classify** via STRIDE

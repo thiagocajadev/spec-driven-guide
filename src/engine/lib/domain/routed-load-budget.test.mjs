@@ -43,13 +43,18 @@ import { LoadMeasure } from "./load-measure.mjs";
  * fix 19612, land 49069. `sdg-update.md` gained its At session start section,
  * the rules for the check's verdicts: `update:` 7489. Each is rounded up to
  * the next ten.
+ *
+ * why: `land:` re-measured by the cli-future run's E3 (2026-12-13), under the
+ * developer's standing approval for growth that improves the product
+ * (`context.md`, Ceilings rise with the product): Phase SECURITY, Phase
+ * ARCHITECTURE and the allow-list as its own section, 52062, rounded up.
  */
 const AUDIT_LOAD_BUDGET_BYTES = 20130;
 const DOCS_LOAD_BUDGET_BYTES = 44850;
 const END_LOAD_BUDGET_BYTES = 48870;
 const FEAT_LOAD_BUDGET_BYTES = 19130;
 const FIX_LOAD_BUDGET_BYTES = 19620;
-const LAND_LOAD_BUDGET_BYTES = 49070;
+const LAND_LOAD_BUDGET_BYTES = 52070;
 const UPDATE_LOAD_BUDGET_BYTES = 7490;
 
 const CYCLE_LOAD_BUDGETS = {
