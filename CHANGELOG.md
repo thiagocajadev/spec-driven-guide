@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Fixed
+
+## [11.6.0] - 2026-12-13
+
+### Added
+
 - **Every ceiling is listed once, and a raise the developer did not approve fails the suite.** The byte budgets were plain constants that a commit could raise together with what they guard.
   - `src/engine/lib/domain/ceilings.mjs` lists every guarded ceiling, and `ceiling-ratchet.test.mjs` compares each committed value with `origin/main`. A higher one fails unless a commit since `origin/main` carries `Ceiling-Approved: <CONSTANT>`. Without `origin/main` the test says it skipped.
   - Every routed cycle has a byte ceiling now, not only Phase CODE: `routed-load-budget.test.mjs` measures the router plus the files each command's "Load now" line names, for `audit:`, `docs:`, `end:`, `feat:`, `fix:` and `land:`.
@@ -44,8 +50,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The READMEs name every file `init` writes outside `.ai/`, the `session.md` and `impact-map.md` exception to a versioned backlog, the "author is unsure" review trigger, the update request, `audit --strict`, the warning for a router above the project, and the new `git-guard` refusals; the CHEATSHEET gains rows for `ai-driven on`, `guided` and the update request; PROJECT-STRUCTURE names `sdg-update.md`, the routed-load ceilings and the ratchet; the tooling README says CODEOWNERS binds only once branch protection requires a Code Owners review.
   - README parity compares every inline span, spaces included, as a sorted list with repeats, a `<...>` placeholder read as one token, plus the commands of each `bash` fence. It found three example messages translated in pt-BR, which now show the English ones. `canon-copies.test.mjs` removes each pinned phrase, and adds each forbidden one, on its own, and eight rows pin the rules this run added.
   - `workflow.md` grew 122 bytes, so Phase CODE (33020) and the routed loads of `audit:`, `docs:`, `end:`, `feat:`, `fix:` and `land:` rose to their measures, with the developer's approval by name. `sdg-update.md` and the READMEs now name the `npm test` line `init` adds to `.husky/pre-push` where `.husky/` exists, which `--no-bump` skips too; `update:` rose to 5790.
-
-### Fixed
 
 ## [11.5.0] - 2026-12-12
 
