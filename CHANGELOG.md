@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Fixed
+
+## [11.8.0] - 2026-12-13
+
+### Added
+
 - **The guard refuses a recursive delete of the project's `.git`.** Deleting it, or a folder in it, removes every commit with no undo, and the delete row let it through as a path inside the project. `rm -rf .git`, `rm -rf ./.git/hooks`, `Remove-Item -Recurse .git` and a dot glob at the root such as `rm -rf .g*` are refused; `.github`, `.gitignore` and a nested repository's `.git` still pass.
 
 ### Changed
@@ -16,8 +22,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A later CODEOWNERS rule that takes the owner off a governance path fails the suite.** GitHub applies the last rule that matches a path, so `* @someone` at the end of the file removed the review the governed rules above it promise, and the file still read as if they held. `codeowners.test.mjs` reads each pattern as GitHub does and checks, for every tracked file a governed rule matches, that the last matching rule keeps its owner.
 - **`session-mode` says whether a task is in progress, and `check-scope` asks it.** The guided scope warning read `session.md` on its own, at the project folder only, while the run check searched upward. `SessionMode.isTaskInProgress` gives one reading to both, comments and line endings included, from a subfolder too.
 - **An ai-driven run ends by merging its own branch.** The merge was the developer's in every mode. After the final report, with the checks green, the run fast-forwards the default branch to its branch (`git merge --ff-only ai-driven/<slug>`) while its last task is still in progress, then runs the session reset; a merge that cannot fast-forward stops the run for the developer. `git-guard` lets that one form through during a run and refuses every other merge, and every merge outside a run, as before. Push, bump and publish stay the developer's.
-
-### Fixed
 
 ## [11.7.0] - 2026-12-13
 
