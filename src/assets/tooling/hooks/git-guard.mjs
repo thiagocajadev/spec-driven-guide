@@ -263,6 +263,8 @@ const IS_WINDOWS = process.platform === "win32";
 
 const RECURSIVE_DELETE_REASON =
   "A recursive delete whose target is outside the project, the project itself, its .git, the root, the home folder, or a path the guard cannot resolve (a variable, a substitution, a folder an earlier cd left unknown) has no undo the project holds. Delete inside the project by a literal path, or ask the developer.";
+const UNBOUNDED_PROJECT_REASON =
+  "The project's root is the home folder or a file system root, so the guard has no project boundary to measure a recursive delete against. Run it from a narrower repository, or ask the developer.";
 const DOWNLOAD_EVALUATION_REASON =
   "A download piped into an interpreter, or handed to one, runs code nobody read. Save it to a file (curl -o, Invoke-WebRequest -OutFile), read it, then run it, or ask the developer.";
 
@@ -950,12 +952,12 @@ function findRecursiveDeleteRefusal(segment, guard) {
 
   if (DELETE_EXECUTABLES.has(executable)) {
     const deletion = readDeletion(executable, segment.argumentsText);
+    const parsedRefusal = findDeletionRefusal(
+      deletion,
+      segment.directory,
+      guard,
+    );
 
-    const isRefused =
-      deletion.isRecursive &&
-      !areTargetsInside(deletion, segment.directory, guard);
-
-    const parsedRefusal = isRefused ? RECURSIVE_DELETE_REASON : null;
     return parsedRefusal;
   }
 
@@ -968,7 +970,7 @@ function findRecursiveDeleteRefusal(segment, guard) {
 }
 
 function findDeleteMentionRefusal(segment, guard) {
-  const isRefused = [...segment.text.matchAll(DELETE_MENTION)].some(
+  const mentionRefusals = [...segment.text.matchAll(DELETE_MENTION)].map(
     (mention) => {
       const textBefore = segment.text.slice(0, mention.index);
       const deletion = readDeletion(
@@ -981,15 +983,45 @@ function findDeleteMentionRefusal(segment, guard) {
         DIRECTORY_OPTION.test(textBefore);
 
       const mentionDirectory = isElsewhere ? null : segment.directory;
-      const isMentionRefused =
-        deletion.isRecursive &&
-        !areTargetsInside(deletion, mentionDirectory, guard);
+      const mentionRefusal = findDeletionRefusal(
+        deletion,
+        mentionDirectory,
+        guard,
+      );
 
-      return isMentionRefused;
+      return mentionRefusal;
     },
   );
 
-  const refusal = isRefused ? RECURSIVE_DELETE_REASON : null;
+  const refusal = mentionRefusals.find((reason) => reason !== null) ?? null;
+  return refusal;
+}
+
+/**
+ * why: a project whose root is the home folder or a file system root holds
+ * everything below it, so "inside the project" protects nothing there; every
+ * recursive delete is refused with that cause, before its targets are read.
+ */
+function findDeletionRefusal(deletion, directory, guard) {
+  if (!deletion.isRecursive) {
+    const notRecursive = null;
+    return notRecursive;
+  }
+
+  const projectRoot = guard.readProjectRoot();
+  const isUnbounded =
+    path.relative(path.parse(projectRoot).root, projectRoot) === "" ||
+    path.relative(guard.homeDirectory, projectRoot) === "";
+
+  if (isUnbounded) {
+    const unboundedRefusal = UNBOUNDED_PROJECT_REASON;
+    return unboundedRefusal;
+  }
+
+  const refusal = areTargetsInside(deletion, directory, guard)
+    ? null
+    : RECURSIVE_DELETE_REASON;
+
   return refusal;
 }
 

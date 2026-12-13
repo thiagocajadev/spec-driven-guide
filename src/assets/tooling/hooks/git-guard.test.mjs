@@ -752,19 +752,52 @@ describe("git-guard, a recursive delete outside the project", () => {
     assert.deepEqual(actualRefusals, expectedRefusals);
   });
 
-  it("refuses the home folder even when the project sits in it", () => {
-    const inputOptions = {
+  it("refuses every recursive delete when the project is the home folder or a root", () => {
+    const homeOptions = {
       workingDirectory: SHELL_HOME,
       readProjectRoot: () => SHELL_HOME,
       homeDirectory: SHELL_HOME,
     };
 
-    const expectedRefusals = [true, true, false];
-    const actualRefusals = ["rm -rf ~", "rm -rf ~/*", "rm -rf ~/dist"].map(
-      (command) => isShellRefused(command, inputOptions),
-    );
+    const systemRoot = path.parse(SHELL_PROJECT).root;
+    const rootOptions = {
+      workingDirectory: systemRoot,
+      readProjectRoot: () => systemRoot,
+      homeDirectory: SHELL_HOME,
+    };
+
+    const expectedRefusals = [true, true, true, true, true, false, false];
+    const actualRefusals = [
+      isShellRefused("rm -rf ~", homeOptions),
+      isShellRefused("rm -rf ~/proj/node_modules", homeOptions),
+      isShellRefused('bash -c "rm -rf proj/dist"', homeOptions),
+      isShellRefused("rm -rf tmp/build", rootOptions),
+      isShellRefused("Remove-Item -Recurse dist", rootOptions),
+      isShellRefused("rm ~/notes.txt", homeOptions),
+      isShellRefused("rm -rf node_modules"),
+    ];
 
     assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("names the missing boundary when the project is the home folder", () => {
+    const homeOptions = {
+      workingDirectory: SHELL_HOME,
+      readProjectRoot: () => SHELL_HOME,
+      homeDirectory: SHELL_HOME,
+    };
+
+    const expectedReasons = [true, true];
+    const actualReasons = [
+      "rm -rf ~/proj/dist",
+      'bash -c "rm -rf proj/dist"',
+    ].map((command) =>
+      /home folder or a file system root.*ask the developer/s.test(
+        findBlockedCommand(command, homeOptions),
+      ),
+    );
+
+    assert.deepEqual(actualReasons, expectedReasons);
   });
 
   it("names the reason and how to go on", () => {

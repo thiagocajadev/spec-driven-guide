@@ -26,6 +26,7 @@
 
 ## Done
 
+- [DONE] feat: backlog zero, epic R3, a project at the home folder or a root (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `git-guard` refuses every recursive delete when the measured project root is the home folder or a file system root.
 - [DONE] feat: backlog zero, epic R2, links inside the project (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `git-guard` measures a delete's target at its real path, component by component.
 - [DONE] feat: backlog zero, epic R1, PowerShell's star at the root (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `git-guard` refuses a lone `*` at the root for `Remove-Item`, `ri` and a `-Force` delete.
 - [DONE] feat: run follow-ups, epic D, CODEOWNERS last match (2026-12-13, branch `ai-driven/run-followups`, not pushed). A later rule that drops the governed owner from a tracked governance file fails `codeowners.test.mjs`.
