@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The guard refuses PowerShell's delete of `*` at the project root.** PowerShell's `*` matches a leading dot, so `Remove-Item -Recurse -Force *` at the root deletes `.git` with the rest, and the lone star passed because bash's `rm -rf *` never matches a dot. A lone `*` at the root is now refused when the delete is `Remove-Item` or `ri`, or carries `-Force` (from `-fo` up, any case, bound or not), also through a wrapper such as `pwsh -c`; `rm -rf *` and `rm -r -f *` still pass, and so does a forced delete below the root.
+
 ### Fixed
 
 ## [11.8.0] - 2026-12-13

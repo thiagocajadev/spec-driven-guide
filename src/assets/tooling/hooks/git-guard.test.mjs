@@ -825,6 +825,49 @@ describe("git-guard, a recursive delete of the project's .git", () => {
   });
 });
 
+describe("git-guard, a lone star at the root in PowerShell", () => {
+  it("refuses Remove-Item, ri and a -Force delete of * at the root", () => {
+    const inputCommands = [
+      "Remove-Item -Recurse -Force *",
+      "rm -r -Force *",
+      "Remove-Item -Recurse *",
+      "ri -r *",
+      "rm -r -fo *",
+      "rm -r -Force:$true *",
+      "del -Recurse -FORCE ./*",
+      "Remove-Item -Recurse -Path *",
+      "Remove-Item -Recurse -Path:*",
+      'pwsh -c "Remove-Item -r *"',
+      'bash -c "ri -r *"',
+    ];
+
+    const expectedRefusals = inputCommands.map(() => true);
+    const actualRefusals = inputCommands.map((command) =>
+      isShellRefused(command),
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("allows bash's rm of * at the root and a -Force delete below it", () => {
+    const inputCommands = [
+      "rm -rf *",
+      "rm -r -f *",
+      "rm -r --force *",
+      "Remove-Item -Recurse -Force dist/*",
+      "rm -r -Force dist",
+      'bash -c "rm -rf *"',
+    ];
+
+    const expectedRefusals = inputCommands.map(() => false);
+    const actualRefusals = inputCommands.map((command) =>
+      isShellRefused(command),
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+});
+
 describe("git-guard.isRecursiveFlag and readDeletion", () => {
   it("reads rm's, Remove-Item's and cmd's recursive flags, and no other", () => {
     const inputFlags = [
@@ -869,6 +912,7 @@ describe("git-guard.isRecursiveFlag and readDeletion", () => {
   it("reads the targets past options, redirections and the end of options", () => {
     const expectedDeletion = {
       isRecursive: true,
+      isStarDotted: false,
       targets: ["dist", "-odd", "build"],
     };
 

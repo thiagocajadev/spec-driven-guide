@@ -249,8 +249,15 @@ const GIT_FOLDER = /^(?:\.git[. ]*|git~\d+)(?:[\\/]|$)/i;
 const GIT_FOLDER_NAME = ".git";
 // why: PowerShell's wildcards match a leading dot (`?git`, `*git`, `[.]git`),
 // so a glob at the root is read as a pattern and tried against `.git`; a lone
-// `*`, which bash never lets match a dot, keeps passing.
+// `*`, which bash never lets match a dot, keeps passing unless the delete is
+// PowerShell's own: Remove-Item, its alias `ri`, or any alias carrying
+// `-Force`, which bash's `rm` never takes.
 const LONE_STAR = "*";
+const POWERSHELL_DELETE_EXECUTABLES = new Set(["remove-item", "ri"]);
+const FORCE_PARAMETER = "-force";
+// why: `-f` is `rm`'s own force flag, and PowerShell reads it as ambiguous
+// with `-Filter`, so `-fo` is the shortest prefix that names `-Force`.
+const FORCE_PREFIX_LENGTH = 3;
 const PARENT_COMPONENT = /(?:^|[\\/])\.\.(?:[\\/]|$)/;
 const IS_WINDOWS = process.platform === "win32";
 
@@ -919,7 +926,7 @@ function findRecursiveDeleteRefusal(segment, guard) {
 
     const isRefused =
       deletion.isRecursive &&
-      !areTargetsInside(deletion.targets, segment.directory, guard);
+      !areTargetsInside(deletion, segment.directory, guard);
 
     const parsedRefusal = isRefused ? RECURSIVE_DELETE_REASON : null;
     return parsedRefusal;
@@ -949,7 +956,7 @@ function findDeleteMentionRefusal(segment, guard) {
       const mentionDirectory = isElsewhere ? null : segment.directory;
       const isMentionRefused =
         deletion.isRecursive &&
-        !areTargetsInside(deletion.targets, mentionDirectory, guard);
+        !areTargetsInside(deletion, mentionDirectory, guard);
 
       return isMentionRefused;
     },
@@ -996,6 +1003,9 @@ function readDeletion(executable, argumentsText) {
     isRecursive: optionTokens.some((token) =>
       isRecursiveFlag(token, isCmdStyle),
     ),
+    isStarDotted:
+      POWERSHELL_DELETE_EXECUTABLES.has(executable) ||
+      optionTokens.some(isForceParameter),
     targets: targetTokens
       .flatMap((token) => token.split(","))
       .map((target) => target.replace(QUOTES, ""))
@@ -1023,15 +1033,26 @@ function isRecursiveFlag(token, isCmdStyle) {
   return isRecursive;
 }
 
+function isForceParameter(token) {
+  const flag = token.toLowerCase().replace(/:.*$/s, "");
+  const isForce =
+    flag.length >= FORCE_PREFIX_LENGTH && FORCE_PARAMETER.startsWith(flag);
+
+  return isForce;
+}
+
 /**
  * why: a recursive delete with no target the guard can read gets them from
  * input it never sees (a pipe, `xargs`) or from a form it did not parse
  * (`-Path:` bound differently), so none reads as outside.
  */
-function areTargetsInside(targets, directory, guard) {
+function areTargetsInside(deletion, directory, guard) {
+  const targetGuard = { ...guard, isStarDotted: deletion.isStarDotted };
   const isEveryTargetInside =
-    targets.length > 0 &&
-    targets.every((target) => isTargetInside(target, directory, guard));
+    deletion.targets.length > 0 &&
+    deletion.targets.every((target) =>
+      isTargetInside(target, directory, targetGuard),
+    );
 
   return isEveryTargetInside;
 }
@@ -1039,7 +1060,8 @@ function areTargetsInside(targets, directory, guard) {
 /**
  * why: a glob deletes what it matches inside the folder before it, so
  * `rm -rf *` at the project root passes while `/*`, `~/*` and a glob that
- * can match `..` (`.*`, or a `..` after the glob) do not.
+ * can match `..` (`.*`, or a `..` after the glob) do not. `guard.isStarDotted`,
+ * set by `areTargetsInside` from the deletion, says a lone `*` matches `.git`.
  */
 function isTargetInside(braceTarget, directory, guard) {
   const target = braceTarget.replace(BRACES, "");
@@ -1084,7 +1106,7 @@ function isTargetInside(braceTarget, directory, guard) {
   const isGitFolder =
     GIT_FOLDER.test(relativePath) ||
     (isProjectGlob &&
-      globHead !== LONE_STAR &&
+      (globHead !== LONE_STAR || guard.isStarDotted) &&
       compileGlob(globHead).test(GIT_FOLDER_NAME));
 
   const isInside =

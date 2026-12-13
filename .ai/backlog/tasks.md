@@ -26,6 +26,7 @@
 
 ## Done
 
+- [DONE] feat: backlog zero, epic R1, PowerShell's star at the root (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `git-guard` refuses a lone `*` at the root for `Remove-Item`, `ri` and a `-Force` delete.
 - [DONE] feat: run follow-ups, epic D, CODEOWNERS last match (2026-12-13, branch `ai-driven/run-followups`, not pushed). A later rule that drops the governed owner from a tracked governance file fails `codeowners.test.mjs`.
 - [DONE] feat: run follow-ups, epic C, one reading of the session (2026-12-13, branch `ai-driven/run-followups`, not pushed). `session-mode.mjs` exports `isTaskInProgress`, and `check-scope`'s guided warning uses it.
 - [DONE] feat: run follow-ups, epic B, the project's `.git` (2026-12-13, branch `ai-driven/run-followups`, not pushed). `git-guard` refuses a recursive delete of the project's `.git` or a folder in it.
