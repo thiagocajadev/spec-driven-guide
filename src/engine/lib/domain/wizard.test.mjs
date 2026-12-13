@@ -47,6 +47,21 @@ describe("WizardUtils (Non-Interactive)", () => {
       assert.ok(hasExpectedInMessage);
     });
 
+    it("records auto-update as on when the selections leave it unstated", () => {
+      const inputs = [
+        { mode: "quick" },
+        { flavor: "lite", autoUpdate: null },
+        { flavor: "lite", autoUpdate: false },
+      ];
+
+      const expectedAutoUpdates = [true, true, false];
+      const actualAutoUpdates = inputs.map(
+        (input) => validateSelections(input).value.autoUpdate,
+      );
+
+      assert.deepEqual(actualAutoUpdates, expectedAutoUpdates);
+    });
+
     it("applies default flavor for quick mode", () => {
       const input = { mode: "quick" };
 

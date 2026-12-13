@@ -24,6 +24,7 @@
 
 ## Done
 
+- [DONE] feat: auto-update, epic E1, the opt-out recorded (2026-12-13, branch `ai-driven/auto-update`, not pushed). The wizard step and `init --no-auto-update` write `selections.autoUpdate`, which a re-install keeps; absent reads as on.
 - [DONE] docs: the npm description names fewer harnesses (2026-12-13, branch `ai-driven/package-description`, not pushed). `package.json` `description` matches the README: Claude Code, Codex, Antigravity and any harness that reads `AGENTS.md`.
 - [DONE] docs: README opens with the install command (2026-12-13, branch `ai-driven/readme-slim`, not pushed). Fewer harness names, detail folded into `<details>` or moved to `docs/`, and `docs/reference/HARNESSES.md` built from official documentation read on 2026-12-13.
 - [DONE] feat: backlog zero, epic M4, Maven and NuGet (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `check-dependencies` reads `pom.xml` and `*.csproj`, asks Maven Central and nuget.org, and skips a name routed to another repository or source; the backlog item "Dependencies in manifests other than package.json" is done.

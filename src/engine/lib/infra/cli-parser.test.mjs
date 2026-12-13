@@ -110,6 +110,20 @@ describe("CliParser", () => {
       assert.deepEqual(actualApprovals, expectedApprovals);
     });
 
+    it("reads --no-auto-update as false and its absence as unstated", () => {
+      const inputs = [
+        ["init", "--quick", "--no-auto-update"],
+        ["init", "--quick"],
+      ];
+
+      const expectedAutoUpdates = [false, null];
+      const actualAutoUpdates = inputs.map(
+        (input) => parseCliArgs(input).autoUpdate,
+      );
+
+      assert.deepEqual(actualAutoUpdates, expectedAutoUpdates);
+    });
+
     it("does not expose an idioms field (legacy flag removed in v5.0)", () => {
       const input = ["init", "--flavor", "lite"];
 

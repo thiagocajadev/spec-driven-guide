@@ -311,6 +311,7 @@ function printHelp(version) {
     --flavor <name>      Architecture (vertical-slice, mvc, lite, legacy)
     --dry-run            Preview without writing files
     --no-bump            Skip adding scripts/bump.mjs and the bump script to package.json
+    --no-auto-update     Record that the kit only reports new releases, never applies them
 
   Update Options:
     --yes                Apply the plan with the saved selections, then audit (without it, nothing is written)

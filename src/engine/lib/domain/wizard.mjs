@@ -22,6 +22,7 @@ const SOURCE_INSTRUCTIONS = path.join(
 const WIZARD_STEPS = {
   INITIAL: "initial",
   FLAVOR: "flavor",
+  AUTO_UPDATE: "autoUpdate",
   PARTNER: "partner",
   DONE: "done",
 };
@@ -29,6 +30,7 @@ const WIZARD_STEPS = {
 const STEP_ORDER = [
   WIZARD_STEPS.INITIAL,
   WIZARD_STEPS.FLAVOR,
+  WIZARD_STEPS.AUTO_UPDATE,
   WIZARD_STEPS.PARTNER,
   WIZARD_STEPS.DONE,
 ];
@@ -38,13 +40,14 @@ async function gatherUserSelections(targetDirectory = process.cwd()) {
     path.join(SOURCE_INSTRUCTIONS, "flavors"),
   );
 
-  // why: an existing install already answered this, and the kit is no longer in
-  // git to show a different answer taking effect.
-  const recordedFlavor = loadManifest(targetDirectory)?.selections?.flavor;
+  // why: an existing install already answered these, and the kit is no longer
+  // in git to show a different answer taking effect.
+  const recordedSelections = loadManifest(targetDirectory)?.selections;
 
   let selections = {
     mode: "agents",
-    flavor: recordedFlavor ?? "vertical-slice",
+    flavor: recordedSelections?.flavor ?? "vertical-slice",
+    autoUpdate: recordedSelections?.autoUpdate ?? true,
   };
 
   let step = WIZARD_STEPS.INITIAL;
@@ -108,6 +111,10 @@ function applyStepResult(currentSelections, stepValue) {
     currentSelections.flavor = stepValue.flavor;
   }
 
+  if (typeof stepValue.autoUpdate === "boolean") {
+    currentSelections.autoUpdate = stepValue.autoUpdate;
+  }
+
   if (stepValue.partner) {
     currentSelections.partner = currentSelections.partner || {};
     Object.assign(currentSelections.partner, stepValue.partner);
@@ -118,6 +125,7 @@ async function dispatchWizardStep(step, context) {
   const STEP_HANDLERS = {
     [WIZARD_STEPS.INITIAL]: () => promptInitialChoice(),
     [WIZARD_STEPS.FLAVOR]: () => promptArchitectureFlavor(context),
+    [WIZARD_STEPS.AUTO_UPDATE]: () => promptAutoUpdate(context),
     [WIZARD_STEPS.PARTNER]: () => promptPartnerInfo(),
   };
 
@@ -161,6 +169,7 @@ function buildQuickSetup() {
   const quickSetupResult = success({
     mode: "quick",
     flavor: "lite",
+    autoUpdate: true,
     partner: {
       name: "Human Developer",
       role: "Dev Partner",
@@ -185,7 +194,7 @@ async function promptArchitectureFlavor(context) {
     return backResult;
   }
 
-  const flavorResult = success({ nextStep: WIZARD_STEPS.PARTNER, flavor });
+  const flavorResult = success({ nextStep: WIZARD_STEPS.AUTO_UPDATE, flavor });
   return flavorResult;
 }
 
@@ -222,6 +231,40 @@ function toFlavorOption(flavorFolderKey) {
   return choice;
 }
 
+/**
+ * why: on by default, and "no" still reports new releases at session start; it
+ * only stops the kit from applying them. SDG_AUTO_UPDATE=off silences the check.
+ */
+async function promptAutoUpdate(context) {
+  const recordedChoice = context.selections.autoUpdate ? "on" : "off";
+
+  const choice = await safeSelect({
+    message: "Keep the kit updated automatically?",
+    default: recordedChoice,
+    choices: [
+      {
+        name: "1. Yes: apply patch and minor releases between cycles (Recommended)",
+        value: "on",
+      },
+      { name: "2. No: only tell me when a release is out", value: "off" },
+      { name: "Back", value: "back" },
+    ],
+  });
+
+  if (choice === "back") {
+    const backResult = success({ nextStep: WIZARD_STEPS.FLAVOR });
+    return backResult;
+  }
+
+  const autoUpdate = choice === "on";
+  const autoUpdateResult = success({
+    nextStep: WIZARD_STEPS.PARTNER,
+    autoUpdate,
+  });
+
+  return autoUpdateResult;
+}
+
 async function promptPartnerInfo() {
   const input = await safeInput({
     message: 'Your name and role? (e.g. "Thiago, Dev Founder"). Enter to skip',
@@ -229,7 +272,7 @@ async function promptPartnerInfo() {
   });
 
   if (input === "back") {
-    const backResult = success({ nextStep: WIZARD_STEPS.FLAVOR });
+    const backResult = success({ nextStep: WIZARD_STEPS.AUTO_UPDATE });
     return backResult;
   }
 
@@ -262,6 +305,9 @@ function parsePartnerInput(input) {
 }
 
 function validateSelections(selections) {
+  // why: absent is on, the default an install before this setting existed gets.
+  selections.autoUpdate = selections.autoUpdate ?? true;
+
   if (selections.mode === "quick") {
     selections.flavor = selections.flavor || "lite";
 

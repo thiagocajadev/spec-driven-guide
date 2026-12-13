@@ -214,6 +214,7 @@ async function processInitSubcommand(args) {
         flavor: args.flavor,
         track: args.track,
         bump: args.bump,
+        autoUpdate: args.autoUpdate,
       }
     : null;
 

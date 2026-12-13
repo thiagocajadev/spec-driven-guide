@@ -217,6 +217,9 @@ function applyRecordedSelections(targetDirectory, selections) {
     mergedSelections.track = recordedSelections.track;
   }
 
+  mergedSelections.autoUpdate =
+    mergedSelections.autoUpdate ?? recordedSelections.autoUpdate;
+
   printVersionDivergence(targetDirectory);
 
   return mergedSelections;
