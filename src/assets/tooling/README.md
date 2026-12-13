@@ -322,7 +322,7 @@ sets of commands.
 
 | Refused                                                                                                                                                                                                                                                                       | When                    |
 | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------- |
-| `git push`, `git merge`, `npm`/`pnpm`/`yarn` `publish` and `unpublish`, `gh pr merge`, `gh release create\|edit\|delete\|upload`                                                                                                                                              | always                  |
+| `git push`, `git merge` (but an ai-driven run's closing `git merge --ff-only ai-driven/<slug>`), `npm`/`pnpm`/`yarn` `publish` and `unpublish`, `gh pr merge`, `gh release create\|edit\|delete\|upload`                                                                      | always                  |
 | `git reset --hard`, `git clean -f`: no undo                                                                                                                                                                                                                                   | always                  |
 | `git commit --no-verify` or `-n`, `git -c core.hooksPath=...`, `HUSKY=0` or `GIT_CONFIG_*` set in the environment: they skip the commit hooks                                                                                                                                 | always                  |
 | `git checkout` or `git restore` of the whole tree (`.`, `:/`, `*`), `git checkout -f`, `git switch --discard-changes`, `git stash drop` and `clear`: no undo                                                                                                                  | always                  |
@@ -331,8 +331,10 @@ sets of commands.
 | A download (`curl`, `wget`, `Invoke-WebRequest`, `iwr`, `irm`) piped into an interpreter (`sh`, `bash`, `iex`, `python`, `node`), also through `sudo`, or handed to one as an argument (`sh -c "$(curl ...)"`, `bash <(curl ...)`, `iex (iwr ...)`): it runs code nobody read | always                  |
 | `git rebase`, `git commit --amend`, a `git reset` that moves the branch (to a revision `git rev-parse` resolves, or `~N`, `^`, a hash), `git branch -D`, `git filter-branch` and `filter-repo`: history rewrites; `git pull`, which a run never needs                         | during an ai-driven run |
 
-Push, merge, publish and release belong to the developer in every mode, and
-work with no undo needs the developer's word in every mode. A history rewrite
+Push, publish and release belong to the developer in every mode, and so does
+a merge outside an ai-driven run; a run ends with its own fast-forward
+(`ai-driven.md`, Obstacle or impediment), and the hook refuses any other merge.
+Work with no undo needs the developer's word in every mode. A history rewrite
 can still be restored from the reflog, so a guided session may do it at the
 developer's request; during an ai-driven run it is an impediment, and the hook
 reads the run from `session.md` through `scripts/session-mode.mjs`. The
@@ -720,7 +722,8 @@ which the run's approved package already signs off, so the run stops once per
 epic until you answer. Either answer each prompt, or keep the `ask` rule in
 `.claude/settings.local.json` (yours, unversioned) instead of the shared file
 and take it out for the length of the run. The hook stays in place either way:
-no package covers a push, a merge or a hard reset.
+no package covers a push, a hard reset, or a merge other than the run's
+closing fast-forward.
 
 2. Optional: a `Stop` hook that runs the test suite each time the agent ends a
    turn, so a turn that broke the build says so before you read it. It costs

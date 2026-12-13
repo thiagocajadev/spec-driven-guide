@@ -475,6 +475,75 @@ describe("git-guard, the gaps wave 1 named", () => {
   });
 });
 
+describe("git-guard, the merge that closes an ai-driven run", () => {
+  it("lets a run fast-forward its own branch, and nothing else", () => {
+    const inputCommands = [
+      ["git merge --ff-only ai-driven/run-followups", false],
+      ["git merge ai-driven/run-followups --ff-only", false],
+      ["git merge ai-driven/x", true],
+      ["git merge --no-ff ai-driven/x", true],
+      ["git merge --squash ai-driven/x", true],
+      ["git merge --ff-only feature/x", true],
+      ["git merge --ff-only ai-driven/x main", true],
+      ["git merge --ff-only ai-driven/x -X theirs", true],
+      ['git -c alias.m="merge" m --ff-only ai-driven/x', true],
+      ['bash -c "git merge --ff-only ai-driven/x"', true],
+      ["gh pr merge 12", true],
+      ["git merge --ff-only ai-driven/x --ff-only", true],
+      ["git merge --ff-only ai-driven/x^", true],
+      ["git merge --ff-only ai-driven/..", true],
+      ['git merge --ff-only ai-driven/x -m "m"', true],
+      ["git -C ../other merge --ff-only ai-driven/x", true],
+      ["git --git-dir=/other/.git merge --ff-only ai-driven/x", true],
+      ["GIT_DIR=/other/.git git merge --ff-only ai-driven/x", true],
+      ["git -c merge.ff=false merge --ff-only ai-driven/x", true],
+      ["cd .. && git merge --ff-only ai-driven/x", false],
+    ];
+
+    const expectedRefusals = inputCommands.map(([, isRefused]) => isRefused);
+    const actualRefusals = inputCommands.map(
+      ([command]) =>
+        findBlockedCommand(command, { isAiDrivenRun: true }) !== null,
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("refuses every merge outside a run, the run's own included", () => {
+    const inputCommands = [
+      "git merge --ff-only ai-driven/x",
+      "git merge ai-driven/x --ff-only",
+    ];
+
+    const expectedRefusals = [true, true];
+    const actualRefusals = inputCommands.map(
+      (command) => findBlockedCommand(command) !== null,
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("names the run's merge in the reason", () => {
+    const expectedReason = /git merge --ff-only ai-driven\/<slug>/;
+    const actualReason = findBlockedCommand("git merge main");
+
+    assert.match(actualReason, expectedReason);
+  });
+
+  it("exits 0 for the closing merge when the payload's session holds a run", () => {
+    const runProject = makeSessionProject("- [IN_PROGRESS] phase: END. merge");
+    const command = "git merge --ff-only ai-driven/run-followups";
+    const runOutcome = runHook(buildPayload(command, "Bash", runProject));
+
+    fileSystem.rmSync(runProject, { recursive: true, force: true });
+
+    const expectedStatus = 0;
+    const actualStatus = runOutcome.status;
+
+    assert.equal(actualStatus, expectedStatus);
+  });
+});
+
 describe("git-guard.readScriptNames", () => {
   it("reads the script a package manager runs, options before it included", () => {
     const inputCalls = [

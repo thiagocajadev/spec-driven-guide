@@ -3,7 +3,8 @@
  * git-guard: blocking PreToolUse hook for shell commands.
  *
  * Reads Claude Code's hook JSON from stdin and refuses the commands that move
- * work past the developer's review. Always: `git push`, `git merge`, the ones
+ * work past the developer's review. Always: `git push`, `git merge` (but the
+ * closing `git merge --ff-only ai-driven/<slug>` of an ai-driven run), the ones
  * with no undo (`git reset --hard`, `git clean -f`), a commit that skips the
  * hooks (`--no-verify`, `core.hooksPath`, `HUSKY=0` or git configuration set
  * through the environment), a checkout or restore of the whole tree, a forced
@@ -298,8 +299,9 @@ const BLOCKED_COMMANDS = [
     scope: ALWAYS,
     pattern: /^merge(?![\w-])(?!.*\s--(?:abort|quit)\b)/is,
     mention: /\bmerge(?![\w-])/i,
+    isAllowedInRun: (subcommand) => RUN_MERGE.test(subcommand),
     reason:
-      "git merge belongs to the developer in every mode (ai-driven.md, Obstacle or impediment). The developer merges after reviewing the branch.",
+      "git merge belongs to the developer outside an ai-driven run. A run ends with one merge, its own branch fast-forwarded after the final report: git merge --ff-only ai-driven/<slug> (ai-driven.md, Obstacle or impediment). Any other merge is the developer's.",
   },
   {
     tool: GIT,
@@ -453,6 +455,14 @@ const BLOCKED_COMMANDS = [
       "A gh api call that writes acts on the remote, which belongs to the developer in every mode (ai-driven.md, Obstacle or impediment). Read with gh api's default GET.",
   },
 ];
+
+// why: a run's closing merge moves the default branch to the run's own
+// branch and rewrites nothing; a merge commit, a squash or another branch
+// would carry a decision nobody approved. git's global options and an
+// environment prefix (`-C ../other`, `--git-dir`, `GIT_DIR=`) would aim it at
+// another repository, so the closing merge is the bare command.
+const RUN_MERGE =
+  /^merge\s+(?:--ff-only\s+ai-driven\/\w[\w.-]*|ai-driven\/\w[\w.-]*\s+--ff-only)\s*$/;
 
 const RESET_TO_REVISION_REASON = `A git reset to another commit moves the branch back.${RUN_LIMIT_NOTE}`;
 
@@ -855,11 +865,13 @@ function findSegmentRefusal(segment, isEvaluated, guard) {
   const tool = findToolOf(segment.executable);
 
   if (tool !== null) {
+    const isBareInvocation = segment.rawText === segment.text;
     const parsedRefusal = findParsedRefusal({
       tool,
       executable: segment.executable,
       argumentsText: segment.argumentsText,
       guard,
+      isBareInvocation,
     });
 
     return parsedRefusal;
@@ -1120,11 +1132,21 @@ function findVariableRefusal(argumentsText, guard) {
   return refusal;
 }
 
-function findParsedRefusal({ tool, executable, argumentsText, guard }) {
+function findParsedRefusal({
+  tool,
+  executable,
+  argumentsText,
+  guard,
+  isBareInvocation = false,
+}) {
   const toolRules = guard.activeRules.filter((rule) => rule.tool === tool);
 
   if (tool === GIT) {
-    const gitRefusal = findGitRefusal(argumentsText, toolRules, guard);
+    const gitRefusal = findGitRefusal(argumentsText, toolRules, {
+      ...guard,
+      isBareInvocation,
+    });
+
     return gitRefusal;
   }
 
@@ -1222,11 +1244,18 @@ function findGitRefusal(argumentsText, gitRules, guard) {
     .map((match) => match[1])
     .join(" ");
 
+  const isRunAllowed = (rule) =>
+    guard.isAiDrivenRun &&
+    Boolean(guard.isBareInvocation) &&
+    options.trim() === "" &&
+    Boolean(rule.isAllowedInRun?.(subcommand));
+
   const blockedRule = gitRules.find(
     (rule) =>
-      rule.pattern.test(subcommand) ||
-      Boolean(rule.optionsPattern?.test(options)) ||
-      rule.mention.test(aliasBodies),
+      (rule.pattern.test(subcommand) ||
+        Boolean(rule.optionsPattern?.test(options)) ||
+        rule.mention.test(aliasBodies)) &&
+      !isRunAllowed(rule),
   );
 
   if (blockedRule) {

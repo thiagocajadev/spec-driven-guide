@@ -55,7 +55,7 @@ The package also writes down the four things `workflow.md`, Guardrails, asks of 
 - **Every checklist item starts as failing.** It turns to passed only with evidence, the output of the command that verifies it.
 - **CODE and TEST run without the stops.** The fresh-context review of `review.md` runs on every epic, whatever its size, because no developer reads between epics. The agent answers each finding inside the approved SPEC: fixed, or declined with a reason.
 - **The checks run green before each commit**: the `test` and `lint` commands from `context.md`, and its `gate` command where it declares one.
-- **END runs per epic, lighter.** Changelog, backlog sync without the prune, and one local commit on the branch `ai-driven/<slug>`, in its own worktree where the harness offers one, never on the default branch and never pushed. The version bump waits for the developer after the final report, so one release carries the whole run. Until then the audit reports the pending `[Unreleased]` on an `ai-driven/` branch as pending, not as a failure; on any other branch it still fails. The session reset runs once, after the final report, and clears `## Decision Log` with `## Active`, since the report and the commit bodies carry both. The prune of `prune-backlog.mjs` runs then too, once, so no epic of the run falls out of `## Done` before the report reads it.
+- **END runs per epic, lighter.** Changelog, backlog sync without the prune, and one local commit on the branch `ai-driven/<slug>`, in its own worktree where the harness offers one, never on the default branch and never pushed; only the run's closing merge moves the default branch. The version bump waits for the developer after the final report, so one release carries the whole run. Until then the audit reports the pending `[Unreleased]` on an `ai-driven/` branch as pending, not as a failure; on any other branch it still fails. The session reset runs once, after the final report, and clears `## Decision Log` with `## Active`, since the report and the commit bodies carry both. The prune of `prune-backlog.mjs` runs then too, once, so no epic of the run falls out of `## Done` before the report reads it.
 - **A choice inside the plan that is not obvious goes into `## Decision Log`** in `session.md`: what was chosen, the alternatives, why, and how to revert it. The epic's commit body repeats its entries, because the commit is what survives the run.
 - **A later epic's tasks may change** when an earlier epic changed something they rely on, as long as its SPEC and checklist stay the same. The change goes into the Decision Log. A change to the SPEC or the checklist parks the epic for the developer to approve again.
 
@@ -76,7 +76,7 @@ The package also writes down the four things `workflow.md`, Guardrails, asks of 
   - a file outside the epic's impact map;
   - a public contract broken;
   - a deliberate blocker: a denied permission, a hook refusal.
-- **Push, merge, publish and release** belong to the developer in every mode. Where the `git-guard` hook is wired (`tooling/README.md`), it refuses them, and the history rewrites above while a run is in progress; `check-scope` refuses a commit that stages a file outside the impact map.
+- **Push, publish and release** belong to the developer in every mode, and so does a merge outside a run. A run ends with one merge: after the final report, with the checks green, the agent checks out the default branch in the checkout whose `session.md` holds the run and fast-forwards it to the run's branch (`git merge --ff-only ai-driven/<slug>`, with no global option) while the last task is still in progress, then runs the session reset. A merge that cannot fast-forward stops the run for the developer: no merge commit, no rebase. Where the `git-guard` hook is wired (`tooling/README.md`), it refuses every other merge and the rest, and the history rewrites above while a run is in progress; `check-scope` refuses a commit that stages a file outside the impact map.
 
 </rule>
 
@@ -89,10 +89,10 @@ When every epic is delivered or parked, the run stops with one report, written i
 1. Each delivered epic: its commit, its checklist with the evidence, its review findings and the answer to each.
 2. Each parked epic: why it parked, what it needs, and where it sits in `tasks.md`.
 3. The Decision Log.
-4. The branch to review, and the commands the developer runs to merge it and bump the version.
+4. The branch, the range its closing merge will move the default branch over (`<old tip>..<new tip>`), and the commands the developer runs to bump the version and push.
 5. The distinct `Scope-Map` values the run's commits carry, and any run commit that carries none. A value that changed mid-run names the developer's approval of the map edit.
 
-The run ends with the report. A `this run` line leaves `## Mode` with it, and the next cycle runs guided; an `until turned off` line stays, and the next cycle opens a new package.
+The run ends with the report, then its closing merge, then the session reset, in that order, since the guard allows the merge only while the run is in progress. A `this run` line leaves `## Mode` after the merge, and the next cycle runs guided; an `until turned off` line stays, and the next cycle opens a new package.
 
 </rule>
 

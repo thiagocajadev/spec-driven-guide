@@ -26,6 +26,7 @@
 
 ## Done
 
+- [DONE] feat: run follow-ups, epic A, the run's merge (2026-12-13, branch `ai-driven/run-followups`, not pushed). An ai-driven run closes by fast-forwarding the default branch to its own branch; `git-guard` allows only that merge, only during a run.
 - [DONE] feat: anti-slop gaps, epic 8, padded text (2026-12-13, branch `ai-driven/anti-slop-gaps`, not pushed). Two fixtures of thirty padded sentences, English and Portuguese, and a test that the source lexicon flags each one or the fixture excludes it with a reason; twenty-one misses became entries.
 - [DONE] feat: anti-slop gaps, epic 7, guided scope warning (2026-12-13, branch `ai-driven/anti-slop-gaps`, not pushed). `check-scope` warns, without refusing, on a guided cycle's staged path outside its impact map; the Guardrails Scope lock row says so.
 - [DONE] feat: anti-slop gaps, epic 6, citations (2026-12-13, branch `ai-driven/anti-slop-gaps`, not pushed). `check-citations.mjs` refuses a commit message that cites a `file:line` that does not resolve, and the audit's "Citations" check fails on one in the backlog, in projects too; the Guardrails Evidence row names it.

@@ -288,7 +288,12 @@ const CANON_COPIES = [
       [AI_DRIVEN, "a deliberate blocker: a denied permission, a hook refusal"],
       [
         AI_DRIVEN,
-        "**Push, merge, publish and release** belong to the developer in every mode.",
+        "**Push, publish and release** belong to the developer in every mode, and so does a merge outside a run.",
+      ],
+      [AI_DRIVEN, "`git merge --ff-only ai-driven/<slug>`"],
+      [
+        AI_DRIVEN,
+        "A merge that cannot fast-forward stops the run for the developer",
       ],
       [AI_DRIVEN, "## The final report"],
       [
@@ -307,7 +312,7 @@ const CANON_COPIES = [
         "`guided`, `spec-driven`, or a plain request to turn the mode off",
       ],
       [AI_DRIVEN, "an `until turned off` line stays"],
-      [AI_DRIVEN, "A `this run` line leaves `## Mode` with it"],
+      [AI_DRIVEN, "A `this run` line leaves `## Mode` after the merge"],
       [
         SESSION_TEMPLATE,
         "removed on one or with the final report of a `this run` line",
