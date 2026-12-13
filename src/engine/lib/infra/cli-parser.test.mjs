@@ -99,6 +99,17 @@ describe("CliParser", () => {
       assert.equal(actualQuick, expectedQuick);
     });
 
+    it("reads --yes as the approval to apply an update, absent by default", () => {
+      const inputs = [["update", "--yes"], ["update"]];
+
+      const expectedApprovals = [true, false];
+      const actualApprovals = inputs.map(
+        (input) => parseCliArgs(input).isApproved,
+      );
+
+      assert.deepEqual(actualApprovals, expectedApprovals);
+    });
+
     it("does not expose an idioms field (legacy flag removed in v5.0)", () => {
       const input = ["init", "--flavor", "lite"];
 

@@ -49,14 +49,18 @@ function resolveKitPath(targetDirectory, ...segments) {
  * regenerates the tree it pins.
  */
 function clearKit(targetDirectory, selections) {
-  const previousFiles = wipeKitDirectory(targetDirectory);
-  const canonKeys = Object.keys(computeHashes(selections));
+  const offCanonFiles = listOffCanonFiles(targetDirectory, selections);
+  wipeKitDirectory(targetDirectory);
 
-  const offCanonFiles = collectOffCanonFiles(previousFiles, canonKeys);
   return offCanonFiles;
 }
 
-function wipeKitDirectory(targetDirectory) {
+/**
+ * why: `update` shows the removal before it happens, so the listing reads the
+ * tree and the canon of these selections and writes nothing. `clearKit` reads
+ * the same list, which keeps the plan and the install from disagreeing.
+ */
+function listOffCanonFiles(targetDirectory, selections) {
   const kitDirectory = resolveKitDirectory(targetDirectory);
 
   if (!fileSystem.existsSync(kitDirectory)) {
@@ -65,9 +69,17 @@ function wipeKitDirectory(targetDirectory) {
   }
 
   const previousFiles = listFilesRecursively(kitDirectory, "");
-  fileSystem.rmSync(kitDirectory, { recursive: true, force: true });
+  const canonKeys = Object.keys(computeHashes(selections));
 
-  return previousFiles;
+  const offCanonFiles = collectOffCanonFiles(previousFiles, canonKeys);
+  return offCanonFiles;
+}
+
+function wipeKitDirectory(targetDirectory) {
+  fileSystem.rmSync(resolveKitDirectory(targetDirectory), {
+    recursive: true,
+    force: true,
+  });
 }
 
 function listFilesRecursively(directory, relativePrefix) {
@@ -219,6 +231,7 @@ export const KitEmission = {
   resolveKitDirectory,
   resolveKitPath,
   clearKit,
+  listOffCanonFiles,
   migrateLegacyTree,
   verifyAgainstManifest,
 };

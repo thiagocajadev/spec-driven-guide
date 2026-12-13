@@ -6,8 +6,13 @@ import path from "node:path";
 
 import { KitEmission } from "./kit-emission.mjs";
 
-const { resolveKitPath, clearKit, migrateLegacyTree, verifyAgainstManifest } =
-  KitEmission;
+const {
+  resolveKitPath,
+  clearKit,
+  listOffCanonFiles,
+  migrateLegacyTree,
+  verifyAgainstManifest,
+} = KitEmission;
 
 const SELECTIONS = { mode: "quick", flavor: "lite" };
 
@@ -83,6 +88,44 @@ describe("KitEmission", () => {
         const expectedBacklogSurvives = true;
 
         assert.equal(actualBacklogSurvives, expectedBacklogSurvives);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+  });
+
+  describe("listOffCanonFiles()", () => {
+    it("names the file clearKit would remove and removes nothing", () => {
+      const tmpDir = makeTempDir();
+      const customPath = resolveKitPath(tmpDir, "skills", "my-rule.md");
+      const canonPath = resolveKitPath(tmpDir, "skills", "code-style.md");
+      seedFile(customPath, "# mine\n");
+      seedFile(canonPath, "# canon\n");
+
+      try {
+        const actualListed = listOffCanonFiles(tmpDir, SELECTIONS);
+        const expectedListed = [path.join("skills", "my-rule.md")];
+        const actualBothExist = [customPath, canonPath].every((filePath) =>
+          fileSystem.existsSync(filePath),
+        );
+
+        const expectedBothExist = true;
+
+        assert.deepEqual(actualListed, expectedListed);
+        assert.equal(actualBothExist, expectedBothExist);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("lists nothing when there is no kit yet", () => {
+      const tmpDir = makeTempDir();
+
+      try {
+        const actualListed = listOffCanonFiles(tmpDir, SELECTIONS);
+        const expectedListed = [];
+
+        assert.deepEqual(actualListed, expectedListed);
       } finally {
         cleanup(tmpDir);
       }

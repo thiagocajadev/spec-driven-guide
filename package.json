@@ -65,6 +65,8 @@
   "files": [
     "src/engine/",
     "src/assets/",
+    "CHANGELOG.md",
+    "docs/guides/",
     "!src/engine/**/*.test.mjs"
   ],
   "repository": {

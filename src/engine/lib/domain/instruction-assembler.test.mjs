@@ -559,6 +559,7 @@ describe("InstructionAssembler", () => {
         "land:",
         "end:",
         "`ai-driven` after a prefix, or a request to turn the mode on or off",
+        "A request to update the spec-driven-guide package itself",
       ];
 
       const actual = buildMasterInstructions(baseSelections);
@@ -568,6 +569,37 @@ describe("InstructionAssembler", () => {
 
         assert.ok(hasExpectedTrigger, `Missing: ${expected}`);
       }
+    });
+
+    it("routes the update request to its command, and every command route but end: stops", () => {
+      const routeLines = buildMasterInstructions(baseSelections)
+        .split("\n")
+        .filter((line) => line.includes("`.ai/kit/commands/sdg-"));
+
+      const expectedRoutes = [
+        "audit",
+        "docs",
+        "end",
+        "feat",
+        "fix",
+        "land",
+        "update",
+      ];
+
+      const actualRoutes = routeLines
+        .map((line) => /sdg-(\w+)\.md/.exec(line)[1])
+        .sort();
+
+      const expectedUnstopped = [
+        "- `end:` → `.ai/kit/commands/sdg-end.md` → Execute Phase END",
+      ];
+
+      const actualUnstopped = routeLines.filter(
+        (line) => !line.endsWith("→ STOP"),
+      );
+
+      assert.deepEqual(actualRoutes, expectedRoutes);
+      assert.deepEqual(actualUnstopped, expectedUnstopped);
     });
 
     it("includes Phase CODE skill loading section", () => {
@@ -697,8 +729,14 @@ describe("InstructionAssembler", () => {
      * why: lowered to 3450 by the same audit. The Skill Loading note restated
      * Session Start, which already reads `stack.md`: 68 bytes, 3450 in the
      * largest flavor.
+     *
+     * why: raised from 3450 by the ai-driven improvements run of 2026-12-12,
+     * with the developer's approval by name. A request to update
+     * spec-driven-guide arrives with no prefix, like the mode's, so the router
+     * names it once, above the no-prefix fallback, and loads `sdg-update.md`
+     * only then: 133 bytes, 3583 in the largest flavor, rounded to the next ten.
      */
-    const TOKEN_BUDGET_BYTES = 3450;
+    const TOKEN_BUDGET_BYTES = 3590;
 
     it(`should stay under ${TOKEN_BUDGET_BYTES} bytes`, () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);

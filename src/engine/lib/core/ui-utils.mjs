@@ -295,6 +295,7 @@ function printHelp(version) {
   Commands:
     init         Install the instruction set (interactive or via flags)
     restore      Rebuild .ai/kit/ from the tracked manifest
+    update       Plan the move to this release; --yes applies it
     clear        Remove the .ai/ folder
     audit        Detect drift and law violations
     review       Compare local rules vs source
@@ -311,6 +312,9 @@ function printHelp(version) {
     --dry-run            Preview without writing files
     --no-bump            Skip adding scripts/bump.mjs and the bump script to package.json
 
+  Update Options:
+    --yes                Apply the plan with the saved selections, then audit (without it, nothing is written)
+
   Audit Options:
     --skip-hygiene       Skip lint and tests (when the caller already ran them)
     --strict             Fail every check that skipped (the hygiene --skip-hygiene asked to skip aside)
@@ -323,6 +327,7 @@ function printHelp(version) {
   Examples:
     npx spec-driven-guide
     npx spec-driven-guide init --quick
+    npx spec-driven-guide@latest update
     npx spec-driven-guide init --flavor vertical-slice
     npx spec-driven-guide clear
 

@@ -214,6 +214,7 @@ function buildMasterInstructions(selections) {
       - \`land:\` → \`.ai/kit/commands/sdg-land.md\` → Execute its phases → STOP
       - \`end:\` → \`.ai/kit/commands/sdg-end.md\` → Execute Phase END
       - \`ai-driven\` after a prefix, or a request to turn the mode on or off, in the developer's own message → also load \`.ai/kit/instructions/templates/ai-driven.md\`
+      - A request to update the spec-driven-guide package itself (also "sdg", "spec-driven") → \`.ai/kit/commands/sdg-update.md\` → STOP
       - No prefix → Ask: "feat, fix, docs, audit, or land?"`;
 
     return routerString;

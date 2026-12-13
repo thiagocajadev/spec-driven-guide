@@ -101,24 +101,39 @@ describe("canon agreement", () => {
     assert.deepEqual(actualTypes, expectedTypes);
   });
 
-  it("routes exactly the cycles that have a command file", () => {
+  /**
+   * why: `update` has a command file and no prefix, because it is the
+   * developer's request about the package, not a cycle. Every command file is
+   * routed once, and every prefixed route names its own file.
+   */
+  it("routes exactly the commands that have a command file, each prefix to its own", () => {
     const routerText = InstructionAssembler.buildMasterInstructions({
       flavor: "lite",
     });
 
-    const expectedCycles = fileSystem
+    const expectedCommands = fileSystem
       .readdirSync(COMMANDS_DIRECTORY)
       .map((fileName) => fileName.match(/^sdg-(\w+)\.md$/)?.[1])
       .filter(Boolean)
       .sort();
 
-    const actualCycles = [
-      ...routerText.matchAll(/`(\w+):` → `\.ai\/kit\/commands\/sdg-\1\.md`/g),
+    const actualCommands = [
+      ...routerText.matchAll(/`\.ai\/kit\/commands\/sdg-(\w+)\.md`/g),
     ]
       .map((match) => match[1])
       .sort();
 
-    assert.deepEqual(actualCycles, expectedCycles);
+    const expectedMismatches = [];
+    const actualMismatches = [
+      ...routerText.matchAll(
+        /`(\w+):` → `\.ai\/kit\/commands\/sdg-(\w+)\.md`/g,
+      ),
+    ]
+      .filter((match) => match[1] !== match[2])
+      .map((match) => match[0]);
+
+    assert.deepEqual(actualCommands, expectedCommands);
+    assert.deepEqual(actualMismatches, expectedMismatches);
   });
 
   it("names the five phases in the same order in workflow.md and the router", () => {

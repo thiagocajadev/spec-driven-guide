@@ -62,8 +62,13 @@ import { LoadMeasure } from "./load-measure.mjs";
  * the whole files. The sentence costs 173 bytes, from 32584 to 32757, rounded
  * to the next ten; what it saves is every entry on other files, which grows
  * with each cycle.
+ *
+ * why: raised from 32760 by the ai-driven improvements run of 2026-12-12,
+ * with the developer's approval by name. The router gained the update route
+ * (133 bytes), which every load carries: 32892 in the largest flavor, rounded
+ * to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 32760;
+const PHASE_CODE_BUDGET_BYTES = 32900;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

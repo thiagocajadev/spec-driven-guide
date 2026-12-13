@@ -11,21 +11,32 @@ import { LoadMeasure } from "./load-measure.mjs";
  * 2026-12-12. `fix:` also prints the recall output, which
  * `OUTPUT_BUDGET_BYTES` caps on its own. A raise needs the developer's
  * approval by name, in a `Ceiling-Approved:` trailer the ratchet reads.
+ *
+ * why: every ceiling raised by the router's update route (133 bytes) on
+ * 2026-12-12, with the developer's approval by name. `update:` joins the
+ * table: the request to update loads the router and `sdg-update.md`, and
+ * runs no cycle, so it is the one route without `workflow.md`.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 19490;
-const DOCS_LOAD_BUDGET_BYTES = 44210;
-const END_LOAD_BUDGET_BYTES = 48220;
-const FEAT_LOAD_BUDGET_BYTES = 18490;
-const FIX_LOAD_BUDGET_BYTES = 18970;
-const LAND_LOAD_BUDGET_BYTES = 48430;
+const AUDIT_LOAD_BUDGET_BYTES = 19620;
+const DOCS_LOAD_BUDGET_BYTES = 44340;
+const END_LOAD_BUDGET_BYTES = 48360;
+const FEAT_LOAD_BUDGET_BYTES = 18620;
+const FIX_LOAD_BUDGET_BYTES = 19110;
+const LAND_LOAD_BUDGET_BYTES = 48560;
+const UPDATE_LOAD_BUDGET_BYTES = 5750;
 
-const ROUTED_LOAD_BUDGETS = {
+const CYCLE_LOAD_BUDGETS = {
   audit: AUDIT_LOAD_BUDGET_BYTES,
   docs: DOCS_LOAD_BUDGET_BYTES,
   end: END_LOAD_BUDGET_BYTES,
   feat: FEAT_LOAD_BUDGET_BYTES,
   fix: FIX_LOAD_BUDGET_BYTES,
   land: LAND_LOAD_BUDGET_BYTES,
+};
+
+const ROUTED_LOAD_BUDGETS = {
+  ...CYCLE_LOAD_BUDGETS,
+  update: UPDATE_LOAD_BUDGET_BYTES,
 };
 
 describe("Routed load budgets", () => {
@@ -41,8 +52,8 @@ describe("Routed load budgets", () => {
     });
   }
 
-  it("finds workflow.md on every routed command's Load now line", () => {
-    const expectedPrefixes = Object.keys(ROUTED_LOAD_BUDGETS);
+  it("finds workflow.md on every cycle command's Load now line", () => {
+    const expectedPrefixes = Object.keys(CYCLE_LOAD_BUDGETS);
     const actualPrefixes = expectedPrefixes.filter((prefix) =>
       LoadMeasure.readRoutedFiles(prefix).some((filePath) =>
         filePath.endsWith("workflow.md"),

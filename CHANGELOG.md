@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `audit --strict` fails every check that skipped, except the hygiene step `--skip-hygiene` asked to skip. CI runs it, after `init --quick` and a `git diff --exit-code` that fails on a hand edit to a file `init` generates, with the full history the ceiling ratchet needs.
   - A new warning state (⚠️) reports without failing. "Parent Router" uses it for an `AGENTS.md` in any folder above the project, which agents load together with the project's own.
   - "Writing Voice" runs `writing-lint` over the docs, the skills and the `[Unreleased]` part of `CHANGELOG.md`, and fails on any hit. In a project it reports skipped: the hook is the developer's to wire. `docs/CHANGELOG-archive.md` is out of its scope, since released text is history.
+- **Update spec-driven-guide from a chat message, plan first.**
+  - `npx spec-driven-guide@latest update` prints the plan and writes nothing: the installed and the new version, the `CHANGELOG.md` sections between them, the files in `.ai/kit/` outside the new canon that applying removes, and the migration guide of each major it crosses. `update --yes` installs with the selections the manifest recorded, then runs the audit. A CLI older than the install refuses, and so does a project with no manifest.
+  - The router routes a request to update the package to `commands/sdg-update.md`: show the plan, stop, apply on the developer's go-ahead, and on a major only on a message that names it. In an ai-driven run it is never an epic's step.
+  - The package now ships `CHANGELOG.md` and `docs/guides/`, which the plan reads.
+  - The router grew 133 bytes, and every routed load with it; each ceiling rose by the measure, with the developer's approval, and `update:` has its own.
 
 ### Changed
 

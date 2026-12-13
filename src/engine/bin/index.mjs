@@ -160,6 +160,14 @@ async function dispatchSubcommand(args) {
       const clearResult = await Cleaner.clear(args.targetDirectory);
       return clearResult;
     }
+    case "update": {
+      const { Updater } = await import("./lifecycle/update-bundle.mjs");
+      const updateResult = await Updater.update(args.targetDirectory, {
+        isApproved: args.isApproved,
+      });
+
+      return updateResult;
+    }
     case "audit": {
       const { AuditRunner } = await import("./audit/audit-bundle.mjs");
       const auditResult = await AuditRunner.audit({
