@@ -37,6 +37,9 @@ A class earns a place here only when its instances are precise enough to fire wi
 - Let me be clear
 - Let me walk you through
 - In this section, we'll
+- In today's fast-paced world
+- Whether you're a beginner or an expert
+- In conclusion,
 
 ## Banned emphasis
 
@@ -44,6 +47,9 @@ A class earns a place here only when its instances are precise enough to fire wi
 - This matters because
 - Make no mistake
 - Let that sink in.
+- It's worth noting
+- It is important to note
+- a testament to
 
 ## Banned punctuation
 
@@ -58,3 +64,12 @@ A class earns a place here only when its instances are precise enough to fire wi
 - moving forward → next
 - circle back → revisit
 - landscape → situation
+- delve into → look at
+- plays a pivotal role → matters to
+- seamless integration → name what it joins
+- leverages → uses
+- leveraging → using
+
+## Dead idiom
+
+- at the end of the day

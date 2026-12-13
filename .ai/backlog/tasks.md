@@ -7,7 +7,6 @@
 ## Backlog
 
 - **Dependencies in manifests other than package.json** (anti-slop gaps run, epic 1, 2026-12-13): `check-dependencies.mjs` reads `package.json` only; `requirements.txt`, `pyproject.toml`, `Cargo.toml`, `go.mod` and the other manifests a project may hold add names nobody verifies. Done when each manifest the `land:` survey can find has a reader and a registry lookup with an injected test double, offline still reported as skipped.
-- **Padded text in a project** (anti-slop survey, 2026-12-12, `docs/research/ANTI-SLOP-SURVEY.md`): the voice check enforces only in this repository. Done when a fixture of at least thirty padded sentences sits beside the `writing-lint` tests, and a test asserts that the lexicon flags each one or that the fixture names it as excluded, with its reason.
 
 ### Decided against
 
@@ -27,6 +26,7 @@
 
 ## Done
 
+- [DONE] feat: anti-slop gaps, epic 8, padded text (2026-12-13, branch `ai-driven/anti-slop-gaps`, not pushed). Two fixtures of thirty padded sentences, English and Portuguese, and a test that the source lexicon flags each one or the fixture excludes it with a reason; twenty-one misses became entries.
 - [DONE] feat: anti-slop gaps, epic 7, guided scope warning (2026-12-13, branch `ai-driven/anti-slop-gaps`, not pushed). `check-scope` warns, without refusing, on a guided cycle's staged path outside its impact map; the Guardrails Scope lock row says so.
 - [DONE] feat: anti-slop gaps, epic 6, citations (2026-12-13, branch `ai-driven/anti-slop-gaps`, not pushed). `check-citations.mjs` refuses a commit message that cites a `file:line` that does not resolve, and the audit's "Citations" check fails on one in the backlog, in projects too; the Guardrails Evidence row names it.
 - [DONE] feat: anti-slop gaps, epic 3, guard beyond git (2026-12-13, branch `ai-driven/anti-slop-gaps`, not pushed). `git-guard` refuses, in every mode, a recursive delete outside the project's git top-level or on a path it cannot resolve, and a download piped into or handed to an interpreter; the other shell commands went to Decided against.

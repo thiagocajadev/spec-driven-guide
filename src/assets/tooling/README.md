@@ -307,6 +307,13 @@ banned instances by design.
 Always exits 0; reports go to stderr. When no lexicon resolves, the hook says so
 and names every path it tried, because a run that loaded no list proves nothing.
 
+What the lexicon catches is measured: `hooks/fixtures/padded-text.en.md` and
+`padded-text.pt-BR.md` hold thirty padded sentences each, and a test in
+`writing-lint.test.mjs` asserts that each one is flagged by its language's
+entries, or that the fixture excludes it as `exclude: <sentence> | <reason>`
+when an entry would fire on accurate prose. A sentence the lexicon misses
+becomes an entry, or an exclusion with its reason.
+
 ### `hooks/git-guard.mjs`
 
 Blocking PreToolUse hook for shell commands. It reads the `command` of any tool

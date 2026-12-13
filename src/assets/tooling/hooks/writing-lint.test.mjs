@@ -1,5 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fileSystem from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -570,5 +572,167 @@ describe("writing-lint.formatHits", () => {
     const actualOutput = formatHits(inputHits);
 
     assert.equal(actualOutput, expectedLines);
+  });
+});
+
+/**
+ * why: the voice check enforced only in this repository, and nothing said
+ * how much padded text the lexicon catches in a project's prose. Each fixture
+ * holds thirty padded sentences written for it; every one must be flagged by
+ * its language's entries, or be excluded with a reason in words. The lexicon
+ * is loaded in-process, never through the hook's stdin, which is silent on
+ * Windows (troubleshoot.md).
+ */
+const FIXTURE_LANGUAGES = ["en", "pt-BR"];
+const MINIMUM_FIXTURE_LINES = 30;
+const EXCLUSION_LINE = /^exclude:\s*(.*?)\s*\|\s*(.*)$/;
+const HAS_WORD = /[A-Za-z]{2,}/;
+
+function readPaddedFixture(text) {
+  const lines = text
+    .split(/\r?\n/)
+    .filter((line) => line.trim() !== "" && !line.startsWith("<!--"));
+
+  const fixture = lines.reduce(
+    (parsed, line) => {
+      if (!line.startsWith("exclude:")) {
+        return { ...parsed, sentences: [...parsed.sentences, line] };
+      }
+
+      const exclusion = line.match(EXCLUSION_LINE);
+      const isWellFormed =
+        exclusion !== null &&
+        exclusion[1] !== "" &&
+        HAS_WORD.test(exclusion[2]);
+
+      const nextParsed = isWellFormed
+        ? { ...parsed, exclusions: [...parsed.exclusions, exclusion[1]] }
+        : { ...parsed, malformed: [...parsed.malformed, line] };
+
+      return nextParsed;
+    },
+    { sentences: [], exclusions: [], malformed: [] },
+  );
+
+  return fixture;
+}
+
+function readFixtureText(language) {
+  const fixtureText = fileSystem.readFileSync(
+    path.join(HOOK_DIRECTORY, "fixtures", `padded-text.${language}.md`),
+    "utf8",
+  );
+
+  return fixtureText;
+}
+
+/**
+ * why: `loadLexiconCatalog` prefers the installed copy under `.ai/kit/`,
+ * which only `init` refreshes, so the fixtures are read against the source
+ * lexicon, copied alone into a project of its own.
+ */
+function loadSourceCatalog() {
+  const projectRoot = fileSystem.mkdtempSync(
+    path.join(os.tmpdir(), "sdg-lexicon-"),
+  );
+
+  const lexiconPath = path.join("src", "assets", "skills", "lexicon");
+
+  fileSystem.cpSync(
+    path.join(REPOSITORY_ROOT, lexiconPath),
+    path.join(projectRoot, lexiconPath),
+    { recursive: true },
+  );
+
+  try {
+    const catalog = WritingLint.loadLexiconCatalog(projectRoot);
+    return catalog;
+  } finally {
+    fileSystem.rmSync(projectRoot, { recursive: true, force: true });
+  }
+}
+
+describe("writing-lint over the padded-text fixtures", () => {
+  const catalog = loadSourceCatalog();
+
+  it("reads the source lexicon, not the installed copy", () => {
+    const expectedDirectory = /src[\\/]assets[\\/]skills[\\/]lexicon$/;
+    const actualDirectory = catalog.directory;
+
+    assert.match(actualDirectory, expectedDirectory);
+  });
+
+  it("flags every padded sentence with its own language's lexicon", () => {
+    const expectedMisses = FIXTURE_LANGUAGES.map((language) => ({
+      language,
+      misses: [],
+    }));
+
+    const actualMisses = FIXTURE_LANGUAGES.map((language) => {
+      const languageCatalog = {
+        ...catalog,
+        entries: catalog.entries.filter((entry) => entry.language === language),
+      };
+
+      const misses = readPaddedFixture(
+        readFixtureText(language),
+      ).sentences.filter(
+        (sentence) =>
+          WritingLint.scanContent(sentence, "fixture.md", languageCatalog)
+            .length === 0,
+      );
+
+      return { language, misses };
+    });
+
+    assert.deepEqual(actualMisses, expectedMisses);
+  });
+
+  it("holds thirty lines per language, each exclusion with a reason in words", () => {
+    const expectedShapes = FIXTURE_LANGUAGES.map((language) => ({
+      language,
+      isLongEnough: true,
+      malformed: [],
+    }));
+
+    const actualShapes = FIXTURE_LANGUAGES.map((language) => {
+      const fixture = readPaddedFixture(readFixtureText(language));
+      const lineCount = fixture.sentences.length + fixture.exclusions.length;
+
+      const shape = {
+        language,
+        isLongEnough: lineCount >= MINIMUM_FIXTURE_LINES,
+        malformed: fixture.malformed,
+      };
+
+      return shape;
+    });
+
+    assert.deepEqual(actualShapes, expectedShapes);
+  });
+
+  it("reads an exclusion without a reason as malformed", () => {
+    const inputText = [
+      "exclude: A robust parser. |",
+      "exclude: A robust parser. | ...",
+      "exclude: A robust parser.",
+      "exclude: | a reason with words",
+      "exclude: A robust parser. | robust names a measured property",
+    ].join("\n");
+
+    const expectedFixture = {
+      sentences: [],
+      exclusions: ["A robust parser."],
+      malformed: [
+        "exclude: A robust parser. |",
+        "exclude: A robust parser. | ...",
+        "exclude: A robust parser.",
+        "exclude: | a reason with words",
+      ],
+    };
+
+    const actualFixture = readPaddedFixture(inputText);
+
+    assert.deepEqual(actualFixture, expectedFixture);
   });
 });

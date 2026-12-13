@@ -22,6 +22,9 @@ Classes that need judgment do not appear here. An absolute stated without data (
 - Vamos explorar
 - Antes de mais nada,
 - Não é exagero dizer
+- vamos mergulhar
+- No mundo acelerado
+- Seja você iniciante
 
 ## Banned punctuation
 
@@ -33,6 +36,15 @@ Classes that need judgment do not appear here. An absolute stated without data (
 - Vale deixar claro
 - Vale ressaltar
 - É importante notar
+- Sem sombra de dúvida
+- Vale a pena mencionar
+- é um testemunho do
+
+## Banned jargon
+
+- integração perfeita → integração
+- desempenha um papel crucial
+- desempenha um papel fundamental
 
 ## Announcing clause
 
@@ -44,6 +56,7 @@ Names that a reason follows without being the reason. Cut the announcement, open
 - a decisão que organiza o resto
 - a troca é explícita
 - a questão aqui é
+- Cabe aqui uma reflexão
 
 ## Physical metaphor for mechanics
 
@@ -82,6 +95,7 @@ Price, cost and payment used to judge a technical decision. Replace with the mec
 - para por aí → não vai além disso
 - e ponto final
 - no fim das contas
+- Em suma,
 
 ## Informal register
 
