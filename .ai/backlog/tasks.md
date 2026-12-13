@@ -1,8 +1,9 @@
 # Tasks
 
-> The team's queue and its record. Versioned: a backlog entry carries the
+> The team's queue. Versioned: a backlog entry carries the
 > reasoning behind a decision not yet taken, and no other file holds it.
-> Session state lives in `session.md`, per developer.
+> Session state lives in `session.md`, per developer. A closed cycle is
+> recorded in CHANGELOG and git log, not here.
 
 ## Backlog
 
@@ -21,9 +22,3 @@
 - **Intensity levels and a cost panel** (won't-do, audit 2026-11-18): ponytail's lite/full/ultra modes and token panel are host add-ons outside the kit's scope.
 - **Risk-tiered gates** (won't-do, `docs:` 2026-11-18): Anthropic's own code review tiers human approval by risk (claude.dev/blog/solving-code-review-at-anthropic, 2026-10-15, A). Here a gate is a stop before CODE or before a commit, not a queue of human reviewers, so tiering it saves a stop and loses the approval. What the article tiers is already tiered: the SPEC scales with the demand (`workflow.md`, Proportion), and the fresh-context review runs only on an [M] or [L] change or one that touches auth, data or money (`review.md`, Fresh-Context Review). The ai-driven mode does not reopen this either: it removes no approval, it moves every one of them before the run, and sensitive work still stops.
 - **Deferred, not refused** (audit 2026-11-18): behavioral evals that run a headless agent per scenario (superpowers, BMAD), and OpenSpec-style delta specs. Both cost tokens on every run; reopen when a skill regression or a large brownfield project asks for them.
-
-## Done
-
-- [DONE] feat: auto-update, epic E4, the session-start check (2026-12-13, branch `ai-driven/auto-update`, not pushed). Router step 4 runs `check-update.mjs`, which asks the registry once a day and prints `Apply:` with the pinned `update --auto` or the reason a release waits; `sdg-update.md` says what the agent does with each line.
-- [DONE] feat: auto-update, epic E3, `update --auto` (2026-12-13, branch `ai-driven/auto-update`, not pushed). Re-judges its release by the policy, snapshots to `tmp/sdg/`, audits before and after, and rolls back on a new failing check or a throwing install.
-- [DONE] feat: auto-update, epic E2, the policy and the registry reader (2026-12-13, branch `ai-driven/auto-update`, not pushed). `auto-update-policy.mjs` reads the releases, picks the newest of the installed major past a seven-day cooldown, and returns `skipped`, `current`, `notify` or `apply`.

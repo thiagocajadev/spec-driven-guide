@@ -8,7 +8,10 @@ these files into `.ai/kit/tooling/`, but no `.husky/` and no devDep is touched, 
 
 ### `scripts/prune-backlog.mjs`
 
-Trims `.ai/backlog/tasks.md` `## Done` section to the N most recent entries.
+Trims a `## Done` section in `.ai/backlog/tasks.md` to the N most recent entries.
+END no longer writes that section: a closed cycle is recorded in CHANGELOG and
+git log. The script is for a `## Done` an older release left behind, which no
+install rewrites; deleting the section by hand does the same job.
 
 ```
 node .ai/kit/tooling/scripts/prune-backlog.mjs [--keep N]
@@ -16,7 +19,7 @@ node .ai/kit/tooling/scripts/prune-backlog.mjs [--keep N]
 
 - Default `N = 3`.
 - Idempotent: running twice with the same `--keep` is a no-op.
-- Intended for Phase END of each cycle.
+- A `tasks.md` with no `## Done` prunes clean: nothing to do.
 
 ### `scripts/recall-backlog.mjs`
 
@@ -792,6 +795,28 @@ git commit -m "chore: one line ending, declared in the repository"
 Projects that must stay on CRLF (some Windows-only .NET solutions) write
 `eol=crlf` instead and record `eol: crlf`; the point is that the repository
 declares it, not which ending it picks.
+
+### Merge `learned.md` by union (teams)
+
+Two branches that each close a cycle with a lesson both add a line at the end
+of `## Success Patterns` in `.ai/backlog/learned.md`, and git stops the merge on
+that line every time. Git's `union` merge driver keeps both sides instead,
+without conflict markers. Add one line to `.gitattributes` at the project root:
+
+```
+.ai/backlog/learned.md merge=union
+```
+
+- It is safe here only because each lesson is one line: union keeps every line
+  of both sides, in order, so two one-line entries come out as two entries.
+- Never on `troubleshoot.md`: its records span several nested lines, and union
+  interleaves the lines of two records into one that belongs to neither.
+- A line one branch deleted and the other kept comes back without a word. Read
+  `learned.md` after the merge when either branch pruned it.
+- The attribute is read by the git that runs the merge. A hosting service's
+  merge button may not run it, and then the conflict shows up there as before.
+
+Or ask your agent: "merge learned.md by union."
 
 ### Activate git-guard hook
 

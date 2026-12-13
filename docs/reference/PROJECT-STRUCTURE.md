@@ -51,7 +51,7 @@ your-project/
 │       ├── stack.md             ← Languages, runtimes and versions, written by land: (committed)
 │       ├── learned.md           ← Patterns and research findings worth keeping (committed)
 │       ├── troubleshoot.md      ← Failures, their root cause and the test that pins each (committed)
-│       ├── tasks.md             ← The queue and its record: ## Backlog, Decided against, ## Done (committed)
+│       ├── tasks.md             ← The team's queue: ## Backlog, Decided against (committed)
 │       ├── session.md           ← Where this cycle stopped: ## Now, ## Mode, ## Active, ## Decision Log (gitignored)
 │       └── impact-map.md        ← The files the current plan touches (gitignored)
 ```
@@ -120,7 +120,7 @@ The developer and the agent write this directory. It carries state across sessio
 
 - **`context.md`**: the project brief. Vision, the project's commands and declarations (`test`, `lint`, `build`, `gate`, `release`, `bump`, `eol`), decisions and their reasons, and the developer's details under `## Partner`.
 - **`stack.md`**: languages, runtimes, frameworks and versions grouped by role (Backend, Frontend, Data, Scripts). A placeholder until `land:` fills it; edit it directly when versions change.
-- **`tasks.md`**: the queue and its record. `## Backlog` holds work not yet taken, with the reasoning behind each item; `### Decided against` keeps the proposals turned down, so nobody proposes them again; `## Done` holds closed cycles, newest first, pruned by `prune-backlog.mjs`.
+- **`tasks.md`**: the team's queue. `## Backlog` holds work not yet taken, with the reasoning behind each item; `### Decided against` keeps the proposals turned down, so nobody proposes them again. A closed cycle is recorded in `CHANGELOG.md` and git log, not here: a list every branch adds to at the same line conflicts on every merge. A `## Done` left by an older release trims with `prune-backlog.mjs`, or goes by hand.
 - **`session.md`**: where this cycle stopped, for this developer. `## Now` holds the objective and `## Active` the plan, with the task in flight marked `[IN_PROGRESS]` and the phase the banner reads. `## Mode` records the developer's message that keeps the ai-driven mode on, and `## Decision Log` the choices an ai-driven run took inside its plan. It stays local because two developers in two tasks would collide on the one line that matters.
 - **`learned.md`**: patterns and findings worth reusing, one lesson per entry with its origin, pruned when it stops being true.
 - **`troubleshoot.md`**: failures with their root cause, each naming the regression test that pins it.

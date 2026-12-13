@@ -191,14 +191,18 @@ const CANON_COPIES = [
     plant: [AGENT_ROLES, "the three attempts", "the two attempts"],
   },
   {
-    rule: "the prune count and the order of Done",
+    rule: "END writes no Done record, and the prune count for an older one",
     sameNumber: [
-      [WORKFLOW, /keeps the last (\w+) entries in `## Done`/],
+      [TOOLING_README, /- Default `N = (\d+)`\./],
       [PRUNE_SCRIPT, /const DEFAULT_KEEP = (\d+);/],
     ],
     contains: [
-      [WORKFLOW, "at the top of `## Done` in `tasks.md`, newest first"],
-      [TASKS_TEMPLATE, "Newest first: the prune keeps the top entries."],
+      [WORKFLOW, "END writes no entry of its own there"],
+      [TASKS_TEMPLATE, "A closed cycle is recorded in CHANGELOG and"],
+    ],
+    lacks: [
+      [WORKFLOW, "`## Done`"],
+      [TASKS_TEMPLATE, "## Done"],
     ],
     plant: [PRUNE_SCRIPT, "DEFAULT_KEEP = 3", "DEFAULT_KEEP = 5"],
   },
@@ -334,7 +338,6 @@ const CANON_COPIES = [
       [SESSION_TEMPLATE, "## Decision Log"],
       [TASKS_TEMPLATE, "## Backlog"],
       [TASKS_TEMPLATE, "### Decided against"],
-      [TASKS_TEMPLATE, "## Done"],
     ],
     contains: [
       [AI_DRIVEN, "the Decided against list excluded"],
@@ -491,12 +494,15 @@ const CANON_COPIES = [
     ],
   },
   {
-    rule: "the prune of an ai-driven run, which waits for the final report",
+    rule: "the final report of an ai-driven run, read from its commits",
     contains: [
-      [AI_DRIVEN, "backlog sync without the prune"],
-      [AI_DRIVEN, "The prune of `prune-backlog.mjs` runs then too, once"],
+      [
+        AI_DRIVEN,
+        "It reads the delivered epics from the run's commits (`git log <old tip>..<new tip>`), not from `tasks.md`",
+      ],
     ],
-    plant: [AI_DRIVEN, "backlog sync without the prune,", "backlog sync,"],
+    lacks: [[AI_DRIVEN, "prune-backlog.mjs"]],
+    plant: [AI_DRIVEN, "from the run's commits", "from `## Done`"],
   },
   {
     rule: "the ceiling raise the developer approves by name",

@@ -985,7 +985,7 @@ describe("InstructionAssembler", () => {
       }
     });
 
-    it("keeps the durable queue in tasks.md, out of session.md", () => {
+    it("keeps the durable queue in tasks.md, out of session.md, with no Done record", () => {
       const tmpDir = makeTempDir();
       const tasksPath = path.join(tmpDir, ".ai", "backlog", "tasks.md");
       const sessionPath = path.join(tmpDir, ".ai", "backlog", "session.md");
@@ -999,7 +999,7 @@ describe("InstructionAssembler", () => {
         const actualTasksHasBacklog = tasksContent.includes("## Backlog");
         const expectedTasksHasBacklog = true;
         const actualTasksHasDone = tasksContent.includes("## Done");
-        const expectedTasksHasDone = true;
+        const expectedTasksHasDone = false;
         const actualSessionHasBacklog = sessionContent.includes("## Backlog");
         const expectedSessionHasBacklog = false;
 

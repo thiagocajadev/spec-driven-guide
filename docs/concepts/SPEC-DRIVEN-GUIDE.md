@@ -72,7 +72,7 @@ END runs only on `end:` or an explicit go-ahead.
 
 - **Summary**: one sentence per completed task.
 - **Changelog**: depends on the `release` mode in `context.md`. On `manual`, one entry per task under `## [Unreleased]` in `CHANGELOG.md`, following [Keep a Changelog](https://keepachangelog.com/). On `derived`, `CHANGELOG.md` is left alone, because CI generates it from the commit bodies.
-- **Backlog sync**: one `[DONE]` entry at the top of `## Done` in `tasks.md`, newest first, which the prune trims to the most recent entries. A lesson worth keeping goes to `learned.md`, a failure with its cause to `troubleshoot.md`. `session.md` and `impact-map.md` are reset.
+- **Backlog sync**: the cycle's item leaves `## Backlog` in `tasks.md` if it came from the queue. END writes no record there, since the CHANGELOG entry and the commit already are one, and a list every branch adds to conflicts on every merge. A lesson worth keeping goes to `learned.md`, a failure with its cause to `troubleshoot.md`. `session.md` and `impact-map.md` are reset.
 - **Commit**: on `manual`, the `bump` command runs first and the subject carries the version. The agent stages only the files the cycle changed, proposes the message and stops. It never pushes.
 
 ---

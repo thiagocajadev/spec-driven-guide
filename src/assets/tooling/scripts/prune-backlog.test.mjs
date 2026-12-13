@@ -240,13 +240,16 @@ describe("prune-backlog.mjs", () => {
     }
   });
 
-  it("models the bulleted DONE marker in the seed template", () => {
+  it("finds no Done section in the seed template, which END no longer writes", () => {
     const templateContent = readSeedTemplate();
 
-    const expectedMarker = "<!-- - [DONE] description -->";
-    const actualIncludesMarker = templateContent.includes(expectedMarker);
+    const actualHasDoneHeading = templateContent
+      .split("\n")
+      .some((line) => line.trim() === "## Done");
 
-    assert.ok(actualIncludesMarker);
+    const expectedHasDoneHeading = false;
+
+    assert.equal(actualHasDoneHeading, expectedHasDoneHeading);
   });
 
   it("exits 1 when tasks.md is missing", () => {

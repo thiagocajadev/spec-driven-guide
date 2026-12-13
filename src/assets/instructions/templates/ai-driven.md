@@ -55,7 +55,7 @@ The package also writes down the four things `workflow.md`, Guardrails, asks of 
 - **Every checklist item starts as failing.** It turns to passed only with evidence, the output of the command that verifies it.
 - **CODE and TEST run without the stops.** The fresh-context review of `review.md` runs on every epic, whatever its size, because no developer reads between epics. The agent answers each finding inside the approved SPEC: fixed, or declined with a reason.
 - **The checks run green before each commit**: the `test` and `lint` commands from `context.md`, and its `gate` command where it declares one.
-- **END runs per epic, lighter.** Changelog, backlog sync without the prune, and one local commit on the branch `ai-driven/<slug>`, in its own worktree where the harness offers one, never on the default branch and never pushed; only the run's closing merge moves the default branch. The version bump waits for the developer after the final report, so one release carries the whole run. Until then the audit reports the pending `[Unreleased]` on an `ai-driven/` branch as pending, not as a failure; on any other branch it still fails. The session reset runs once, after the final report, and clears `## Decision Log` with `## Active`, since the report and the commit bodies carry both. The prune of `prune-backlog.mjs` runs then too, once, so no epic of the run falls out of `## Done` before the report reads it.
+- **END runs per epic, lighter.** Changelog, backlog sync, and one local commit on the branch `ai-driven/<slug>`, in its own worktree where the harness offers one, never on the default branch and never pushed; only the run's closing merge moves the default branch. The version bump waits for the developer after the final report, so one release carries the whole run. Until then the audit reports the pending `[Unreleased]` on an `ai-driven/` branch as pending, not as a failure; on any other branch it still fails. The session reset runs once, after the final report, and clears `## Decision Log` with `## Active`, since the report and the commit bodies carry both.
 - **A choice inside the plan that is not obvious goes into `## Decision Log`** in `session.md`: what was chosen, the alternatives, why, and how to revert it. The epic's commit body repeats its entries, because the commit is what survives the run.
 - **A later epic's tasks may change** when an earlier epic changed something they rely on, as long as its SPEC and checklist stay the same. The change goes into the Decision Log. A change to the SPEC or the checklist parks the epic for the developer to approve again.
 
@@ -84,7 +84,7 @@ The package also writes down the four things `workflow.md`, Guardrails, asks of 
 
 <rule name="AiDrivenReport">
 
-When every epic is delivered or parked, the run stops with one report, written in full sentences for a reader who did not follow the run:
+When every epic is delivered or parked, the run stops with one report, written in full sentences for a reader who did not follow the run. It reads the delivered epics from the run's commits (`git log <old tip>..<new tip>`), not from `tasks.md`:
 
 1. Each delivered epic: its commit, its checklist with the evidence, its review findings and the answer to each.
 2. Each parked epic: why it parked, what it needs, and where it sits in `tasks.md`.
