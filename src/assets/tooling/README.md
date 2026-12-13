@@ -103,8 +103,10 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
 
 - It lists the names a staged `package.json`, at any depth, adds to `dependencies`,
   `devDependencies`, `optionalDependencies` or `peerDependencies`, and asks
-  `npm view` about each. A name the registry does not know is refused: an
-  agent can write one, and anyone can register it later. A package first
+  `npm view` about each. A staged `requirements*.txt`, a file of a
+  `requirements/` folder, or a `pyproject.toml` is read the same way, and PyPI is asked over HTTPS. A name the registry does
+  not know is refused: an agent can write one, and anyone can register it
+  later. A package first
   published less than 30 days ago warns. A private registry that refuses the
   question warns that it could not verify.
 - `npm` answers, so the project's `.npmrc` registry and auth apply, and only
@@ -113,15 +115,28 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
 - Offline, it reports skipped and exits 0, so the network never blocks a
   commit. `--strict` fails instead, as it does on a `--base` ref git does not
   know; with `--base <ref>` it compares the working tree with a ref, which is
-  how CI runs it after checkout. A `package.json` that does not parse is
-  refused in every mode.
+  how CI runs it after checkout, and a file reached through a link outside
+  the repository is not read. A manifest that does not parse is refused in
+  every mode.
 - A name kept with a new target (`foo` moved to `npm:other@1` or to a git URL)
   is looked up as added: the name is old, the code is not.
 - Each finding names its manifest, and its line where the format keeps one. A
   manifest the change deletes adds nothing. A registry that does not answer
   is asked once per run, not once per name.
-- Only `package.json` is read. `requirements.txt`, `pyproject.toml`,
-  `Cargo.toml`, `go.mod` and the other manifests are not covered yet.
+- Python: a requirements line is read as pip reads it, an `-r` include
+  inside the repository is followed and its lines named by their own file, and
+  a URL, VCS, path or editable requirement is named and not looked up.
+  `pyproject.toml` is read in `[project]`, `[dependency-groups]` and
+  Poetry's dependency tables, and uv's `dev-dependencies`. Names are compared
+  as PEP 503 says. An include with another name is read when the file that
+  names it changes, not on its own.
+- A manifest that routes its names to a private source is skipped with its
+  reason, and none of its names leaves the machine: a requirements file with
+  `--index-url`, `--extra-index-url`, `--find-links` or `--no-index` (its
+  includes too, and a file staged alone that such a file includes), a
+  `pyproject.toml` that declares a Poetry, uv or PDM index.
+  npm never needs this: it answers through the project's `.npmrc`.
+- `Cargo.toml`, `go.mod`, `pom.xml` and `*.csproj` are not covered yet.
 - A new dependency in an ai-driven run stays an impediment whatever this
   says (`ai-driven.md`): the check informs, the developer decides.
 

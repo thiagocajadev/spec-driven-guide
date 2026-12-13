@@ -37,6 +37,8 @@ const REFUSED_STATUSES = new Set([401, 403]);
 // read as an option; the name also follows `--` on npm's command line.
 const NPM_PACKAGE_NAME =
   /^(?:@[a-z0-9~][a-z0-9-._~]*\/)?[a-z0-9~][a-z0-9-._~]*$/;
+// why: a name after PEP 503 normalization, which the manifest reader applies.
+const PYPI_PACKAGE_NAME = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 
 function readNpmRegistry(registryName) {
   const npmCommand = resolveNpmCommand();
@@ -191,6 +193,28 @@ function parseJson(text) {
 }
 
 /**
+ * why: PyPI answers a known project with its releases; the oldest upload is
+ * its first publish. A body without the project's `info` is no answer.
+ */
+function readPypiBody(bodyText) {
+  const body = parseJson(bodyText);
+
+  if (typeof body?.info !== "object" || body.info === null) {
+    const unreadable = null;
+    return unreadable;
+  }
+
+  const uploadTimes = Object.values(body.releases ?? {})
+    .flat()
+    .map((file) => file?.upload_time_iso_8601)
+    .filter((uploadTime) => typeof uploadTime === "string")
+    .sort();
+
+  const fields = uploadTimes.length > 0 ? { createdAt: uploadTimes[0] } : {};
+  return fields;
+}
+
+/**
  * why: one entry per ecosystem: the label a finding names, the naming rule
  * checked before any request (a name that breaks it is refused unasked), and
  * the lookup. `lookUp(name, { fetchUrl })` takes the injected `fetch`.
@@ -201,6 +225,16 @@ const ADAPTERS = {
     isValidName: (name) => NPM_PACKAGE_NAME.test(name),
     lookUp: (name) => readNpmRegistry(name),
   },
+  pypi: {
+    label: "PyPI",
+    isValidName: (name) => PYPI_PACKAGE_NAME.test(name),
+    lookUp: (name, { fetchUrl }) =>
+      askHttpRegistry({
+        url: `https://pypi.org/pypi/${encodeURIComponent(name)}/json`,
+        fetchUrl,
+        readBody: readPypiBody,
+      }),
+  },
 };
 
 export const DependencyRegistries = {
@@ -208,6 +242,7 @@ export const DependencyRegistries = {
   readNpmRegistry,
   classifyNpmAnswer,
   askHttpRegistry,
+  readPypiBody,
   parseJson,
   FOUND,
   MISSING,

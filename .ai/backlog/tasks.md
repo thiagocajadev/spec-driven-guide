@@ -26,6 +26,7 @@
 
 ## Done
 
+- [DONE] feat: backlog zero, epic M1, Python (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `check-dependencies` reads `requirements*.txt` (includes followed) and `pyproject.toml`, asks PyPI, and skips a file routed to a private index.
 - [DONE] feat: backlog zero, epic M0, the manifest foundation (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `check-dependencies` reads every staged manifest through `dependency-manifests.mjs` and asks through `dependency-registries.mjs`.
 - [DONE] feat: backlog zero, epic R3, a project at the home folder or a root (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `git-guard` refuses every recursive delete when the measured project root is the home folder or a file system root.
 - [DONE] feat: backlog zero, epic R2, links inside the project (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `git-guard` measures a delete's target at its real path, component by component.

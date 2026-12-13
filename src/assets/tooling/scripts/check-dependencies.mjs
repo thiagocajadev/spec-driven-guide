@@ -183,17 +183,53 @@ function readManifests(projectDirectory, options) {
  */
 function readManifestChange(projectDirectory, options, manifestPath) {
   const kind = DependencyManifests.findManifestKind(manifestPath);
-  const beforeText = readGit(projectDirectory, [
-    "show",
-    `${options.isBaseMode ? options.baseRef : "HEAD"}:${manifestPath}`,
-  ]);
+  const beforeRef = options.isBaseMode ? options.baseRef : "HEAD";
 
-  const afterText = options.isBaseMode
-    ? readFileText(path.join(projectDirectory, manifestPath))
-    : readGit(projectDirectory, ["show", `:${manifestPath}`]);
+  // why: a file the manifest names (an include) is read on the same side of
+  // the change as the manifest, so what it adds counts as added.
+  // why: `cat-file blob` reads a file and refuses a folder, which `show` would list.
+  const readBefore = (filePath) =>
+    readGit(projectDirectory, ["cat-file", "blob", `${beforeRef}:${filePath}`]);
 
-  const before = beforeText ? kind.read(beforeText) : null;
-  const after = afterText === null ? null : kind.read(afterText);
+  const readAfter = (filePath) =>
+    options.isBaseMode
+      ? readTreeFile(projectDirectory, filePath)
+      : readGit(projectDirectory, ["cat-file", "blob", `:${filePath}`]);
+
+  // why: the files on each side, listed only when a reader asks (a parent
+  // that includes the manifest).
+  const listBefore = () =>
+    splitPaths(
+      readGit(projectDirectory, [
+        "ls-tree",
+        "-r",
+        "-z",
+        "--name-only",
+        beforeRef,
+      ]),
+    );
+
+  const listAfter = () =>
+    splitPaths(readGit(projectDirectory, ["ls-files", "-z"]));
+
+  const makeContext = (readSibling, listFiles) => ({
+    manifestPath,
+    readSibling,
+    listFiles,
+    environment: process.env,
+  });
+
+  const beforeText = readBefore(manifestPath);
+  const afterText = readAfter(manifestPath);
+  const before = beforeText
+    ? kind.read(beforeText, makeContext(readBefore, listBefore))
+    : null;
+
+  const after =
+    afterText === null
+      ? null
+      : kind.read(afterText, makeContext(readAfter, listAfter));
+
   const manifest = {
     path: manifestPath,
     ecosystem: kind.ecosystem,
@@ -262,9 +298,34 @@ function readGit(projectDirectory, gitArguments) {
   }
 }
 
-function readFileText(filePath) {
+function splitPaths(gitOutput) {
+  const paths = (gitOutput ?? "").split("\0").filter(Boolean);
+  return paths;
+}
+
+/**
+ * why: base mode reads the working tree, where a link can lead outside the
+ * repository; such a file, or anything but a file, is not read, so no line
+ * of it is sent to a registry.
+ */
+function readTreeFile(rootDirectory, filePath) {
   try {
-    const fileText = fileSystem.readFileSync(filePath, "utf8");
+    const realRoot = fileSystem.realpathSync(rootDirectory);
+    const realPath = fileSystem.realpathSync(
+      path.join(rootDirectory, filePath),
+    );
+
+    const relativePath = path.relative(realRoot, realPath);
+    const isInside =
+      relativePath !== "" &&
+      relativePath.split(path.sep)[0] !== ".." &&
+      !path.isAbsolute(relativePath);
+
+    const fileText =
+      isInside && fileSystem.statSync(realPath).isFile()
+        ? fileSystem.readFileSync(realPath, "utf8")
+        : null;
+
     return fileText;
   } catch {
     const noText = null;
@@ -323,6 +384,7 @@ async function judgeManifests({
   isStrict,
 }) {
   const unreachableEcosystems = new Set();
+  const judgedFindings = new Set();
   const lines = [];
 
   for (const manifest of manifests) {
@@ -341,6 +403,20 @@ async function judgeManifests({
       ((name) => adapter.lookUp(name, { fetchUrl }));
 
     for (const entry of manifest.added) {
+      const location = entry.line
+        ? `${entry.origin ?? manifest.path}:${entry.line}`
+        : manifest.path;
+
+      // why: an include staged on its own and read through its parent
+      // names the same line twice; one finding is enough.
+      const finding = `${location}\0${entry.name}`;
+
+      if (judgedFindings.has(finding)) {
+        continue;
+      }
+
+      judgedFindings.add(finding);
+
       const answer = await judgeEntry({
         entry,
         adapter,
@@ -353,10 +429,6 @@ async function judgeManifests({
       if (answer.outcome === UNREACHABLE) {
         unreachableEcosystems.add(manifest.ecosystem);
       }
-
-      const location = entry.line
-        ? `${manifest.path}:${entry.line}`
-        : manifest.path;
 
       lines.push({
         outcome: answer.outcome,

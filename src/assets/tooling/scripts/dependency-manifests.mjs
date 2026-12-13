@@ -8,10 +8,17 @@
  *   is not a registry version (a path, a URL, a git remote), and then
  *   `skipReason` says why it is left alone;
  * - `line` is the 1-based line of the declaration, or null where the format
- *   does not keep one (JSON).
+ *   does not keep one (JSON);
+ * - `origin` is the file that declares it when that is not the manifest
+ *   itself (a `requirements.txt` include), or null.
  * `privateSource` names why the whole manifest routes its names to a source
  * other than the public registry; no name of such a manifest leaves the
  * machine.
+ *
+ * A reader also takes a context, `{ manifestPath, readSibling, environment }`:
+ * the manifest's path from the repository root, a reader of another file on
+ * the same side of the change (`readSibling(path) → text | null`), and the
+ * environment variables.
  *
  * why: `check-dependencies.mjs` judges; this module only reads, so each
  * format is tested on its own and the orchestrator stays small.
@@ -20,6 +27,7 @@
 import path from "node:path";
 
 const NPM = "npm";
+const PYPI = "pypi";
 
 const DEPENDENCY_SECTIONS = [
   "dependencies",
@@ -34,19 +42,41 @@ const NPM_ALIAS = /^npm:((?:@[^/@]+\/)?[^@]+)(?:@.*)?$/;
 const NON_REGISTRY_SPEC =
   /^(?:file:|link:|workspace:|git\+|git:|git@|ssh:|github:|gitlab:|bitbucket:|https?:|\.{0,2}\/|[\w.-]+\/[\w.-]+(?:#.*)?$)/;
 
+// why: the pathspec and the file test name the same files, so git lists
+// only what a reader knows.
 const MANIFEST_KINDS = [
   {
     ecosystem: NPM,
-    fileName: "package.json",
-    pathspec: ":(glob)**/package.json",
+    pathspecs: [":(glob)**/package.json"],
+    isManifest: (filePath) => path.posix.basename(filePath) === "package.json",
     read: readPackageManifest,
+  },
+  {
+    ecosystem: PYPI,
+    pathspecs: [":(glob)**/requirements*.txt", ":(glob)**/requirements/*.txt"],
+    isManifest: (filePath) => REQUIREMENTS_PATH.test(filePath),
+    read: readRequirementsManifest,
+  },
+  {
+    ecosystem: PYPI,
+    pathspecs: [":(glob)**/pyproject.toml"],
+    isManifest: (filePath) =>
+      path.posix.basename(filePath) === "pyproject.toml",
+    read: readPyprojectManifest,
   },
 ];
 
+const NO_CONTEXT = {
+  manifestPath: "",
+  readSibling: () => null,
+  listFiles: () => [],
+  environment: {},
+};
+
 function findManifestKind(filePath) {
-  const fileName = path.posix.basename(filePath.replaceAll("\\", "/"));
+  const posixPath = filePath.replaceAll("\\", "/");
   const kind =
-    MANIFEST_KINDS.find((candidate) => candidate.fileName === fileName) ?? null;
+    MANIFEST_KINDS.find((candidate) => candidate.isManifest(posixPath)) ?? null;
 
   return kind;
 }
@@ -56,7 +86,7 @@ const INSTALLED_PACKAGES = ":(exclude,glob)**/node_modules/**";
 
 function listManifestPathspecs() {
   const pathspecs = [
-    ...MANIFEST_KINDS.map((kind) => kind.pathspec),
+    ...MANIFEST_KINDS.flatMap((kind) => kind.pathspecs),
     INSTALLED_PACKAGES,
   ];
 
@@ -112,6 +142,440 @@ function readRegistryName({ name, spec }) {
   return registryName;
 }
 
+// why: pip reads these as a source of names other than PyPI, so a file that
+// carries one routes its names elsewhere (an index, a folder of archives).
+const PYTHON_INDEX_OPTION =
+  /^(--index-url|--extra-index-url|--find-links|--no-index|-i|-f)(?=[\s=]|$|(?<=-[if])\S)/;
+const PYTHON_INCLUDE_OPTION = /^(?:-r|--requirement)[\s=]*(\S+)/;
+const PYTHON_EDITABLE_OPTION = /^(?:-e|--editable)[\s=]*(\S+)/;
+const PYTHON_NAME =
+  /^([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)\s*(?:\[[^\]]*\])?\s*(.*)$/s;
+// why: after the name comes nothing, a version clause, a marker or a URL.
+const PYTHON_SPEC_START = /^(?:$|[<>=!~;@(,])/;
+const PYTHON_URL = /^(?:(?:git|hg|svn|bzr)\+|[a-z][a-z0-9+.-]*:\/\/|file:)/i;
+const PYTHON_PATH =
+  /^(?:\.|~|[A-Za-z]:)|[\\/]|\.(?:whl|zip|tar\.gz|tgz|tar\.bz2)$/i;
+// why: `requirements.txt`, `requirements-dev.txt`, and the files of a
+// `requirements/` folder: the names pip projects give their requirements.
+const REQUIREMENTS_PATH =
+  /(?:^|\/)(?:requirements[^/]*|requirements\/[^/]+)\.txt$/;
+// why: a scheme or a drive letter, a root, or a home folder: never a path
+// inside the repository.
+const OUTSIDE_INCLUDE = /^(?:[a-z][a-z0-9+.-]*:|[\\/]|~)/i;
+
+function readRequirementsManifest(manifestText, context = NO_CONTEXT) {
+  const reading = readRequirementsFile({
+    filePath: context.manifestPath,
+    fileText: manifestText,
+    context,
+    visitedPaths: new Set([context.manifestPath]),
+  });
+
+  const parentSource =
+    reading.privateSource === null ? findRoutingParent(context) : null;
+
+  const routedReading = parentSource
+    ? { ...reading, privateSource: parentSource }
+    : reading;
+
+  return routedReading;
+}
+
+/**
+ * why: pip applies an index option to every file the file naming it
+ * includes, so a file staged on its own is routed by a parent that includes
+ * it and names a source; asking PyPI about its names would disclose them.
+ */
+function findRoutingParent(context) {
+  const parentPaths = context
+    .listFiles()
+    .filter(
+      (filePath) =>
+        filePath !== context.manifestPath && REQUIREMENTS_PATH.test(filePath),
+    );
+
+  for (const parentPath of parentPaths) {
+    const parentText = context.readSibling(parentPath);
+    const visitedPaths = new Set([parentPath]);
+    const parentReading =
+      parentText === null
+        ? null
+        : readRequirementsFile({
+            filePath: parentPath,
+            fileText: parentText,
+            context: { ...context, manifestPath: parentPath },
+            visitedPaths,
+          });
+
+    if (
+      parentReading?.privateSource &&
+      visitedPaths.has(context.manifestPath)
+    ) {
+      const parentSource = `it is included by ${parentPath}, where ${parentReading.privateSource}`;
+      return parentSource;
+    }
+  }
+
+  const noParent = null;
+  return noParent;
+}
+
+/**
+ * why: pip's own reading, one logical line at a time. An option line is
+ * pip's, not a name: an index routes the file, an include is read in turn,
+ * an editable install is a path or a URL. Every other line is a requirement.
+ */
+function readRequirementsFile({ filePath, fileText, context, visitedPaths }) {
+  const origin = filePath === context.manifestPath ? null : filePath;
+  const entries = [];
+  let privateSource = null;
+
+  for (const { text, line } of readLogicalLines(fileText)) {
+    const indexMatch = text.match(PYTHON_INDEX_OPTION);
+    const includeMatch = text.match(PYTHON_INCLUDE_OPTION);
+    const editableMatch = text.match(PYTHON_EDITABLE_OPTION);
+
+    if (indexMatch) {
+      privateSource ??= `it names a package source (${indexMatch[1]} at ${filePath}:${line})`;
+    } else if (includeMatch) {
+      const included = readInclude({
+        includePath: includeMatch[1],
+        location: { filePath, line, origin },
+        context,
+        visitedPaths,
+      });
+
+      entries.push(...included.entries);
+      privateSource ??= included.privateSource;
+    } else if (editableMatch) {
+      entries.push({
+        ...makeSkippedEntry(editableMatch[1], "an editable requirement"),
+        line,
+        origin,
+      });
+    } else if (!text.startsWith("-")) {
+      entries.push({ ...readPythonRequirement(text), line, origin });
+    }
+  }
+
+  const reading = { entries, privateSource };
+  return reading;
+}
+
+/**
+ * why: a continuation joins the next physical line; a `#` at the start or
+ * after a space opens a comment. The line kept is the first physical one.
+ */
+function readLogicalLines(fileText) {
+  const logicalLines = [];
+  let pending = null;
+
+  fileText.split(/\r?\n/).forEach((physicalLine, index) => {
+    const uncommented = physicalLine.replace(/(?:^|\s)#.*$/, "");
+    const isContinued = uncommented.endsWith("\\");
+    const piece = isContinued ? uncommented.slice(0, -1) : uncommented;
+
+    pending = pending
+      ? { ...pending, text: `${pending.text} ${piece}` }
+      : { text: piece, line: index + 1 };
+
+    if (!isContinued) {
+      logicalLines.push(pending);
+      pending = null;
+    }
+  });
+
+  const nonBlankLines = [...logicalLines, ...(pending ? [pending] : [])]
+    .map(({ text, line }) => ({ text: text.trim(), line }))
+    .filter(({ text }) => text !== "");
+
+  return nonBlankLines;
+}
+
+/**
+ * why: an include is read on the same side of the change as the file that
+ * names it, so a name it adds counts as added. One outside the repository is
+ * never opened, one already read is not read twice, and one that cannot be
+ * read is named, never silently passed.
+ */
+function readInclude({ includePath, location, context, visitedPaths }) {
+  const includedPath = resolveIncludePath(location.filePath, includePath);
+  const includeName = `-r ${includePath}`;
+
+  if (includedPath === null || visitedPaths.has(includedPath)) {
+    const skippedEntries =
+      includedPath === null
+        ? [makeSkippedEntry(includeName, "an include outside the repository")]
+        : [];
+
+    const outsideReading = {
+      entries: skippedEntries.map((entry) => ({
+        ...entry,
+        line: location.line,
+        origin: location.origin,
+      })),
+      privateSource: null,
+    };
+
+    return outsideReading;
+  }
+
+  visitedPaths.add(includedPath);
+  const includedText = context.readSibling(includedPath);
+
+  const reading =
+    includedText === null
+      ? {
+          entries: [
+            {
+              ...makeSkippedEntry(includeName, "an include that is not there"),
+              line: location.line,
+              origin: location.origin,
+            },
+          ],
+          privateSource: null,
+        }
+      : readRequirementsFile({
+          filePath: includedPath,
+          fileText: includedText,
+          context,
+          visitedPaths,
+        });
+
+  return reading;
+}
+
+function resolveIncludePath(filePath, includePath) {
+  const joinedPath = path.posix.normalize(
+    path.posix.join(
+      path.posix.dirname(filePath),
+      includePath.replaceAll("\\", "/"),
+    ),
+  );
+
+  const isOutside =
+    OUTSIDE_INCLUDE.test(includePath) ||
+    joinedPath === ".." ||
+    joinedPath.startsWith("../");
+
+  const includedPath = isOutside ? null : joinedPath;
+  return includedPath;
+}
+
+/**
+ * why: one reading for a requirements line and a PEP 508 string in
+ * `pyproject.toml`. A URL, a VCS remote or a path is not a PyPI name; a line
+ * no rule reads keeps its first word as the name, which the PyPI naming rule
+ * then refuses, never passes.
+ */
+function readPythonRequirement(requirementText) {
+  const text = requirementText.split(/\s+--/)[0].trim();
+  const firstWord = text.split(/[\s;]/)[0];
+
+  if (PYTHON_URL.test(text) || PYTHON_PATH.test(firstWord)) {
+    const reason = PYTHON_URL.test(text)
+      ? "a URL or VCS requirement"
+      : "a path requirement";
+
+    const localEntry = makeSkippedEntry(firstWord, reason);
+    return localEntry;
+  }
+
+  const nameMatch = text.match(PYTHON_NAME);
+  const isReadable = PYTHON_SPEC_START.test(nameMatch?.[2] ?? "!");
+  const name = isReadable ? nameMatch[1] : text;
+  const spec = isReadable ? nameMatch[2].split(";")[0].trim() : "";
+
+  const entry = spec.startsWith("@")
+    ? { ...makeSkippedEntry(name, "a URL requirement"), spec }
+    : {
+        name,
+        spec,
+        target: isReadable ? normalizePythonName(name) : text,
+        skipReason: null,
+      };
+
+  return entry;
+}
+
+// why: PEP 503: PyPI compares names lowercase, with `-`, `_` and `.` alike.
+function normalizePythonName(name) {
+  const normalizedName = name.toLowerCase().replace(/[-_.]+/g, "-");
+  return normalizedName;
+}
+
+function makeSkippedEntry(name, skipReason) {
+  const skippedEntry = { name, spec: "", target: null, skipReason };
+  return skippedEntry;
+}
+
+// why: each tool's own way to name a package index in `pyproject.toml`.
+const PYTHON_INDEX_PATHS = [
+  "tool.poetry.source",
+  "tool.uv.index",
+  "tool.uv.index-url",
+  "tool.uv.extra-index-url",
+  "tool.uv.find-links",
+  "tool.uv.pip.index-url",
+  "tool.uv.pip.extra-index-url",
+  "tool.uv.pip.find-links",
+  "tool.pdm.source",
+];
+
+const POETRY_LOCAL_KEYS = ["path", "git", "url", "file", "source"];
+
+/**
+ * why: PEP 621 and PEP 735 list PEP 508 strings; Poetry keys a table by
+ * name. A declared index routes the whole file, as an index line does in
+ * `requirements.txt`.
+ */
+function readPyprojectManifest(manifestText) {
+  const document = readToml(manifestText);
+
+  if (document === null) {
+    return document;
+  }
+
+  const indexDeclaration = [...document.tables, ...document.statements].find(
+    ({ path: keyPath }) =>
+      PYTHON_INDEX_PATHS.some((indexPath) =>
+        `${keyPath.join(".")}.`.startsWith(`${indexPath}.`),
+      ),
+  );
+
+  const listedEntries = document.statements
+    .filter(({ path: keyPath }) => isPythonListPath(keyPath))
+    .flatMap(({ node }) => (node.kind === "array" ? node.items : []))
+    .filter((item) => item.kind === "string")
+    .map((item) => ({
+      ...readPythonRequirement(item.value),
+      line: item.line,
+      origin: null,
+    }));
+
+  const poetryEntries = collectDependencyTables(
+    document.statements,
+    isPoetrySection,
+  )
+    .filter(({ name }) => name.toLowerCase() !== "python")
+    .map(readPoetryDependency);
+
+  const reading = {
+    entries: [...listedEntries, ...poetryEntries],
+    privateSource: indexDeclaration
+      ? `it declares its own package index (${indexDeclaration.path.join(".")}, line ${indexDeclaration.line})`
+      : null,
+  };
+
+  return reading;
+}
+
+// why: compared as key paths, so a quoted group name with a dot still reads.
+function isPythonListPath(keyPath) {
+  const [first, second, third] = keyPath;
+  const isListPath =
+    (keyPath.length === 2 &&
+      first === "project" &&
+      second === "dependencies") ||
+    (keyPath.length === 3 &&
+      first === "project" &&
+      second === "optional-dependencies") ||
+    (keyPath.length === 2 && first === "dependency-groups") ||
+    (keyPath.length === 3 &&
+      first === "tool" &&
+      second === "uv" &&
+      third === "dev-dependencies");
+
+  return isListPath;
+}
+
+function isPoetrySection(section) {
+  const [tool, poetry, third, , fifth] = section;
+  const isPoetry = tool === "tool" && poetry === "poetry";
+  const isSection =
+    isPoetry &&
+    ((section.length === 3 &&
+      (third === "dependencies" || third === "dev-dependencies")) ||
+      (section.length === 5 && third === "group" && fifth === "dependencies"));
+
+  return isSection;
+}
+
+function readPoetryDependency({ name, line, fields }) {
+  // why: with several constraints, one that reaches PyPI is enough to ask.
+  const tables = fields.constraints
+    ? fields.constraints.items
+        .filter((item) => item.kind === "table")
+        .map((item) => item.entries)
+    : [fields];
+
+  const localKeys = tables.map((table) =>
+    POETRY_LOCAL_KEYS.find((key) => key in table),
+  );
+
+  const localKey = localKeys.every(Boolean)
+    ? (localKeys.find(Boolean) ?? null)
+    : null;
+
+  const entry = localKey
+    ? makeSkippedEntry(name, `a dependency with a ${localKey} key`)
+    : {
+        name,
+        spec: fields.version?.value ?? "*",
+        target: normalizePythonName(name),
+        skipReason: null,
+      };
+
+  const located = { ...entry, line, origin: null };
+  return located;
+}
+
+/**
+ * why: a dependency is written inline (`x = "1"`, `x = { version = "1" }`)
+ * or as its own table (`[dependencies.x]`, then `version = "1"`); both read
+ * as one `{ section, name, line, fields }`, where `fields` maps each key to
+ * its value node and a bare string is the version.
+ */
+function collectDependencyTables(statements, isDependencySection) {
+  const dependencies = new Map();
+
+  for (const { path: keyPath, node, line } of statements) {
+    const isInline = isDependencySection(keyPath.slice(0, -1));
+    const isTableField =
+      !isInline &&
+      keyPath.length > 2 &&
+      isDependencySection(keyPath.slice(0, -2));
+
+    if (!isInline && !isTableField) {
+      continue;
+    }
+
+    const nameIndex = keyPath.length - (isInline ? 1 : 2);
+    const identity = keyPath.slice(0, nameIndex + 1).join("\0");
+    const dependency = dependencies.get(identity) ?? {
+      section: keyPath.slice(0, nameIndex),
+      name: keyPath[nameIndex],
+      line,
+      fields: {},
+    };
+
+    const inlineFields = {
+      string: { version: node },
+      table: node.entries,
+      array: { constraints: node },
+    };
+
+    dependency.fields = isInline
+      ? (inlineFields[node.kind] ?? {})
+      : { ...dependency.fields, [keyPath.at(-1)]: node };
+
+    dependencies.set(identity, dependency);
+  }
+
+  const collected = [...dependencies.values()];
+  return collected;
+}
+
 /**
  * why: a name kept with a new target (`foo` moved from `^1.0.0` to
  * `npm:other@1` or to a git URL) installs other code under a known name, so
@@ -130,6 +594,285 @@ function listAddedEntries(beforeEntries, afterEntries) {
   return addedEntries;
 }
 
+/**
+ * why: the TOML the manifests use (tables, arrays of tables, dotted and
+ * quoted keys, strings, arrays, inline tables), read with no dependency. A
+ * value no reader needs (a number, a date, a boolean) keeps its raw text, and
+ * anything it cannot read makes the whole file unreadable, which refuses.
+ * The result is `{ statements, tables }`: each `key = value` with its full
+ * key path, value node and line, and each table header with its path.
+ */
+function readToml(tomlText) {
+  try {
+    const document = parseTomlDocument(tomlText);
+    return document;
+  } catch {
+    const unreadable = null;
+    return unreadable;
+  }
+}
+
+function parseTomlDocument(tomlText) {
+  const cursor = {
+    text: tomlText,
+    index: 0,
+    newlineIndexes: [...tomlText.matchAll(/\n/g)].map(({ index }) => index),
+  };
+
+  const statements = [];
+  const tables = [];
+  let tablePath = [];
+
+  for (
+    skipTomlBlank(cursor, true);
+    cursor.index < tomlText.length;
+    skipTomlBlank(cursor, true)
+  ) {
+    const line = readTomlLine(cursor);
+    const isArrayTable = tomlText.startsWith("[[", cursor.index);
+
+    if (tomlText.startsWith("[", cursor.index)) {
+      cursor.index += isArrayTable ? 2 : 1;
+      tablePath = readTomlKey(cursor);
+      expectToml(cursor, isArrayTable ? "]]" : "]");
+      tables.push({ path: tablePath, line });
+    } else {
+      const key = readTomlKey(cursor);
+      expectToml(cursor, "=");
+      statements.push(
+        ...expandTomlStatement({
+          path: [...tablePath, ...key],
+          node: readTomlValue(cursor),
+          line,
+        }),
+      );
+    }
+
+    skipTomlBlank(cursor, false);
+    const isLineEnd = /^(?:\r?\n|$)/.test(tomlText.slice(cursor.index));
+
+    if (!isLineEnd) {
+      throw new Error(`TOML: text after a value at line ${line}`);
+    }
+  }
+
+  const document = { statements, tables };
+  return document;
+}
+
+function skipTomlBlank(cursor, isNewlineAllowed) {
+  const blank = isNewlineAllowed ? /(?:\s|#[^\n]*)*/y : /(?:[ \t]|#[^\n]*)*/y;
+  blank.lastIndex = cursor.index;
+  blank.exec(cursor.text);
+  cursor.index = blank.lastIndex;
+}
+
+// why: `a = { b = 1 }` is `a.b = 1`; each inline pair is also a statement,
+// so a reader sees one shape whichever way a table is written.
+function expandTomlStatement(statement) {
+  const children =
+    statement.node.kind === "table"
+      ? statement.node.pairs.flatMap(({ path: childPath, node }) =>
+          expandTomlStatement({
+            path: [...statement.path, ...childPath],
+            node,
+            line: node.line,
+          }),
+        )
+      : [];
+
+  const expanded = [statement, ...children];
+  return expanded;
+}
+
+// why: a binary search over the newlines, so a long file reads in n log n.
+function readTomlLine(cursor) {
+  let low = 0;
+  let high = cursor.newlineIndexes.length;
+
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+
+    if (cursor.newlineIndexes[middle] < cursor.index) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+
+  const line = low + 1;
+  return line;
+}
+
+function expectToml(cursor, token) {
+  skipTomlBlank(cursor, false);
+
+  if (!cursor.text.startsWith(token, cursor.index)) {
+    throw new Error(`TOML: expected ${token} at line ${readTomlLine(cursor)}`);
+  }
+
+  cursor.index += token.length;
+}
+
+function readTomlKey(cursor) {
+  const parts = [readTomlKeyPart(cursor)];
+  skipTomlBlank(cursor, false);
+
+  while (cursor.text[cursor.index] === ".") {
+    cursor.index += 1;
+    parts.push(readTomlKeyPart(cursor));
+    skipTomlBlank(cursor, false);
+  }
+
+  return parts;
+}
+
+function readTomlKeyPart(cursor) {
+  skipTomlBlank(cursor, false);
+  const quote = cursor.text[cursor.index];
+
+  if (quote === '"' || quote === "'") {
+    const quotedPart = readTomlString(cursor).value;
+    return quotedPart;
+  }
+
+  const bareKey = /[A-Za-z0-9_-]+/y;
+  bareKey.lastIndex = cursor.index;
+  const bareMatch = bareKey.exec(cursor.text);
+
+  if (bareMatch === null) {
+    throw new Error(`TOML: expected a key at line ${readTomlLine(cursor)}`);
+  }
+
+  cursor.index = bareKey.lastIndex;
+
+  const barePart = bareMatch[0];
+  return barePart;
+}
+
+function readTomlValue(cursor) {
+  skipTomlBlank(cursor, false);
+  const line = readTomlLine(cursor);
+  const opening = cursor.text[cursor.index];
+
+  if (opening === '"' || opening === "'") {
+    const stringNode = { ...readTomlString(cursor), line };
+    return stringNode;
+  }
+
+  if (opening === "[" || opening === "{") {
+    const containerNode = { ...readTomlContainer(cursor, opening), line };
+    return containerNode;
+  }
+
+  const scalar = /[^,\]}\r\n#]+/y;
+  scalar.lastIndex = cursor.index;
+  const rawValue = scalar.exec(cursor.text)?.[0].trim();
+
+  if (!rawValue) {
+    throw new Error(`TOML: expected a value at line ${line}`);
+  }
+
+  cursor.index = scalar.lastIndex;
+
+  const scalarNode = { kind: "scalar", value: rawValue, line };
+  return scalarNode;
+}
+
+/**
+ * why: an array holds values and an inline table holds `key = value` pairs;
+ * both take commas, a trailing one included, and blank lines and comments
+ * between items.
+ */
+function readTomlContainer(cursor, opening) {
+  const isArray = opening === "[";
+  const closing = isArray ? "]" : "}";
+  const items = [];
+  const entries = {};
+  const pairs = [];
+  cursor.index += 1;
+
+  for (
+    skipTomlBlank(cursor, true);
+    cursor.text[cursor.index] !== closing;
+    skipTomlBlank(cursor, true)
+  ) {
+    if (isArray) {
+      items.push(readTomlValue(cursor));
+    } else {
+      const key = readTomlKey(cursor);
+      expectToml(cursor, "=");
+      const node = readTomlValue(cursor);
+      entries[key.join(".")] = node;
+      pairs.push({ path: key, node });
+    }
+
+    skipTomlBlank(cursor, true);
+
+    if (cursor.text[cursor.index] === ",") {
+      cursor.index += 1;
+    } else if (cursor.text[cursor.index] !== closing) {
+      throw new Error(`TOML: expected , or ${closing}`);
+    }
+  }
+
+  cursor.index += 1;
+
+  const container = isArray
+    ? { kind: "array", items }
+    : { kind: "table", entries, pairs };
+
+  return container;
+}
+
+const TOML_ESCAPES = {
+  b: "\b",
+  t: "\t",
+  n: "\n",
+  f: "\f",
+  r: "\r",
+  e: "\u001b",
+};
+
+// why: one pattern per string form: basic or literal, on one line or many.
+const TOML_STRINGS = {
+  '"""': /"""((?:\\[\s\S]|[^\\"]|"(?!""))*(?:"{1,2}(?="""))?)"""/y,
+  '"': /"((?:\\[^\n]|[^\\"\n])*)"/y,
+  "'''": /'''([\s\S]*?'{0,2})'''(?!')/y,
+  "'": /'([^'\n]*)'/y,
+};
+
+function readTomlString(cursor) {
+  const quote = cursor.text[cursor.index];
+  const isMultiline = cursor.text.startsWith(quote.repeat(3), cursor.index);
+  const isBasic = quote === '"';
+  const body = TOML_STRINGS[isMultiline ? quote.repeat(3) : quote];
+
+  body.lastIndex = cursor.index;
+  const match = body.exec(cursor.text);
+
+  if (match === null) {
+    throw new Error(`TOML: unclosed string at line ${readTomlLine(cursor)}`);
+  }
+
+  cursor.index = body.lastIndex;
+  const value = isBasic ? decodeTomlEscapes(match[1]) : match[1];
+  const stringNode = { kind: "string", value };
+  return stringNode;
+}
+
+function decodeTomlEscapes(text) {
+  const decoded = text.replace(
+    /\\(?:u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8})|\r?\n\s*|([\s\S]))/g,
+    (escape, shortCode, longCode, character) =>
+      shortCode || longCode
+        ? String.fromCodePoint(Number.parseInt(shortCode ?? longCode, 16))
+        : (TOML_ESCAPES[character] ?? character ?? ""),
+  );
+
+  return decoded;
+}
+
 function parseJson(text) {
   try {
     const parsed = JSON.parse(text);
@@ -146,6 +889,13 @@ export const DependencyManifests = {
   readPackageManifest,
   readPackageEntries,
   readRegistryName,
+  readRequirementsManifest,
+  readPyprojectManifest,
+  readPythonRequirement,
+  normalizePythonName,
+  collectDependencyTables,
+  readToml,
   listAddedEntries,
   NPM,
+  PYPI,
 };

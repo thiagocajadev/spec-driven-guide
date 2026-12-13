@@ -122,3 +122,60 @@ describe("dependency-registries, the npm adapter", () => {
     assert.deepEqual(actualValidity, expectedValidity);
   });
 });
+
+describe("dependency-registries, the PyPI adapter", () => {
+  it("asks pypi.org for the normalized name and reads the oldest upload", async () => {
+    const actualUrls = [];
+    const fetchUrl = async (url) => {
+      actualUrls.push(url);
+
+      const response = {
+        status: 200,
+        text: async () =>
+          JSON.stringify({
+            info: { name: "demo" },
+            releases: {
+              "2.0": [{ upload_time_iso_8601: "2020-01-01T00:00:00Z" }],
+              "1.0": [{ upload_time_iso_8601: "2011-02-14T08:49:42Z" }],
+              "0.0": [],
+            },
+          }),
+      };
+
+      return response;
+    };
+
+    const answer = await DependencyRegistries.ADAPTERS.pypi.lookUp("demo", {
+      fetchUrl,
+    });
+
+    const expectedResult = [
+      ["https://pypi.org/pypi/demo/json"],
+      { outcome: "found", createdAt: "2011-02-14T08:49:42Z" },
+    ];
+
+    const actualResult = [actualUrls, answer];
+
+    assert.deepEqual(actualResult, expectedResult);
+  });
+
+  it("reads a body without the project's info as no answer", () => {
+    const inputBodies = ['{"message": "x"}', "[]", "{}"];
+    const expectedFields = [null, null, null];
+    const actualFields = inputBodies.map((body) =>
+      DependencyRegistries.readPypiBody(body),
+    );
+
+    assert.deepEqual(actualFields, expectedFields);
+  });
+
+  it("accepts only a normalized PyPI name", () => {
+    const inputNames = ["requests", "my-pkg-name", "My_Pkg", "-x", "a b"];
+    const expectedValidity = [true, true, false, false, false];
+    const actualValidity = inputNames.map((name) =>
+      DependencyRegistries.ADAPTERS.pypi.isValidName(name),
+    );
+
+    assert.deepEqual(actualValidity, expectedValidity);
+  });
+});

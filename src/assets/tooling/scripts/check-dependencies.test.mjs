@@ -475,3 +475,259 @@ describe("check-dependencies, every manifest of the change", () => {
     assert.deepEqual(actualResult, expectedResult);
   });
 });
+
+describe("check-dependencies, Python manifests", () => {
+  function makePythonRepository(committedFiles) {
+    const repositoryDirectory = fileSystem.mkdtempSync(
+      path.join(os.tmpdir(), "sdg-check-dependencies-"),
+    );
+
+    const gitOptions = { cwd: repositoryDirectory, stdio: "ignore" };
+    execFileSync("git", ["init", "--quiet"], gitOptions);
+    writeFiles(repositoryDirectory, committedFiles);
+    execFileSync("git", ["add", "."], gitOptions);
+    execFileSync(
+      "git",
+      ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"],
+      gitOptions,
+    );
+
+    return repositoryDirectory;
+  }
+
+  function writeFiles(repositoryDirectory, files) {
+    for (const [filePath, text] of Object.entries(files)) {
+      fileSystem.mkdirSync(
+        path.dirname(path.join(repositoryDirectory, filePath)),
+        {
+          recursive: true,
+        },
+      );
+
+      fileSystem.writeFileSync(path.join(repositoryDirectory, filePath), text);
+    }
+
+    execFileSync("git", ["add", "."], { cwd: repositoryDirectory });
+  }
+
+  const STAGED = { isStrict: false, isBaseMode: false, baseRef: null };
+
+  it("refuses an unknown name with its file and line, read through an include once", async () => {
+    const repositoryDirectory = makePythonRepository({
+      "requirements.txt":
+        "-r requirements-dev.txt\n-r extra/dev.txt\nrequests\n",
+      "requirements-dev.txt": "pytest\n",
+      "extra/dev.txt": "flake8\n",
+    });
+
+    const asked = [];
+
+    try {
+      writeFiles(repositoryDirectory, {
+        "requirements.txt":
+          "-r requirements-dev.txt\n-r extra/dev.txt\nrequests\nunknown-name\npkg @ https://example.com/pkg.zip\n",
+        "requirements-dev.txt": "pytest\nother_Unknown\n",
+        "extra/dev.txt": "flake8\nvia-include\n",
+      });
+
+      const reading = CheckDependencies.readManifests(
+        repositoryDirectory,
+        STAGED,
+      );
+
+      const verdict = await CheckDependencies.judgeManifests({
+        manifests: reading.manifests,
+        lookUps: {
+          pypi: (name) => {
+            asked.push(name);
+
+            const answer = { outcome: "missing" };
+            return answer;
+          },
+        },
+        now: NOW,
+        isStrict: false,
+      });
+
+      const expectedResult = [
+        ["other-unknown", "via-include", "unknown-name"],
+        1,
+        1,
+        true,
+        true,
+      ];
+
+      const actualResult = [
+        asked,
+        verdict.exitCode,
+        verdict.message.split("requirements-dev.txt:2: other-unknown: not on")
+          .length - 1,
+        verdict.message.includes("requirements.txt:4: unknown-name: not on"),
+        verdict.message.includes(
+          "requirements.txt:5: pkg: a URL requirement, not looked up",
+        ),
+      ];
+
+      assert.deepEqual(actualResult, expectedResult);
+    } finally {
+      fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+    }
+  });
+
+  it("skips a file staged alone when the parent that includes it names an index", async () => {
+    const repositoryDirectory = makePythonRepository({
+      "requirements.txt":
+        "--extra-index-url https://pypi.example\n-r requirements-dev.txt\n",
+      "requirements-dev.txt": "pytest\n",
+    });
+
+    const asked = [];
+
+    try {
+      writeFiles(repositoryDirectory, {
+        "requirements-dev.txt": "pytest\ninternal-lib\n",
+      });
+
+      const reading = CheckDependencies.readManifests(
+        repositoryDirectory,
+        STAGED,
+      );
+
+      const verdict = await CheckDependencies.judgeManifests({
+        manifests: reading.manifests,
+        lookUps: { pypi: (name) => asked.push(name) },
+        now: NOW,
+        isStrict: true,
+      });
+
+      const expectedResult = [[], 0, true];
+      const actualResult = [
+        asked,
+        verdict.exitCode,
+        verdict.message.includes(
+          "requirements-dev.txt: it is included by requirements.txt, where it names a package source",
+        ),
+      ];
+
+      assert.deepEqual(actualResult, expectedResult);
+    } finally {
+      fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+    }
+  });
+
+  it("reads an include that names a folder as not there, before the change too", () => {
+    const repositoryDirectory = makePythonRepository({
+      "requirements.txt": "-r wheels\n",
+      "wheels/ghost-name": "x\n",
+    });
+
+    try {
+      writeFiles(repositoryDirectory, {
+        "requirements.txt": "-r wheels\nghost-name\n",
+      });
+
+      const reading = CheckDependencies.readManifests(
+        repositoryDirectory,
+        STAGED,
+      );
+
+      const expectedEntries = [["ghost-name", null]];
+      const actualEntries = reading.manifests[0].added.map(
+        ({ name, skipReason }) => [name, skipReason],
+      );
+
+      assert.deepEqual(actualEntries, expectedEntries);
+    } finally {
+      fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+    }
+  });
+
+  it("does not read, in base mode, an include that links outside the repository", (testContext) => {
+    const repositoryDirectory = makePythonRepository({ "README.md": "x\n" });
+    const outsideFile = path.join(
+      fileSystem.mkdtempSync(path.join(os.tmpdir(), "sdg-outside-")),
+      "secret.txt",
+    );
+
+    try {
+      fileSystem.writeFileSync(outsideFile, "secret-name\n");
+
+      try {
+        fileSystem.symlinkSync(
+          path.dirname(outsideFile),
+          path.join(repositoryDirectory, "outside-link"),
+          "junction",
+        );
+      } catch (error) {
+        testContext.skip(`cannot create a folder link here (${error.code})`);
+        return;
+      }
+
+      writeFiles(repositoryDirectory, {
+        "requirements.txt": "-r outside-link/secret.txt\n",
+      });
+
+      const reading = CheckDependencies.readManifests(repositoryDirectory, {
+        isStrict: false,
+        isBaseMode: true,
+        baseRef: "HEAD",
+      });
+
+      const expectedEntries = [
+        ["-r outside-link/secret.txt", "an include that is not there"],
+      ];
+
+      const actualEntries = reading.manifests[0].added.map(
+        ({ name, skipReason }) => [name, skipReason],
+      );
+
+      assert.deepEqual(actualEntries, expectedEntries);
+    } finally {
+      fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+      fileSystem.rmSync(path.dirname(outsideFile), {
+        recursive: true,
+        force: true,
+      });
+    }
+  });
+
+  it("skips a requirements file with an extra index, and asks nothing", async () => {
+    const repositoryDirectory = makePythonRepository({
+      "pyproject.toml": '[project]\nname = "demo"\n',
+    });
+
+    const asked = [];
+
+    try {
+      writeFiles(repositoryDirectory, {
+        "requirements.txt":
+          "--extra-index-url https://pypi.example\ninternal-tool\n",
+      });
+
+      const reading = CheckDependencies.readManifests(
+        repositoryDirectory,
+        STAGED,
+      );
+
+      const verdict = await CheckDependencies.judgeManifests({
+        manifests: reading.manifests,
+        lookUps: { pypi: (name) => asked.push(name) },
+        now: NOW,
+        isStrict: true,
+      });
+
+      const expectedResult = [[], 0, true];
+      const actualResult = [
+        asked,
+        verdict.exitCode,
+        verdict.message.includes(
+          "requirements.txt: it names a package source (--extra-index-url at requirements.txt:1); skipped, no name looked up",
+        ),
+      ];
+
+      assert.deepEqual(actualResult, expectedResult);
+    } finally {
+      fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+    }
+  });
+});
