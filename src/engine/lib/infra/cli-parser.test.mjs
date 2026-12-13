@@ -110,6 +110,18 @@ describe("CliParser", () => {
       assert.deepEqual(actualApprovals, expectedApprovals);
     });
 
+    it("reads --auto as the unattended apply, absent by default", () => {
+      const inputs = [
+        ["update", "--auto"],
+        ["update", "--yes"],
+      ];
+
+      const expectedAutos = [true, false];
+      const actualAutos = inputs.map((input) => parseCliArgs(input).isAuto);
+
+      assert.deepEqual(actualAutos, expectedAutos);
+    });
+
     it("reads --no-auto-update as false and its absence as unstated", () => {
       const inputs = [
         ["init", "--quick", "--no-auto-update"],

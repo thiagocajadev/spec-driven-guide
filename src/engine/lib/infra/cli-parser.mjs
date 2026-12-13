@@ -21,6 +21,7 @@ function parseCliArgs(argv) {
     isStrict: argv.includes("--strict"),
     isHygieneSkipped: argv.includes("--skip-hygiene"),
     isApproved: argv.includes("--yes"),
+    isAuto: argv.includes("--auto"),
   };
 
   const finalArgs = parsedArgs;

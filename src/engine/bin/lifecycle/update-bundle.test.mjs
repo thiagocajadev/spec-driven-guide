@@ -330,3 +330,396 @@ describe("Updater, end to end on a fixture project", () => {
     }
   });
 });
+
+const [CURRENT_MAJOR, CURRENT_MINOR, CURRENT_PATCH] = packageJson.version
+  .split(".")
+  .map(Number);
+
+// why: `--auto` moves within one major, so the fixture sits one step below
+// this release in it; a `x.0.0` release has no such step, and the tests skip.
+const SAME_MAJOR_OLDER_VERSION = deriveSameMajorOlderVersion();
+
+function deriveSameMajorOlderVersion() {
+  if (CURRENT_MINOR > 0) {
+    const olderMinor = `${CURRENT_MAJOR}.${CURRENT_MINOR - 1}.0`;
+    return olderMinor;
+  }
+
+  const olderPatch =
+    CURRENT_PATCH > 0 ? `${CURRENT_MAJOR}.0.${CURRENT_PATCH - 1}` : null;
+
+  return olderPatch;
+}
+
+const AUTO_TEST_OPTIONS = { skip: SAME_MAJOR_OLDER_VERSION === null };
+const DAY_MS = 24 * 60 * 60 * 1000;
+const REGISTRY_NOW = Date.parse("2026-12-13T12:00:00.000Z");
+const KIT_FILE = path.join(".ai", "kit", "skills", "code-style.md");
+const MANIFEST_FILE = path.join(".ai", ".sdg-manifest.json");
+
+function seedAutoProject(selectionChanges = {}) {
+  const projectDirectory = seedOutdatedProject();
+  const manifestPath = path.join(projectDirectory, MANIFEST_FILE);
+  const manifest = JSON.parse(fileSystem.readFileSync(manifestPath, "utf8"));
+
+  manifest.sdgAgentVersion = SAME_MAJOR_OLDER_VERSION;
+  Object.assign(manifest.selections, selectionChanges);
+  fileSystem.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+
+  return projectDirectory;
+}
+
+function buildRegistryAnswer({ version, ageDays }) {
+  const document = {
+    name: "spec-driven-guide",
+    versions: { [version]: {} },
+    time: {
+      [version]: new Date(REGISTRY_NOW - ageDays * DAY_MS).toISOString(),
+    },
+  };
+
+  const fetchUrl = async () => {
+    const response = new Response(JSON.stringify(document), { status: 200 });
+    return response;
+  };
+
+  return fetchUrl;
+}
+
+/**
+ * The tools `update --auto` takes, set for an apply that passes every guard:
+ * a clean tree, no task in progress, a release ten days old, and an install
+ * that edits one kit file and the manifest's version.
+ */
+function buildAutoTools(projectDirectory, overrides = {}) {
+  const calls = { installs: 0 };
+
+  const tools = {
+    env: {},
+    fetchUrl: buildRegistryAnswer({
+      version: packageJson.version,
+      ageDays: 10,
+    }),
+    now: REGISTRY_NOW,
+    cwd: projectDirectory,
+    runGit: () => "",
+    isTaskInProgress: () => false,
+    runAudit: async () => ({ totalFailures: 0, failingChecks: [] }),
+    installKit: async (targetDirectory) => {
+      calls.installs += 1;
+      fileSystem.appendFileSync(
+        path.join(targetDirectory, KIT_FILE),
+        "\nA line the new release adds.\n",
+      );
+
+      const manifestPath = path.join(targetDirectory, MANIFEST_FILE);
+      const manifest = JSON.parse(
+        fileSystem.readFileSync(manifestPath, "utf8"),
+      );
+
+      manifest.sdgAgentVersion = packageJson.version;
+      fileSystem.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+    },
+    ...overrides,
+  };
+
+  const autoSetup = { tools, calls };
+  return autoSetup;
+}
+
+function buildAuditSequence(failingChecksPerRun) {
+  let runIndex = 0;
+
+  const runAudit = async () => {
+    const failingChecks = failingChecksPerRun[runIndex];
+    runIndex += 1;
+
+    const auditSummary = { totalFailures: failingChecks.length, failingChecks };
+    return auditSummary;
+  };
+
+  return runAudit;
+}
+
+async function runAutoUpdate(projectDirectory, tools) {
+  const previousExitCode = process.exitCode;
+  const updateResult = await Updater.update(projectDirectory, {
+    isAuto: true,
+    dependencies: tools,
+  });
+
+  const exitCode = process.exitCode;
+  process.exitCode = previousExitCode;
+
+  const autoRun = { ...updateResult, exitCode };
+  return autoRun;
+}
+
+describe("Updater --auto", () => {
+  it(
+    "applies a release past the cooldown when the audit holds",
+    AUTO_TEST_OPTIONS,
+    async () => {
+      const projectDirectory = seedAutoProject();
+      const { tools } = buildAutoTools(projectDirectory, {
+        runAudit: buildAuditSequence([
+          ["Narrative (Changelog)"],
+          ["Narrative (Changelog)"],
+        ]),
+      });
+
+      try {
+        const expectedOutcome = {
+          isSuccess: true,
+          version: packageJson.version,
+          hasBackup: false,
+        };
+
+        const updateResult = await runAutoUpdate(projectDirectory, tools);
+        const manifestAfter = JSON.parse(
+          fileSystem.readFileSync(
+            path.join(projectDirectory, MANIFEST_FILE),
+            "utf8",
+          ),
+        );
+
+        const actualOutcome = {
+          isSuccess: updateResult.isSuccess,
+          version: manifestAfter.sdgAgentVersion,
+          hasBackup:
+            fileSystem.existsSync(path.join(projectDirectory, "tmp", "sdg")) &&
+            fileSystem.readdirSync(path.join(projectDirectory, "tmp", "sdg"))
+              .length > 0,
+        };
+
+        assert.deepEqual(actualOutcome, expectedOutcome);
+      } finally {
+        fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it(
+    "puts every byte back when a check starts failing",
+    AUTO_TEST_OPTIONS,
+    async () => {
+      const projectDirectory = seedAutoProject();
+      const { tools } = buildAutoTools(projectDirectory, {
+        runAudit: buildAuditSequence([[], ["Kit Sync"]]),
+      });
+
+      try {
+        const treeBefore = hashTree(projectDirectory);
+
+        const expectedCode = "AUTO_ROLLED_BACK";
+        const expectedExitCode = 1;
+        const updateResult = await runAutoUpdate(projectDirectory, tools);
+        const actualCode = updateResult.error?.code;
+        const actualExitCode = updateResult.exitCode;
+        const treeAfter = hashTree(projectDirectory);
+
+        assert.equal(actualCode, expectedCode);
+        assert.equal(actualExitCode, expectedExitCode);
+        assert.deepEqual(treeAfter, treeBefore);
+      } finally {
+        fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it(
+    "puts every byte back when the install throws",
+    AUTO_TEST_OPTIONS,
+    async () => {
+      const projectDirectory = seedAutoProject();
+      const { tools } = buildAutoTools(projectDirectory, {
+        installKit: async (targetDirectory) => {
+          fileSystem.writeFileSync(
+            path.join(targetDirectory, KIT_FILE),
+            "half",
+          );
+
+          throw new Error("disk full");
+        },
+      });
+
+      try {
+        const treeBefore = hashTree(projectDirectory);
+
+        const expectedCode = "AUTO_ROLLED_BACK";
+        const expectedExitCode = 1;
+        const updateResult = await runAutoUpdate(projectDirectory, tools);
+        const actualCode = updateResult.error?.code;
+        const actualExitCode = updateResult.exitCode;
+        const treeAfter = hashTree(projectDirectory);
+
+        assert.equal(actualCode, expectedCode);
+        assert.equal(actualExitCode, expectedExitCode);
+        assert.deepEqual(treeAfter, treeBefore);
+      } finally {
+        fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it(
+    "refuses on its own every case the policy only reports, and writes nothing",
+    AUTO_TEST_OPTIONS,
+    async () => {
+      const projectDirectory = seedAutoProject();
+      const refusalCases = {
+        switchedOff: { env: { SDG_AUTO_UPDATE: "off" } },
+        ci: { env: { CI: "true" } },
+        taskInProgress: { isTaskInProgress: () => true },
+        dirtyTree: { runGit: () => " M AGENTS.md\n" },
+        noGit: { runGit: () => null },
+        cooling: {
+          fetchUrl: buildRegistryAnswer({
+            version: packageJson.version,
+            ageDays: 2,
+          }),
+        },
+        unlisted: {
+          fetchUrl: buildRegistryAnswer({ version: "0.0.1", ageDays: 30 }),
+        },
+        registryDown: {
+          fetchUrl: async () => {
+            throw new Error("getaddrinfo ENOTFOUND");
+          },
+        },
+        otherFolder: { cwd: os.tmpdir() },
+      };
+
+      try {
+        const treeBefore = hashTree(projectDirectory);
+        const caseNames = Object.keys(refusalCases);
+
+        const expectedCodes = caseNames.map(() => "AUTO_REFUSED");
+        const expectedInstalls = caseNames.map(() => 0);
+        const outcomes = [];
+
+        for (const caseName of caseNames) {
+          const { tools, calls } = buildAutoTools(
+            projectDirectory,
+            refusalCases[caseName],
+          );
+
+          const answerRegistry = tools.fetchUrl;
+          let fetches = 0;
+          tools.fetchUrl = async (...fetchArguments) => {
+            fetches += 1;
+            return answerRegistry(...fetchArguments);
+          };
+
+          const updateResult = await runAutoUpdate(projectDirectory, tools);
+          outcomes.push({
+            caseName,
+            code: updateResult.error?.code,
+            installs: calls.installs,
+            fetches,
+          });
+        }
+
+        const actualCodes = outcomes.map((outcome) => outcome.code);
+        const actualInstalls = outcomes.map((outcome) => outcome.installs);
+        const localCases = [
+          "switchedOff",
+          "taskInProgress",
+          "dirtyTree",
+          "noGit",
+        ];
+
+        const expectedLocalFetches = localCases.map(() => 0);
+        const actualLocalFetches = localCases.map(
+          (caseName) =>
+            outcomes.find((outcome) => outcome.caseName === caseName).fetches,
+        );
+
+        const treeAfter = hashTree(projectDirectory);
+
+        assert.deepEqual(actualCodes, expectedCodes);
+        assert.deepEqual(actualInstalls, expectedInstalls);
+        assert.deepEqual(actualLocalFetches, expectedLocalFetches);
+        assert.deepEqual(treeAfter, treeBefore);
+      } finally {
+        fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it(
+    "refuses when the manifest records an opt-out",
+    AUTO_TEST_OPTIONS,
+    async () => {
+      const projectDirectory = seedAutoProject({ autoUpdate: false });
+      const { tools, calls } = buildAutoTools(projectDirectory);
+
+      try {
+        const expectedOutcome = { code: "AUTO_REFUSED", installs: 0 };
+        const updateResult = await runAutoUpdate(projectDirectory, tools);
+        const actualOutcome = {
+          code: updateResult.error?.code,
+          installs: calls.installs,
+        };
+
+        assert.deepEqual(actualOutcome, expectedOutcome);
+      } finally {
+        fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it("refuses a release that crosses a major", async () => {
+    const projectDirectory = seedOutdatedProject();
+    const { tools, calls } = buildAutoTools(projectDirectory, {
+      fetchUrl: buildRegistryAnswer({
+        version: packageJson.version,
+        ageDays: 30,
+      }),
+    });
+
+    try {
+      const expectedOutcome = { code: "AUTO_REFUSED", installs: 0 };
+      const updateResult = await runAutoUpdate(projectDirectory, tools);
+      const actualOutcome = {
+        code: updateResult.error?.code,
+        installs: calls.installs,
+      };
+
+      assert.deepEqual(actualOutcome, expectedOutcome);
+    } finally {
+      fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("Updater keeps the recorded auto-update answer", () => {
+  it("leaves an opt-out in place after update --yes", () => {
+    const projectDirectory = fileSystem.mkdtempSync(
+      path.join(os.tmpdir(), "sdg-update-"),
+    );
+
+    try {
+      runCli(projectDirectory, ["init", "--quick", "--no-auto-update"]);
+      const manifestPath = path.join(projectDirectory, MANIFEST_FILE);
+      const manifest = JSON.parse(
+        fileSystem.readFileSync(manifestPath, "utf8"),
+      );
+
+      manifest.sdgAgentVersion = OLDER_VERSION;
+      fileSystem.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+      runCli(projectDirectory, ["update", "--yes"]);
+
+      const expectedAutoUpdate = false;
+      const manifestAfter = JSON.parse(
+        fileSystem.readFileSync(manifestPath, "utf8"),
+      );
+
+      const actualAutoUpdate = manifestAfter.selections.autoUpdate;
+
+      assert.equal(actualAutoUpdate, expectedAutoUpdate);
+    } finally {
+      fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+    }
+  });
+});

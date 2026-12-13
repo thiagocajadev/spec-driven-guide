@@ -91,6 +91,22 @@ describe("AuditRunner.judgePendingNarrative", () => {
   });
 });
 
+describe("AuditRunner.listFailingChecks", () => {
+  it("names only the checks that failed, so two audits can be compared", () => {
+    const entries = [
+      { label: "Kit Sync", verdict: { isSuccess: true } },
+      { label: "Router Sync", verdict: { isFailure: true } },
+      { label: "Code Hygiene", verdict: { isSkipped: true } },
+      { label: "Citations", verdict: { isFailure: true, isSkipped: true } },
+    ];
+
+    const expectedChecks = ["Router Sync", "Citations"];
+    const actualChecks = AuditRunner.listFailingChecks(entries);
+
+    assert.deepEqual(actualChecks, expectedChecks);
+  });
+});
+
 /**
  * why: a check with nothing to inspect used to print the pass icon, so the
  * summary could not tell a verified check from one that never looked.

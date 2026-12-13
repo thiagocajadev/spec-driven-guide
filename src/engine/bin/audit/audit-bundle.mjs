@@ -65,21 +65,25 @@ const VOICE_DIRECTORIES = [
 const { bootstrapIfDirect, isMaintainerMode } = FsUtils;
 
 async function auditGovernance(options = {}) {
-  await dispatchGovernanceAudit(options);
+  const auditSummary = await dispatchGovernanceAudit(options);
+  return auditSummary;
 }
 
 /**
  * why: the summary printing "PROJECT DRIFT" while the process exited 0 meant
  * `npm run gate` and CI passed every audit they ran. The exit code is the only
- * part of the verdict a script reads.
+ * part of the verdict a script reads; the returned summary is for a caller in
+ * the same process, `update --auto`, which compares two audits.
  */
 async function dispatchGovernanceAudit(options) {
   const auditResults = orchestrateGovernanceAudit(options);
-  const totalFailures = reportSummary(auditResults, options);
+  const auditSummary = reportSummary(auditResults, options);
 
-  if (totalFailures > 0) {
+  if (auditSummary.totalFailures > 0) {
     process.exitCode = 1;
   }
+
+  return auditSummary;
 }
 
 function orchestrateGovernanceAudit(options) {
@@ -811,7 +815,8 @@ function reportSummary(results, options = {}) {
   }
 
   const verdicts = entries.map((entry) => entry.verdict);
-  const totalFailures = verdicts.filter((result) => result?.isFailure).length;
+  const failingChecks = listFailingChecks(entries);
+  const totalFailures = failingChecks.length;
   const counts = {
     skippedCount: countSettled(verdicts, "isSkipped"),
     pendingCount: countSettled(verdicts, "isPending"),
@@ -825,7 +830,16 @@ function reportSummary(results, options = {}) {
     console.log(driftLine);
   }
 
-  return totalFailures;
+  const auditSummary = { totalFailures, failingChecks };
+  return auditSummary;
+}
+
+function listFailingChecks(entries) {
+  const failingChecks = entries
+    .filter((entry) => entry.verdict?.isFailure)
+    .map((entry) => entry.label);
+
+  return failingChecks;
 }
 
 function listSummaryEntries(results) {
@@ -1011,6 +1025,7 @@ function pickResultIcon(verdict) {
 
 export const AuditRunner = {
   audit: auditGovernance,
+  listFailingChecks,
   judgePendingNarrative,
   judgeBacklogShape,
   judgeTestBlocks,

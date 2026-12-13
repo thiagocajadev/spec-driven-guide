@@ -315,6 +315,9 @@ function printHelp(version) {
 
   Update Options:
     --yes                Apply the plan with the saved selections, then audit (without it, nothing is written)
+    --auto               Apply a patch or minor release on its own: refuses a major, a release under 7 days old,
+                         CI, SDG_AUTO_UPDATE=off, a task in progress or uncommitted install files; audits
+                         before and after, and puts the old kit back if a check starts failing
 
   Audit Options:
     --skip-hygiene       Skip lint and tests (when the caller already ran them)

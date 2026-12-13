@@ -164,6 +164,7 @@ async function dispatchSubcommand(args) {
       const { Updater } = await import("./lifecycle/update-bundle.mjs");
       const updateResult = await Updater.update(args.targetDirectory, {
         isApproved: args.isApproved,
+        isAuto: args.isAuto,
       });
 
       return updateResult;
