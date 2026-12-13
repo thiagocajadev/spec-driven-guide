@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The router routes a request to update the package to `commands/sdg-update.md`: show the plan, stop, apply on the developer's go-ahead, and on a major only on a message that names it. In an ai-driven run it is never an epic's step.
   - The package now ships `CHANGELOG.md` and `docs/guides/`, which the plan reads.
   - The router grew 133 bytes, and every routed load with it; each ceiling rose by the measure, with the developer's approval, and `update:` has its own.
+- **An anti-slop survey maps the kit's defenses and queues the gaps.** `docs/research/ANTI-SLOP-SURVEY.md` reads OWASP's LLM risks, NIST, Anthropic, GitHub, OpenSSF, Scorecard, SLSA, AGENTS.md, ESLint and Vale on the domains the developer approved, each with its date, and names what it could not read. It maps thirteen kit mechanisms against them and finds eight gaps, security first: an unverified dependency, a staged secret, a guard that reads git only, a workflow pinned by tag, a mistyped `CODEOWNERS` line, an unchecked `file:line`, scope lock outside a run, and padded text in a project. Each is a backlog item with its done condition; none was fixed in this release.
 
 ### Changed
 

@@ -407,6 +407,8 @@ Start with the [Quick Reference (CHEATSHEET)](docs/reference/CHEATSHEET.md) for 
 
 - [Audit evaluation](docs/reference/AUDIT-EVAL.md): the briefs that audit the canon against its copies, how a round is scored, and when one is worth its cost
 
+- [Anti-slop survey](docs/research/ANTI-SLOP-SURVEY.md): what published guidance and tooling exist against AI slop, what the kit enforces of it, and the gaps queued in the backlog
+
 - [Credits and Philosophies](docs/reference/REFERENCES.md): project influences and research credits
 
 </details>

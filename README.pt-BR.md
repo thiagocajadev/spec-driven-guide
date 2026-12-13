@@ -413,6 +413,8 @@ Comece pela [Referência Rápida (CHEATSHEET)](docs/reference/CHEATSHEET.md), co
 
 - [Avaliação da auditoria](docs/reference/AUDIT-EVAL.md): os briefs que auditam o canon contra as cópias, como uma rodada é pontuada, e quando ela vale o custo
 
+- [Pesquisa anti-slop](docs/research/ANTI-SLOP-SURVEY.md): o que existe de orientação e ferramenta publicada contra o slop de IA, o que o kit já aplica disso, e as lacunas que foram para o backlog
+
 - [Créditos e Filosofias](docs/reference/REFERENCES.md): influências do projeto e créditos de pesquisa
 
 </details>
