@@ -53,7 +53,7 @@ Quem chega ao guia pela primeira vez lê de cima para baixo: Thiago e Cadija mos
 | **Skill**          | Um conjunto de regras sobre um assunto, em `.ai/kit/skills/`, carregado só quando o domínio do ciclo pede                                                                                                                     |
 | **Flavor**         | O formato arquitetural do projeto, escolhido na instalação: vertical slice, MVC, lite ou legacy                                                                                                                               |
 | **Work Checklist** | Os itens de Form em `code-style.md`: a forma que o código tem desde a primeira linha, conferida em TEST                                                                                                                       |
-| **Backlog**        | `.ai/backlog/`, o que você e o agente escrevem sobre este projeto: resumo, stack, padrões, falhas e a fila de tarefas. Versionado, para o time ler                                                                            |
+| **Backlog**        | `.ai/backlog/`, o que você e o agente escrevem sobre este projeto: resumo, stack, padrões, falhas e a fila de tarefas. Versionado, para o time ler, menos o `session.md` e o `impact-map.md`, que guardam o ciclo de um desenvolvedor e ficam fora do git                                                                            |
 | **Kit**            | `.ai/kit/`, o que o CLI instala: skills, protocolo, comandos e ferramentas. Reescrito a cada instalação e restaurado a partir do manifesto, por isso fica fora do git                                                         |
 | **Harness**        | Tudo em volta do modelo: os guias que o orientam antes de agir, os sensores que o conferem depois, e a memória que ele carrega. O SDG é a camada portátil disso; Claude Code, Hermes Agent ou Codex é o runtime onde ele se instala |
 
@@ -75,7 +75,7 @@ Instrua o agente do mesmo jeito que você escreveria uma mensagem de commit.
 | :--------------------- | :---------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------- |
 | ✅ Um prefixo          | `fix:` login aceita senha vazia                                   | O agente escreve a spec, para para você aprovar, e então planeja, codifica e testa dentro do mesmo ciclo |
 | Uma spec escrita à mão | contrato, critérios de aceite e casos de borda, escritos por você | Funciona bem. Detalhe ajuda, e o agente pode escrever esse detalhe junto com você                        |
-| ❌ Um pedido solto     | `conserta o login`                                                | O agente adivinha o escopo e começa a escrever. Você descobre o que ele decidiu revisando tudo depois    |
+| ❌ Um pedido solto     | `fix the login`                                                | O agente adivinha o escopo e começa a escrever. Você descobre o que ele decidiu revisando tudo depois    |
 
 O agente propõe a SPEC a partir do contexto que ele já tem do projeto, e vocês alinham juntos antes de qualquer código. Onde houver risco, detalhe o quanto puder.
 
@@ -105,7 +105,7 @@ Um ciclo `feat:`, do jeito que Thiago e Cadija conduzem. Cada ⏸ é uma parada 
 
 | Fase | | Mensagem |
 | :--- | :-: | :------- |
-| | <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/avatar-thiago.webp" alt="Thiago" width="40" height="40"> | `feat: login com Google` |
+| | <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/avatar-thiago.webp" alt="Thiago" width="40" height="40"> | `feat: sign in with Google` |
 | SPEC | <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/avatar-cadija.webp" alt="Cadija" width="40" height="40"> | Oi, Thiago! Li o contexto do projeto e escrevi a SPEC: objetivo, contrato e checklist de verificação. Aprova antes de eu planejar? ⏸ |
 | | <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/avatar-thiago.webp" alt="Thiago" width="40" height="40"> | Aprovado, Cadija. Pode planejar. |
 | PLAN | <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/avatar-cadija.webp" alt="Cadija" width="40" height="40"> | O plano tem três tarefas pequenas, na ordem. Bora pro código? ⏸ |
@@ -124,9 +124,9 @@ A mesma conversa roda fase por fase em [specdrivenguide.org](https://specdriveng
 <details>
 <summary><strong>O que o conjunto de instruções cobre</strong></summary>
 
-- **Protocolo de trabalho**: um ciclo de 5 fases (SPEC → PLAN → CODE → TEST → END). Ele traz um **Work Checklist** (itens de forma que o código cumpre, conferidos na fase TEST) e um **Circuit Breaker** (disjuntor · para o agente quando ele entra em loop, veja os Guardrails). Você aprova SPEC e PLAN antes de qualquer linha ser escrita, revisa o resultado depois do TEST e aprova o commit. Um pedido amplo é planejado em **waves** (ondas · grupos de tarefas que mexem nos mesmos arquivos), cada uma fechada com os testes verdes.
+- **Protocolo de trabalho**: um ciclo de 5 fases (SPEC → PLAN → CODE → TEST → END). Ele traz um **Work Checklist** (os itens Form, a forma que o código cumpre, conferidos na fase TEST) e um **Circuit Breaker** (disjuntor · para o agente quando ele entra em loop, veja os Guardrails). Você aprova SPEC e PLAN antes de qualquer linha ser escrita, revisa o resultado depois do TEST e aprova o commit. Um pedido amplo é planejado em **waves** (ondas · grupos de tarefas que mexem nos mesmos arquivos), cada uma fechada com os testes verdes.
 
-- **Fresh-context review** (revisão com contexto limpo): antes da parada do TEST, uma mudança `[M]` ou `[L]`, ou que toque auth, dados ou dinheiro, passa por um segundo leitor que recebe a SPEC e o diff, mas não a conversa, e reporta separadamente a fidelidade à SPEC e a qualidade do código.
+- **Fresh-context review** (revisão com contexto limpo): antes da parada do TEST, uma mudança `[M]` ou `[L]`, uma que toque auth, dados ou dinheiro, ou uma de que o autor não tem certeza passa por um segundo leitor que recebe a SPEC e o diff, mas não a conversa, e reporta separadamente a fidelidade à SPEC e a qualidade do código.
 
 - **Estilo de código e quality gates** (barreiras de qualidade): uma regra só, o `WorkChecklist` em `code-style.md`. Seus itens de Form (forma) são verificados na fase TEST e ligados às heurísticas narrativas de `governance.mjs`. Antes de escrever, a **escada YAGNI** (You Aren't Gonna Need It · você não vai precisar disso) pergunta se o código precisa existir, se o projeto, a biblioteca padrão ou uma dependência já instalada já resolve, e se uma linha basta. Validação nas fronteiras de confiança, tratamento de perda de dados, controles de segurança e acessibilidade nunca são cortados.
 
@@ -140,7 +140,7 @@ A mesma conversa roda fase por fase em [specdrivenguide.org](https://specdriveng
 
 - **Memória entre sessões**: a pasta `.ai/backlog/` (lista de trabalho e memória do projeto) guarda o resumo, o stack, o estado das tarefas e o conhecimento que o time acumulou. Um **Impact Map** (mapa de impacto) lista os arquivos que o ciclo atual altera, o que os importa e os testes em risco.
 
-- **Catálogo de tooling inerte**: um pacote de ferramentas copiado em `.ai/kit/tooling/`, com nada ligado por padrão. Nenhum `.husky/` criado, nenhuma dependência instalada. Você liga o que quiser, quando quiser. Nele vêm o `git-guard`, um hook que recusa do agente `git push`, `git merge`, `git reset --hard`, publish e release em qualquer modo e as reescritas de histórico durante um run ai-driven; o `check-scope`, que prende os commits de um run ao seu impact map; e um par `.gitattributes` e `.editorconfig` que concordam no fim de linha. A única escrita fora de `.ai/`: num projeto Node, o `init` adiciona `scripts/bump.mjs` e um script `bump` ao `package.json`, o que `--no-bump` evita.
+- **Catálogo de tooling inerte**: um pacote de ferramentas copiado em `.ai/kit/tooling/`, com nada ligado por padrão. Nenhum `.husky/` criado, nenhuma dependência instalada. Você liga o que quiser, quando quiser. Nele vêm o `git-guard`, um hook que recusa do agente `git push`, `git merge`, `git reset --hard`, publish, release, os descartes sem volta (`git stash drop`, um `git restore` da árvore toda) e os desvios dos hooks (`--no-verify`, `HUSKY=0`) em qualquer modo, e as reescritas de histórico durante um run ai-driven; o `check-scope`, que prende os commits de um run ao seu impact map e, pelo hook `commit-msg`, carimba cada um com o mapa que conferiu (`Scope-Map`); e um par `.gitattributes` e `.editorconfig` que concordam no fim de linha. Fora de `.ai/`, o `init` escreve o `AGENTS.md`, ou o sidecar `AGENTS.sdg.md` ao lado de um que você escreveu, e o bloco gerenciado do `.gitignore`; remove o ponteiro `CLAUDE.md` que versões anteriores deixaram; e, num projeto Node, adiciona `scripts/bump.mjs`, um script `bump` ao `package.json` e, onde existe `.husky/`, uma linha `npm test` no `.husky/pre-push`, o que `--no-bump` evita por inteiro. Nada mais fora de `.ai/` é tocado.
 
 </details>
 
@@ -178,7 +178,7 @@ npx spec-driven-guide init --flavor mvc
 
 Depois de instalar, abra o chat do agente e escreva `land: <visão>`. O agente pergunta o stack, escreve `.ai/backlog/stack.md` e monta a primeira lista de tarefas.
 
-Instale uma vez por projeto, na raiz de cada repositório. O backlog, o manifest e o kit descrevem um projeto só, e muitos agentes também leem o `AGENTS.md` das pastas acima, então uma instalação numa pasta com vários projetos mistura o roteador dela com o de cada projeto.
+Instale uma vez por projeto, na raiz de cada repositório. O backlog, o manifest e o kit descrevem um projeto só, e muitos agentes também leem o `AGENTS.md` das pastas acima, então uma instalação numa pasta com vários projetos mistura o roteador dela com o de cada projeto. O `audit` avisa quando encontra um.
 
 ---
 
@@ -256,7 +256,7 @@ Para cada fase, suas regras e o diagrama dos pontos de parada e dos loops, veja 
 
 ### Modo ai-driven
 
-Quando você confia no processo e prefere conferir no fim, escreva `ai-driven` logo depois do prefixo: `feat: ai-driven os três épicos abaixo`. Você responde todas as perguntas antes da execução, não durante:
+Quando você confia no processo e prefere conferir no fim, escreva `ai-driven` logo depois do prefixo: `feat: ai-driven the three epics below`. Você responde todas as perguntas antes da execução, não durante:
 
 1. **Você aprova um pacote.** Ele traz um SPEC e um PLAN para cada épico, sem pergunta em aberto, com os épicos ordenados pelo que cada um produz e consome. Dez épicos rodam na ordem que essas ligações definem, seja qual for a numeração.
 2. **O agente roda CODE, TEST e END de cada épico sem parar.** Cada épico passa pela revisão em contexto limpo e pelas verificações verdes, e termina num commit local num branch `ai-driven/<slug>`.
@@ -304,7 +304,7 @@ Escolha o flavor que corresponde à estrutura do seu projeto. Ele diz ao agente 
 | :--------------- | :---------------------------------------- | :---------------------------------- |
 | `vertical-slice` | Cortes verticais por funcionalidade       | Monorepo ou API voltada a domínio   |
 | `mvc`            | Camadas clássicas (Model-View-Controller) | Serviço REST padrão                 |
-| `lite`           | Estrutura mínima, sem camadas             | Scripts, CLIs, utilitários          |
+| `lite`           | Estrutura mínima                          | Scripts, CLIs, utilitários          |
 | `legacy`         | Ponte segura para refatorar aos poucos    | Migrando bases de código existentes |
 
 Para o pipeline que cada flavor dá a uma requisição, veja a [Referência Rápida](docs/reference/CHEATSHEET.md#architecture-flavors---flavor).
@@ -371,13 +371,18 @@ O **OpenRouter** é um gateway de modelos, não um agente. Um agente da tabela r
 
 O `npx spec-driven-guide` abre um menu cuja opção **Settings** roda a auditoria de governança.
 
+Para atualizar, peça ao agente no chat que atualize o spec-driven-guide. Ele roda `npx spec-driven-guide@latest update`, que não escreve nada, mostra o plano a você e só o aplica com `--yes` depois do seu sinal verde; uma versão major espera uma mensagem que a nomeie.
+
 <details>
 <summary><strong>Se preferir, rode direto pelo CLI</strong></summary>
 
 ```bash
 npx spec-driven-guide gate       # Mostrar como rodar a barreira: o diff em staged pelo --prompt, um LLM, e o --check
 npx spec-driven-guide review     # Apontar o drift entre as regras locais e a fonte
-npx spec-driven-guide audit      # Rodar a auditoria de governança; sai com erro em qualquer gap
+npx spec-driven-guide audit      # Rodar a auditoria de governança; sai com erro em qualquer gap, nunca num aviso
+npx spec-driven-guide audit --strict  # A mesma, e uma checagem que pulou também falha (o CI roda assim)
+npx spec-driven-guide update     # Mostrar o plano de atualização: versões, o CHANGELOG entre elas, arquivos do kit que saem
+npx spec-driven-guide update --yes  # Aplicar esse plano com as escolhas do manifesto, depois rodar a auditoria
 npx spec-driven-guide narrative  # Checar só a narrativa do changelog
 npx spec-driven-guide restore    # Reconstruir .ai/kit/ a partir do manifesto commitado
 npx spec-driven-guide clear      # Remover o .ai/ e os arquivos de raiz que o CLI escreveu

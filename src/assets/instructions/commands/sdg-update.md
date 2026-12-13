@@ -16,7 +16,7 @@ On a go-ahead, run the command the plan run printed last, `npx spec-driven-guide
 
 ## What an update never touches
 
-The same files `init` never touches: `.ai/backlog/`, the project's memory, apart from the Partner line of `context.md`; a hand-written `AGENTS.md`, which gets the `AGENTS.sdg.md` sidecar instead; and every file outside `.ai/` but those `init` writes: the router, the managed block of `.gitignore`, `scripts/bump.mjs` and the `bump` script in `package.json` unless the manifest opted out, and the removal of the `CLAUDE.md` pointer earlier releases left. A file the developer wrote by hand inside `.ai/kit/` is named in the plan, because the kit is rebuilt whole: move it to `.ai/backlog/` before applying.
+The same files `init` never touches: `.ai/backlog/`, the project's memory, apart from the Partner line of `context.md`; a hand-written `AGENTS.md`, which gets the `AGENTS.sdg.md` sidecar instead; and every file outside `.ai/` but those `init` writes: the router, the managed block of `.gitignore`, `scripts/bump.mjs`, the `bump` script in `package.json` and the `npm test` line of `.husky/pre-push` unless the manifest opted out, and the removal of the `CLAUDE.md` pointer earlier releases left. A file the developer wrote by hand inside `.ai/kit/` is named in the plan, because the kit is rebuilt whole: move it to `.ai/backlog/` before applying.
 
 ## When it refuses
 

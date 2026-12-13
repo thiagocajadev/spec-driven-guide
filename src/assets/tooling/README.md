@@ -650,6 +650,12 @@ shipped `husky/commit-msg` adds the `Scope-Map` trailer to each run commit.
 echo '{"tool_input":{"command":"git push"}}' | node .ai/kit/tooling/hooks/git-guard.mjs
 ```
 
+5. Optional, on GitHub: a `.github/CODEOWNERS` that names an owner for the
+   hooks, CI, the tooling and the tests, so a pull request that changes a gate
+   waits for that owner's review. It binds only once branch protection, or a
+   ruleset, turns on "Require review from Code Owners", a repository setting
+   the developer turns on; without it the file is a list of names.
+
 `init` never writes these files. Harness configuration is the developer's, and
 the hook runs from where the install already put it.
 

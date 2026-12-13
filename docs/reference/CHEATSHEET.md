@@ -77,8 +77,13 @@ git diff --staged | npx spec-driven-guide gate --prompt | <llm-cli> | npx spec-d
                                  # --strict, with --check, also fails when the verdict cannot be read
 npx spec-driven-guide review     # Detect drift between local rules and source engine
 npx spec-driven-guide restore    # Rebuild .ai/kit/ from the committed manifest
-npx spec-driven-guide audit      # Run the governance audit; exits non-zero on any gap
+npx spec-driven-guide audit      # Run the governance audit; exits non-zero on any gap, never on a warning (⚠️)
 npx spec-driven-guide audit --skip-hygiene  # Same, without lint and tests (when the caller already ran them)
+npx spec-driven-guide audit --strict  # Same, and a check that skipped fails too; CI runs it this way
+npx spec-driven-guide update     # Print the update plan and write nothing: the installed and the new version,
+                                 # the CHANGELOG sections between them, the kit files applying removes, and
+                                 # the migration guide of each major it crosses
+npx spec-driven-guide update --yes  # Apply that plan with the manifest's selections, then run the audit
 npx spec-driven-guide narrative  # Check the changelog narrative on its own
 npx spec-driven-guide clear      # Remove .ai/ and the root files the CLI wrote
 ```
@@ -89,15 +94,18 @@ npx spec-driven-guide clear      # Remove .ai/ and the root files the CLI wrote
 
 Prefix your message to the AI Agent to activate the corresponding governance cycle:
 
-| Trigger                        | Cycle           | Intent                                                                                                                                                   |
-| :----------------------------- | :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `land: <your vision here>`     | First contact   | Define your project's vision and scope before writing the first line.                                                                                    |
-| `feat: <describe the feature>` | Feature         | Walk through SPEC → PLAN → CODE → TEST → END for any new feature.                                                                                        |
-| `fix: <describe the problem>`  | Bug fix         | Diagnose the root cause, fix it, and confirm nothing else broke.                                                                                         |
-| `docs: <what to document>`     | Documentation   | Write ADRs, changelogs, and technical specs with the right template.                                                                                     |
-| `audit: <scope to audit>`      | Audit           | Check whether the governance rules are applied to the project and get back a correction plan.                                                            |
-| `end: <optional instruction>`  | Close the cycle | Summarize what was done, update the changelog in `manual` mode, and propose the commit. Also recovers a cycle if the agent loses track mid-conversation. |
-| No prefix                      | n/a             | Agent asks: "feat, fix, docs, audit, or land?", then proceeds.                                                                                           |
+| Trigger                               | Cycle           | Intent                                                                                                                                                                    |
+| :------------------------------------ | :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `land: <your vision here>`            | First contact   | Define your project's vision and scope before writing the first line.                                                                                                     |
+| `feat: <describe the feature>`        | Feature         | Walk through SPEC → PLAN → CODE → TEST → END for any new feature.                                                                                                         |
+| `fix: <describe the problem>`         | Bug fix         | Diagnose the root cause, fix it, and confirm nothing else broke.                                                                                                          |
+| `docs: <what to document>`            | Documentation   | Write ADRs, changelogs, and technical specs with the right template.                                                                                                      |
+| `audit: <scope to audit>`             | Audit           | Check whether the governance rules are applied to the project and get back a correction plan.                                                                             |
+| `end: <optional instruction>`         | Close the cycle | Summarize what was done, update the changelog in `manual` mode, and propose the commit. Also recovers a cycle if the agent loses track mid-conversation.                  |
+| `ai-driven on`                        | Mode            | Keep the ai-driven mode on across cycles. Each cycle still opens with its own package for you to approve; `ai-driven` right after a prefix runs one cycle that way.       |
+| `guided` or `spec-driven`             | Mode            | Turn the ai-driven mode off. A run in progress stops at its next gate and continues guided.                                                                               |
+| A request to update spec-driven-guide | Package update  | The agent runs `npx spec-driven-guide@latest update`, shows the plan and stops. `--yes` applies it on your go-ahead, and a major version only on a message that names it. |
+| No prefix                             | n/a             | Agent asks: "feat, fix, docs, audit, or land?", then proceeds.                                                                                                            |
 
 > The argument after `end:` is optional. Bare `end:` runs the END checklist; anything after it is context for that closure.
 

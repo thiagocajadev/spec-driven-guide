@@ -218,7 +218,7 @@ describe("canon agreement", () => {
     const translatedText = readText(TRANSLATED_GUARDRAIL_COPIES[0]);
     const plantedText = translatedText.replace(
       "`ai-driven on`",
-      "`ai-driven-ligado`",
+      "`ai-driven ligado`",
     );
 
     const actualHasPlant = plantedText !== translatedText;
@@ -241,6 +241,47 @@ describe("canon agreement", () => {
       expectedTrue,
       "a renamed command went unnoticed",
     );
+  });
+
+  it("reports a span repeated, a command added to a fence, and keeps a translated placeholder", () => {
+    const translatedText = readText(TRANSLATED_GUARDRAIL_COPIES[0]);
+    const expectedSections = JSON.stringify(
+      readParitySections(readText(README_PATH)),
+    );
+
+    const plants = [
+      ["`ai-driven on`", "`ai-driven on` (`ai-driven on`)"],
+      [
+        "npx spec-driven-guide narrative ",
+        "npx spec-driven-guide narrative --all ",
+      ],
+    ];
+
+    const actualSilentPlants = plants
+      .filter(([original, planted]) => {
+        const plantedText = translatedText.replace(original, planted);
+        const isSilent =
+          plantedText === translatedText ||
+          JSON.stringify(readParitySections(plantedText)) === expectedSections;
+
+        return isSilent;
+      })
+      .map(([original]) => original);
+
+    const placeholderText = translatedText.replace(
+      "`land: <sua visão aqui>`",
+      "`land: <outra visão>`",
+    );
+
+    const actualPlaceholderPasses =
+      placeholderText !== translatedText &&
+      JSON.stringify(readParitySections(placeholderText)) === expectedSections;
+
+    const expectedSilentPlants = [];
+    const expectedTrue = true;
+
+    assert.deepEqual(actualSilentPlants, expectedSilentPlants);
+    assert.equal(actualPlaceholderPasses, expectedTrue);
   });
 
   it("routes the ai-driven mode to a template that exists", () => {
@@ -383,6 +424,14 @@ function readGuardrailTokens(markdown) {
   return rowTokens;
 }
 
+/**
+ * why: a set of spans without spaces let `ai-driven on` turn into
+ * `ai-driven ligado` unseen, and a span written twice in one language and
+ * once in the other. Every inline span counts, spaces included, as a sorted
+ * list with its repeats; a `<...>` placeholder is translated text, so it
+ * reads as `<>`. Fenced blocks are translated diagrams, except the
+ * commands of a `bash` fence, which count up to their `#` comment.
+ */
 function readParitySections(markdown) {
   const sections = markdown.split(/\n(?=## )/).map((section) => {
     const headingLevels = (section.match(/^#{2,6} /gm) ?? []).map((heading) =>
@@ -390,9 +439,23 @@ function readParitySections(markdown) {
     );
 
     const fenceCount = (section.match(/^```/gm) ?? []).length;
-    const tokens = [
-      ...new Set(section.match(/`[^`\s]+`|\b\d+\b/g) ?? []),
-    ].sort();
+    const fences = section.match(/^```.*\n[\s\S]*?^```/gm) ?? [];
+    const prose = fences.reduce(
+      (text, fence) => text.replace(fence, ""),
+      section,
+    );
+
+    const commands = fences
+      .filter((fence) => fence.startsWith("```bash"))
+      .flatMap((fence) => fence.split("\n").slice(1, -1))
+      .map((line) => line.split(" #")[0].trim())
+      .filter((line) => line !== "" && !line.startsWith("#"));
+
+    const spans = (prose.match(/`[^`\n]+`|\b\d+\b/g) ?? []).map((span) =>
+      span.replace(/<[^>]*>/g, "<>"),
+    );
+
+    const tokens = [...spans, ...commands].sort();
 
     const paritySection = { headingLevels, fenceCount, tokens };
     return paritySection;

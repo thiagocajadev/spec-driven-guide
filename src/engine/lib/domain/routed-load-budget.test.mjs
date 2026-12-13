@@ -16,14 +16,22 @@ import { LoadMeasure } from "./load-measure.mjs";
  * 2026-12-12, with the developer's approval by name. `update:` joins the
  * table: the request to update loads the router and `sdg-update.md`, and
  * runs no cycle, so it is the one route without `workflow.md`.
+ *
+ * why: re-measured after epic E of the same run, with the developer's
+ * approval by name. `workflow.md` grew 122 bytes (Backlog Sync names the
+ * header each backlog entry follows), which every cycle loads. Each ceiling
+ * is its measure, rounded up to the next ten: audit 19740, docs 44461, end
+ * 48473, feat 18736, fix 19224, land 48681. `sdg-update.md` now names the
+ * `npm test` line `init` adds to `.husky/pre-push`, which its list of files
+ * outside `.ai/` had left out: `update:` 5784, rounded up to 5790.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 19620;
-const DOCS_LOAD_BUDGET_BYTES = 44340;
-const END_LOAD_BUDGET_BYTES = 48360;
-const FEAT_LOAD_BUDGET_BYTES = 18620;
-const FIX_LOAD_BUDGET_BYTES = 19110;
-const LAND_LOAD_BUDGET_BYTES = 48560;
-const UPDATE_LOAD_BUDGET_BYTES = 5750;
+const AUDIT_LOAD_BUDGET_BYTES = 19740;
+const DOCS_LOAD_BUDGET_BYTES = 44470;
+const END_LOAD_BUDGET_BYTES = 48480;
+const FEAT_LOAD_BUDGET_BYTES = 18740;
+const FIX_LOAD_BUDGET_BYTES = 19230;
+const LAND_LOAD_BUDGET_BYTES = 48690;
+const UPDATE_LOAD_BUDGET_BYTES = 5790;
 
 const CYCLE_LOAD_BUDGETS = {
   audit: AUDIT_LOAD_BUDGET_BYTES,

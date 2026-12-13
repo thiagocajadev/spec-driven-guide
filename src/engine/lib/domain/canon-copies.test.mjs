@@ -40,6 +40,11 @@ const NARRATIVE_HEURISTICS =
   "../engine/config/heuristics/narrative-heuristics.mjs";
 const LITE_PRINCIPLES = "instructions/flavors/lite/principles.md";
 const TOOLING_README = "tooling/README.md";
+const SDG_UPDATE = "instructions/commands/sdg-update.md";
+const CONTEXT_TEMPLATE = "instructions/templates/backlog/context.md";
+const README = "../../README.md";
+const CHEATSHEET = "../../docs/reference/CHEATSHEET.md";
+const PROJECT_STRUCTURE = "../../docs/reference/PROJECT-STRUCTURE.md";
 const ESLINT_SNIPPET = "tooling/eslint-config/snippet.mjs";
 const CODE_STYLE_LINTER_TABLE = "## Linter-enforced";
 const TOOLING_LINTER_TABLE = "  sdgTestConfig,\n];";
@@ -130,6 +135,8 @@ const CANON_COPIES = [
         AGENT_ROLES,
         "For an [M] or [L] change, or one touching auth, data or money, a fresh-context review",
       ],
+      [README, "or one its author is unsure of, is read by a second reader"],
+      [PROJECT_STRUCTURE, "or one its author is unsure of"],
     ],
     plant: [
       WORKFLOW,
@@ -479,6 +486,128 @@ const CANON_COPIES = [
     ],
   },
   {
+    rule: "the prune of an ai-driven run, which waits for the final report",
+    contains: [
+      [AI_DRIVEN, "backlog sync without the prune"],
+      [AI_DRIVEN, "The prune of `prune-backlog.mjs` runs then too, once"],
+    ],
+    plant: [AI_DRIVEN, "backlog sync without the prune,", "backlog sync,"],
+  },
+  {
+    rule: "the ceiling raise the developer approves by name",
+    contains: [
+      [
+        AI_DRIVEN,
+        "A byte or count ceiling may rise for measured growth when the developer approves that raise by name",
+      ],
+      [AI_DRIVEN, "the commit carries `Ceiling-Approved: <CONSTANT>`"],
+      [
+        PROJECT_STRUCTURE,
+        "unless a commit since carries `Ceiling-Approved: <CONSTANT>`",
+      ],
+    ],
+    plant: [AI_DRIVEN, "approves that raise by name", "approves the run"],
+  },
+  {
+    rule: "the Scope-Map trailer the final report reads",
+    contains: [
+      [
+        AI_DRIVEN,
+        "The distinct `Scope-Map` values the run's commits carry, and any run commit that carries none.",
+      ],
+      [TOOLING_README, "adds the `Scope-Map` trailer to each run commit"],
+    ],
+    plant: [AI_DRIVEN, ", and any run commit that carries none", ""],
+  },
+  {
+    rule: "the gate command a project declares",
+    contains: [
+      [CONTEXT_TEMPLATE, "gate: [the full CI gate"],
+      [AI_DRIVEN, "and its `gate` command where it declares one"],
+      [PROJECT_STRUCTURE, "`build`, `gate`, `release`"],
+    ],
+    plant: [
+      CONTEXT_TEMPLATE,
+      "gate: [the full CI gate",
+      "ci: [the full CI gate",
+    ],
+  },
+  {
+    rule: "the files init writes outside .ai/",
+    contains: [
+      [SDG_UPDATE, "the `AGENTS.sdg.md` sidecar"],
+      [README, "the `AGENTS.sdg.md` sidecar beside one you wrote"],
+      [SDG_UPDATE, "the managed block of `.gitignore`"],
+      [README, "and the managed block of `.gitignore`"],
+      [SDG_UPDATE, "the `CLAUDE.md` pointer earlier releases left"],
+      [README, "it removes the `CLAUDE.md` pointer earlier releases left"],
+      [SDG_UPDATE, "the `npm test` line of `.husky/pre-push`"],
+      [README, "an `npm test` line in `.husky/pre-push`"],
+      [PROJECT_STRUCTURE, "an `npm test` line to `.husky/pre-push`"],
+    ],
+    lacks: [[README, "The one write outside `.ai/`"]],
+    plant: [README, " and the managed block of `.gitignore`;", ";"],
+  },
+  {
+    rule: "who enforces the linter table",
+    contains: [
+      [
+        CODE_STYLE,
+        "ESLint enforces these, not the `audit`, once the recipe below wires them.",
+      ],
+    ],
+    lacks: [[CODE_STYLE, "No gate check needed."]],
+    plant: [
+      CODE_STYLE,
+      "ESLint enforces these, not the `audit`",
+      "These run before the agent sees the code",
+    ],
+  },
+  {
+    rule: "the words that turn the ai-driven mode on and off",
+    contains: [
+      [AI_DRIVEN, "such as `ai-driven on`"],
+      [
+        AI_DRIVEN,
+        "`guided`, `spec-driven`, or a plain request to turn the mode off",
+      ],
+      [README, "say `ai-driven on`"],
+      [README, "and `guided` or `spec-driven` turns it off"],
+      [CHEATSHEET, "| `ai-driven on`"],
+      [CHEATSHEET, "| `guided` or `spec-driven`"],
+    ],
+    plant: [CHEATSHEET, "| `guided` or `spec-driven`", "| `guided`"],
+  },
+  {
+    rule: "the update request, plan first and a major only by name",
+    contains: [
+      [
+        SDG_UPDATE,
+        "Run `npx spec-driven-guide@latest update`. It writes nothing and prints the plan",
+      ],
+      [
+        SDG_UPDATE,
+        "**A major version applies only on a message that names it**",
+      ],
+      [
+        README,
+        "It runs `npx spec-driven-guide@latest update`, which writes nothing",
+      ],
+      [README, "a major version waits for a message that names it"],
+      [
+        CHEATSHEET,
+        "The agent runs `npx spec-driven-guide@latest update`, shows the plan and stops.",
+      ],
+      [CHEATSHEET, "a major version only on a message that names it"],
+      [
+        PROJECT_STRUCTURE,
+        "It runs `npx spec-driven-guide@latest update`, which prints the plan and writes nothing",
+      ],
+      [PROJECT_STRUCTURE, "a major version only on a message that names it"],
+    ],
+    plant: [CHEATSHEET, "shows the plan and stops.", "applies it."],
+  },
+  {
     rule: "every kit path the canon and the router name",
     kitPaths: [ROUTER, ...ASSET_TEXT_FILES, ...REPOSITORY_DOCS],
     plant: [ROUTER, ".ai/kit/skills/review.md", ".ai/kit/skills/reviews.md"],
@@ -520,8 +649,68 @@ describe("canon copies", () => {
         "the planted drift went unnoticed",
       );
     });
+
+    const pinnedPhrases = [
+      ...(entry.contains ?? []).map(([key, phrase]) => ({
+        key,
+        phrase,
+        plant: removePhrase,
+      })),
+      ...(entry.lacks ?? []).map(([key, phrase]) => ({
+        key,
+        phrase,
+        plant: addPhrase,
+      })),
+    ];
+
+    if (pinnedPhrases.length > 0) {
+      it(`reports each pinned phrase of ${entry.rule}, planted on its own`, () => {
+        const expectedSilentPlants = [];
+        const actualSilentPlants = pinnedPhrases
+          .filter(({ key, phrase, plant }) => {
+            const readPlanted = (readKey) =>
+              readKey === key
+                ? plant(readCanon(readKey), phrase, readKey)
+                : readCanon(readKey);
+
+            const plantedGaps = findCanonGaps(
+              entry,
+              readPlanted,
+              existsInAssets,
+            );
+
+            const isSilent = plantedGaps.length === 0;
+            return isSilent;
+          })
+          .map(({ key, phrase }) => `${key}: "${phrase}"`);
+
+        assert.deepEqual(actualSilentPlants, expectedSilentPlants);
+      });
+    }
   }
 });
+
+/**
+ * why: a phrase pinned twice in one file still passes with one copy gone,
+ * so its generated plant stays silent and the row must pin a longer phrase.
+ */
+function removePhrase(text, phrase) {
+  const plantedText = text.replace(phrase, "");
+  return plantedText;
+}
+
+/**
+ * why: a JSON file must still parse with the phrase in it, so the phrase goes
+ * inside its first string value; any other file gets it as a line of its own.
+ */
+function addPhrase(text, phrase, key) {
+  const isJson = key.endsWith(".json");
+  const plantedText = isJson
+    ? text.replace('": "', `": "${phrase} `)
+    : `${text}\n${phrase}\n`;
+
+  return plantedText;
+}
 
 function readCanon(key) {
   if (key === ROUTER) {

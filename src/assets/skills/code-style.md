@@ -127,7 +127,7 @@ Climb it in order and stop at the first rung that answers:
 
 ## Linter-enforced (ESLint auto-fix on save)
 
-> These rules run before the agent sees the code. No gate check needed.
+> ESLint enforces these, not the `audit`, once the recipe below wires them.
 
 | Rule                                    | Coverage                                                                                                                                                 |
 | :-------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |

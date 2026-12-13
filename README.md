@@ -53,7 +53,7 @@ A developer meeting the guide for the first time reads from the top: Thiago and 
 | **Skill**          | A self-contained ruleset in `.ai/kit/skills/`, loaded only when the cycle's domain calls for it                                                                                                                                 |
 | **Flavor**         | The architectural shape of the project, chosen at install: vertical slice, MVC, lite, or legacy                                                                                                                                 |
 | **Work Checklist** | The Form items in `code-style.md`: the shape the code takes from its first line, verified at TEST                                                                                                                               |
-| **Backlog**        | `.ai/backlog/`, what you and the agent write about this project: brief, stack, patterns, failures and the task queue. Versioned, so the team reads it                                                                           |
+| **Backlog**        | `.ai/backlog/`, what you and the agent write about this project: brief, stack, patterns, failures and the task queue. Versioned, so the team reads it, apart from `session.md` and `impact-map.md`, which hold one developer's cycle and stay out of git                                                                           |
 | **Kit**            | `.ai/kit/`, what the CLI installs: skills, protocol, commands and tooling. Rewritten on every install and restored from the manifest, so it stays out of git                                                                    |
 | **Harness**        | Everything around the model: the guides that steer it before it acts, the sensors that check it after, and the memory it carries. SDG is the portable layer of it; Claude Code, Hermes Agent or Codex is the runtime it installs into |
 
@@ -126,7 +126,7 @@ The same conversation plays phase by phase at [specdrivenguide.org](https://spec
 
 - **Working protocol**: a 5-phase cycle (SPEC → PLAN → CODE → TEST → END) with Form items verified at TEST and a Circuit Breaker that stops the agent when it loops (see Guardrails). The agent stops for you at SPEC, at PLAN, after TEST and before the commit. A broad request is planned in waves, groups of tasks that share files, each closed with the tests green.
 
-- **Fresh-context review**: before the TEST stop, an `[M]` or `[L]` change, or one touching auth, data or money, is read by a second reader that gets the SPEC and the diff but not the conversation, and reports fidelity to the SPEC and code quality apart.
+- **Fresh-context review**: before the TEST stop, an `[M]` or `[L]` change, one touching auth, data or money, or one its author is unsure of, is read by a second reader that gets the SPEC and the diff but not the conversation, and reports fidelity to the SPEC and code quality apart.
 
 - **Code style and quality gates**: one `WorkChecklist` in `code-style.md`, whose Form items are verified at TEST and wired to the narrative heuristics in `governance.mjs`. Before writing, the YAGNI ladder asks whether the code needs to exist, whether the codebase, the standard library or an installed dependency already has it, and whether a one-liner does it. Validation at trust boundaries, data-loss handling, security controls and accessibility are never cut.
 
@@ -140,7 +140,7 @@ The same conversation plays phase by phase at [specdrivenguide.org](https://spec
 
 - **Memory across sessions**: `.ai/backlog/` persists the project brief, stack, task state, and accumulated team knowledge. An Impact Map lists the files the active cycle touches, what imports them and the tests at risk.
 
-- **Inert tooling catalog**: a bundle copied into `.ai/kit/tooling/` with nothing wired by default. No `.husky/` created, no devDep installed. Activate on demand. It carries `git-guard`, a hook that refuses the agent's `git push`, `git merge`, `git reset --hard`, publish and release in every mode and its history rewrites during an ai-driven run; `check-scope`, which holds a run's commits to its impact map; and a `.gitattributes` and `.editorconfig` pair that agree on line endings. The one write outside `.ai/`: on a Node project, `init` adds `scripts/bump.mjs` and a `bump` script to `package.json`, which `--no-bump` skips.
+- **Inert tooling catalog**: a bundle copied into `.ai/kit/tooling/` with nothing wired by default. No `.husky/` created, no devDep installed. Activate on demand. It carries `git-guard`, a hook that refuses the agent's `git push`, `git merge`, `git reset --hard`, publish, release, the discards with no undo (`git stash drop`, a whole-tree `git restore`) and the ways around the hooks (`--no-verify`, `HUSKY=0`) in every mode, and its history rewrites during an ai-driven run; `check-scope`, which holds a run's commits to its impact map and, from the `commit-msg` hook, stamps each one with the map it was checked against (`Scope-Map`); and a `.gitattributes` and `.editorconfig` pair that agree on line endings. Outside `.ai/`, `init` writes `AGENTS.md`, or the `AGENTS.sdg.md` sidecar beside one you wrote, and the managed block of `.gitignore`; it removes the `CLAUDE.md` pointer earlier releases left; and on a Node project it adds `scripts/bump.mjs`, a `bump` script in `package.json` and, where `.husky/` exists, an `npm test` line in `.husky/pre-push`, all of which `--no-bump` skips. Nothing else outside `.ai/` is touched.
 
 </details>
 
@@ -178,7 +178,7 @@ npx spec-driven-guide init --flavor mvc
 
 After install, open the agent chat and run `land: <vision>`. The agent elicits the stack, writes `.ai/backlog/stack.md`, and seeds the backlog.
 
-Install it once per project, at the root of each repository. The backlog, the manifest and the kit describe one project, and many agents also read an `AGENTS.md` from parent folders, so one install over a folder of several projects mixes its router with each project's own.
+Install it once per project, at the root of each repository. The backlog, the manifest and the kit describe one project, and many agents also read an `AGENTS.md` from parent folders, so one install over a folder of several projects mixes its router with each project's own. The `audit` warns when it finds one.
 
 ---
 
@@ -365,13 +365,18 @@ The agent asks for your languages and versions, classifies them by role, and wri
 
 `npx spec-driven-guide` opens a menu whose **Settings** entry runs the governance audit.
 
+To update, ask the agent in chat to update spec-driven-guide. It runs `npx spec-driven-guide@latest update`, which writes nothing, shows you the plan, and applies it with `--yes` only after your go-ahead; a major version waits for a message that names it.
+
 <details>
 <summary><strong>If you prefer, run it straight from the CLI</strong></summary>
 
 ```bash
 npx spec-driven-guide gate       # Print how to run the gate: the staged diff through --prompt, an LLM, then --check
 npx spec-driven-guide review     # Detect drift between local rules and source
-npx spec-driven-guide audit      # Run the governance audit; exits non-zero on any gap
+npx spec-driven-guide audit      # Run the governance audit; exits non-zero on any gap, never on a warning
+npx spec-driven-guide audit --strict  # Same, and a check that skipped fails too (CI runs it)
+npx spec-driven-guide update     # Print the update plan: versions, the CHANGELOG between them, kit files removed
+npx spec-driven-guide update --yes  # Apply that plan with the manifest's selections, then run the audit
 npx spec-driven-guide narrative  # Check the changelog narrative on its own
 npx spec-driven-guide restore    # Rebuild .ai/kit/ from the committed manifest
 npx spec-driven-guide clear      # Remove .ai/ and the root files the CLI wrote

@@ -67,8 +67,14 @@ import { LoadMeasure } from "./load-measure.mjs";
  * with the developer's approval by name. The router gained the update route
  * (133 bytes), which every load carries: 32892 in the largest flavor, rounded
  * to the next ten.
+ *
+ * why: raised from 32900 by epic E of the same run, with the developer's
+ * approval by name. `workflow.md`'s Backlog Sync names the header each
+ * backlog entry follows (122 bytes), and `code-style.md` says the audit does
+ * not check the linter table, which the recipe wires (4 bytes): 33018,
+ * rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 32900;
+const PHASE_CODE_BUDGET_BYTES = 33020;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

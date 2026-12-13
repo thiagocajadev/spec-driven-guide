@@ -43,7 +43,7 @@ The agent turns the approved SPEC into tasks the developer can follow.
 - **Tasks** start with an action verb. Each names what it produces (a function, a contract, a schema, a file) and what it consumes, and the tasks run in the order those links set, so no task consumes what a later one produces. A link the plan cannot name is a gap in the SPEC, closed before approval.
 - **Effort tags**: `[S]` small, `[M]` medium, `[L]` large. Every `[L]` splits into numbered steps (1.1, 1.2).
 - **Waves**, for broad requests only: tasks that touch the same files are grouped, so each file is edited once instead of once per item. Waves are lettered (A1, A2, B1), run in dependency order, and each ends with the test command green.
-- **Session sync**: the plan goes to `.ai/backlog/session.md`, which is local to the developer. The shared `tasks.md` only receives the outcome, at END.
+- **Session sync**: the plan goes to `.ai/backlog/session.md`, which is local to the developer. The shared `tasks.md` only receives the outcome, at END, and an ai-driven epic that parks, which moves to its `## Backlog`.
 - **Impact map**: `impact-map.md` lists the files the tasks will touch, then what imports them, the tests at risk and what is safe.
 - **Approval gate**: the agent stops until the developer approves.
 

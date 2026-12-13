@@ -44,7 +44,7 @@ your-project/
 │   │   │   ├── templates/       ← workflow.md, agent-roles.md, ai-driven.md, backlog seeds
 │   │   │   ├── flavor/          ← principles.md for the flavor chosen at init
 │   │   │   └── competencies/    ← delivery.md: BFF envelope and UI contract
-│   │   ├── commands/            ← One file per cycle: feat, fix, docs, audit, land, end
+│   │   ├── commands/            ← One file per cycle (feat, fix, docs, audit, land, end), and update
 │   │   └── tooling/             ← Hooks, lint rules, release scripts, reviewer agents, samples. Nothing wired by default
 │   └── backlog/                 ← The developer and the agent write it, classified by volatility
 │       ├── context.md           ← Project brief: vision, commands, decisions (committed)
@@ -62,7 +62,7 @@ The CLI never overwrites it blindly. It recognises its own file by the canonical
 
 `CLAUDE.md` is never written. A pointer an earlier release left behind is removed, because Claude Code reads `AGENTS.md` only while no `CLAUDE.md` exists. A `CLAUDE.md` the developer wrote stays, and `init` warns when it lacks an `@AGENTS.md` import.
 
-On a Node project, `init` also adds `scripts/bump.mjs` and a `bump` script to `package.json`. `--no-bump` skips both.
+On a Node project, `init` also adds `scripts/bump.mjs` and a `bump` script to `package.json`, and, where `.husky/` exists, an `npm test` line to `.husky/pre-push`. `--no-bump` skips all three.
 
 ---
 
@@ -95,6 +95,8 @@ There is no idiom catalog per language. The stack lives in `.ai/backlog/stack.md
 
 One file per cycle, loaded when its prefix opens the cycle: `sdg-feat.md`, `sdg-fix.md`, `sdg-docs.md`, `sdg-audit.md`, `sdg-land.md` and `sdg-end.md`. None of them loads at session start.
 
+`sdg-update.md` has no prefix: the router loads it on a request to update the package itself. It runs `npx spec-driven-guide@latest update`, which prints the plan and writes nothing, stops, and applies the plan with `--yes` only on the developer's go-ahead, a major version only on a message that names it.
+
 ## .ai/kit/tooling/
 
 A catalog copied in and wired to nothing. The developer activates each piece by hand, following [`tooling/README.md`](../../src/assets/tooling/README.md).
@@ -116,7 +118,7 @@ A catalog copied in and wired to nothing. The developer activates each piece by 
 
 The developer and the agent write this directory. It carries state across sessions, so any agent in any session can continue where the last one stopped, and it is versioned so the team reads what the project learned.
 
-- **`context.md`**: the project brief. Vision, the project's commands and declarations (`test`, `lint`, `build`, `release`, `bump`, `eol`), decisions and their reasons, and the developer's details under `## Partner`.
+- **`context.md`**: the project brief. Vision, the project's commands and declarations (`test`, `lint`, `build`, `gate`, `release`, `bump`, `eol`), decisions and their reasons, and the developer's details under `## Partner`.
 - **`stack.md`**: languages, runtimes, frameworks and versions grouped by role (Backend, Frontend, Data, Scripts). A placeholder until `land:` fills it; edit it directly when versions change.
 - **`tasks.md`**: the queue and its record. `## Backlog` holds work not yet taken, with the reasoning behind each item; `### Decided against` keeps the proposals turned down, so nobody proposes them again; `## Done` holds closed cycles, newest first, pruned by `prune-backlog.mjs`.
 - **`session.md`**: where this cycle stopped, for this developer. `## Now` holds the objective and `## Active` the plan, with the task in flight marked `[IN_PROGRESS]` and the phase the banner reads. `## Mode` records the developer's message that keeps the ai-driven mode on, and `## Decision Log` the choices an ai-driven run took inside its plan. It stays local because two developers in two tasks would collide on the one line that matters.
@@ -136,14 +138,16 @@ The developer and the agent write this directory. It carries state across sessio
 | SPEC          | `templates/workflow.md`, `commands/sdg-<cycle>.md`, `competencies/delivery.md` on a `feat:` that needs it, the `learned.md` and `troubleshoot.md` entries `recall-backlog.mjs` prints for the files in play, and `troubleshoot.md` whole on `fix:` |
 | PLAN          | writes `session.md` and `impact-map.md`                                                                                                                                                                                                            |
 | CODE          | `skills/code-style.md`, `flavor/principles.md`, the domain skills the task touches                                                                                                                                                                 |
-| TEST          | the Form items of `code-style.md`; `review.md` for the fresh-context review of an `[M]` or `[L]` change, or one touching auth, data or money                                                                                                       |
+| TEST          | the Form items of `code-style.md`; `review.md` for the fresh-context review of an `[M]` or `[L]` change, one touching auth, data or money, or one its author is unsure of                                                                          |
 | END           | `commands/sdg-end.md`, `versioning.md`, the writing skills, `tasks.md`, `learned.md`, `troubleshoot.md`                                                                                                                                            |
 
 ### What it costs
 
-English prose runs at roughly four bytes per token, code at roughly three. A session costs the router and the Session Start files, plus `workflow.md` once a cycle opens, plus the skills each phase loads. Two tests hold that cost to a number someone raises on purpose:
+English prose runs at roughly four bytes per token, code at roughly three. A session costs the router and the Session Start files, plus `workflow.md` once a cycle opens, plus the skills each phase loads. Three tests hold that cost to a number someone raises on purpose, and a fourth holds the raise:
 
 - **Token Budget Guard**, in [`instruction-assembler.test.mjs`](../../src/engine/lib/domain/instruction-assembler.test.mjs), caps the size of `AGENTS.md`.
 - **Phase CODE budget**, in [`context-budget.test.mjs`](../../src/engine/lib/domain/context-budget.test.mjs), caps the router, `workflow.md`, `code-style.md` and the largest flavor measured together.
+- **Routed-load budget**, in [`routed-load-budget.test.mjs`](../../src/engine/lib/domain/routed-load-budget.test.mjs), caps each routed command: the router plus the files its "Load now" line names.
+- **Ceiling ratchet**: [`ceilings.mjs`](../../src/engine/lib/domain/ceilings.mjs) lists every ceiling once, and [`ceiling-ratchet.test.mjs`](../../src/engine/lib/domain/ceiling-ratchet.test.mjs) fails a value higher than on `origin/main` unless a commit since carries `Ceiling-Approved: <CONSTANT>`.
 
 Each test holds its ceiling and the reason behind it; this page does not repeat the numbers.

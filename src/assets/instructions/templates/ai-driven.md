@@ -55,7 +55,7 @@ The package also writes down the four things `workflow.md`, Guardrails, asks of 
 - **Every checklist item starts as failing.** It turns to passed only with evidence, the output of the command that verifies it.
 - **CODE and TEST run without the stops.** The fresh-context review of `review.md` runs on every epic, whatever its size, because no developer reads between epics. The agent answers each finding inside the approved SPEC: fixed, or declined with a reason.
 - **The checks run green before each commit**: the `test` and `lint` commands from `context.md`, and its `gate` command where it declares one.
-- **END runs per epic, lighter.** Changelog, backlog sync and one local commit on the branch `ai-driven/<slug>`, in its own worktree where the harness offers one, never on the default branch and never pushed. The version bump waits for the developer after the final report, so one release carries the whole run. Until then the audit reports the pending `[Unreleased]` on an `ai-driven/` branch as pending, not as a failure; on any other branch it still fails. The session reset runs once, after the final report, and clears `## Decision Log` with `## Active`, since the report and the commit bodies carry both.
+- **END runs per epic, lighter.** Changelog, backlog sync without the prune, and one local commit on the branch `ai-driven/<slug>`, in its own worktree where the harness offers one, never on the default branch and never pushed. The version bump waits for the developer after the final report, so one release carries the whole run. Until then the audit reports the pending `[Unreleased]` on an `ai-driven/` branch as pending, not as a failure; on any other branch it still fails. The session reset runs once, after the final report, and clears `## Decision Log` with `## Active`, since the report and the commit bodies carry both. The prune of `prune-backlog.mjs` runs then too, once, so no epic of the run falls out of `## Done` before the report reads it.
 - **A choice inside the plan that is not obvious goes into `## Decision Log`** in `session.md`: what was chosen, the alternatives, why, and how to revert it. The epic's commit body repeats its entries, because the commit is what survives the run.
 - **A later epic's tasks may change** when an earlier epic changed something they rely on, as long as its SPEC and checklist stay the same. The change goes into the Decision Log. A change to the SPEC or the checklist parks the epic for the developer to approve again.
 
@@ -72,7 +72,7 @@ The package also writes down the four things `workflow.md`, Guardrails, asks of 
   - auth, secrets, permissions, personal data or money found during CODE that the SPEC did not foresee;
   - a destructive or irreversible operation: a migration that drops data, a history rewrite, a hard reset;
   - a new dependency, or a major version upgrade;
-  - a change to governance the developer did not approve by name: any file that defines or enforces a gate, which means hooks, CI, permissions, `AGENTS.md`, the kit under `.ai/kit/` and the source it is built from, the commands in `context.md` and the scripts they run, the manifest, the managed `.gitignore` block, and the tests and ceilings that guard the rules. The package may list such a file only when the developer approves that file explicitly in chat, as with a threat model. A change that loosens a gate parks even then: the agent never loosens its own gates;
+  - a change to governance the developer did not approve by name: any file that defines or enforces a gate, which means hooks, CI, permissions, `AGENTS.md` and a developer-written `CLAUDE.md`, the kit under `.ai/kit/` and the source it is built from, the commands in `context.md` and the scripts they run, the manifest, the managed `.gitignore` block, the reviewer adapters a project copied, the lint and format configs, and the tests and ceilings that guard the rules. The package may list such a file only when the developer approves that file explicitly in chat, as with a threat model. A change that loosens a gate parks even then: the agent never loosens its own gates. A byte or count ceiling may rise for measured growth when the developer approves that raise by name, and the commit carries `Ceiling-Approved: <CONSTANT>`, which the ratchet test enforces;
   - a file outside the epic's impact map;
   - a public contract broken;
   - a deliberate blocker: a denied permission, a hook refusal.
@@ -90,6 +90,7 @@ When every epic is delivered or parked, the run stops with one report, written i
 2. Each parked epic: why it parked, what it needs, and where it sits in `tasks.md`.
 3. The Decision Log.
 4. The branch to review, and the commands the developer runs to merge it and bump the version.
+5. The distinct `Scope-Map` values the run's commits carry, and any run commit that carries none. A value that changed mid-run names the developer's approval of the map edit.
 
 The run ends with the report. A `this run` line leaves `## Mode` with it, and the next cycle runs guided; an `until turned off` line stays, and the next cycle opens a new package.
 
