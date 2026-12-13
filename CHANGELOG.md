@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+## [12.0.1] - 2026-12-13
+
+### Fixed
+
 - **A project checked out in CRLF reads and writes like one in LF, in every command.** A Windows checkout with `core.autocrlf` and no `.gitattributes` hands the kit CRLF files, and each reader had its own answer to `\r`: the audit's `[Unreleased]` regex matched nothing, so Narrative (Changelog) passed with entries still waiting for the bump. Every text read in the CLI, the scripts and the hooks now goes through `tooling/scripts/text-file.mjs`, which hands code LF without a byte order mark, and every rewrite of a project file (`bump`, `prune`, `set-flavor`, `init` on `AGENTS.md`, `context.md`, `.gitignore` and `.husky/pre-push`) keeps the file's own line endings and mark. The bump also reads a `package.json` with a byte order mark, which it refused as broken JSON. A test fails on any new raw text read in `src/`, and the consumer test runs the audit on the same pending changelog in LF and in CRLF and expects the same failure.
 
 ## [12.0.0] - 2026-12-13
