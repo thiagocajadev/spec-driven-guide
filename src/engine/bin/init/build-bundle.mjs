@@ -10,6 +10,7 @@ import { RulesetInjector } from "../../lib/domain/ruleset-injector.mjs";
 import { KitEmission } from "../../lib/domain/kit-emission.mjs";
 import { ManifestUtils } from "../../lib/domain/manifest-utils.mjs";
 import { InstructionAssembler } from "../../lib/domain/instruction-assembler.mjs";
+import { LineEndings } from "../../lib/domain/line-endings.mjs";
 import { ResultUtils } from "../../lib/core/result-utils.mjs";
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
 import { BundleUI } from "../../lib/core/ui-utils.mjs";
@@ -18,6 +19,7 @@ const { gatherUserSelections, validateSelections } = WizardUtils;
 const { prepareProjectStructure, injectRulesets } = RulesetInjector;
 const { clearKit, migrateLegacyTree } = KitEmission;
 const { loadManifest } = ManifestUtils;
+const { writeLineEndings } = LineEndings;
 const {
   buildMasterInstructions,
   writeAgentConfig,
@@ -326,6 +328,7 @@ function applyQuickPipeline(targetDirectory, selections) {
   const configOutcome = writeAgentConfig(targetDirectory, content);
   writeBacklogFiles(targetDirectory, selections);
   writeGitignore(targetDirectory);
+  writeLineEndings(targetDirectory);
 
   printStep(5, 5, "Finalizing manifest...");
   writeAutomationScripts(targetDirectory, selections);
@@ -356,6 +359,7 @@ function applyAgentsPipeline(targetDirectory, selections) {
   const configOutcome = writeAgentConfig(targetDirectory, content);
   writeBacklogFiles(targetDirectory, selections);
   writeGitignore(targetDirectory);
+  writeLineEndings(targetDirectory);
 
   printStep(5, 5, "Finalizing manifest...");
   writeAutomationScripts(targetDirectory, selections);

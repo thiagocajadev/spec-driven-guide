@@ -339,6 +339,9 @@ node .ai/kit/tooling/scripts/bump.mjs <feat|fix|refactor|docs|land|audit|major|p
 On a Node project `init` installs this same file as `scripts/bump.mjs` and adds
 `"bump": "node scripts/bump.mjs"` to `package.json`, unless `--no-bump` is
 passed or the project already has a `bump`, `release` or `version` script.
+`init` and `update` rewrite that copy whenever the kit's bump changes, which they
+recognize by its opening comment ("The release bump of the `manual` mode"). To
+own the file and stop the refresh, edit that comment away.
 
 ### `husky/pre-commit`
 
@@ -528,7 +531,9 @@ a malformed payload costs more than the one command it might miss.
 
 One line-ending policy for git and for the editor: every text file is LF,
 except `.bat` and `.cmd`, which `cmd.exe` reads as CRLF, and binaries, which
-are never touched. A test keeps the two samples on the same policy.
+are never touched. A test keeps the two samples on the same policy. `init` and
+`update` write the first into a managed block of `.gitattributes` and the
+second where a project has no `.editorconfig`; see "Activate line endings".
 
 ### `agents/reviewer.<harness>.*`
 
@@ -810,31 +815,46 @@ Or ask your agent: "wire Biome into my project."
 
 Without a declaration in the repository, each machine's git config decides the
 line endings, and a Windows checkout with `core.autocrlf` turns every text file
-into CRLF. Hooks, linters, manifest hashes and byte budgets then disagree with
-the files they read, and agents spend turns normalizing what the repository
-should have settled.
+into CRLF while Linux and macOS keep LF. Hooks, linters, manifest hashes and
+byte budgets then disagree with the files they read, and agents spend turns
+normalizing what the repository should have settled.
 
-1. Copy the samples to the project root, merging with any file already there:
+`init` and `update` declare it for you:
 
-```bash
-cp .ai/kit/tooling/line-endings/sdg.gitattributes .gitattributes
-cp .ai/kit/tooling/line-endings/sdg.editorconfig .editorconfig
-```
+| The project                                             | What the CLI writes                                                               | `eol` in `context.md` |
+| :------------------------------------------------------ | :-------------------------------------------------------------------------------- | :-------------------- |
+| Declares nothing                                        | A managed block in `.gitattributes` with LF, and `.editorconfig` if there is none | `lf`                  |
+| Declares an ending in its own `.gitattributes`          | Nothing, and it removes its block if one is there                                 | that ending           |
+| Declares an ending only in `.editorconfig`, under `[*]` | The block, with that ending, so git enforces it                                   | that ending           |
 
-2. Renormalize once, so the files already in git follow the new rule, and
-   commit that change alone:
+The block sits between `# >>> spec-driven-guide, managed block` and
+`# <<< spec-driven-guide` and is rewritten whole on every run; lines outside
+the markers are yours. The audit's Line Endings row reads `git ls-files --eol`
+and warns, never fails, with the command for what is left:
+
+1. Renormalize once, so the files already in git follow the rule, and commit
+   that change alone:
 
 ```bash
 git add --renormalize .
 git commit -m "chore: one line ending, declared in the repository"
 ```
 
-3. Record `eol: lf` in `.ai/backlog/context.md`, which is where the agent reads
-   it at session start.
+2. Refresh the working copy on any machine that checked the files out before
+   the rule existed. Git does not rewrite files on disk when `.gitattributes`
+   changes. Run it on a clean tree, since `git reset --hard` drops uncommitted
+   work:
 
-Projects that must stay on CRLF (some Windows-only .NET solutions) write
-`eol=crlf` instead and record `eol: crlf`; the point is that the repository
-declares it, not which ending it picks.
+```bash
+git rm --cached -r . -q
+git reset --hard
+```
+
+Projects that must stay on CRLF (some Windows-only .NET solutions) declare
+`* text=auto eol=crlf` outside the markers; the next `update` removes the
+block and records `eol: crlf`. The point is that the repository declares an
+ending, not which one it picks. Without the CLI, copy the two samples to the
+project root and follow the same two steps.
 
 ### Audit the committed kit in CI
 

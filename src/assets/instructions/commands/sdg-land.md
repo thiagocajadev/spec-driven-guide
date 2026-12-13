@@ -138,12 +138,14 @@ Both modes compute the same bump from the same commit types, and they differ onl
 
 Default to `manual` when the answer is unclear: it needs no infrastructure, and moving to `derived` later is copying three files.
 
-### 6. Declare the line endings
+### 6. Confirm the line endings
 
-Read `.gitattributes` and `.editorconfig` at the project root, and write what they declare as `eol` in `context.md`: `lf`, `crlf`, or `undeclared`.
+`init` and `update` already declared them: a project with no ending of its own got LF in a managed block of `.gitattributes` (and an `.editorconfig` if it had none), and one that declares CRLF, in `.gitattributes` or `.editorconfig`, keeps it. `eol` in `context.md` records the result. Do not offer the recipe again.
 
-- **Declared** → record it. From then on the agent writes in that ending and never adds code that converts between endings, because the repository already guarantees them.
-- **Undeclared** → say so, and offer the recipe in `.ai/kit/tooling/line-endings/` (README, "Activate line endings"). Without it, a Windows checkout with `core.autocrlf` turns text files into CRLF, and every tool that compares bytes (hooks, linters, manifests, budgets) disagrees with the one that wrote them. Applying it is the developer's call, since it renormalizes every text file in one commit.
+- **The audit's Line Endings row passes** → nothing to do. The agent writes in that ending and never adds code that converts between endings.
+- **It warns that files are stored in CRLF** → propose one commit, alone: `git add --renormalize .`, then `chore: one line ending, declared in the repository`. The developer approves it like any commit.
+- **It warns that this working copy differs** → tell the developer the refresh it names, run on a clean tree, since `git reset --hard` drops uncommitted work.
+- **The project must keep a legacy ending** → the developer declares it outside the markers, such as `* text=auto eol=crlf`; the next `update` removes the kit's block and records it.
 
 ## Phase: ARCHITECTURE → MODE: PLANNING
 

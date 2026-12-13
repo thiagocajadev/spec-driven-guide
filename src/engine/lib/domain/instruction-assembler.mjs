@@ -908,15 +908,7 @@ function writeAutomationScripts(targetDirectory, selections) {
     return;
   }
 
-  if (!fileSystem.existsSync(bumpScriptPath)) {
-    fileSystem.mkdirSync(scriptsDir, { recursive: true });
-    // why: the same file the kit ships in tooling/scripts/, so a fix to the
-    // bump reaches both the project's scripts/ and the kit at once.
-    const templatePath = path.join(SOURCE_TOOLING, "scripts", "bump.mjs");
-
-    const templateContent = TextFile.read(templatePath);
-    fileSystem.writeFileSync(bumpScriptPath, templateContent);
-  }
+  writeBumpCopy(scriptsDir, bumpScriptPath);
 
   if (!packageData.scripts) {
     packageData.scripts = {};
@@ -961,6 +953,39 @@ function writeAutomationScripts(targetDirectory, selections) {
       fileSystem.writeFileSync(prePushPath, prePushContent, { mode: 0o755 });
     }
   }
+}
+
+const BUMP_COPY_MARKER = "The release bump of the `manual` mode";
+
+/**
+ * why: the same file the kit ships in tooling/scripts/, so a fix to the bump
+ * reaches the project's scripts/ too. A copy the kit wrote carries the
+ * module's header and is refreshed on every init and update, which a copy
+ * written once and never again did not; a bump the developer wrote has no
+ * such header and is never touched.
+ */
+function writeBumpCopy(scriptsDir, bumpScriptPath) {
+  const templateContent = TextFile.read(
+    path.join(SOURCE_TOOLING, "scripts", "bump.mjs"),
+  );
+
+  if (!fileSystem.existsSync(bumpScriptPath)) {
+    fileSystem.mkdirSync(scriptsDir, { recursive: true });
+    fileSystem.writeFileSync(bumpScriptPath, templateContent);
+    return;
+  }
+
+  const existingContent = TextFile.read(bumpScriptPath);
+  const isKitCopy = existingContent.includes(BUMP_COPY_MARKER);
+  if (!isKitCopy || existingContent === templateContent) {
+    return;
+  }
+
+  TextFile.write(
+    bumpScriptPath,
+    templateContent,
+    TextFile.readFormat(bumpScriptPath),
+  );
 }
 
 function writeToolingAssets(targetDirectory) {

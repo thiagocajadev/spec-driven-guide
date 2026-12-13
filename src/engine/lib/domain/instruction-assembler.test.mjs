@@ -873,6 +873,66 @@ describe("InstructionAssembler", () => {
         cleanup(tmpDir);
       }
     });
+
+    /**
+     * why: the copy used to be written once, so a project kept the bump of the
+     * release it was installed with while its kit moved on; the 12.0.1 line
+     * ending fix never reached those projects' scripts/.
+     */
+    it("refreshes an older kit copy and leaves a developer's own bump alone", () => {
+      const toolingBumpPath = path.join(
+        currentDirectory,
+        "../../../assets/tooling/scripts/bump.mjs",
+      );
+
+      const olderCopy =
+        "#!/usr/bin/env node\n\n/**\n * The release bump of the `manual` mode: an older copy.\n */\n";
+
+      const developerBump =
+        "#!/usr/bin/env node\n// the team's own release script\n";
+
+      const outcomes = [olderCopy, developerBump].map((bumpContent) => {
+        const tmpDir = makeTempDir();
+        const packageData = {
+          name: "consumer",
+          version: "1.0.0",
+          scripts: { bump: "node scripts/bump.mjs" },
+        };
+
+        fileSystem.writeFileSync(
+          path.join(tmpDir, "package.json"),
+          JSON.stringify(packageData),
+        );
+
+        fileSystem.mkdirSync(path.join(tmpDir, "scripts"));
+        fileSystem.writeFileSync(
+          path.join(tmpDir, "scripts", "bump.mjs"),
+          bumpContent,
+        );
+
+        try {
+          writeAutomationScripts(tmpDir, { bump: true });
+
+          const writtenBump = fileSystem.readFileSync(
+            path.join(tmpDir, "scripts", "bump.mjs"),
+            "utf8",
+          );
+
+          return writtenBump;
+        } finally {
+          cleanup(tmpDir);
+        }
+      });
+
+      const expected = [
+        fileSystem.readFileSync(toolingBumpPath, "utf8"),
+        developerBump,
+      ];
+
+      const actual = outcomes;
+
+      assert.deepEqual(actual, expected);
+    });
   });
 
   describe("writeToolingAssets()", () => {

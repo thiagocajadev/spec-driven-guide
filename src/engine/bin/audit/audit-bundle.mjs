@@ -11,6 +11,7 @@ import { CheckCitations } from "../../../assets/tooling/scripts/check-citations.
 import { NARRATIVE_CHECKLIST } from "../../config/governance.mjs";
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
 import { DisplayUtils } from "../../lib/core/display-utils.mjs";
+import { LineEndings } from "../../lib/domain/line-endings.mjs";
 import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 
 const { smartTruncate } = DisplayUtils;
@@ -148,6 +149,7 @@ function orchestrateGovernanceAudit(options) {
     voice: checkWritingVoice(),
     citations: checkCitationHealth(),
     parentRouter: ParentRouter.checkParentRouters(PROJECT_ROOT),
+    lineEndings: LineEndings.checkLineEndings(PROJECT_ROOT),
   };
 
   const auditResults = results;
@@ -970,6 +972,11 @@ function listSummaryEntries(results) {
       label: "Parent Router",
       verdict: results.parentRouter,
       reason: results.parentRouter.reason,
+    },
+    {
+      label: "Line Endings",
+      verdict: results.lineEndings,
+      reason: results.lineEndings.reason,
     },
   ];
 

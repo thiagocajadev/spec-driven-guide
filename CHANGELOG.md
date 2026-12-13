@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Every project gets one line ending, the same on Windows, Linux and macOS, without asking.** `init` and `update` write a managed block into `.gitattributes` with LF, plus `.editorconfig` where a project has none, and record `eol` in `context.md`. A project that declares its own ending keeps it: CRLF in its `.gitattributes` is left alone and the kit removes its block, and an ending declared only in `.editorconfig` is written into the block so git enforces it. The audit's new Line Endings row reads `git ls-files --eol` and warns, never fails, with the command for each gap: `update` for an undeclared project, one `git add --renormalize .` commit for files stored in CRLF, and a working-copy refresh for a machine that checked them out before. `land:` no longer offers the recipe; it proposes the renormalize commit when the audit asks for one.
+
 ### Fixed
+
+- **`update` refreshes the bump it installed in `scripts/`.** `init` wrote `scripts/bump.mjs` once and never again, so a project kept the bump of the release it was installed with, and the 12.0.1 line-ending fix never reached it. A copy the kit wrote carries the module's header and is now rewritten on every `init` and `update`; a bump the developer wrote has no such header and is never touched.
 
 ## [12.0.1] - 2026-12-13
 

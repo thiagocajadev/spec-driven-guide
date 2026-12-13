@@ -60,15 +60,16 @@ import { LoadMeasure } from "./load-measure.mjs";
  * committed or kept out, and `workflow.md` maps `refactor:` and states where
  * END writes `tasks.md`: audit 20508, docs 44942, end 48968, feat 19217, fix
  * 19705, update 7573. `audit:` also reads `## Security baseline` (the 20508)
- * and `land:` closes with the commit of the manifest and the router: land
- * 52624. Each is rounded up to the next ten.
+ * and `land:` closes with the commit of the manifest and the router, and
+ * confirms the line endings `init` declared instead of offering a recipe: land
+ * 52866. Each is rounded up to the next ten.
  */
 const AUDIT_LOAD_BUDGET_BYTES = 20510;
 const DOCS_LOAD_BUDGET_BYTES = 44950;
 const END_LOAD_BUDGET_BYTES = 48970;
 const FEAT_LOAD_BUDGET_BYTES = 19220;
 const FIX_LOAD_BUDGET_BYTES = 19710;
-const LAND_LOAD_BUDGET_BYTES = 52630;
+const LAND_LOAD_BUDGET_BYTES = 52870;
 const UPDATE_LOAD_BUDGET_BYTES = 7580;
 
 const CYCLE_LOAD_BUDGETS = {

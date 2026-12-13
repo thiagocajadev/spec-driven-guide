@@ -77,6 +77,7 @@ describe(
   () => {
     let workspace;
     let originRoot;
+    let legacyOriginRoot;
     let gitEnvironment;
 
     before(() => {
@@ -94,6 +95,21 @@ describe(
       fillProjectContext(originRoot);
       runGit(originRoot, ["add", "--all"]);
       runGit(originRoot, ["commit", "--quiet", "-m", "chore: install the kit"]);
+
+      legacyOriginRoot = cloneProject("legacy-origin");
+      runGit(legacyOriginRoot, [
+        "rm",
+        "--quiet",
+        ".gitattributes",
+        ".editorconfig",
+      ]);
+
+      runGit(legacyOriginRoot, [
+        "commit",
+        "--quiet",
+        "-m",
+        "chore: a project installed before the kit declared line endings",
+      ]);
     });
 
     after(() => {
@@ -205,8 +221,47 @@ describe(
       assert.deepEqual(actualVerdict, expectedVerdict);
     });
 
-    it("passes a clone made with core.autocrlf=true, whose kit has CRLF endings", () => {
-      const projectRoot = cloneProject("crlf", ["-c", "core.autocrlf=true"]);
+    /**
+     * why: the install declares LF in `.gitattributes`, so a Windows clone
+     * with `core.autocrlf` checks the kit out in LF like Linux and macOS do,
+     * and the audit says where the ending comes from.
+     */
+    it("declares LF on install, so a clone made with core.autocrlf=true checks out LF", () => {
+      const projectRoot = cloneProject("declared", [
+        "-c",
+        "core.autocrlf=true",
+      ]);
+
+      const kitText = fileSystem.readFileSync(
+        path.join(projectRoot, TAMPERED_PATH),
+        "utf8",
+      );
+
+      const outcome = runAudit(projectRoot);
+
+      const expectedOutcome = {
+        hasCrlf: false,
+        status: AUDIT_PASSED,
+        namesDeclaration: true,
+      };
+
+      const actualOutcome = {
+        hasCrlf: kitText.includes("\r\n"),
+        status: outcome.status,
+        namesDeclaration: outcome.stdout.includes(
+          "LF, declared by .gitattributes",
+        ),
+      };
+
+      assert.deepEqual(actualOutcome, expectedOutcome);
+    });
+
+    it("passes a project installed before the declaration, cloned with core.autocrlf=true into a CRLF kit", () => {
+      const projectRoot = cloneProject(
+        "crlf",
+        ["-c", "core.autocrlf=true"],
+        legacyOriginRoot,
+      );
 
       const kitText = fileSystem.readFileSync(
         path.join(projectRoot, TAMPERED_PATH),
@@ -301,14 +356,18 @@ describe(
       assert.deepEqual(actualOutcome, expectedOutcome);
     });
 
-    function cloneProject(cloneName, configArguments = []) {
+    function cloneProject(
+      cloneName,
+      configArguments = [],
+      sourceRoot = originRoot,
+    ) {
       const projectRoot = path.join(workspace, cloneName);
 
       runGit(workspace, [
         ...configArguments,
         "clone",
         "--quiet",
-        originRoot,
+        sourceRoot,
         projectRoot,
       ]);
 
