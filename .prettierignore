@@ -6,5 +6,5 @@ build
 *.jpeg
 *.gif
 *.svg
-package-lock.json
+npm-shrinkwrap.json
 .git

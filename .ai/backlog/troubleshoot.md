@@ -18,7 +18,7 @@
   - **Gotcha**: A gate that runs `npm audit` can turn red with no commit at all. Read `npm ls <package>` before reaching for `overrides`: here eslint's ranges (`^7.0.6`, `^11.0.5`) already admitted the patched releases, and `npm audit fix` was enough.
   - **Fix**: RESOLVED. Lockfile moved to `cross-spawn` 7.1.2 and `minimatch` 11.0.12; `package.json` unchanged.
   - **Pinned by**: the `gate` script in `package.json`, whose first step is `npm audit --audit-level=moderate`. No `node:test` case: one would need the network and the live advisory database.
-  - **Files**: `package.json`, `package-lock.json`
+  - **Files**: `package.json`, `npm-shrinkwrap.json` (the lockfile, renamed from `package-lock.json` by the cli-future run)
 
 - **2026-11-27 Reviewer adapter loaded as `CLAUDE.md`**:
   - **Issue**: Right after `tooling/agents/claude.md` was written, Claude Code loaded its text as the instructions for that directory, so any agent working there would have taken the reviewer's role.

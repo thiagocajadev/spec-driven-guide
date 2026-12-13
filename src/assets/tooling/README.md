@@ -295,7 +295,8 @@ machine, where `npx` runs the package's code, and the commit gate.
 ### `scripts/bump.mjs`
 
 The release bump of the `manual` mode, in one file: picks the next version,
-writes it to `package.json` (and `package-lock.json` when present), and
+writes it to `package.json` (and to each lockfile present,
+`npm-shrinkwrap.json` and `package-lock.json`), and
 promotes `## [Unreleased]` in `CHANGELOG.md` to that version, dated today.
 
 ```

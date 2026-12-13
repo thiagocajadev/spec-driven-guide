@@ -72,7 +72,11 @@ function makeProject(version, changelogContent) {
   return { projectDir, packagePath, changelogPath };
 }
 
-function writeLockfile(projectDir, version) {
+function writeLockfile(
+  projectDir,
+  version,
+  lockfileName = "package-lock.json",
+) {
   const lockfile = {
     name: "test-project",
     version,
@@ -80,7 +84,7 @@ function writeLockfile(projectDir, version) {
     packages: { "": { name: "test-project", version } },
   };
 
-  const lockfilePath = path.join(projectDir, "package-lock.json");
+  const lockfilePath = path.join(projectDir, lockfileName);
   fileSystem.writeFileSync(
     lockfilePath,
     `${JSON.stringify(lockfile, null, 2)}\n`,
@@ -407,6 +411,43 @@ describe("bump.mjs", () => {
         assert.ok(actualHasHeading);
       } finally {
         cleanup(projectDir);
+      }
+    });
+
+    it("writes the version to npm-shrinkwrap.json, alone or beside package-lock.json", () => {
+      const lockfileSets = [
+        ["npm-shrinkwrap.json"],
+        ["npm-shrinkwrap.json", "package-lock.json"],
+      ];
+
+      for (const lockfileNames of lockfileSets) {
+        const { projectDir } = makeProject("6.0.1", buildFixOnlyChangelog());
+        const lockfilePaths = lockfileNames.map((name) =>
+          writeLockfile(projectDir, "6.0.1", name),
+        );
+
+        try {
+          const expectedVersions = lockfileNames.map(() => ["6.0.2", "6.0.2"]);
+          const outcome = runScript(projectDir, ["fix"]);
+          const actualExitCode = outcome.status;
+          const actualVersions = lockfilePaths.map((lockfilePath) => {
+            const lockfile = readJson(lockfilePath);
+
+            const versionPair = [
+              lockfile.version,
+              lockfile.packages[""].version,
+            ];
+
+            return versionPair;
+          });
+
+          const expectedExitCode = 0;
+
+          assert.equal(actualExitCode, expectedExitCode);
+          assert.deepEqual(actualVersions, expectedVersions);
+        } finally {
+          cleanup(projectDir);
+        }
       }
     });
 

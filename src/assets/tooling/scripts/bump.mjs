@@ -2,7 +2,8 @@
 
 /**
  * The release bump of the `manual` mode: picks the next version, writes it to
- * package.json (and package-lock.json when present), and promotes
+ * package.json (and every lockfile present: npm-shrinkwrap.json,
+ * package-lock.json), and promotes
  * `## [Unreleased]` in CHANGELOG.md to that version, dated today.
  *
  *   node bump.mjs <feat|fix|docs|land|audit|major|patch|minor|auto>
@@ -304,12 +305,21 @@ function writeVersion(packagePath, packageData, nextVersion) {
 
 // why: npm keeps the root version in two places of the lockfile. Leaving them
 // behind makes the next `npm install` rewrite the lockfile as an unrelated diff.
-function writeLockfileVersion(rootDirectory, nextVersion) {
-  const lockfilePath = path.join(rootDirectory, "package-lock.json");
-  if (!fileSystem.existsSync(lockfilePath)) {
-    return;
-  }
+// A published package may carry `npm-shrinkwrap.json` in place of
+// `package-lock.json`, so every lockfile present is written.
+const LOCKFILE_NAMES = ["npm-shrinkwrap.json", "package-lock.json"];
 
+function writeLockfileVersion(rootDirectory, nextVersion) {
+  const lockfilePaths = LOCKFILE_NAMES.map((name) =>
+    path.join(rootDirectory, name),
+  ).filter((lockfilePath) => fileSystem.existsSync(lockfilePath));
+
+  for (const lockfilePath of lockfilePaths) {
+    writeOneLockfileVersion(lockfilePath, nextVersion);
+  }
+}
+
+function writeOneLockfileVersion(lockfilePath, nextVersion) {
   const lockfile = JSON.parse(fileSystem.readFileSync(lockfilePath, "utf8"));
   lockfile.version = nextVersion;
 

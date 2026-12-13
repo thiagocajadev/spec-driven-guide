@@ -7,8 +7,6 @@
 
 ## Backlog
 
-- **Publish `npm-shrinkwrap.json`** (Thiago, 2026-12-13, adopt; parked in the cli-future run, E4): `npm shrinkwrap` turns the lock into the shrinkwrap with the same content, and `bump.mjs` must write every lockfile present, a change already written and tested. npm 11 leaves the file out of the tarball unless `package.json` `files` lists it, and changing what the package publishes was outside the approved map. Needs: approval of `package.json` by name.
-
 ### Decided against
 
 > Kept so the next reader does not propose them again. The full reasoning is in git history.
