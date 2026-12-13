@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { AuditRunner } from "./audit-bundle.mjs";
 
 const {
+  extractUnreleasedNarrative,
   judgePendingNarrative,
   pickResultIcon,
   describeCompliance,
@@ -87,6 +88,86 @@ describe("AuditRunner.judgePendingNarrative", () => {
 
     const expected = null;
     const actual = judgePendingNarrative(emptyNarrative, branchName);
+
+    assert.equal(actual, expected);
+  });
+});
+
+/**
+ * why: a Windows checkout with `core.autocrlf` and no `.gitattributes` reads
+ * the changelog in CRLF. The section regex then matched nothing, the narrative
+ * came back empty, and a pending [Unreleased] passed the audit unseen.
+ */
+describe("AuditRunner.extractUnreleasedNarrative", () => {
+  const PENDING_CHANGELOG = [
+    "# Changelog",
+    "",
+    "## [Unreleased]",
+    "",
+    "### Fixed",
+    "",
+    PENDING_NARRATIVE,
+    "",
+    "## [1.0.0] - 2020-01-01",
+    "",
+    "- First.",
+    "",
+  ];
+
+  const HEADINGS_ONLY_CHANGELOG = [
+    "# Changelog",
+    "",
+    "## [Unreleased]",
+    "",
+    "### Added",
+    "",
+    "### Fixed",
+    "",
+    "## [1.0.0] - 2020-01-01",
+    "",
+    "- First.",
+    "",
+  ];
+
+  it("reads the pending narrative of an LF changelog", () => {
+    const content = PENDING_CHANGELOG.join("\n");
+
+    const expected = PENDING_NARRATIVE;
+    const actual = extractUnreleasedNarrative(content);
+
+    assert.equal(actual, expected);
+  });
+
+  it("reads the same narrative when the changelog is CRLF", () => {
+    const content = PENDING_CHANGELOG.join("\r\n");
+
+    const expected = PENDING_NARRATIVE;
+    const actual = extractUnreleasedNarrative(content);
+
+    assert.equal(actual, expected);
+  });
+
+  it("finds no narrative in a CRLF [Unreleased] that holds only its headings", () => {
+    const content = HEADINGS_ONLY_CHANGELOG.join("\r\n");
+
+    const expected = "";
+    const actual = extractUnreleasedNarrative(content);
+
+    assert.equal(actual, expected);
+  });
+
+  it("reads a CRLF [Unreleased] that closes the file", () => {
+    const content = [
+      "# Changelog",
+      "",
+      "## [Unreleased]",
+      "",
+      PENDING_NARRATIVE,
+      "",
+    ].join("\r\n");
+
+    const expected = PENDING_NARRATIVE;
+    const actual = extractUnreleasedNarrative(content);
 
     assert.equal(actual, expected);
   });

@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The audit reads a CRLF changelog's `[Unreleased]` and no longer passes a pending narrative unseen.** A Windows checkout with `core.autocrlf` and no `.gitattributes` reads `CHANGELOG.md` in CRLF, where the section's regex matched nothing: the narrative came back empty and Narrative (Changelog) passed with entries still waiting for the bump. The check now unifies line endings for the reading only, as Router Sync does, and never rewrites the file. Four tests pin the reading on LF, on CRLF, on a CRLF section with only its headings, and on one that closes the file.
+
 ## [12.0.0] - 2026-12-13
 
 ### Added

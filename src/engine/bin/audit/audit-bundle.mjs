@@ -204,13 +204,7 @@ function checkChangelogHealth(projectRoot = PROJECT_ROOT) {
 
   const content = fileSystem.readFileSync(changelogPath, "utf8");
   const hasUnreleased = /##\s*\[Unreleased\]/i.test(content);
-  const unreleasedMatch = content.match(
-    /##\s*\[Unreleased\].*?\n([\s\S]*?)(?=\n##\s|(?:\n){0,1}$)/i,
-  );
-
-  const narrative = unreleasedMatch
-    ? unreleasedMatch[1].replace(/###.*?\n/g, "").trim()
-    : "";
+  const narrative = extractUnreleasedNarrative(content);
 
   // 1. Block if narrative exists but wasn't promoted
   if (hasUnreleased) {
@@ -261,6 +255,26 @@ function checkChangelogHealth(projectRoot = PROJECT_ROOT) {
 
   const healthResult = { isFailure: false };
   return healthResult;
+}
+
+/**
+ * why: the changelog belongs to the project, and a Windows checkout with
+ * `core.autocrlf` and no `.gitattributes` reads it in CRLF. A regex `.` stops
+ * at `\r`, so the section matched nothing and a pending narrative passed the
+ * audit unseen. Line endings are unified for the reading only, as the Router
+ * Sync check does; the file on disk is never rewritten.
+ */
+function extractUnreleasedNarrative(changelogContent) {
+  const content = changelogContent.replace(/\r\n/g, "\n");
+  const unreleasedMatch = content.match(
+    /##\s*\[Unreleased\].*?\n([\s\S]*?)(?=\n##\s|(?:\n){0,1}$)/i,
+  );
+
+  const narrative = unreleasedMatch
+    ? unreleasedMatch[1].replace(/###.*?\n/g, "").trim()
+    : "";
+
+  return narrative;
 }
 
 function judgePendingNarrative(narrative, branchName) {
@@ -1108,6 +1122,7 @@ function pickResultIcon(verdict) {
 export const AuditRunner = {
   audit: auditGovernance,
   listFailingChecks,
+  extractUnreleasedNarrative,
   judgePendingNarrative,
   judgeBacklogShape,
   judgeTestBlocks,
