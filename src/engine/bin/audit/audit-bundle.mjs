@@ -11,6 +11,7 @@ import { CheckCitations } from "../../../assets/tooling/scripts/check-citations.
 import { NARRATIVE_CHECKLIST } from "../../config/governance.mjs";
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
 import { DisplayUtils } from "../../lib/core/display-utils.mjs";
+import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 
 const { smartTruncate } = DisplayUtils;
 
@@ -171,7 +172,7 @@ function printHeader() {
 function readReleaseMode(projectRoot) {
   const contextPath = path.join(projectRoot, ".ai", "backlog", "context.md");
   const contextText = fileSystem.existsSync(contextPath)
-    ? fileSystem.readFileSync(contextPath, "utf8")
+    ? TextFile.read(contextPath)
     : "";
 
   const releaseMode = contextText.match(RELEASE_LINE)?.[1] ?? "manual";
@@ -202,7 +203,7 @@ function checkChangelogHealth(projectRoot = PROJECT_ROOT) {
     return missingChangelogResult;
   }
 
-  const content = fileSystem.readFileSync(changelogPath, "utf8");
+  const content = TextFile.read(changelogPath);
   const hasUnreleased = /##\s*\[Unreleased\]/i.test(content);
   const narrative = extractUnreleasedNarrative(content);
 
@@ -261,11 +262,11 @@ function checkChangelogHealth(projectRoot = PROJECT_ROOT) {
  * why: the changelog belongs to the project, and a Windows checkout with
  * `core.autocrlf` and no `.gitattributes` reads it in CRLF. A regex `.` stops
  * at `\r`, so the section matched nothing and a pending narrative passed the
- * audit unseen. Line endings are unified for the reading only, as the Router
- * Sync check does; the file on disk is never rewritten.
+ * audit unseen. `TextFile` holds the one rule for line endings: the file is
+ * read through it, and text handed in directly is normalized by it too.
  */
 function extractUnreleasedNarrative(changelogContent) {
-  const content = changelogContent.replace(/\r\n/g, "\n");
+  const content = TextFile.normalize(changelogContent);
   const unreleasedMatch = content.match(
     /##\s*\[Unreleased\].*?\n([\s\S]*?)(?=\n##\s|(?:\n){0,1}$)/i,
   );
@@ -319,7 +320,7 @@ function checkCodeStyleCompliance() {
   const isMaintainer = isMaintainerMode();
   const violations = [];
   for (const filePath of files) {
-    const content = fileSystem.readFileSync(filePath, "utf8");
+    const content = TextFile.read(filePath);
     const fileName = path.basename(filePath);
 
     for (const rule of NARRATIVE_CHECKLIST) {
@@ -383,7 +384,7 @@ function checkTestNamedExpectations() {
 }
 
 function judgeTestFile(testFile) {
-  const content = fileSystem.readFileSync(testFile, "utf8");
+  const content = TextFile.read(testFile);
   const relativeFile = path.relative(PROJECT_ROOT, testFile);
   const violations = judgeTestBlocks(content).map(
     (finding) =>
@@ -580,7 +581,7 @@ function checkBacklogShape() {
     return missingTroubleshootResult;
   }
 
-  const troubleshootText = fileSystem.readFileSync(troubleshootPath, "utf8");
+  const troubleshootText = TextFile.read(troubleshootPath);
   const shapeResult = judgeBacklogShape(troubleshootText, (relativePath) =>
     fileSystem.existsSync(path.join(PROJECT_ROOT, relativePath)),
   );
@@ -802,10 +803,7 @@ function checkWritingVoice() {
  * their numbers so a hit points at the right line.
  */
 function readVoiceText(relativePath) {
-  const text = fileSystem.readFileSync(
-    path.join(PROJECT_ROOT, relativePath),
-    "utf8",
-  );
+  const text = TextFile.read(path.join(PROJECT_ROOT, relativePath));
 
   if (relativePath !== "CHANGELOG.md") {
     return text;

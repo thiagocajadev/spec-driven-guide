@@ -41,6 +41,22 @@ const KIT_CONTEXT_PATH = path.join(
 );
 
 const AUDIT_PASSED = 0;
+const AUDIT_FAILED = 1;
+const PENDING_NARRATIVE_REASON = "Pending narrative in [Unreleased]";
+const PENDING_CHANGELOG_LINES = [
+  "# Changelog",
+  "",
+  "## [Unreleased]",
+  "",
+  "### Fixed",
+  "",
+  "- **The checkout reads the same on every machine.** An entry long enough to count as a narrative waiting for its release.",
+  "",
+  "## [1.0.0] - 2026-01-01",
+  "",
+  "- First release.",
+  "",
+];
 const CITATIONS_RESOLVED = 0;
 const LINE_BREAK = /\r?\n/;
 
@@ -204,6 +220,45 @@ describe(
       };
 
       assert.deepEqual(actualOutcome, expectedOutcome);
+    });
+
+    /**
+     * why: the incident behind 12.0.1. A consumer with no `.gitattributes`
+     * read its own CHANGELOG.md in CRLF, the section regex matched nothing,
+     * and a pending [Unreleased] passed the audit on Windows while the same
+     * file in LF failed it. Both checkouts must give the same verdict.
+     */
+    it("fails a pending [Unreleased] the same way whether the changelog is LF or CRLF", () => {
+      const lineEndings = { lf: "\n", crlf: "\r\n" };
+
+      const expectedOutcomes = {
+        lf: { status: AUDIT_FAILED, namesNarrative: true },
+        crlf: { status: AUDIT_FAILED, namesNarrative: true },
+      };
+
+      const actualOutcomes = Object.fromEntries(
+        Object.entries(lineEndings).map(([name, lineEnding]) => {
+          const projectRoot = cloneProject(`${name}-changelog`, [
+            "-c",
+            "core.autocrlf=true",
+          ]);
+
+          fileSystem.writeFileSync(
+            path.join(projectRoot, "CHANGELOG.md"),
+            PENDING_CHANGELOG_LINES.join(lineEnding),
+          );
+
+          const outcome = runAudit(projectRoot);
+          const actualOutcome = {
+            status: outcome.status,
+            namesNarrative: outcome.stdout.includes(PENDING_NARRATIVE_REASON),
+          };
+
+          return [name, actualOutcome];
+        }),
+      );
+
+      assert.deepEqual(actualOutcomes, expectedOutcomes);
     });
 
     /**

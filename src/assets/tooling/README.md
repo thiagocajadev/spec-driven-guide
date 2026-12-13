@@ -246,6 +246,17 @@ with no flavor line; it exits 0 and writes nothing when the project is
 already on that flavor. `land:`, Phase ARCHITECTURE, runs it when the
 developer picks a flavor other than the installed one.
 
+### `scripts/text-file.mjs`
+
+The one door a project's text files go through. A project with no
+`.gitattributes`, checked out on Windows with `core.autocrlf`, hands every
+file over in CRLF, sometimes with a byte order mark. `TextFile.read` returns
+LF without the mark, so a regex behaves the same on every checkout, and
+`TextFile.write` with `TextFile.readFormat` puts a rewritten file back in its
+own line endings. The other scripts, the hooks and the CLI import it.
+`bump.mjs` is the exception: `init` copies it alone into `scripts/`, so it
+carries a copy of the rule, held to this module by `bump.test.mjs`.
+
 ### `scripts/check-update.mjs` and `scripts/auto-update-policy.mjs`
 
 The kit's auto-update, on by default. The router's Session Start runs the

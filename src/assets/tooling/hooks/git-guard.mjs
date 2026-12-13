@@ -55,6 +55,7 @@ import os from "node:os";
 import fileSystem from "node:fs";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
+import { TextFile } from "../scripts/text-file.mjs";
 
 const BLOCKED_EXIT_CODE = 2;
 const REVISION_TIMEOUT_MS = 1000;
@@ -555,12 +556,12 @@ async function readAiDrivenRun(startDirectory) {
  */
 function readPackageScript(startDirectory, scriptName) {
   try {
-    const manifestText = fileSystem.readFileSync(
+    const manifestText = TextFile.read(
       path.join(startDirectory, "package.json"),
-      "utf8",
     );
 
     const script = JSON.parse(manifestText).scripts?.[scriptName];
+
     const scriptBody = typeof script === "string" ? script : null;
     return scriptBody;
   } catch {

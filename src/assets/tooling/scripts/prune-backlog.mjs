@@ -3,6 +3,7 @@
 import fileSystem from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { TextFile } from "./text-file.mjs";
 
 const DONE_HEADING = "## Done";
 const DONE_ENTRY_PREFIX = "- [DONE]";
@@ -21,7 +22,7 @@ function pruneFromCommandLine() {
     return;
   }
 
-  const originalContent = fileSystem.readFileSync(tasksPath, "utf8");
+  const originalContent = TextFile.read(tasksPath);
   const pruneOutcome = pruneDoneSection(originalContent, keepCount);
 
   if (pruneOutcome.hasDrift) {
@@ -34,7 +35,12 @@ function pruneFromCommandLine() {
     return;
   }
 
-  fileSystem.writeFileSync(tasksPath, pruneOutcome.nextContent);
+  TextFile.write(
+    tasksPath,
+    pruneOutcome.nextContent,
+    TextFile.readFormat(tasksPath),
+  );
+
   const successMessage = `✅ Pruned: kept ${keepCount} / ${pruneOutcome.totalEntries} total.`;
   console.log(successMessage);
 }

@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { InstructionAssembler } from "./instruction-assembler.mjs";
+import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 
 const ASSETS = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -49,9 +50,7 @@ function measureRoutedLoad(prefix) {
 
 function readRoutedFiles(prefix) {
   const commandPath = path.join(COMMANDS_DIRECTORY, `sdg-${prefix}.md`);
-  const loadNowFiles = readLoadNowFiles(
-    fileSystem.readFileSync(commandPath, "utf8"),
-  );
+  const loadNowFiles = readLoadNowFiles(TextFile.read(commandPath));
 
   const routedFiles = [commandPath, ...loadNowFiles];
   return routedFiles;

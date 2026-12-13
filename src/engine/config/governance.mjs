@@ -1,7 +1,7 @@
-import fileSystem from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { NarrativeHeuristics } from "./heuristics/narrative-heuristics.mjs";
+import { TextFile } from "../../assets/tooling/scripts/text-file.mjs";
 
 /**
  * Governance SSOT: extracts the Form section of the Work Checklist from
@@ -50,7 +50,7 @@ const HEURISTIC_SCOPES = {
 };
 
 function loadDynamicRules() {
-  const content = fileSystem.readFileSync(STANDARDS_PATH, "utf8");
+  const content = TextFile.read(STANDARDS_PATH);
   const dynamicRules = parseWorkChecklist(content);
   return dynamicRules;
 }

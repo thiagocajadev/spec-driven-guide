@@ -36,6 +36,7 @@ import { fileURLToPath } from "node:url";
 
 import { DependencyManifests } from "./dependency-manifests.mjs";
 import { DependencyRegistries } from "./dependency-registries.mjs";
+import { TextFile } from "./text-file.mjs";
 
 const { FOUND, MISSING, UNVERIFIABLE, UNREACHABLE } = DependencyRegistries;
 
@@ -330,7 +331,7 @@ function readTreeFile(rootDirectory, filePath) {
 
     const fileText =
       isInside && fileSystem.statSync(realPath).isFile()
-        ? fileSystem.readFileSync(realPath, "utf8")
+        ? TextFile.read(realPath)
         : null;
 
     return fileText;
@@ -345,7 +346,7 @@ function readTreeFile(rootDirectory, filePath) {
 function readLocalFile(filePath) {
   try {
     const fileText = fileSystem.statSync(filePath).isFile()
-      ? fileSystem.readFileSync(filePath, "utf8")
+      ? TextFile.read(filePath)
       : null;
 
     return fileText;

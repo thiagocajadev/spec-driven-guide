@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 
 import { AutoUpdatePolicy } from "./auto-update-policy.mjs";
 import { SessionMode } from "./session-mode.mjs";
+import { TextFile } from "./text-file.mjs";
 
 const MANIFEST_FILE = path.join(".ai", ".sdg-manifest.json");
 const CACHE_FILE = path.join("tmp", "sdg", "update-check.json");
@@ -175,9 +176,7 @@ function readInstall(startDirectory) {
   let manifest;
 
   try {
-    manifest = JSON.parse(
-      fileSystem.readFileSync(path.join(projectRoot, MANIFEST_FILE), "utf8"),
-    );
+    manifest = JSON.parse(TextFile.read(path.join(projectRoot, MANIFEST_FILE)));
   } catch {
     const unreadableInstall = null;
     return unreadableInstall;
@@ -252,7 +251,7 @@ function readFreshCache(cachePath, now) {
   let cache;
 
   try {
-    cache = JSON.parse(fileSystem.readFileSync(cachePath, "utf8"));
+    cache = JSON.parse(TextFile.read(cachePath));
   } catch {
     const noCache = null;
     return noCache;

@@ -1,6 +1,7 @@
 import fileSystem from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 
 function getDirectories(source) {
   if (!fileSystem.existsSync(source)) {
@@ -99,7 +100,7 @@ function writeJsonAtomic(filePath, data, originalContent = null) {
   }
 
   try {
-    fileSystem.writeFileSync(filePath, newContent);
+    TextFile.write(filePath, newContent, TextFile.readFormat(filePath));
     return true;
   } catch {
     return false;
@@ -112,7 +113,7 @@ function safeReadJson(filePath) {
   }
 
   try {
-    const jsonText = fileSystem.readFileSync(filePath, "utf8");
+    const jsonText = TextFile.read(filePath);
     const parsed = JSON.parse(jsonText);
     return parsed;
   } catch {

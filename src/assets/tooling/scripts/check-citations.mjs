@@ -29,6 +29,7 @@ import path from "node:path";
 import process from "node:process";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { TextFile } from "./text-file.mjs";
 
 const BACKLOG_DIRECTORY = path.join(".ai", "backlog");
 const KIT_DIRECTORY = path.join(".ai", "kit");
@@ -245,7 +246,7 @@ function readSources(projectRoot, commandArguments) {
     {
       label: "commit message",
       text: readMessageText(
-        fileSystem.readFileSync(messagePath, "utf8"),
+        TextFile.read(messagePath),
         readCommentCharacter(projectRoot),
       ),
     },
@@ -268,7 +269,7 @@ function readBacklogSources(projectRoot) {
     .sort()
     .map((name) => ({
       label: `${BACKLOG_DIRECTORY.split(path.sep).join("/")}/${name}`,
-      text: fileSystem.readFileSync(path.join(backlogRoot, name), "utf8"),
+      text: TextFile.read(path.join(backlogRoot, name)),
     }));
 
   return backlogSources;
@@ -449,7 +450,7 @@ function findCandidates(citedPath, fileIndex) {
 }
 
 function countLines(filePath) {
-  const lines = fileSystem.readFileSync(filePath, "utf8").split(LINE_BREAK);
+  const lines = TextFile.read(filePath).split(LINE_BREAK);
   const lineCount = lines.at(-1) === "" ? lines.length - 1 : lines.length;
   return lineCount;
 }

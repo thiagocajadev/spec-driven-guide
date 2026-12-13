@@ -42,6 +42,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 import { SessionMode } from "./session-mode.mjs";
+import { TextFile } from "./text-file.mjs";
 
 const IMPACT_MAP_FILE = path.join(".ai", "backlog", "impact-map.md");
 const ALWAYS_IN_SCOPE = [/^CHANGELOG\.md$/, /^\.ai\/backlog\//];
@@ -145,10 +146,10 @@ function writeTrailer({ projectDirectory, messagePath, trailer }) {
  */
 function computeScopeStamp(mapText) {
   const changedText = (
-    mapText.replace(HTML_COMMENT, "").match(CHANGED_SECTION)?.[1] ?? ""
-  )
-    .replaceAll("\r\n", "\n")
-    .trim();
+    TextFile.normalize(mapText)
+      .replace(HTML_COMMENT, "")
+      .match(CHANGED_SECTION)?.[1] ?? ""
+  ).trim();
 
   const digest = createHash("sha256").update(changedText).digest("hex");
 
@@ -211,7 +212,7 @@ function readImpactMap(projectDirectory) {
     return missingMap;
   }
 
-  const mapText = fileSystem.readFileSync(mapPath, "utf8");
+  const mapText = TextFile.read(mapPath);
   return mapText;
 }
 

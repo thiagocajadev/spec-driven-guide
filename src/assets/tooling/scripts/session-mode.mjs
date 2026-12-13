@@ -15,6 +15,7 @@
 
 import fileSystem from "node:fs";
 import path from "node:path";
+import { TextFile } from "./text-file.mjs";
 
 const SESSION_FILE = path.join(".ai", "backlog", "session.md");
 const HTML_COMMENT = /<!--[\s\S]*?-->/g;
@@ -56,7 +57,7 @@ function readSessionText(startDirectory) {
   }
 
   try {
-    const sessionText = fileSystem.readFileSync(sessionPath, "utf8");
+    const sessionText = TextFile.read(sessionPath);
     return sessionText;
   } catch {
     const unreadableSession = null;

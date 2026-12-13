@@ -11,6 +11,7 @@ import { DisplayUtils } from "../core/display-utils.mjs";
 import { ManifestUtils } from "./manifest-utils.mjs";
 import { FsUtils } from "../core/fs-utils.mjs";
 import { KitEmission } from "./kit-emission.mjs";
+import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 
 const { displayName } = DisplayUtils;
 const { computeHashes, isPackageOnlyAsset, loadManifest } = ManifestUtils;
@@ -330,9 +331,7 @@ function writeBacklogFiles(targetDirectory, selections) {
     }
 
     try {
-      const packageData = JSON.parse(
-        fileSystem.readFileSync(packagePath, "utf8"),
-      );
+      const packageData = JSON.parse(TextFile.read(packagePath));
 
       const deps = {
         ...packageData.dependencies,
@@ -400,7 +399,7 @@ function writeBacklogFiles(targetDirectory, selections) {
     );
 
     const projectName = path.basename(projectDirectory);
-    let contextContent = fileSystem.readFileSync(templatePath, "utf8");
+    let contextContent = TextFile.read(templatePath);
     contextContent = contextContent
       .replace("{{PROJECT_NAME}}", projectName)
       .replace(
@@ -413,14 +412,18 @@ function writeBacklogFiles(targetDirectory, selections) {
   }
 
   function injectPartnerSection(contextPath, partnerInfo) {
-    const existingContent = fileSystem.readFileSync(contextPath, "utf8");
+    const existingContent = TextFile.read(contextPath);
     if (existingContent.includes("## Partner")) {
       return;
     }
 
     const separator = existingContent.endsWith("\n") ? "" : "\n";
     const injection = `\n## Partner\n\n${partnerInfo}\n`;
-    fileSystem.appendFileSync(contextPath, `${separator}${injection}`);
+    TextFile.write(
+      contextPath,
+      `${existingContent}${separator}${injection}`,
+      TextFile.readFormat(contextPath),
+    );
   }
 
   function writeStackFile(backlogDirectoryPath) {
@@ -551,7 +554,7 @@ function reconcileClaudeFile(targetDirectory) {
     return absentOutcome;
   }
 
-  const claudeContent = fileSystem.readFileSync(claudePath, "utf8");
+  const claudeContent = TextFile.read(claudePath);
   const isPointer = CLAUDE_POINTER_SENTINELS.some((sentinel) =>
     claudeContent.includes(sentinel),
   );
@@ -593,7 +596,7 @@ function findManagedRootFiles(targetDirectory) {
         return false;
       }
 
-      const content = fileSystem.readFileSync(filePath, "utf8");
+      const content = TextFile.read(filePath);
       const isManaged = sentinels.some((sentinel) =>
         content.includes(sentinel),
       );
@@ -616,7 +619,7 @@ function removeLegacyAgentsFile(targetDirectory) {
     return;
   }
 
-  const legacyContent = fileSystem.readFileSync(legacyPath, "utf8");
+  const legacyContent = TextFile.read(legacyPath);
   const isManaged = hasManagedSentinel(legacyContent, AGENTS_SENTINEL);
 
   if (!isManaged) {
@@ -641,7 +644,7 @@ function writeManagedFile(filePath, content, sentinel) {
     return createdOutcome;
   }
 
-  const existingContent = fileSystem.readFileSync(filePath, "utf8");
+  const existingContent = TextFile.read(filePath);
   const isManaged = hasManagedSentinel(existingContent, sentinel);
 
   if (!isManaged) {
@@ -654,7 +657,7 @@ function writeManagedFile(filePath, content, sentinel) {
     return idempotentOutcome;
   }
 
-  fileSystem.writeFileSync(filePath, content);
+  TextFile.write(filePath, content, TextFile.readFormat(filePath));
 
   const rewrittenOutcome = "written";
   return rewrittenOutcome;
@@ -754,7 +757,7 @@ function writeGitignore(targetDirectory) {
   const gitignorePath = path.join(targetDirectory, ".gitignore");
 
   const existingContent = fileSystem.existsSync(gitignorePath)
-    ? fileSystem.readFileSync(gitignorePath, "utf8")
+    ? TextFile.read(gitignorePath)
     : "";
 
   const developerBody = extractDeveloperBody(existingContent);
@@ -767,7 +770,7 @@ function writeGitignore(targetDirectory) {
     return;
   }
 
-  fileSystem.writeFileSync(gitignorePath, content);
+  TextFile.write(gitignorePath, content, TextFile.readFormat(gitignorePath));
 }
 
 function extractDeveloperBody(existingContent) {
@@ -846,7 +849,7 @@ function writeManifest(targetDirectory, selections, packageVersion) {
   const manifestPath = path.join(aiDirectory, ".sdg-manifest.json");
 
   const originalContent = fileSystem.existsSync(manifestPath)
-    ? fileSystem.readFileSync(manifestPath, "utf8")
+    ? TextFile.read(manifestPath)
     : null;
 
   writeJsonAtomic(manifestPath, manifest, originalContent);
@@ -911,7 +914,7 @@ function writeAutomationScripts(targetDirectory, selections) {
     // bump reaches both the project's scripts/ and the kit at once.
     const templatePath = path.join(SOURCE_TOOLING, "scripts", "bump.mjs");
 
-    const templateContent = fileSystem.readFileSync(templatePath, "utf8");
+    const templateContent = TextFile.read(templatePath);
     fileSystem.writeFileSync(bumpScriptPath, templateContent);
   }
 
@@ -921,11 +924,7 @@ function writeAutomationScripts(targetDirectory, selections) {
 
   if (!packageData.scripts.bump) {
     packageData.scripts.bump = "node scripts/bump.mjs";
-    writeJsonAtomic(
-      packagePath,
-      packageData,
-      fileSystem.readFileSync(packagePath, "utf8"),
-    );
+    writeJsonAtomic(packagePath, packageData, TextFile.read(packagePath));
   }
 
   const huskyDirectory = path.join(targetDirectory, ".husky");
@@ -940,11 +939,15 @@ function writeAutomationScripts(targetDirectory, selections) {
     const bumpCmd = "# Pre-push check (non-mutating)\nnpm test";
 
     if (fileSystem.existsSync(prePushPath)) {
-      const content = fileSystem.readFileSync(prePushPath, "utf8");
+      const content = TextFile.read(prePushPath);
       if (!content.includes("npm test")) {
         const separator = content.endsWith("\n") ? "" : "\n";
         const newPrePushContent = `${content}${separator}\n${nvmShim}\n${bumpCmd}\n`;
-        fileSystem.writeFileSync(prePushPath, newPrePushContent);
+        TextFile.write(
+          prePushPath,
+          newPrePushContent,
+          TextFile.readFormat(prePushPath),
+        );
       }
     } else {
       const prePushContent = dedent`

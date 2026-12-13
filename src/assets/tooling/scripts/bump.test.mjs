@@ -7,6 +7,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { Bump } from "./bump.mjs";
+import { TextFile } from "./text-file.mjs";
 
 const {
   deriveLevel,
@@ -427,6 +428,57 @@ describe("bump.mjs", () => {
       }
     });
 
+    /**
+     * why: a project with no `.gitattributes` checked out on Windows hands the
+     * bump CRLF files, and a Windows editor may have put a byte order mark on
+     * package.json. The bump read the mark as broken JSON, and wrote its new
+     * changelog lines in LF beside the CRLF ones.
+     */
+    it("keeps a CRLF project in CRLF, byte order mark included, with no bare LF", () => {
+      const { projectDir, packagePath, changelogPath } = makeProject(
+        "6.0.1",
+        buildFixOnlyChangelog().replaceAll("\n", "\r\n"),
+      );
+
+      const lockfilePath = writeLockfile(projectDir, "6.0.1");
+      const crlfFiles = [packagePath, changelogPath, lockfilePath];
+
+      crlfFiles.forEach((filePath) => {
+        const lfText = fileSystem.readFileSync(filePath, "utf8");
+        fileSystem.writeFileSync(filePath, lfText.replace(/\r?\n/g, "\r\n"));
+      });
+
+      const packageText = fileSystem.readFileSync(packagePath, "utf8");
+      fileSystem.writeFileSync(packagePath, `\uFEFF${packageText}`);
+
+      try {
+        const outcome = runScript(projectDir, ["fix"]);
+        const writtenTexts = crlfFiles.map((filePath) =>
+          fileSystem.readFileSync(filePath, "utf8"),
+        );
+
+        const expectedOutcome = {
+          exitCode: 0,
+          bareLfCounts: [0, 0, 0],
+          hasPackageMark: true,
+          hasReleaseHeading: true,
+        };
+
+        const actualOutcome = {
+          exitCode: outcome.status,
+          bareLfCounts: writtenTexts.map(
+            (text) => (text.match(/(?<!\r)\n/g) ?? []).length,
+          ),
+          hasPackageMark: writtenTexts[0].startsWith("\uFEFF"),
+          hasReleaseHeading: writtenTexts[1].includes("## [6.0.2] - "),
+        };
+
+        assert.deepEqual(actualOutcome, expectedOutcome);
+      } finally {
+        cleanup(projectDir);
+      }
+    });
+
     it("writes the version to npm-shrinkwrap.json, alone or beside package-lock.json", () => {
       const lockfileSets = [
         ["npm-shrinkwrap.json"],
@@ -592,5 +644,44 @@ describe("bump.mjs", () => {
 
       assert.deepEqual(actualWrites, expectedWrites);
     });
+  });
+});
+
+/**
+ * why: `init` copies the bump alone into a project's `scripts/`, so it keeps
+ * its own copy of the line-ending rule `text-file.mjs` owns. The copy is held
+ * to the module here, on every input and format, so a fix to one reaches both.
+ */
+describe("bump.mjs line-ending copy", () => {
+  it("normalizes, detects and formats exactly as TextFile does", () => {
+    const inputs = [
+      "a\nb\n",
+      "a\r\nb\r\n",
+      "\uFEFFa\rb\n",
+      "a\nb\r\n",
+      "a\rb\r\n",
+      "",
+      "no break",
+    ];
+
+    const formats = [
+      { eol: "\n", hasBom: false },
+      { eol: "\r\n", hasBom: false },
+      { eol: "\r\n", hasBom: true },
+    ];
+
+    const expected = inputs.map((input) => ({
+      normalized: TextFile.normalize(input),
+      detected: TextFile.detectFormat(input),
+      formatted: formats.map((format) => TextFile.format(input, format)),
+    }));
+
+    const actual = inputs.map((input) => ({
+      normalized: Bump.normalizeText(input),
+      detected: Bump.detectTextFormat(input),
+      formatted: formats.map((format) => Bump.formatText(input, format)),
+    }));
+
+    assert.deepEqual(actual, expected);
   });
 });

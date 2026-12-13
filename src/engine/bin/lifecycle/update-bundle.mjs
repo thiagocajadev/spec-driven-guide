@@ -14,6 +14,7 @@ import { ResultUtils } from "../../lib/core/result-utils.mjs";
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
 import { AutoUpdatePolicy } from "../../../assets/tooling/scripts/auto-update-policy.mjs";
 import { SessionMode } from "../../../assets/tooling/scripts/session-mode.mjs";
+import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 
 const { loadManifest } = ManifestUtils;
 const { listOffCanonFiles, verifyAgainstManifest } = KitEmission;
@@ -239,10 +240,7 @@ function listCrossedMajors(installedVersion, targetVersion) {
 }
 
 function readOptionalText(filePath) {
-  const text = fileSystem.existsSync(filePath)
-    ? fileSystem.readFileSync(filePath, "utf8")
-    : null;
-
+  const text = fileSystem.existsSync(filePath) ? TextFile.read(filePath) : null;
   return text;
 }
 

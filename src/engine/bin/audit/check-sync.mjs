@@ -8,6 +8,7 @@ import { ManifestUtils } from "../../lib/domain/manifest-utils.mjs";
 import { ResultUtils } from "../../lib/core/result-utils.mjs";
 import { KitEmission } from "../../lib/domain/kit-emission.mjs";
 import { InstructionAssembler } from "../../lib/domain/instruction-assembler.mjs";
+import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 
 const { bootstrapIfDirect, isMaintainerMode } = FsUtils;
 const { computeHashes, inspectManifest, isPackageOnlyAsset, MANIFEST_STATE } =
@@ -417,7 +418,7 @@ function scanForLegacyReferences(absolutePath, relativePath, offenders) {
     return;
   }
 
-  const lines = fileSystem.readFileSync(absolutePath, "utf8").split("\n");
+  const lines = TextFile.read(absolutePath).split("\n");
 
   for (const [lineIndex, line] of lines.entries()) {
     if (LEGACY_PATH_PATTERN.test(line)) {
@@ -581,7 +582,7 @@ function checkRouterDrift(projectRoot = PROJECT_ROOT) {
     ROUTER_FILES.find((name) => managedFiles.includes(name)) ?? null;
 
   const routerContent = routerName
-    ? fileSystem.readFileSync(path.join(projectRoot, routerName), "utf8")
+    ? TextFile.read(path.join(projectRoot, routerName))
     : null;
 
   const routerVerdict = judgeRouter({
@@ -650,7 +651,7 @@ function judgeRouter({
   const expectedLines = buildRouter(manifest.selections).split("\n");
   // why: a consumer checkout with `core.autocrlf` turns every line into a
   // false drift; the router's text is what is compared, not its line endings.
-  const actualLines = routerContent.replace(/\r\n/g, "\n").split("\n");
+  const actualLines = TextFile.normalize(routerContent).split("\n");
   const lineCount = Math.max(expectedLines.length, actualLines.length);
 
   const differingIndex = Array.from(

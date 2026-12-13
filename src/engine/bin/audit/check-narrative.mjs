@@ -1,8 +1,8 @@
-import fileSystem from "node:fs";
 import path from "node:path";
 import { NARRATIVE_CHECKLIST } from "../../config/governance.mjs";
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
 import { AuditFileScanner } from "./audit-file-scanner.mjs";
+import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 
 /**
  * Narrative Auditor: code-as-a-story compliance tool.
@@ -47,7 +47,7 @@ function scanFilesForViolations(files) {
 
   for (const filePath of files) {
     const relativePath = path.relative(PROJECT_ROOT, filePath);
-    const content = fileSystem.readFileSync(filePath, "utf8");
+    const content = TextFile.read(filePath);
     const fileViolations = [];
 
     for (const rule of NARRATIVE_CHECKLIST) {

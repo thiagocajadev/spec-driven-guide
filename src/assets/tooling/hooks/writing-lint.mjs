@@ -23,6 +23,7 @@ import process from "node:process";
 import path from "node:path";
 import fileSystem from "node:fs";
 import { fileURLToPath } from "node:url";
+import { TextFile } from "../scripts/text-file.mjs";
 
 /**
  * why: the same script runs from two trees, `.ai/kit/tooling/hooks/` in a consumer
@@ -169,7 +170,7 @@ function collectLexiconEntries(lexiconDirectory) {
 
 function readFileOrEmpty(lexiconPath) {
   try {
-    const content = fileSystem.readFileSync(lexiconPath, "utf8");
+    const content = TextFile.read(lexiconPath);
     return content;
   } catch {
     const unreadableContent = "";

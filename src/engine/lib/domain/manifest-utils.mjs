@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fileSystem from "node:fs";
 import path from "node:path";
+import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 import { FsUtils } from "../core/fs-utils.mjs";
 
 const { getDirname } = FsUtils;
@@ -27,6 +28,8 @@ function hashFile(filePath) {
  * every line ending into CRLF, while the release hashes its LF source. The
  * kit's files are text, so the comparison reads them with LF endings, the way
  * Router Sync reads the router; a change to the text itself still differs.
+ * This is the one text read outside `TextFile`: it forgives CRLF and nothing
+ * else, so a byte order mark or a lone carriage return still counts as an edit.
  */
 function hashFileAsLf(filePath) {
   if (!fileSystem.existsSync(filePath)) {
@@ -188,8 +191,6 @@ const MANIFEST_STATE = Object.freeze({
   unreadable: "unreadable",
 });
 
-const LEADING_BYTE_ORDER_MARK = /^\uFEFF/;
-
 function loadManifest(projectRoot) {
   const { manifest } = inspectManifest(projectRoot);
   return manifest;
@@ -211,9 +212,7 @@ function inspectManifest(projectRoot) {
   }
 
   try {
-    const content = fileSystem
-      .readFileSync(manifestPath, "utf8")
-      .replace(LEADING_BYTE_ORDER_MARK, "");
+    const content = TextFile.read(manifestPath);
 
     const loadedManifest = {
       manifest: JSON.parse(content),

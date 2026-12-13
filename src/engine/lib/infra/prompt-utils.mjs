@@ -1,6 +1,7 @@
 import fileSystem from "node:fs";
 import path from "node:path";
 import { select, checkbox, confirm, input } from "@inquirer/prompts";
+import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 
 function isExitError(error) {
   const isExit =
@@ -120,9 +121,7 @@ function isMaintainerMode() {
   }
 
   try {
-    const packageData = JSON.parse(
-      fileSystem.readFileSync(packagePath, "utf8"),
-    );
+    const packageData = JSON.parse(TextFile.read(packagePath));
 
     const isMaintainer = packageData.name === "spec-driven-guide";
     return isMaintainer;

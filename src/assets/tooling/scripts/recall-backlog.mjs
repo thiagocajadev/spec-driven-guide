@@ -21,6 +21,7 @@ import fileSystem from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { TextFile } from "./text-file.mjs";
 
 const BACKLOG_DIRECTORY = path.join(".ai", "backlog");
 const BACKLOG_FILES = ["learned.md", "troubleshoot.md"];
@@ -65,7 +66,7 @@ function readBacklogTexts(rootDirectory) {
     BACKLOG_FILES.map((fileName) => {
       const filePath = path.join(rootDirectory, BACKLOG_DIRECTORY, fileName);
       const text = fileSystem.existsSync(filePath)
-        ? fileSystem.readFileSync(filePath, "utf8")
+        ? TextFile.read(filePath)
         : "";
 
       const backlogText = [fileName, text];

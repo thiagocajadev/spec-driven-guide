@@ -18,6 +18,7 @@
 import fileSystem from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { TextFile } from "./text-file.mjs";
 
 // why: the installer renders the same names through `displayName`, which reads
 // this table, so the line written here is the line the audit expects.
@@ -80,7 +81,7 @@ function readProjectFiles(projectRoot) {
   const flavorsPath = path.join(projectRoot, FLAVORS_FOLDER);
 
   const manifestText = fileSystem.existsSync(manifestPath)
-    ? fileSystem.readFileSync(manifestPath, "utf8")
+    ? TextFile.read(manifestPath)
     : null;
 
   const availableFlavors = fileSystem.existsSync(flavorsPath)
@@ -97,13 +98,13 @@ function readProjectFiles(projectRoot) {
 
       const hasFlavorLine =
         fileSystem.existsSync(routerPath) &&
-        FLAVOR_LINE.test(fileSystem.readFileSync(routerPath, "utf8"));
+        FLAVOR_LINE.test(TextFile.read(routerPath));
 
       return hasFlavorLine;
     }) ?? null;
 
   const routerText = routerName
-    ? fileSystem.readFileSync(path.join(projectRoot, routerName), "utf8")
+    ? TextFile.read(path.join(projectRoot, routerName))
     : null;
 
   const projectFiles = {
@@ -216,14 +217,19 @@ function failure(reason) {
 }
 
 function writeProjectFiles(projectRoot, routerName, outcome) {
-  fileSystem.writeFileSync(
-    path.join(projectRoot, MANIFEST_FILE),
+  const manifestPath = path.join(projectRoot, MANIFEST_FILE);
+  const routerPath = path.join(projectRoot, routerName);
+
+  TextFile.write(
+    manifestPath,
     outcome.manifestText,
+    TextFile.readFormat(manifestPath),
   );
 
-  fileSystem.writeFileSync(
-    path.join(projectRoot, routerName),
+  TextFile.write(
+    routerPath,
     outcome.routerText,
+    TextFile.readFormat(routerPath),
   );
 }
 

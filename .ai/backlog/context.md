@@ -15,7 +15,7 @@ ssot: `npm run ssot` (the canon agreement tests plus the self-audit: every rule 
 gate: `npm run gate` (npm audit + lint + test + self-audit, the full CI gate)
 release: `manual`. Single maintainer, the bump runs locally and the release commit carries the version. See `versioning.md`, `VersionControl`.
 bump: `npm run bump <type>`
-eol: `lf`, declared by `.gitattributes` (`* text=auto eol=lf`), `.editorconfig` and `.prettierrc`. Every checkout is LF, `core.autocrlf` included; code never needs to normalize CRLF.
+eol: `lf`, declared by `.gitattributes` (`* text=auto eol=lf`), `.editorconfig` and `.prettierrc`. This repository's checkout is LF, `core.autocrlf` included. The kit is not: it runs in projects that may have no `.gitattributes`, so code under `src/` reads text only through `TextFile` (`src/assets/tooling/scripts/text-file.mjs`) and rewrites a project file in its own format; `text-file.test.mjs` fails on a raw text read.
 
 ## Decisions
 

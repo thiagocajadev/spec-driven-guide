@@ -40,6 +40,12 @@ const UNRELEASED_HEADING = /^##[ \t]*\[Unreleased\].*$/im;
 const NEXT_RELEASE_HEADING = /\n## \[/;
 const SECTION_HEADING = /^###.*$/gm;
 const FRESH_BLOCK = "## [Unreleased]\n\n### Added\n\n### Fixed\n\n";
+const BYTE_ORDER_MARK = "\uFEFF";
+const LEADING_BYTE_ORDER_MARK = /^\uFEFF/;
+const ANY_LINE_BREAK = /\r\n?/g;
+const FIRST_LINE_BREAK = /\r\n|\n/;
+const CRLF = "\r\n";
+const LF = "\n";
 
 function run() {
   bumpFromCommandLine();
@@ -69,7 +75,11 @@ function bumpFromCommandLine() {
   writeLockfileVersion(rootDirectory, nextVersion);
 
   if (promotedChangelog !== null) {
-    fileSystem.writeFileSync(changelogPath, promotedChangelog);
+    writeTextFile(
+      changelogPath,
+      promotedChangelog.text,
+      promotedChangelog.format,
+    );
   }
 
   console.log(`✅ ${currentVersion} → ${nextVersion} (${level})`);
@@ -178,9 +188,14 @@ function planChangelog(changelogPath, nextVersion, releaseDate) {
     return null;
   }
 
-  const content = fileSystem.readFileSync(changelogPath, "utf8");
-  const promotedContent = promoteUnreleased(content, nextVersion, releaseDate);
-  return promotedContent;
+  const { text, format } = readTextFile(changelogPath);
+
+  const promotedChangelog = {
+    text: promoteUnreleased(text, nextVersion, releaseDate),
+    format,
+  };
+
+  return promotedChangelog;
 }
 
 /**
@@ -284,8 +299,7 @@ function readPackageJson(packagePath) {
     throw new Error(`Not found: ${packagePath}`);
   }
 
-  const rawContent = fileSystem.readFileSync(packagePath, "utf8");
-  const parsed = JSON.parse(rawContent);
+  const parsed = JSON.parse(readTextFile(packagePath).text);
 
   const hasVersion =
     typeof parsed.version === "string" && parsed.version.length > 0;
@@ -301,7 +315,7 @@ function writeVersion(packagePath, packageData, nextVersion) {
   const updatedPackage = { ...packageData, version: nextVersion };
   const serialized = `${JSON.stringify(updatedPackage, null, 2)}\n`;
 
-  fileSystem.writeFileSync(packagePath, serialized);
+  writeTextFile(packagePath, serialized, readTextFile(packagePath).format);
 }
 
 // why: npm keeps the root version in two places of the lockfile. Leaving them
@@ -321,7 +335,8 @@ function writeLockfileVersion(rootDirectory, nextVersion) {
 }
 
 function writeOneLockfileVersion(lockfilePath, nextVersion) {
-  const lockfile = JSON.parse(fileSystem.readFileSync(lockfilePath, "utf8"));
+  const { text, format } = readTextFile(lockfilePath);
+  const lockfile = JSON.parse(text);
   lockfile.version = nextVersion;
 
   const rootEntry = lockfile.packages?.[""];
@@ -330,7 +345,56 @@ function writeOneLockfileVersion(lockfilePath, nextVersion) {
   }
 
   const serialized = `${JSON.stringify(lockfile, null, 2)}\n`;
-  fileSystem.writeFileSync(lockfilePath, serialized);
+  writeTextFile(lockfilePath, serialized, format);
+}
+
+/**
+ * why: `init` copies this file alone into a project's `scripts/`, where
+ * `text-file.mjs` does not sit beside it, so the bump carries its own copy of
+ * that module's line-ending rule. `bump.test.mjs` holds the copy to the
+ * module on the same inputs, so the two cannot drift apart.
+ */
+function readTextFile(filePath) {
+  const rawText = fileSystem.readFileSync(filePath, "utf8");
+
+  const textFile = {
+    text: normalizeText(rawText),
+    format: detectTextFormat(rawText),
+  };
+
+  return textFile;
+}
+
+function detectTextFormat(rawText) {
+  const firstLineBreak = rawText.match(FIRST_LINE_BREAK);
+  const isCrlf = firstLineBreak !== null && firstLineBreak[0] === CRLF;
+
+  const textFormat = {
+    eol: isCrlf ? CRLF : LF,
+    hasBom: rawText.startsWith(BYTE_ORDER_MARK),
+  };
+
+  return textFormat;
+}
+
+function normalizeText(text) {
+  const normalizedText = text
+    .replace(LEADING_BYTE_ORDER_MARK, "")
+    .replace(ANY_LINE_BREAK, LF);
+
+  return normalizedText;
+}
+
+function formatText(text, textFormat) {
+  const lfText = normalizeText(text);
+  const body = textFormat.eol === CRLF ? lfText.replaceAll(LF, CRLF) : lfText;
+
+  const formattedText = textFormat.hasBom ? `${BYTE_ORDER_MARK}${body}` : body;
+  return formattedText;
+}
+
+function writeTextFile(filePath, text, textFormat) {
+  fileSystem.writeFileSync(filePath, formatText(text, textFormat));
 }
 
 function readCommitsSinceLastTag() {
@@ -380,6 +444,9 @@ export const Bump = {
   promoteUnreleased,
   selectStrongestLevel,
   dropEmptySubsections,
+  normalizeText,
+  detectTextFormat,
+  formatText,
 };
 
 function isDirectRun() {
