@@ -10,6 +10,10 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 
+# why: a credential that reaches a commit stays in the history after it is
+# removed (check-secrets.mjs). It reads the source, so a fresh clone checks too.
+node src/assets/tooling/scripts/check-secrets.mjs || exit 1
+
 # why: lint-staged lints and formats what is being committed, and pre-push runs
 # the suite. Running the whole lint and the whole suite here as well doubled the
 # cost of every commit without catching anything the other two miss.

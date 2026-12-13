@@ -12,6 +12,13 @@
 #
 # Skip a single commit with: git commit --no-verify
 
+# why: a credential that reaches a commit stays in the history after it is
+# removed. The scan runs before the opt-in review, so it holds even while the
+# review is off. A project without the kit skips the line.
+if [ -f .ai/kit/tooling/scripts/check-secrets.mjs ]; then
+  node .ai/kit/tooling/scripts/check-secrets.mjs || exit 1
+fi
+
 # Review command. Uncomment one line, or export SDG_GATE_LLM in the environment.
 # Any CLI works: the gate only cares that stdout carries the JSON it asked for.
 # SDG_GATE_LLM="claude --output-format json"

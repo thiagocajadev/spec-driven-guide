@@ -181,6 +181,35 @@ describe("husky pre-commit", () => {
   });
 });
 
+describe("husky pre-commit, the secret scan", () => {
+  it("runs check-secrets before the opt-in review, only where the kit holds it", () => {
+    const hookLines = fileSystem
+      .readFileSync(PRE_COMMIT_PATH, "utf8")
+      .split("\n");
+
+    const scanLine =
+      "  node .ai/kit/tooling/scripts/check-secrets.mjs || exit 1";
+
+    const reviewLine = 'if [ -z "$SDG_GATE_LLM" ]; then';
+    const expectedOrder = [
+      "if [ -f .ai/kit/tooling/scripts/check-secrets.mjs ]; then",
+      scanLine,
+    ];
+
+    const actualOrder = expectedOrder.filter((line) =>
+      hookLines.includes(line),
+    );
+
+    const actualScanBeforeReview =
+      hookLines.indexOf(scanLine) < hookLines.indexOf(reviewLine);
+
+    const expectedScanBeforeReview = true;
+
+    assert.deepEqual(actualOrder, expectedOrder);
+    assert.equal(actualScanBeforeReview, expectedScanBeforeReview);
+  });
+});
+
 describe("husky commit-msg", () => {
   it("exits 0 on a conventional prefix", () => {
     const targetDir = makeTempDir();

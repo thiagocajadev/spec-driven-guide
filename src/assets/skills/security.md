@@ -83,7 +83,7 @@ Fail Closed if: critical feature without documented threat model.
 
 <rule name="PreCommitShielding">
 
-- **Secret Scanning**: Detect hardcoded tokens/keys (Gitleaks)
+- **Secret Scanning**: Detect hardcoded tokens/keys before the commit. The kit ships `check-secrets.mjs`, wired in its `husky/pre-commit`, for the well-known token shapes; Gitleaks covers the rest locally, and push protection on the server.
 - **Security Lint**: No `eval`, no `innerHTML`
 - **Sensitive File Block**: Block `.env`, `.pem`, `.key` files from commit (lefthook or husky pre-commit hook)
 - **Typosquatting Detection**: Verify package origins/names

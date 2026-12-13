@@ -63,6 +63,29 @@ node .ai/kit/tooling/scripts/check-scope.mjs
   run commit without the trailer was made with the hooks off. Outside a run it
   writes nothing.
 
+### `scripts/check-secrets.mjs`
+
+Refuses a commit whose staged added lines hold a credential. The shipped
+`husky/pre-commit` runs it first, before the opt-in review:
+
+```
+node .ai/kit/tooling/scripts/check-secrets.mjs
+```
+
+- It reads `git diff --cached -U0` and matches each added line against token
+  shapes with a fixed prefix: a private key header, AWS access key ids, GitHub,
+  npm and Slack tokens, Anthropic, OpenAI and Google API keys, Stripe live
+  keys. A hit names the file, the line and the kind; of the token it prints
+  only the first four characters, which every shape fixes, and its length.
+- A line that must keep such a shape (a test fixture, a documented example)
+  ends with `secret-scan: allow <reason>`. An allow without a reason in words
+  is refused on any line, so the exception stays readable in the diff.
+- It is the local half, and a narrow one: no entropy heuristic, no history
+  scan. For both, run Gitleaks (`gitleaks git --staged` in the same hook) or
+  another scanner the team trusts. The server half is GitHub push protection,
+  a repository setting under Code security, which blocks a push that carries a
+  secret of a type it recognizes, even when the hooks were skipped.
+
 ### `scripts/session-mode.mjs`
 
 Tells a check whether an ai-driven run is in progress: `.ai/backlog/session.md`,
@@ -105,8 +128,9 @@ passed or the project already has a `bump`, `release` or `version` script.
 
 ### `husky/pre-commit`
 
-Runs the SDG gate against staged changes, blocking commit on BLOCK violations.
-Four stages, each feeding the next:
+Runs `check-secrets.mjs` first (above), then the SDG gate against staged
+changes, blocking commit on BLOCK violations. The gate has four stages, each
+feeding the next:
 
 ```
 git diff --staged  →  spec-driven-guide gate --prompt  →  <llm-cli>  →  spec-driven-guide gate --check
