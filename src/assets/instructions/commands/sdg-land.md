@@ -149,7 +149,7 @@ Read `.gitattributes` and `.editorconfig` at the project root, and write what th
 
 Propose the flavor from evidence, and let the developer decide. The flavors are the folders of `.ai/kit/instructions/flavors/`; each `principles.md` says what it fits.
 
-- **Existing code**, from Phase SURVEY: layers by technical role (controllers, models, views) → `mvc`; folders per feature → `vertical-slice`; no pattern the tree shows → `legacy`.
+- **Existing code**, from Phase SURVEY: layers by technical role (controllers, models, views) → `mvc`; folders per feature → `vertical-slice`; Domain, Application and Infrastructure projects (or Onion and Clean layouts) → `hexagonal`; no pattern the tree shows → `legacy`.
 - **Greenfield**: `lite`, or `vertical-slice` when the vision names several independent features.
 - **No evidence either way**: `lite`.
 

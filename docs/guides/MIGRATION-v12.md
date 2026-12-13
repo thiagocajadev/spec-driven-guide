@@ -9,7 +9,7 @@ v12 puts `.ai/kit/` in your repository. Until v11 the managed block of `.gitigno
 | The managed block of `.gitignore` ignored `.ai/kit/`                     | It does not. The kit is committed with the project                                         |
 | A fresh clone ran `npx spec-driven-guide restore` before any task        | A clone has the kit and its hooks. `restore` repairs a kit the `audit` flagged             |
 | A clone without the kit ran with its hooks missing, and they failed open | The hooks are on disk from the first checkout                                              |
-| The kit held the flavor chosen at init, in `instructions/flavor/`        | It holds all four, in `instructions/flavors/<name>/`. The router names the one chosen      |
+| The kit held the flavor chosen at init, in `instructions/flavor/`        | It holds every flavor, in `instructions/flavors/<name>/`. The router names the one chosen  |
 | The kit carried the package's 26 test files and their fixtures           | It carries none. They stay in the spec-driven-guide package                                |
 | Kit Sync compared the kit with the manifest                              | With the CLI at the pinned version, it compares the kit and the manifest with that release |
 | `update --auto` ignored a change waiting in `.ai/kit/`                   | It waits, as it does for the other files an install writes                                 |

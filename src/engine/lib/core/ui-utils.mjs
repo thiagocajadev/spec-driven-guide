@@ -308,7 +308,7 @@ function printHelp(version) {
 
   Init Options:
     --quick              Install with defaults (lite flavor, stack.md placeholder), no prompts
-    --flavor <name>      Architecture (vertical-slice, mvc, lite, legacy)
+    --flavor <name>      Architecture (lite, vertical-slice, mvc, hexagonal, legacy)
     --dry-run            Preview without writing files
     --no-bump            Skip adding scripts/bump.mjs and the bump script to package.json
     --no-auto-update     Record that the kit only reports new releases, never applies them
@@ -332,7 +332,7 @@ function printHelp(version) {
     npx spec-driven-guide
     npx spec-driven-guide init --quick
     npx spec-driven-guide@latest update
-    npx spec-driven-guide init --flavor vertical-slice
+    npx spec-driven-guide init --flavor lite
     npx spec-driven-guide clear
 
   After install, run \`land:\` in your agent chat to discover and declare the project stack.

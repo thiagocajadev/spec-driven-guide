@@ -15,7 +15,7 @@ npx spec-driven-guide
 # Zero-prompt install (lite flavor + stack.md placeholder)
 npx spec-driven-guide init --quick
 
-# Non-interactive: vertical-slice (most common)
+# Non-interactive, naming the flavor
 npx spec-driven-guide init --flavor vertical-slice
 
 # Preview what would be written without touching the filesystem
@@ -39,17 +39,19 @@ After install, open the agent chat and run `land: <one-line vision>`. The agent 
 
 Select the flavor that matches your project's data flow and structure. The pipeline column is the backend path a request takes through the code, as each flavor file states it in [`src/assets/instructions/flavors/`](../../src/assets/instructions/flavors/):
 
-| Flavor           | Pattern                                 | Pipeline                                                                                  | Use when                       |
-| :--------------- | :-------------------------------------- | :---------------------------------------------------------------------------------------- | :----------------------------- |
-| `vertical-slice` | Feature-driven vertical cuts            | `Endpoint/Handler → UseCase → Validator → Domain → Repository → Presenter → Response DTO` | Monorepo or domain-heavy API   |
-| `mvc`            | Classic layered (Model-View-Controller) | `Request → Controller → Service → Repository → Response`                                  | Standard REST service          |
-| `lite`           | Minimal governance scaffold             | Logic at the point of interaction, in a flat module                                       | Small scripts, CLIs, utilities |
-| `legacy`         | Refactor-safe bridge patterns           | `Request → UI (Event) → Service → Repository → UI (Response)`                             | Migrating existing codebases   |
+| Flavor           | Pattern                                 | Pipeline                                                                                               | Use when                                     |
+| :--------------- | :-------------------------------------- | :----------------------------------------------------------------------------------------------------- | :------------------------------------------- |
+| `vertical-slice` | Feature-driven vertical cuts            | `Endpoint/Handler → UseCase → Validator → Domain → Repository → Presenter → Response DTO`              | Monorepo or domain-heavy API                 |
+| `mvc`            | Classic layered (Model-View-Controller) | `Request → Controller → Service → Repository → Response`                                               | Standard REST service                        |
+| `lite`           | Minimal governance scaffold             | Logic at the point of interaction, in a flat module                                                    | Small scripts, CLIs, utilities               |
+| `hexagonal`      | Ports & Adapters (Onion, Clean)         | `Request → Driving Adapter → Input Port (Use Case) → Domain → Output Port → Driven Adapter → Response` | Domain, Application, Infrastructure projects |
+| `legacy`         | Refactor-safe bridge patterns           | `Request → UI (Event) → Service → Repository → UI (Response)`                                          | Migrating existing codebases                 |
 
 ```bash
 npx spec-driven-guide init --flavor vertical-slice
 npx spec-driven-guide init --flavor mvc
 npx spec-driven-guide init --flavor lite
+npx spec-driven-guide init --flavor hexagonal
 npx spec-driven-guide init --flavor legacy
 ```
 

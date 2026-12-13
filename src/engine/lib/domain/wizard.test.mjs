@@ -77,7 +77,13 @@ describe("WizardUtils (Non-Interactive)", () => {
 
     it("accepts each supported flavor", () => {
       const expectedSuccess = true;
-      for (const flavor of ["lite", "vertical-slice", "mvc", "legacy"]) {
+      for (const flavor of [
+        "lite",
+        "vertical-slice",
+        "mvc",
+        "hexagonal",
+        "legacy",
+      ]) {
         const actual = validateSelections({ flavor });
         const actualIsSuccess = actual.isSuccess;
 

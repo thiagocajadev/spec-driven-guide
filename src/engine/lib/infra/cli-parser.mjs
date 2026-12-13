@@ -65,7 +65,7 @@ function validateInit(args) {
 
   if (!args.flavor) {
     const missingFlavorError =
-      "  ⚠️  --flavor is required for non-interactive mode.\n  Available: vertical-slice, mvc, lite, legacy";
+      "  ⚠️  --flavor is required for non-interactive mode.\n  Available: lite, vertical-slice, mvc, hexagonal, legacy";
 
     return missingFlavorError;
   }

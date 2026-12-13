@@ -11,7 +11,7 @@ import { SyncChecker } from "../../../engine/bin/audit/check-sync.mjs";
 const { planFlavorSwitch, switchFromCommandLine } = SetFlavor;
 const { buildMasterInstructions } = InstructionAssembler;
 
-const KIT_FLAVORS = ["legacy", "lite", "mvc", "vertical-slice"];
+const KIT_FLAVORS = ["hexagonal", "legacy", "lite", "mvc", "vertical-slice"];
 const PACKAGE_VERSION = "12.0.0";
 
 function buildManifest(flavor) {
@@ -193,7 +193,7 @@ describe("set-flavor", () => {
 
     const expectedExitCode = 1;
     const expectedReason =
-      /unknown flavor "onion"; available: legacy, lite, mvc, vertical-slice/;
+      /unknown flavor "onion"; available: hexagonal, legacy, lite, mvc, vertical-slice/;
 
     const actualExitCode = silenceConsole(() =>
       switchFromCommandLine(["onion"], projectRoot),

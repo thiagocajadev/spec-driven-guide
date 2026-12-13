@@ -26,6 +26,7 @@ const FLAVOR_DISPLAY_NAMES = {
   "vertical-slice": "Vertical Slice",
   mvc: "MVC",
   legacy: "Legacy Pipeline",
+  hexagonal: "Hexagonal (Ports & Adapters)",
 };
 
 const MANIFEST_FILE = path.join(".ai", ".sdg-manifest.json");

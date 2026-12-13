@@ -199,7 +199,13 @@ async function promptArchitectureFlavor(context) {
 }
 
 function buildFlavorChoices(flavors) {
-  const RANK_ORDER = { lite: 0, "vertical-slice": 1, mvc: 2, legacy: 3 };
+  const RANK_ORDER = {
+    lite: 0,
+    "vertical-slice": 1,
+    mvc: 2,
+    hexagonal: 3,
+    legacy: 4,
+  };
 
   const choices = flavors.map(toFlavorOption);
   const prioritizedChoices = choices.sort((choiceA, choiceB) => {
@@ -218,7 +224,8 @@ function toFlavorOption(flavorFolderKey) {
     lite: (base) => `0. ${base} (Recommended)`,
     "vertical-slice": (base) => `1. ${base} (Feature Slices)`,
     mvc: (base) => `2. ${base} (Standard Layers)`,
-    legacy: (base) => `3. ${base} (Event-Driven / SSR)`,
+    hexagonal: (base) => `3. ${base} (Domain, Application, Infrastructure)`,
+    legacy: (base) => `4. ${base} (Event-Driven / SSR)`,
   };
 
   const baseLabel = displayName(flavorFolderKey);

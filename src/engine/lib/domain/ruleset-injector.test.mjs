@@ -79,7 +79,7 @@ describe("RulesetInjector", () => {
       }
     });
 
-    it("copies all four flavors to .ai/kit/instructions/flavors/, whichever was chosen", () => {
+    it("copies every flavor to .ai/kit/instructions/flavors/, whichever was chosen", () => {
       const tmpDir = makeTempDir();
       const inputSelections = { flavor: "lite" };
       const flavorsDir = path.join(tmpDir, ".ai", "kit", "instructions");
@@ -88,7 +88,14 @@ describe("RulesetInjector", () => {
         prepareProjectStructure(tmpDir);
         injectRulesets(tmpDir, inputSelections);
 
-        const expectedFlavors = ["legacy", "lite", "mvc", "vertical-slice"];
+        const expectedFlavors = [
+          "hexagonal",
+          "legacy",
+          "lite",
+          "mvc",
+          "vertical-slice",
+        ];
+
         const actualFlavors = expectedFlavors.filter((flavorName) =>
           fileSystem.existsSync(
             path.join(flavorsDir, "flavors", flavorName, "principles.md"),

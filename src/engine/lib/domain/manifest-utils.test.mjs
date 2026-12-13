@@ -208,10 +208,11 @@ describe("ManifestUtils", () => {
       assert.ok(actualHasToolingCoverage);
     });
 
-    it("hashes all four flavors under flavors/<name>/, whichever was chosen", () => {
+    it("hashes every flavor under flavors/<name>/, whichever was chosen", () => {
       const hashes = computeHashes({ flavor: "lite" });
 
       const expectedFlavorKeys = [
+        "flavors/hexagonal/principles.md",
         "flavors/legacy/principles.md",
         "flavors/lite/principles.md",
         "flavors/mvc/principles.md",

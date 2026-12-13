@@ -42,7 +42,7 @@ your-project/
 │   │   │   └── lexicon/         ← Defect instances, one file per language
 │   │   ├── instructions/
 │   │   │   ├── templates/       ← workflow.md, agent-roles.md, ai-driven.md, backlog seeds
-│   │   │   ├── flavors/         ← principles.md of all four flavors; the router names the one chosen
+│   │   │   ├── flavors/         ← principles.md of every flavor; the router names the one chosen
 │   │   │   └── competencies/    ← delivery.md: BFF envelope and UI contract
 │   │   ├── commands/            ← One file per cycle (feat, fix, docs, audit, land, end), and update
 │   │   └── tooling/             ← Hooks, lint rules, release scripts, reviewer agents, samples. No tests. Nothing wired by default
@@ -86,7 +86,7 @@ Each skill is a self-contained ruleset that opens with `name` and `description` 
 - **`templates/agent-roles.md`**: the handoff for a subagent that takes CODE and TEST. Loaded only when the agent delegates.
 - **`templates/ai-driven.md`**: the ai-driven mode, every approval moved to the front of the run. Loaded only when a developer message turns the mode on, or while `## Mode` in `session.md` holds it.
 - **`templates/backlog/`**: the seeds for the files in `.ai/backlog/`, written only when the file does not exist yet.
-- **`flavors/<name>/principles.md`**: the four architectural flavors (`vertical-slice`, `mvc`, `lite` and `legacy`), each saying where logic belongs. All four ship; the router names the one chosen at init. The quick reference lists [the pipeline of each one](CHEATSHEET.md#architecture-flavors---flavor).
+- **`flavors/<name>/principles.md`**: the architectural flavors (`lite`, `vertical-slice`, `mvc`, `hexagonal` and `legacy`), each saying where logic belongs. Every one ships; the router names the one chosen at init, and `set-flavor.mjs` switches it. The quick reference lists [the pipeline of each one](CHEATSHEET.md#architecture-flavors---flavor).
 - **`competencies/delivery.md`**: both sides of the delivery contract. Its Backend section holds the BFF response envelope and the execution flow; its Frontend section holds the wireframe discipline and the HTTP integration path. A `feat:` SPEC loads the half that matches the task.
 
 There is no idiom catalog per language. The stack lives in `.ai/backlog/stack.md`, written by the `land:` cycle.

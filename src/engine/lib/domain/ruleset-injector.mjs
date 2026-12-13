@@ -26,7 +26,7 @@ function prepareProjectStructure(targetDirectory) {
 }
 
 /**
- * why: all four flavors ship, whichever one init chose, so the kit a team
+ * why: every flavor ships, whichever one init chose, so the kit a team
  * commits is the same for every selection and a flavor switch rewrites one
  * router line instead of the tree.
  */
