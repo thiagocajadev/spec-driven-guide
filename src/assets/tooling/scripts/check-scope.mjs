@@ -44,9 +44,6 @@ import { fileURLToPath } from "node:url";
 import { SessionMode } from "./session-mode.mjs";
 
 const IMPACT_MAP_FILE = path.join(".ai", "backlog", "impact-map.md");
-const SESSION_FILE = path.join(".ai", "backlog", "session.md");
-const ACTIVE_SECTION = /^## Active\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m;
-const TASK_IN_PROGRESS = /\[IN_PROGRESS\]/;
 const ALWAYS_IN_SCOPE = [/^CHANGELOG\.md$/, /^\.ai\/backlog\//];
 const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 const CHANGED_SECTION = /^## Changed\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m;
@@ -166,7 +163,7 @@ function reportProjectScope(projectDirectory) {
   }
 
   const verdict = judgeGuidedScope({
-    sessionText: readBacklogFile(projectDirectory, SESSION_FILE),
+    hasTaskInProgress: SessionMode.isTaskInProgress(projectDirectory),
     mapText: readImpactMap(projectDirectory),
     readStaged: () => readGuidedStagedPaths(projectDirectory),
   });
@@ -207,20 +204,15 @@ function reportRunScope(projectDirectory) {
 }
 
 function readImpactMap(projectDirectory) {
-  const mapText = readBacklogFile(projectDirectory, IMPACT_MAP_FILE);
-  return mapText;
-}
+  const mapPath = path.join(projectDirectory, IMPACT_MAP_FILE);
 
-function readBacklogFile(projectDirectory, relativePath) {
-  const filePath = path.join(projectDirectory, relativePath);
-
-  if (!fileSystem.existsSync(filePath)) {
-    const missingFile = null;
-    return missingFile;
+  if (!fileSystem.existsSync(mapPath)) {
+    const missingMap = null;
+    return missingMap;
   }
 
-  const fileText = fileSystem.readFileSync(filePath, "utf8");
-  return fileText;
+  const mapText = fileSystem.readFileSync(mapPath, "utf8");
+  return mapText;
 }
 
 function readStagedPaths(projectDirectory) {
@@ -277,15 +269,10 @@ function judgeScope({ mapText, stagedPaths }) {
  * approves each commit, so a path outside the map is named, never refused:
  * the warning reaches the person who signs off. Pure over the session, the
  * map and a reader of the staged list, which runs only when there is a map
- * to compare against.
+ * to compare against. Whether a task is in progress is `session-mode`'s
+ * reading, the same one the run check makes.
  */
-function judgeGuidedScope({ sessionText, mapText, readStaged }) {
-  const activeText =
-    (sessionText ?? "").replace(HTML_COMMENT, "").match(ACTIVE_SECTION)?.[1] ??
-    "";
-
-  const hasTaskInProgress = TASK_IN_PROGRESS.test(activeText);
-
+function judgeGuidedScope({ hasTaskInProgress, mapText, readStaged }) {
   const scopePatterns =
     hasTaskInProgress && mapText !== null ? readScopePatterns(mapText) : [];
 

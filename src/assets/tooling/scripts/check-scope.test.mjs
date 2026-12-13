@@ -7,6 +7,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { CheckScope } from "./check-scope.mjs";
+import { SessionMode } from "./session-mode.mjs";
 
 const { judgeScope, computeScopeStamp } = CheckScope;
 
@@ -290,7 +291,8 @@ describe("check-scope.judgeGuidedScope", () => {
   function judgeGuided({ sessionText, mapText, stagedPaths }) {
     const readCounts = { staged: 0 };
     const verdict = CheckScope.judgeGuidedScope({
-      sessionText,
+      hasTaskInProgress:
+        sessionText !== null && SessionMode.isTaskInText(sessionText),
       mapText,
       readStaged: () => {
         readCounts.staged += 1;

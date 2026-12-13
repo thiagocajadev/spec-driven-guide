@@ -126,3 +126,48 @@ describe("session-mode.isAiDrivenRun", () => {
     assert.equal(actualRun, expectedRun);
   });
 });
+
+describe("session-mode.isTaskInProgress", () => {
+  it("reads a guided task in progress from a subfolder, with no mode line", () => {
+    const projectDirectory = makeProject(
+      buildSession({ activeLine: "- [IN_PROGRESS] phase: CODE. fix" }),
+    );
+
+    const subfolder = path.join(projectDirectory, "src", "deep");
+    fileSystem.mkdirSync(subfolder, { recursive: true });
+
+    const expectedStates = { hasTask: true, isRun: false };
+    const actualStates = {
+      hasTask: SessionMode.isTaskInProgress(subfolder),
+      isRun: isAiDrivenRun(subfolder),
+    };
+
+    fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+
+    assert.deepEqual(actualStates, expectedStates);
+  });
+
+  it("reads no task in a comment, outside ## Active, done, or with no session", () => {
+    const inputTexts = [
+      buildSession({}),
+      buildSession({ activeLine: "- [DONE] fix" }),
+      "## Now\n\nresume [IN_PROGRESS] later\n\n## Active\n\n- [DONE] x\n",
+      "## Active\r\n\r\n<!-- - [IN_PROGRESS] x -->\r\n",
+    ];
+
+    const expectedTasks = [false, false, false, false];
+    const actualTasks = inputTexts.map(SessionMode.isTaskInText);
+
+    const emptyDirectory = fileSystem.mkdtempSync(
+      path.join(os.tmpdir(), "sdg-session-task-none-"),
+    );
+
+    const expectedMissing = false;
+    const actualMissing = SessionMode.isTaskInProgress(emptyDirectory);
+
+    fileSystem.rmSync(emptyDirectory, { recursive: true, force: true });
+
+    assert.deepEqual(actualTasks, expectedTasks);
+    assert.equal(actualMissing, expectedMissing);
+  });
+});

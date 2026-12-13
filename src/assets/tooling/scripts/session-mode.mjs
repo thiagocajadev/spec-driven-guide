@@ -35,6 +35,18 @@ function isAiDrivenRun(startDirectory) {
   return isRun;
 }
 
+/**
+ * why: a guided cycle holds its task in progress without the mode line, and
+ * `check-scope` warns on it; reading it here keeps one reading of the
+ * session, comments, line endings and the upward search included.
+ */
+function isTaskInProgress(startDirectory) {
+  const sessionText = readSessionText(startDirectory);
+
+  const hasTask = sessionText !== null && isTaskInText(sessionText);
+  return hasTask;
+}
+
 function readSessionText(startDirectory) {
   const sessionPath = findSessionPath(path.resolve(startDirectory));
 
@@ -80,12 +92,19 @@ function isRunInText(sessionText) {
   const modeLines = (sections.get("Mode") ?? []).map((line) => line.trim());
 
   const hasModeLine = modeLines.some((line) => MODE_LINE.test(line));
+
+  const isRun = hasModeLine && isTaskInText(sessionText);
+  return isRun;
+}
+
+function isTaskInText(sessionText) {
+  const sections = readSections(sessionText.replace(HTML_COMMENT, ""));
+
   const hasActiveTask = (sections.get("Active") ?? []).some((line) =>
     ACTIVE_TASK.test(line),
   );
 
-  const isRun = hasModeLine && hasActiveTask;
-  return isRun;
+  return hasActiveTask;
 }
 
 function readSections(text) {
@@ -109,5 +128,7 @@ function readSections(text) {
 
 export const SessionMode = {
   isAiDrivenRun,
+  isTaskInProgress,
   isRunInText,
+  isTaskInText,
 };

@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`session-mode` says whether a task is in progress, and `check-scope` asks it.** The guided scope warning read `session.md` on its own, at the project folder only, while the run check searched upward. `SessionMode.isTaskInProgress` gives one reading to both, comments and line endings included, from a subfolder too.
 - **An ai-driven run ends by merging its own branch.** The merge was the developer's in every mode. After the final report, with the checks green, the run fast-forwards the default branch to its branch (`git merge --ff-only ai-driven/<slug>`) while its last task is still in progress, then runs the session reset; a merge that cannot fast-forward stops the run for the developer. `git-guard` lets that one form through during a run and refuses every other merge, and every merge outside a run, as before. Push, bump and publish stay the developer's.
 
 ### Fixed
