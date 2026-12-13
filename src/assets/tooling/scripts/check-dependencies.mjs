@@ -217,6 +217,8 @@ function readManifestChange(projectDirectory, options, manifestPath) {
     readSibling,
     listFiles,
     environment: process.env,
+    rootDirectory: projectDirectory,
+    readLocalFile,
   });
 
   const beforeText = readBefore(manifestPath);
@@ -325,6 +327,21 @@ function readTreeFile(rootDirectory, filePath) {
       isInside && fileSystem.statSync(realPath).isFile()
         ? fileSystem.readFileSync(realPath, "utf8")
         : null;
+
+    return fileText;
+  } catch {
+    const noText = null;
+    return noText;
+  }
+}
+
+// why: a tool's own settings outside the repository (a Cargo or Go config);
+// read only when it is a file, and never sent anywhere.
+function readLocalFile(filePath) {
+  try {
+    const fileText = fileSystem.statSync(filePath).isFile()
+      ? fileSystem.readFileSync(filePath, "utf8")
+      : null;
 
     return fileText;
   } catch {

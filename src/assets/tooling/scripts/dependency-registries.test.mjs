@@ -179,3 +179,86 @@ describe("dependency-registries, the PyPI adapter", () => {
     assert.deepEqual(actualValidity, expectedValidity);
   });
 });
+
+describe("dependency-registries, the crates.io adapter", () => {
+  it("asks crates.io with the tool's User-Agent and reads the first publish", async () => {
+    const actualRequests = [];
+    const fetchUrl = async (url, options) => {
+      actualRequests.push([url, options.headers["User-Agent"]]);
+
+      const response = {
+        status: 200,
+        text: async () =>
+          JSON.stringify({
+            crate: { id: "serde", created_at: "2014-12-05T20:20:39Z" },
+          }),
+      };
+
+      return response;
+    };
+
+    const answer = await DependencyRegistries.ADAPTERS.crates.lookUp("Serde", {
+      fetchUrl,
+      wait: async () => {},
+    });
+
+    const expectedResult = [
+      [
+        [
+          "https://crates.io/api/v1/crates/Serde",
+          "spec-driven-guide check-dependencies (https://specdrivenguide.org)",
+        ],
+      ],
+      { outcome: "found", createdAt: "2014-12-05T20:20:39Z" },
+    ];
+
+    const actualResult = [actualRequests, answer];
+
+    assert.deepEqual(actualResult, expectedResult);
+  });
+
+  it("reads a body without the crate as no answer, and accepts only a crates.io name", () => {
+    const inputBodies = ['{"errors": []}', "[]", "not json"];
+    const inputNames = [
+      "serde_json",
+      "Serde-1",
+      "1crate",
+      "-x",
+      "a b",
+      "",
+      `a${"b".repeat(63)}`,
+      `a${"b".repeat(64)}`,
+    ];
+
+    const expectedResult = [
+      [null, null, null],
+      [true, true, false, false, false, false, true, false],
+    ];
+
+    const actualResult = [
+      inputBodies.map((body) => DependencyRegistries.readCratesBody(body)),
+      inputNames.map((name) =>
+        DependencyRegistries.ADAPTERS.crates.isValidName(name),
+      ),
+    ];
+
+    assert.deepEqual(actualResult, expectedResult);
+  });
+
+  it("waits the interval between two lookups of a paced registry", async () => {
+    const actualDelays = [];
+    const pacedLookUp = DependencyRegistries.paceLookUp(1000, async () => ({
+      outcome: "found",
+    }));
+
+    const wait = async (delay) => actualDelays.push(delay);
+    await pacedLookUp("first", { wait, now: () => 5000 });
+    await pacedLookUp("second", { wait, now: () => 5300 });
+    await pacedLookUp("third", { wait, now: () => 9000 });
+
+    const expectedResult = [0, 700, 0];
+    const actualResult = actualDelays;
+
+    assert.deepEqual(actualResult, expectedResult);
+  });
+});

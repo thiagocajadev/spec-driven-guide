@@ -476,44 +476,44 @@ describe("check-dependencies, every manifest of the change", () => {
   });
 });
 
+function makeRepository(committedFiles) {
+  const repositoryDirectory = fileSystem.mkdtempSync(
+    path.join(os.tmpdir(), "sdg-check-dependencies-"),
+  );
+
+  const gitOptions = { cwd: repositoryDirectory, stdio: "ignore" };
+  execFileSync("git", ["init", "--quiet"], gitOptions);
+  writeFiles(repositoryDirectory, committedFiles);
+  execFileSync("git", ["add", "."], gitOptions);
+  execFileSync(
+    "git",
+    ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"],
+    gitOptions,
+  );
+
+  return repositoryDirectory;
+}
+
+function writeFiles(repositoryDirectory, files) {
+  for (const [filePath, text] of Object.entries(files)) {
+    fileSystem.mkdirSync(
+      path.dirname(path.join(repositoryDirectory, filePath)),
+      {
+        recursive: true,
+      },
+    );
+
+    fileSystem.writeFileSync(path.join(repositoryDirectory, filePath), text);
+  }
+
+  execFileSync("git", ["add", "."], { cwd: repositoryDirectory });
+}
+
+const STAGED = { isStrict: false, isBaseMode: false, baseRef: null };
+
 describe("check-dependencies, Python manifests", () => {
-  function makePythonRepository(committedFiles) {
-    const repositoryDirectory = fileSystem.mkdtempSync(
-      path.join(os.tmpdir(), "sdg-check-dependencies-"),
-    );
-
-    const gitOptions = { cwd: repositoryDirectory, stdio: "ignore" };
-    execFileSync("git", ["init", "--quiet"], gitOptions);
-    writeFiles(repositoryDirectory, committedFiles);
-    execFileSync("git", ["add", "."], gitOptions);
-    execFileSync(
-      "git",
-      ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"],
-      gitOptions,
-    );
-
-    return repositoryDirectory;
-  }
-
-  function writeFiles(repositoryDirectory, files) {
-    for (const [filePath, text] of Object.entries(files)) {
-      fileSystem.mkdirSync(
-        path.dirname(path.join(repositoryDirectory, filePath)),
-        {
-          recursive: true,
-        },
-      );
-
-      fileSystem.writeFileSync(path.join(repositoryDirectory, filePath), text);
-    }
-
-    execFileSync("git", ["add", "."], { cwd: repositoryDirectory });
-  }
-
-  const STAGED = { isStrict: false, isBaseMode: false, baseRef: null };
-
   it("refuses an unknown name with its file and line, read through an include once", async () => {
-    const repositoryDirectory = makePythonRepository({
+    const repositoryDirectory = makeRepository({
       "requirements.txt":
         "-r requirements-dev.txt\n-r extra/dev.txt\nrequests\n",
       "requirements-dev.txt": "pytest\n",
@@ -575,7 +575,7 @@ describe("check-dependencies, Python manifests", () => {
   });
 
   it("skips a file staged alone when the parent that includes it names an index", async () => {
-    const repositoryDirectory = makePythonRepository({
+    const repositoryDirectory = makeRepository({
       "requirements.txt":
         "--extra-index-url https://pypi.example\n-r requirements-dev.txt\n",
       "requirements-dev.txt": "pytest\n",
@@ -616,7 +616,7 @@ describe("check-dependencies, Python manifests", () => {
   });
 
   it("reads an include that names a folder as not there, before the change too", () => {
-    const repositoryDirectory = makePythonRepository({
+    const repositoryDirectory = makeRepository({
       "requirements.txt": "-r wheels\n",
       "wheels/ghost-name": "x\n",
     });
@@ -643,7 +643,7 @@ describe("check-dependencies, Python manifests", () => {
   });
 
   it("does not read, in base mode, an include that links outside the repository", (testContext) => {
-    const repositoryDirectory = makePythonRepository({ "README.md": "x\n" });
+    const repositoryDirectory = makeRepository({ "README.md": "x\n" });
     const outsideFile = path.join(
       fileSystem.mkdtempSync(path.join(os.tmpdir(), "sdg-outside-")),
       "secret.txt",
@@ -692,7 +692,7 @@ describe("check-dependencies, Python manifests", () => {
   });
 
   it("skips a requirements file with an extra index, and asks nothing", async () => {
-    const repositoryDirectory = makePythonRepository({
+    const repositoryDirectory = makeRepository({
       "pyproject.toml": '[project]\nname = "demo"\n',
     });
 
@@ -722,6 +722,169 @@ describe("check-dependencies, Python manifests", () => {
         verdict.exitCode,
         verdict.message.includes(
           "requirements.txt: it names a package source (--extra-index-url at requirements.txt:1); skipped, no name looked up",
+        ),
+      ];
+
+      assert.deepEqual(actualResult, expectedResult);
+    } finally {
+      fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("check-dependencies, Cargo manifests", () => {
+  it("skips a Cargo.toml when a folder above the repository replaces crates.io", async () => {
+    const parentDirectory = fileSystem.mkdtempSync(
+      path.join(os.tmpdir(), "sdg-check-dependencies-parent-"),
+    );
+
+    const repositoryDirectory = path.join(parentDirectory, "repo");
+    const asked = [];
+
+    try {
+      fileSystem.mkdirSync(path.join(parentDirectory, ".cargo"));
+      fileSystem.writeFileSync(
+        path.join(parentDirectory, ".cargo", "config.toml"),
+        '[source.crates-io]\nreplace-with = "company"\n',
+      );
+
+      fileSystem.mkdirSync(repositoryDirectory);
+      execFileSync("git", ["init", "--quiet"], { cwd: repositoryDirectory });
+      writeFiles(repositoryDirectory, {
+        "Cargo.toml": '[dependencies]\nacme-core = "1"\n',
+      });
+
+      const reading = CheckDependencies.readManifests(
+        repositoryDirectory,
+        STAGED,
+      );
+
+      const verdict = await CheckDependencies.judgeManifests({
+        manifests: reading.manifests,
+        lookUps: { crates: (name) => asked.push(name) },
+        now: NOW,
+        isStrict: true,
+      });
+
+      const expectedResult = [[], 0, true];
+      const actualResult = [
+        asked,
+        verdict.exitCode,
+        verdict.message.includes(
+          "Cargo.toml: a Cargo config outside the repository replaces crates.io with the source company",
+        ),
+      ];
+
+      assert.deepEqual(actualResult, expectedResult);
+    } finally {
+      fileSystem.rmSync(parentDirectory, { recursive: true, force: true });
+    }
+  });
+
+  it("skips a Cargo.toml whose repository replaces crates.io, and asks nothing", async () => {
+    const repositoryDirectory = makeRepository({
+      ".cargo/config.toml":
+        '[source.crates-io]\nreplace-with = "company"\n[source.company]\nregistry = "sparse+https://crates.example/"\n',
+    });
+
+    const asked = [];
+
+    try {
+      writeFiles(repositoryDirectory, {
+        "crates/demo/Cargo.toml": '[dependencies]\nacme-core = "1"\n',
+      });
+
+      const reading = CheckDependencies.readManifests(
+        repositoryDirectory,
+        STAGED,
+      );
+
+      const verdict = await CheckDependencies.judgeManifests({
+        manifests: reading.manifests,
+        lookUps: { crates: (name) => asked.push(name) },
+        now: NOW,
+        isStrict: true,
+      });
+
+      const expectedResult = [[], 0, true];
+      const actualResult = [
+        asked,
+        verdict.exitCode,
+        verdict.message.includes(
+          "crates/demo/Cargo.toml: .cargo/config.toml replaces crates.io with the source company; skipped, no name looked up",
+        ),
+      ];
+
+      assert.deepEqual(actualResult, expectedResult);
+    } finally {
+      fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses an unknown crate with its line, asks a renamed one by its real name, and leaves the rest alone", async () => {
+    const repositoryDirectory = makeRepository({
+      "crates/demo/Cargo.toml":
+        '[package]\nname = "demo"\n[dependencies]\nserde = "1"\n',
+    });
+
+    const asked = [];
+
+    try {
+      writeFiles(repositoryDirectory, {
+        "crates/demo/Cargo.toml": [
+          "[package]",
+          'name = "demo"',
+          "[dependencies]",
+          'serde = "1"',
+          'unknown-crate = "0.1"',
+          'json = { package = "serde_json", version = "1" }',
+          'remote = { git = "https://example.com/remote" }',
+          'internal = { version = "1", registry = "company" }',
+        ].join("\n"),
+      });
+
+      const reading = CheckDependencies.readManifests(
+        repositoryDirectory,
+        STAGED,
+      );
+
+      const verdict = await CheckDependencies.judgeManifests({
+        manifests: reading.manifests,
+        lookUps: {
+          crates: (name) => {
+            asked.push(name);
+
+            const answer =
+              name === "serde_json"
+                ? { outcome: "found", createdAt: OLD_DATE }
+                : { outcome: "missing" };
+
+            return answer;
+          },
+        },
+        now: NOW,
+        isStrict: false,
+      });
+
+      const expectedResult = [
+        ["unknown-crate", "serde_json"],
+        1,
+        true,
+        true,
+        true,
+      ];
+
+      const actualResult = [
+        asked,
+        verdict.exitCode,
+        verdict.message.includes(
+          "crates/demo/Cargo.toml:5: unknown-crate: not on the registry",
+        ),
+        verdict.message.includes(
+          "crates/demo/Cargo.toml:7: remote: a git dependency, not looked up",
+        ),
+        verdict.message.includes(
+          "crates/demo/Cargo.toml:8: internal: a dependency on the registry company, not looked up",
         ),
       ];
 

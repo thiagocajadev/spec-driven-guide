@@ -15,10 +15,13 @@
  * other than the public registry; no name of such a manifest leaves the
  * machine.
  *
- * A reader also takes a context, `{ manifestPath, readSibling, environment }`:
- * the manifest's path from the repository root, a reader of another file on
- * the same side of the change (`readSibling(path) → text | null`), and the
- * environment variables.
+ * A reader also takes a context, `{ manifestPath, readSibling, listFiles,
+ * environment, rootDirectory, readLocalFile }`: the manifest's path from the
+ * repository root, a reader of another file on the same side of the change
+ * (`readSibling(path) → text | null`), the files on that side, the
+ * environment variables, the repository's folder, and a reader of a file
+ * outside it (`readLocalFile(absolutePath) → text | null`), for the settings
+ * a tool keeps there.
  *
  * why: `check-dependencies.mjs` judges; this module only reads, so each
  * format is tested on its own and the orchestrator stays small.
@@ -28,6 +31,7 @@ import path from "node:path";
 
 const NPM = "npm";
 const PYPI = "pypi";
+const CRATES = "crates";
 
 const DEPENDENCY_SECTIONS = [
   "dependencies",
@@ -64,6 +68,12 @@ const MANIFEST_KINDS = [
       path.posix.basename(filePath) === "pyproject.toml",
     read: readPyprojectManifest,
   },
+  {
+    ecosystem: CRATES,
+    pathspecs: [":(glob)**/Cargo.toml"],
+    isManifest: (filePath) => path.posix.basename(filePath) === "Cargo.toml",
+    read: readCargoManifest,
+  },
 ];
 
 const NO_CONTEXT = {
@@ -71,6 +81,8 @@ const NO_CONTEXT = {
   readSibling: () => null,
   listFiles: () => [],
   environment: {},
+  rootDirectory: "",
+  readLocalFile: () => null,
 };
 
 function findManifestKind(filePath) {
@@ -453,10 +465,7 @@ function readPyprojectManifest(manifestText) {
       origin: null,
     }));
 
-  const poetryEntries = collectDependencyTables(
-    document.statements,
-    isPoetrySection,
-  )
+  const poetryEntries = collectDependencyTables(document, isPoetrySection)
     .filter(({ name }) => name.toLowerCase() !== "python")
     .map(readPoetryDependency);
 
@@ -534,10 +543,23 @@ function readPoetryDependency({ name, line, fields }) {
  * why: a dependency is written inline (`x = "1"`, `x = { version = "1" }`)
  * or as its own table (`[dependencies.x]`, then `version = "1"`); both read
  * as one `{ section, name, line, fields }`, where `fields` maps each key to
- * its value node and a bare string is the version.
+ * its value node and a bare string is the version. A table with no key at all
+ * is still a dependency: Cargo and Poetry take it as any version.
  */
-function collectDependencyTables(statements, isDependencySection) {
-  const dependencies = new Map();
+function collectDependencyTables({ statements, tables }, isDependencySection) {
+  const dependencies = new Map(
+    tables
+      .filter(({ path: keyPath }) => isDependencySection(keyPath.slice(0, -1)))
+      .map(({ path: keyPath, line }) => [
+        keyPath.join("\0"),
+        {
+          section: keyPath.slice(0, -1),
+          name: keyPath.at(-1),
+          line,
+          fields: {},
+        },
+      ]),
+  );
 
   for (const { path: keyPath, node, line } of statements) {
     const isInline = isDependencySection(keyPath.slice(0, -1));
@@ -572,8 +594,157 @@ function collectDependencyTables(statements, isDependencySection) {
     dependencies.set(identity, dependency);
   }
 
-  const collected = [...dependencies.values()];
+  const collected = [...dependencies.values()].sort(
+    (first, second) => first.line - second.line,
+  );
+
   return collected;
+}
+
+const CARGO_SECTIONS = new Set([
+  "dependencies",
+  "dev-dependencies",
+  "build-dependencies",
+  "dev_dependencies",
+  "build_dependencies",
+]);
+
+// why: each key that takes a dependency off crates.io; `registry` names a
+// registry of the project's own, so its name never reaches crates.io.
+const CARGO_LOCAL_KEYS = {
+  workspace: () => "a dependency the workspace declares",
+  path: () => "a path dependency",
+  git: () => "a git dependency",
+  registry: (node) => `a dependency on the registry ${node.value ?? "named"}`,
+  "registry-index": (node) =>
+    `a dependency on the registry ${node.value ?? "named"}`,
+};
+
+/**
+ * why: Cargo's dependency tables, per target and for the workspace. A crate
+ * renamed with `package` is fetched by its real name, so that is the one
+ * asked; `workspace = true` is read where the workspace declares it.
+ */
+function readCargoManifest(manifestText, context = NO_CONTEXT) {
+  const document = readToml(manifestText);
+
+  const reading =
+    document === null
+      ? null
+      : {
+          entries: collectDependencyTables(document, isCargoSection).map(
+            readCargoDependency,
+          ),
+          privateSource: findCargoReplacement(context),
+        };
+
+  return reading;
+}
+
+const CARGO_CONFIG_NAMES = ["config.toml", "config"];
+const CARGO_REPLACEMENT_PATH = ["source", "crates-io", "replace-with"];
+
+/**
+ * why: Cargo reads `.cargo/config.toml` (or the older `.cargo/config`) in
+ * the manifest's folder and in every folder above it, then in CARGO_HOME. A
+ * source that replaces crates.io there (a company mirror) can serve the
+ * project's own crates under crates.io's names, so none of them is asked. A
+ * config inside the repository is read on the manifest's side of the change.
+ */
+function findCargoReplacement(context) {
+  const insideFolders = [path.posix.dirname(context.manifestPath)];
+
+  while (insideFolders.at(-1) !== ".") {
+    insideFolders.push(path.posix.dirname(insideFolders.at(-1)));
+  }
+
+  const home = context.environment.HOME ?? context.environment.USERPROFILE;
+  const outsideFolders = [
+    ...(context.rootDirectory
+      ? listParentFolders(context.rootDirectory).map((folder) =>
+          path.join(folder, ".cargo"),
+        )
+      : []),
+    context.environment.CARGO_HOME ?? (home && path.join(home, ".cargo")),
+  ].filter(Boolean);
+
+  const configs = [
+    ...insideFolders.flatMap((folder) =>
+      CARGO_CONFIG_NAMES.map((name) => {
+        const configPath = path.posix.join(folder, ".cargo", name);
+        const config = {
+          label: configPath,
+          read: () => context.readSibling(configPath),
+        };
+
+        return config;
+      }),
+    ),
+    ...outsideFolders.flatMap((folder) =>
+      CARGO_CONFIG_NAMES.map((name) => ({
+        label: "a Cargo config outside the repository",
+        read: () => context.readLocalFile(path.join(folder, name)),
+      })),
+    ),
+  ];
+
+  for (const config of configs) {
+    const configText = config.read();
+    const document = configText === null ? null : readToml(configText);
+    const replacement = document?.statements.find(({ path: keyPath }) =>
+      CARGO_REPLACEMENT_PATH.every((key, index) => keyPath[index] === key),
+    );
+
+    if (configText !== null && document === null) {
+      const unreadable = `${config.label} does not parse, so where Cargo fetches from is unknown`;
+      return unreadable;
+    }
+
+    if (replacement) {
+      const replaced = `${config.label} replaces crates.io with the source ${replacement.node.value ?? "named"}`;
+      return replaced;
+    }
+  }
+
+  const noReplacement = null;
+  return noReplacement;
+}
+
+function listParentFolders(folder) {
+  const parent = path.dirname(folder);
+  const parents =
+    parent === folder ? [] : [parent, ...listParentFolders(parent)];
+
+  return parents;
+}
+
+function isCargoSection(section) {
+  const [first, second, third] = section;
+  const isSection =
+    (section.length === 1 && CARGO_SECTIONS.has(first)) ||
+    (section.length === 2 &&
+      first === "workspace" &&
+      second === "dependencies") ||
+    (section.length === 3 && first === "target" && CARGO_SECTIONS.has(third));
+
+  return isSection;
+}
+
+function readCargoDependency({ name, line, fields }) {
+  const localKey = Object.keys(CARGO_LOCAL_KEYS).find((key) => key in fields);
+
+  const entry = localKey
+    ? makeSkippedEntry(name, CARGO_LOCAL_KEYS[localKey](fields[localKey]))
+    : {
+        name,
+        spec: fields.version?.value ?? "*",
+        // why: a `package` that is not a string reads as no name, refused.
+        target: fields.package ? (fields.package.value ?? "") : name,
+        skipReason: null,
+      };
+
+  const located = { ...entry, line, origin: null };
+  return located;
 }
 
 /**
@@ -891,6 +1062,7 @@ export const DependencyManifests = {
   readRegistryName,
   readRequirementsManifest,
   readPyprojectManifest,
+  readCargoManifest,
   readPythonRequirement,
   normalizePythonName,
   collectDependencyTables,
@@ -898,4 +1070,5 @@ export const DependencyManifests = {
   listAddedEntries,
   NPM,
   PYPI,
+  CRATES,
 };

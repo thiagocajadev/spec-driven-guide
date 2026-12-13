@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import path from "node:path";
 
 import { DependencyManifests } from "./dependency-manifests.mjs";
 
@@ -257,7 +258,7 @@ describe("dependency-manifests, pyproject.toml", () => {
       ["Flask", "flask", 13],
       ["local", null, 14],
       ["multi", "multi", 15],
-      ["mypy", "mypy", 17],
+      ["mypy", "mypy", 16],
     ];
 
     const actualEntries = reading.entries.map(({ name, target, line }) => [
@@ -414,5 +415,162 @@ describe("dependency-manifests, the TOML reader", () => {
     ]);
 
     assert.deepEqual(actualStatements, expectedStatements);
+  });
+});
+
+describe("dependency-manifests, Cargo.toml", () => {
+  const cargoText = [
+    "[package]",
+    'name = "demo"',
+    "[dependencies]",
+    'serde = { version = "1", features = ["derive"] }',
+    'json = { package = "serde_json", version = "1" }',
+    'local = { path = "../local" }',
+    'remote = { git = "https://example.com/remote" }',
+    'internal = { version = "1", registry = "company" }',
+    "shared.workspace = true",
+    'mirrored = { version = "1", registry-index = "sparse+https://x" }',
+    "[dev-dependencies]",
+    'proptest = "1"',
+    "[build_dependencies]",
+    'cc = "1"',
+    "[build-dependencies]",
+    'bindgen = "0.70"',
+    "[target.'cfg(unix)'.dependencies]",
+    'libc = "0.2"',
+    "[target.'cfg(unix)'.dependencies.nix]",
+    'version = "0.29"',
+    "[workspace.dependencies]",
+    'anyhow = "1"',
+    "[dependencies.bare]",
+    "[patch.crates-io]",
+    'patched = { path = "../patched" }',
+  ].join("\n");
+
+  it("reads every dependency table, each with its line, and the real name of a renamed crate", () => {
+    const reading = DependencyManifests.readCargoManifest(cargoText);
+    const expectedEntries = [
+      ["serde", "1", "serde", 4, null],
+      ["json", "1", "serde_json", 5, null],
+      ["local", "", null, 6, "a path dependency"],
+      ["remote", "", null, 7, "a git dependency"],
+      ["internal", "", null, 8, "a dependency on the registry company"],
+      ["shared", "", null, 9, "a dependency the workspace declares"],
+      [
+        "mirrored",
+        "",
+        null,
+        10,
+        "a dependency on the registry sparse+https://x",
+      ],
+      ["proptest", "1", "proptest", 12, null],
+      ["cc", "1", "cc", 14, null],
+      ["bindgen", "0.70", "bindgen", 16, null],
+      ["libc", "0.2", "libc", 18, null],
+      ["nix", "0.29", "nix", 19, null],
+      ["anyhow", "1", "anyhow", 22, null],
+      ["bare", "*", "bare", 23, null],
+    ];
+
+    const actualEntries = reading.entries.map(
+      ({ name, spec, target, line, skipReason }) => [
+        name,
+        spec,
+        target,
+        line,
+        skipReason,
+      ],
+    );
+
+    assert.deepEqual(actualEntries, expectedEntries);
+  });
+
+  it("finds Cargo.toml at any depth, and refuses one that does not parse", () => {
+    const inputPaths = ["Cargo.toml", "crates/core/Cargo.toml", "cargo.toml"];
+    const expectedResult = [["crates", "crates", null], null];
+    const actualResult = [
+      inputPaths.map(
+        (filePath) =>
+          DependencyManifests.findManifestKind(filePath)?.ecosystem ?? null,
+      ),
+      DependencyManifests.readCargoManifest("[dependencies\n"),
+    ];
+
+    assert.deepEqual(actualResult, expectedResult);
+  });
+});
+
+describe("dependency-manifests, a Cargo source that replaces crates.io", () => {
+  const manifestText = '[dependencies]\nacme-core = "1"\n';
+
+  function makeContext({ siblings = {}, localFiles = {}, environment = {} }) {
+    const context = {
+      manifestPath: "crates/demo/Cargo.toml",
+      readSibling: (filePath) => siblings[filePath] ?? null,
+      listFiles: () => [],
+      environment,
+      rootDirectory: path.join(path.sep, "work", "repo"),
+      readLocalFile: (filePath) => localFiles[filePath] ?? null,
+    };
+
+    return context;
+  }
+
+  const replacing = '[source.crates-io]\nreplace-with = "company"\n';
+
+  it("routes the manifest when a config in or above the repository, or in CARGO_HOME, replaces crates.io", () => {
+    const inputContexts = [
+      makeContext({ siblings: { ".cargo/config.toml": replacing } }),
+      makeContext({ siblings: { "crates/.cargo/config": replacing } }),
+      makeContext({
+        localFiles: {
+          [path.join(path.sep, "work", ".cargo", "config.toml")]: replacing,
+        },
+      }),
+      makeContext({
+        environment: { CARGO_HOME: path.join(path.sep, "cargo") },
+        localFiles: {
+          [path.join(path.sep, "cargo", "config.toml")]: replacing,
+        },
+      }),
+      makeContext({ siblings: { ".cargo/config.toml": "[source\n" } }),
+      makeContext({
+        siblings: { ".cargo/config.toml": "[build]\njobs = 2\n" },
+      }),
+    ];
+
+    const expectedSources = [
+      ".cargo/config.toml replaces crates.io with the source company",
+      "crates/.cargo/config replaces crates.io with the source company",
+      "a Cargo config outside the repository replaces crates.io with the source company",
+      "a Cargo config outside the repository replaces crates.io with the source company",
+      ".cargo/config.toml does not parse, so where Cargo fetches from is unknown",
+      null,
+    ];
+
+    const actualSources = inputContexts.map(
+      (context) =>
+        DependencyManifests.readCargoManifest(manifestText, context)
+          .privateSource,
+    );
+
+    assert.deepEqual(actualSources, expectedSources);
+  });
+
+  it("reads a package or registry that is not a string as no name", () => {
+    const reading = DependencyManifests.readCargoManifest(
+      '[dependencies]\nodd = { package = ["x"] }\nother = { registry = ["y"] }\n',
+    );
+
+    const expectedEntries = [
+      ["odd", ""],
+      ["other", "a dependency on the registry named"],
+    ];
+
+    const actualEntries = reading.entries.map(
+      ({ name, target, skipReason }) => [name, target ?? skipReason],
+    );
+
+    assert.deepEqual(actualEntries, expectedEntries);
   });
 });

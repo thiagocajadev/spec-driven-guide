@@ -39,6 +39,16 @@ const NPM_PACKAGE_NAME =
   /^(?:@[a-z0-9~][a-z0-9-._~]*\/)?[a-z0-9~][a-z0-9-._~]*$/;
 // why: a name after PEP 503 normalization, which the manifest reader applies.
 const PYPI_PACKAGE_NAME = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
+// why: crates.io's naming rule; it folds case and `-`/`_` when it answers.
+const CRATES_PACKAGE_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
+// why: crates.io's data access policy asks each client to name itself and to
+// send at most one request a second. The name is the tool's, never the user's.
+const CRATES_IO_HEADERS = {
+  "User-Agent":
+    "spec-driven-guide check-dependencies (https://specdrivenguide.org)",
+};
+
+const CRATES_IO_INTERVAL_MS = 1000;
 
 function readNpmRegistry(registryName) {
   const npmCommand = resolveNpmCommand();
@@ -215,6 +225,45 @@ function readPypiBody(bodyText) {
 }
 
 /**
+ * why: crates.io answers a known crate with `crate`, whose `created_at` is
+ * its first publish; a body without it is no answer.
+ */
+function readCratesBody(bodyText) {
+  const crate = parseJson(bodyText)?.crate;
+  const isCrate = typeof crate === "object" && crate !== null;
+
+  const fields = isCrate ? { createdAt: crate.created_at } : null;
+  return fields;
+}
+
+/**
+ * why: a registry that asks for a pause between requests gets it: each
+ * lookup starts at least `intervalMs` after the one before. `wait` and
+ * `now` are injected, so the suite measures the pause without sleeping.
+ */
+function paceLookUp(intervalMs, lookUp) {
+  let nextStart = 0;
+
+  const pacedLookUp = async (name, options) => {
+    const startTime = (options.now ?? Date.now)();
+    const delay = Math.max(0, nextStart - startTime);
+    nextStart = startTime + delay + intervalMs;
+
+    await (options.wait ?? waitFor)(delay);
+
+    const answer = await lookUp(name, options);
+    return answer;
+  };
+
+  return pacedLookUp;
+}
+
+function waitFor(delayMs) {
+  const waited = new Promise((resolve) => setTimeout(resolve, delayMs));
+  return waited;
+}
+
+/**
  * why: one entry per ecosystem: the label a finding names, the naming rule
  * checked before any request (a name that breaks it is refused unasked), and
  * the lookup. `lookUp(name, { fetchUrl })` takes the injected `fetch`.
@@ -235,6 +284,18 @@ const ADAPTERS = {
         readBody: readPypiBody,
       }),
   },
+  crates: {
+    label: "crates.io",
+    isValidName: (name) => CRATES_PACKAGE_NAME.test(name),
+    lookUp: paceLookUp(CRATES_IO_INTERVAL_MS, (name, { fetchUrl }) =>
+      askHttpRegistry({
+        url: `https://crates.io/api/v1/crates/${encodeURIComponent(name)}`,
+        fetchUrl,
+        headers: CRATES_IO_HEADERS,
+        readBody: readCratesBody,
+      }),
+    ),
+  },
 };
 
 export const DependencyRegistries = {
@@ -243,6 +304,8 @@ export const DependencyRegistries = {
   classifyNpmAnswer,
   askHttpRegistry,
   readPypiBody,
+  readCratesBody,
+  paceLookUp,
   parseJson,
   FOUND,
   MISSING,

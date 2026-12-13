@@ -104,7 +104,8 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
 - It lists the names a staged `package.json`, at any depth, adds to `dependencies`,
   `devDependencies`, `optionalDependencies` or `peerDependencies`, and asks
   `npm view` about each. A staged `requirements*.txt`, a file of a
-  `requirements/` folder, or a `pyproject.toml` is read the same way, and PyPI is asked over HTTPS. A name the registry does
+  `requirements/` folder, or a `pyproject.toml` is read the same way, and PyPI is asked over HTTPS; a staged
+  `Cargo.toml` asks crates.io. A name the registry does
   not know is refused: an agent can write one, and anyone can register it
   later. A package first
   published less than 30 days ago warns. A private registry that refuses the
@@ -134,9 +135,18 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   reason, and none of its names leaves the machine: a requirements file with
   `--index-url`, `--extra-index-url`, `--find-links` or `--no-index` (its
   includes too, and a file staged alone that such a file includes), a
-  `pyproject.toml` that declares a Poetry, uv or PDM index.
+  `pyproject.toml` that declares a Poetry, uv or PDM index, a `Cargo.toml`
+  under a `.cargo/config.toml` (or `.cargo/config`) that replaces crates.io,
+  in its folder, any folder above it, or `CARGO_HOME`.
   npm never needs this: it answers through the project's `.npmrc`.
-- `Cargo.toml`, `go.mod`, `pom.xml` and `*.csproj` are not covered yet.
+- Rust: `Cargo.toml` is read in `[dependencies]`, `[dev-dependencies]`,
+  `[build-dependencies]`, their `[target.<cfg>.*]` forms and
+  `[workspace.dependencies]`. A crate renamed with `package` is asked by its
+  real name; a `path`, `git` or `workspace = true` dependency is named and not
+  looked up, and one with `registry` names the project's own registry, so its
+  name never reaches crates.io. crates.io is asked with a `User-Agent` that
+  names the tool, at most once a second, as its policy asks.
+- `go.mod`, `pom.xml` and `*.csproj` are not covered yet.
 - A new dependency in an ai-driven run stays an impediment whatever this
   says (`ai-driven.md`): the check informs, the developer decides.
 
