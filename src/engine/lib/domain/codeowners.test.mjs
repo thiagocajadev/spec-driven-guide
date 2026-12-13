@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fileSystem from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const REPOSITORY_ROOT = path.resolve(
@@ -73,6 +74,158 @@ function listUnownedPatterns(codeownersText) {
 
   return unownedPatterns;
 }
+
+const REGEX_SPECIAL = /[.+^${}()|[\]\\]/g;
+
+/**
+ * why: the shapes the file uses, read the way GitHub reads them: a leading
+ * `/` or an inner `/` anchors the pattern at the root, a trailing `/` covers
+ * the folder's contents, `*` stays inside one segment, `**` crosses them, and
+ * `**` before a slash may match no folder at all; an unanchored pattern
+ * matches at any depth, the folder it names included.
+ */
+function compileCodeownersPattern(pattern) {
+  const isAnchored =
+    pattern.startsWith("/") || pattern.slice(0, -1).includes("/");
+
+  const isDirectory = pattern.endsWith("/");
+  const body = pattern.replace(/^\//, "").replace(/\/$/, "");
+  const bodySource = body
+    .split("**/")
+    .map((section) =>
+      section
+        .split("**")
+        .map((part) =>
+          part
+            .replace(REGEX_SPECIAL, String.raw`\$&`)
+            .replaceAll("*", "[^/]*")
+            .replaceAll("?", "[^/]"),
+        )
+        .join(".*"),
+    )
+    .join("(?:.*/)?");
+
+  const prefix = isAnchored ? "^" : "^(?:.*/)?";
+  const suffix = isDirectory ? "/.*$" : "(?:/.*)?$";
+
+  const matcher = new RegExp(`${prefix}${bodySource}${suffix}`);
+  return matcher;
+}
+
+/**
+ * why: GitHub applies the last rule that matches a path, so a rule below a
+ * governed one (`* @someone`) takes the governed owner off every path it
+ * covers, and the file still reads as if the gate held.
+ */
+function listTakenPaths(codeownersText, trackedFiles) {
+  const rules = readRules(codeownersText).map((rule) => ({
+    ...rule,
+    matcher: compileCodeownersPattern(rule.pattern),
+  }));
+
+  const governedRules = rules.filter((rule) =>
+    GOVERNED_PATTERNS.includes(rule.pattern),
+  );
+
+  // why: GitHub reads a handle without regard to case.
+  const keepsOwners = (governedRule, lastRule) =>
+    governedRule.owners.every((owner) =>
+      lastRule.owners.some(
+        (lastOwner) => lastOwner.toLowerCase() === owner.toLowerCase(),
+      ),
+    );
+
+  const takenPaths = trackedFiles.flatMap((file) => {
+    const lastRule = rules.findLast((rule) => rule.matcher.test(file));
+    const isTaken = governedRules.some(
+      (governedRule) =>
+        governedRule.matcher.test(file) && !keepsOwners(governedRule, lastRule),
+    );
+
+    const fileGaps = isTaken
+      ? [`${file}: line ${lastRule.lineNumber} (${lastRule.pattern})`]
+      : [];
+
+    return fileGaps;
+  });
+
+  return takenPaths;
+}
+
+function listTrackedFiles() {
+  const trackedFiles = execFileSync("git", ["ls-files", "-z"], {
+    cwd: REPOSITORY_ROOT,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  })
+    .split("\0")
+    .filter(Boolean);
+
+  return trackedFiles;
+}
+
+describe("CODEOWNERS, the last rule that matches", () => {
+  const codeownersText = fileSystem.readFileSync(CODEOWNERS_PATH, "utf8");
+  const trackedFiles = listTrackedFiles();
+
+  it("leaves the governed owner on every tracked governance file", () => {
+    const expectedHasFiles = true;
+    const actualHasFiles = trackedFiles.length > 0;
+    const expectedTaken = [];
+    const actualTaken = listTakenPaths(codeownersText, trackedFiles);
+
+    assert.equal(actualHasFiles, expectedHasFiles);
+    assert.deepEqual(actualTaken, expectedTaken);
+  });
+
+  it("reports a later rule that takes the governed owner away", () => {
+    const sampleText = `${codeownersText}\n* @someone\n`;
+
+    const expectedFirstGap = /^\.github\/.*: line \d+ \(\*\)$/;
+    const takenPaths = listTakenPaths(sampleText, trackedFiles);
+    const actualFirstGap = takenPaths[0] ?? "";
+
+    assert.match(actualFirstGap, expectedFirstGap);
+  });
+
+  it("accepts a later rule that keeps the governed owner, in any case", () => {
+    const keptText = `${codeownersText}\n/src/assets/tooling/hooks/ @ThiagoCajadev @someone\n`;
+    const droppedText = `${codeownersText}\n/src/assets/tooling/hooks/ @someone\n/.github/ @someone\n`;
+
+    const expectedCounts = { kept: 0, isDroppedReported: true };
+    const actualCounts = {
+      kept: listTakenPaths(keptText, trackedFiles).length,
+      isDroppedReported: listTakenPaths(droppedText, trackedFiles).some((gap) =>
+        gap.startsWith("src/assets/tooling/hooks/"),
+      ),
+    };
+
+    assert.deepEqual(actualCounts, expectedCounts);
+  });
+
+  it("reads each pattern shape the way GitHub does", () => {
+    const inputCases = [
+      ["/.github/", ".github/workflows/ci.yml", true],
+      ["/.github/", "docs/.github/x", false],
+      ["*.test.mjs", "src/engine/a.test.mjs", true],
+      ["*.test.mjs", "src/engine/a.mjs", false],
+      ["/src/*.mjs", "src/a.mjs", true],
+      ["/src/*.mjs", "src/b/a.mjs", false],
+      ["docs/**/*.md", "docs/a/b/c.md", true],
+      ["docs/**/*.md", "docs/a.md", true],
+      ["**/*.mjs", "a.test.mjs", true],
+      ["hooks", "src/assets/tooling/hooks/x.mjs", true],
+      ["*", "README.md", true],
+    ];
+
+    const expectedMatches = inputCases.map(([, , isMatch]) => isMatch);
+    const actualMatches = inputCases.map(([pattern, file]) =>
+      compileCodeownersPattern(pattern).test(file),
+    );
+
+    assert.deepEqual(actualMatches, expectedMatches);
+  });
+});
 
 describe("CODEOWNERS", () => {
   const codeownersText = fileSystem.readFileSync(CODEOWNERS_PATH, "utf8");
