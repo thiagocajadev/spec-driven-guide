@@ -308,7 +308,7 @@ function abortExecution(state) {
 function applyQuickPipeline(targetDirectory, selections) {
   printStep(1, 5, "Preparing .ai/ structure...");
   const migrationReport = migrateLegacyTree(targetDirectory);
-  const removedFiles = clearKit(targetDirectory, selections);
+  const removedFiles = clearKit(targetDirectory);
   prepareProjectStructure(targetDirectory);
   printOffCanonRemovals(removedFiles);
 
@@ -317,7 +317,7 @@ function applyQuickPipeline(targetDirectory, selections) {
   }
 
   printStep(2, 5, "Injecting rules...");
-  injectRulesets(targetDirectory, selections);
+  injectRulesets(targetDirectory);
 
   printStep(3, 5, "Assembling AGENTS.md...");
   const content = buildMasterInstructions(selections);
@@ -338,7 +338,7 @@ function applyQuickPipeline(targetDirectory, selections) {
 function applyAgentsPipeline(targetDirectory, selections) {
   printStep(1, 5, "Preparing .ai/ structure...");
   const migrationReport = migrateLegacyTree(targetDirectory);
-  const removedFiles = clearKit(targetDirectory, selections);
+  const removedFiles = clearKit(targetDirectory);
   prepareProjectStructure(targetDirectory);
   printOffCanonRemovals(removedFiles);
 
@@ -347,7 +347,7 @@ function applyAgentsPipeline(targetDirectory, selections) {
   }
 
   printStep(2, 5, "Injecting rules...");
-  injectRulesets(targetDirectory, selections);
+  injectRulesets(targetDirectory);
 
   printStep(3, 5, "Assembling AGENTS.md...");
   const content = buildMasterInstructions(selections);

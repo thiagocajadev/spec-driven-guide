@@ -58,8 +58,8 @@ function resolveKitPath(targetDirectory, ...segments) {
  * at `.ai/.sdg-manifest.json`, outside the kit, and survives the clearing that
  * regenerates the tree it pins.
  */
-function clearKit(targetDirectory, selections) {
-  const offCanonFiles = listOffCanonFiles(targetDirectory, selections);
+function clearKit(targetDirectory) {
+  const offCanonFiles = listOffCanonFiles(targetDirectory);
   wipeKitDirectory(targetDirectory);
 
   return offCanonFiles;
@@ -67,11 +67,11 @@ function clearKit(targetDirectory, selections) {
 
 /**
  * why: `update` shows the removal before it happens, so the listing reads the
- * tree and the canon of these selections and writes nothing. `clearKit` reads
+ * tree and the canon and writes nothing. `clearKit` reads
  * the same list, which keeps the plan and the install from disagreeing.
  */
-function listOffCanonFiles(targetDirectory, selections) {
-  const strayFiles = listStrayFiles(targetDirectory, computeHashes(selections));
+function listOffCanonFiles(targetDirectory) {
+  const strayFiles = listStrayFiles(targetDirectory, computeHashes());
 
   // why: a kit from before v12 carried the package's tests; the CLI wrote
   // them, so dropping them is not a removal worth showing the developer.

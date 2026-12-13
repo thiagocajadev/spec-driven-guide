@@ -58,7 +58,6 @@ describe("RulesetInjector", () => {
   describe("injectRulesets()", () => {
     it("copies skills/ to .ai/kit/skills/", () => {
       const tmpDir = makeTempDir();
-      const inputSelections = { flavor: "lite" };
 
       const expectedSkillFile = path.join(
         tmpDir,
@@ -70,7 +69,7 @@ describe("RulesetInjector", () => {
 
       try {
         prepareProjectStructure(tmpDir);
-        injectRulesets(tmpDir, inputSelections);
+        injectRulesets(tmpDir);
         const actualSkillExists = fileSystem.existsSync(expectedSkillFile);
 
         assert.ok(actualSkillExists);
@@ -81,12 +80,11 @@ describe("RulesetInjector", () => {
 
     it("copies every flavor to .ai/kit/instructions/flavors/, whichever was chosen", () => {
       const tmpDir = makeTempDir();
-      const inputSelections = { flavor: "lite" };
       const flavorsDir = path.join(tmpDir, ".ai", "kit", "instructions");
 
       try {
         prepareProjectStructure(tmpDir);
-        injectRulesets(tmpDir, inputSelections);
+        injectRulesets(tmpDir);
 
         const expectedFlavors = [
           "hexagonal",
@@ -117,7 +115,6 @@ describe("RulesetInjector", () => {
 
     it("copies templates and commands to .ai/kit/", () => {
       const tmpDir = makeTempDir();
-      const inputSelections = { flavor: "lite" };
       const expectedTemplates = path.join(
         tmpDir,
         ".ai",
@@ -130,7 +127,7 @@ describe("RulesetInjector", () => {
 
       try {
         prepareProjectStructure(tmpDir);
-        injectRulesets(tmpDir, inputSelections);
+        injectRulesets(tmpDir);
         const actualTemplatesExist = fileSystem.existsSync(expectedTemplates);
         const actualCommandsExist = fileSystem.existsSync(expectedCommands);
 
@@ -143,7 +140,6 @@ describe("RulesetInjector", () => {
 
     it("injects delivery.md as the fused competency", () => {
       const tmpDir = makeTempDir();
-      const inputSelections = { flavor: "lite" };
       const deliveryPath = path.join(
         tmpDir,
         ".ai",
@@ -173,7 +169,7 @@ describe("RulesetInjector", () => {
 
       try {
         prepareProjectStructure(tmpDir);
-        injectRulesets(tmpDir, inputSelections);
+        injectRulesets(tmpDir);
 
         const actualHasDelivery = fileSystem.existsSync(deliveryPath);
         const expectedPresent = true;
@@ -205,7 +201,6 @@ describe("RulesetInjector", () => {
 
     it("does NOT create an idioms/ directory", () => {
       const tmpDir = makeTempDir();
-      const inputSelections = { flavor: "lite" };
       const legacyIdiomsDir = path.join(
         tmpDir,
         ".ai",
@@ -216,7 +211,7 @@ describe("RulesetInjector", () => {
 
       try {
         prepareProjectStructure(tmpDir);
-        injectRulesets(tmpDir, inputSelections);
+        injectRulesets(tmpDir);
 
         const actualHasLegacyIdiomsDir = fileSystem.existsSync(legacyIdiomsDir);
         const expectedAbsent = false;

@@ -66,11 +66,10 @@ function isPackageOnlyAsset(assetPath) {
 
 /**
  * why: every flavor ships, whichever one init chose, so a flavor switch
- * rewrites the manifest and one router line instead of the kit. The selections
- * stay first in the signature because every caller passes them positionally.
+ * rewrites the manifest and one router line instead of the kit, and the hashes
+ * depend on no selection.
  */
 function computeHashes(
-  _selections,
   instructionsDir = INSTRUCTIONS_DIR,
   skillsDir = SKILLS_DIR,
   toolingDir = TOOLING_DIR,

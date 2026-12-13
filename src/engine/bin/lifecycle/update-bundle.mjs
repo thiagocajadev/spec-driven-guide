@@ -68,7 +68,7 @@ async function orchestrateUpdate(
     installedVersion: manifest.sdgAgentVersion,
     targetVersion: packageJson.version,
     changelogText: readOptionalText(CHANGELOG_PATH),
-    offCanonFiles: listOffCanonFiles(targetDirectory, manifest.selections),
+    offCanonFiles: listOffCanonFiles(targetDirectory),
     guidesDirectory: GUIDES_DIRECTORY,
   });
 

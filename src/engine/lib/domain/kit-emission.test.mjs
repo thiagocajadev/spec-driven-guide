@@ -52,7 +52,7 @@ describe("KitEmission", () => {
       seedFile(customPath, "# mine\n");
 
       try {
-        const actualRemoved = clearKit(tmpDir, SELECTIONS);
+        const actualRemoved = clearKit(tmpDir);
         const expectedRemoved = [path.join("skills", "my-rule.md")];
         const actualStillExists = fileSystem.existsSync(customPath);
         const expectedStillExists = false;
@@ -68,7 +68,7 @@ describe("KitEmission", () => {
       const tmpDir = makeTempDir();
 
       try {
-        const actualRemoved = clearKit(tmpDir, SELECTIONS);
+        const actualRemoved = clearKit(tmpDir);
         const expectedRemoved = [];
 
         assert.deepEqual(actualRemoved, expectedRemoved);
@@ -84,7 +84,7 @@ describe("KitEmission", () => {
       seedFile(resolveKitPath(tmpDir, "skills", "code-style.md"), "# canon\n");
 
       try {
-        clearKit(tmpDir, SELECTIONS);
+        clearKit(tmpDir);
 
         const actualBacklogSurvives = fileSystem.existsSync(backlogPath);
         const expectedBacklogSurvives = true;
@@ -105,7 +105,7 @@ describe("KitEmission", () => {
       seedFile(canonPath, "# canon\n");
 
       try {
-        const actualListed = listOffCanonFiles(tmpDir, SELECTIONS);
+        const actualListed = listOffCanonFiles(tmpDir);
         const expectedListed = [path.join("skills", "my-rule.md")];
         const actualBothExist = [customPath, canonPath].every((filePath) =>
           fileSystem.existsSync(filePath),
@@ -128,7 +128,7 @@ describe("KitEmission", () => {
       );
 
       try {
-        const actualListed = listOffCanonFiles(tmpDir, SELECTIONS);
+        const actualListed = listOffCanonFiles(tmpDir);
         const expectedListed = [];
 
         assert.deepEqual(actualListed, expectedListed);
@@ -150,7 +150,7 @@ describe("KitEmission", () => {
       seedFile(otherFlavor, "# mvc\n");
 
       try {
-        const actualListed = listOffCanonFiles(tmpDir, SELECTIONS);
+        const actualListed = listOffCanonFiles(tmpDir);
         const expectedListed = [];
 
         assert.deepEqual(actualListed, expectedListed);
@@ -163,7 +163,7 @@ describe("KitEmission", () => {
       const tmpDir = makeTempDir();
 
       try {
-        const actualListed = listOffCanonFiles(tmpDir, SELECTIONS);
+        const actualListed = listOffCanonFiles(tmpDir);
         const expectedListed = [];
 
         assert.deepEqual(actualListed, expectedListed);

@@ -59,7 +59,7 @@ describe("Restorer.restore", () => {
 
       const actual = await quietly(() => restore(projectRoot));
 
-      const expectedHash = computeHashes(RESTORE_SELECTIONS)[TAMPERED_KEY];
+      const expectedHash = computeHashes()[TAMPERED_KEY];
       const actualKitHash = hashFile(tamperedPath);
       const actualManifestHash =
         loadManifest(projectRoot).contentHashes[TAMPERED_KEY];

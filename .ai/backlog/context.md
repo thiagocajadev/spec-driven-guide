@@ -25,7 +25,7 @@ eol: `lf`, declared by `.gitattributes` (`* text=auto eol=lf`), `.editorconfig` 
   internal acronym: `sdg-*` commands, `sdg-rules.json`, `AGENTS.sdg.md` sidecar,
   phase banner. GitHub topics, description and homepage are applied on the
   repository settings, not in a tracked file.
-- **SSOT**: `src/assets/skills/*` (skill units) + `src/assets/instructions/{commands,templates,flavors,competencies}` (non-skill rulesets). `.ai/kit/` is their installed copy, out of git and rebuilt by `init`; never edit it. `.ai/backlog/` is this project's own memory and is versioned.
+- **SSOT**: `src/assets/skills/*` (skill units) + `src/assets/instructions/{commands,templates,flavors,competencies}` (non-skill rulesets). `.ai/kit/` is their installed copy, committed with the project, written by `init` and `update` and repaired by `restore`; never edit it. `.ai/backlog/` is this project's own memory and is versioned.
 - **Router identity**: project is a router, not a knowledge dump. `AGENTS.md` = minimal registry; skills load on demand per cycle phase (`code-style.md` always in Phase CODE; others by domain).
 - **One root file**: `AGENTS.md` only. Claude Code and the other harnesses read it natively, and Claude Code skips it whenever a `CLAUDE.md` exists, so the CLI never writes one and removes the pointer earlier releases left.
 - AGENTS.md content assembled in instruction-assembler.mjs

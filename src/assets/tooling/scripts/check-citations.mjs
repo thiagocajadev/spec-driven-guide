@@ -102,8 +102,8 @@ function readProjectRoot(workingDirectory) {
 
 /**
  * why: a file name resolves against what the repository holds, so the index
- * is git's list plus the installed kit, which the managed `.gitignore` block
- * keeps out of git. Without git, the files on disk take git's place.
+ * is git's list plus the installed kit, which a project may keep out of git
+ * with its own `.gitignore` line. Without git, the files on disk take git's place.
  */
 function buildFileIndex(projectRoot) {
   const fileIndex = {

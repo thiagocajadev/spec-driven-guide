@@ -183,7 +183,7 @@ describe("ManifestUtils", () => {
 
   describe("computeHashes()", () => {
     it("writes POSIX keys on every platform", () => {
-      const hashes = computeHashes({ flavor: "lite" });
+      const hashes = computeHashes();
 
       const actualBackslashKeys = Object.keys(hashes).filter((entry) =>
         entry.includes("\\"),
@@ -195,7 +195,7 @@ describe("ManifestUtils", () => {
     });
 
     it("hashes the tooling tree so review reports drift there", () => {
-      const hashes = computeHashes({ flavor: "lite" });
+      const hashes = computeHashes();
 
       const actualToolingEntries = Object.keys(hashes).filter((entry) =>
         entry.startsWith("tooling/"),
@@ -209,7 +209,7 @@ describe("ManifestUtils", () => {
     });
 
     it("hashes every flavor under flavors/<name>/, whichever was chosen", () => {
-      const hashes = computeHashes({ flavor: "lite" });
+      const hashes = computeHashes();
 
       const expectedFlavorKeys = [
         "flavors/hexagonal/principles.md",
@@ -227,7 +227,7 @@ describe("ManifestUtils", () => {
     });
 
     it("leaves the package's tests and their fixtures out of the kit", () => {
-      const hashes = computeHashes({ flavor: "lite" });
+      const hashes = computeHashes();
 
       const actualPackageOnlyKeys = Object.keys(hashes).filter(
         (entry) =>
@@ -240,7 +240,7 @@ describe("ManifestUtils", () => {
     });
 
     it("hashes files of any extension, including extensionless ones", () => {
-      const hashes = computeHashes({ flavor: "lite" });
+      const hashes = computeHashes();
 
       const sampledPaths = [
         "tooling/biome/biome.json",

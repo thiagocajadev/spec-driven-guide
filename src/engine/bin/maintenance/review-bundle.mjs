@@ -44,7 +44,7 @@ async function orchestrateReview() {
     "\n  Checking project rules against Spec Driven Guide core instructions...\n",
   );
 
-  const currentHashes = computeHashes(manifest.selections, SOURCE_INSTRUCTIONS);
+  const currentHashes = computeHashes(SOURCE_INSTRUCTIONS);
   const comparison = compareHashes(manifest.contentHashes, currentHashes);
 
   printComparisonReport(comparison);

@@ -833,7 +833,7 @@ function writeManifest(targetDirectory, selections, packageVersion) {
   const substance = {
     sdgAgentVersion: packageVersion,
     selections,
-    contentHashes: computeHashes(selections, SOURCE_INSTRUCTIONS),
+    contentHashes: computeHashes(SOURCE_INSTRUCTIONS),
   };
 
   const previousManifest = loadManifest(targetDirectory);

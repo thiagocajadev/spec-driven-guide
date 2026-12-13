@@ -198,7 +198,7 @@ function compareWithManifestOnly({
  * as extra, since a project's own test runner would pick it up.
  */
 function collectReleaseDrifts(projectRoot, manifest) {
-  const releaseHashes = computeHashes(manifest.selections);
+  const releaseHashes = computeHashes();
   const releaseLabel = `release v${manifest.sdgAgentVersion}`;
 
   const kitDrifts = verifyAgainstManifest(projectRoot, releaseHashes).map(

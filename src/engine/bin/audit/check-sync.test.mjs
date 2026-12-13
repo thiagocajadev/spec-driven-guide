@@ -287,7 +287,7 @@ describe("SyncChecker.checkInstalled", () => {
     );
 
     prepareProjectStructure(projectRoot);
-    injectRulesets(projectRoot, RELEASE_SELECTIONS);
+    injectRulesets(projectRoot);
     writeToolingAssets(projectRoot);
     writeManifest(projectRoot, RELEASE_SELECTIONS, pinnedVersion);
 
