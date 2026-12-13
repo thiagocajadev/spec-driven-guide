@@ -55,6 +55,7 @@ A developer meeting the guide for the first time reads from the top: Thiago and 
 | :----------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Cycle**          | One unit of work, opened by a prefix (`feat:`, `fix:`, `docs:`, `audit:`, `land:`) and closed by `end:`                                                                                                                         |
 | **Phase**          | One of the five steps a cycle runs through: SPEC, PLAN, CODE, TEST, END                                                                                                                                                         |
+| **Wave** | In a cycle with a broad request, a group of PLAN tasks that touch the same files, so each file is edited once; each wave ends with the tests green |
 | **Skill**          | A self-contained ruleset in `.ai/kit/skills/`, loaded only when the cycle's domain calls for it                                                                                                                                 |
 | **Flavor**         | The architectural shape of the project, chosen at install (lite, vertical slice, MVC, hexagonal or legacy) and switched later with `set-flavor.mjs`                                                                                                                                 |
 | **Work Checklist** | The Form items in `code-style.md`: the shape the code takes from its first line, verified at TEST                                                                                                                               |
@@ -137,15 +138,15 @@ Requires a current **Node.js LTS**. The minimum is `engines.node` in `package.js
 
 The interactive wizard asks for an architectural flavor and, optionally, your name and role. The flavor tells the agent which layer each kind of logic belongs in: `lite`, `vertical-slice`, `mvc`, `hexagonal` or `legacy`. `land:` proposes one from what the project's tree shows, and `set-flavor.mjs` switches it later without a reinstall. The Quick Reference compares [the flavors](docs/reference/CHEATSHEET.md#architecture-flavors---flavor) and lists the [non-interactive install](docs/reference/CHEATSHEET.md#quick-setup) flags, from a zero-prompt `init --quick` to a dry run.
 
-After install, open the agent chat and run `land: <vision>`. The agent elicits the stack, writes `.ai/backlog/stack.md`, and seeds the backlog. The [Quick Reference](docs/reference/CHEATSHEET.md#stack-declaration-land) lists each step of the cycle.
+After install, open the agent chat and run `land: <vision>`. The agent elicits the stack, writes `.ai/backlog/stack.md`, and writes the first task queue in `.ai/backlog/tasks.md`. The [Quick Reference](docs/reference/CHEATSHEET.md#stack-declaration-land) lists each step of the cycle.
 
 Install it once per project, at the root of each repository. The backlog, the manifest and the kit describe one project, and many agents also read an `AGENTS.md` from parent folders, so one install over a folder of several projects mixes its router with each project's own. The `audit` warns when it finds one.
 
 ## What Gets Installed
 
-`AGENTS.md` is a minimal router and the one file always in context: it names the skills a cycle loads on a trigger, and the cycle commands load the rest. `workflow.md` (the 5-phase protocol) loads when a cycle starts, and everything else only when the cycle needs it.
+`AGENTS.md` is a minimal router and the one file always in context: it names the skills a cycle loads on a trigger, and the cycle commands load the rest. `workflow.md` (the protocol of SPEC, PLAN, CODE, TEST and END) loads when a cycle starts, and everything else only when the cycle needs it.
 
-Outside `.ai/`, `init` writes `AGENTS.md`, or the `AGENTS.sdg.md` sidecar beside one you wrote, and the managed block of `.gitignore`; it removes the `CLAUDE.md` pointer earlier releases left; and on a Node project it adds `scripts/bump.mjs`, a `bump` script in `package.json` and, where `.husky/` exists, an `npm test` line in `.husky/pre-push`, all of which `--no-bump` skips. Nothing else outside `.ai/` is touched.
+Outside `.ai/`, `init` writes `AGENTS.md`, or the `AGENTS.sdg.md` sidecar beside one you wrote, and the managed block of `.gitignore`; it removes the `CLAUDE.md` pointer earlier releases left; and on a Node project whose `package.json` has no `bump`, `release` or `version` script it adds `scripts/bump.mjs`, a `bump` script in `package.json` and, where `.husky/` exists, an `npm test` line in `.husky/pre-push`, all of which `--no-bump` skips. Nothing else outside `.ai/` is touched.
 
 > **Cloning a project that already uses SDG?** Nothing to run: `.ai/kit/` is committed, so the clone has the kit and its hooks. When `audit` flags a changed kit, `npx spec-driven-guide@<pinned version> restore` repairs it to the release `.ai/.sdg-manifest.json` pins. Upgrading from v11, where the kit stayed out of git: [MIGRATION-v12.md](docs/guides/MIGRATION-v12.md).
 
@@ -154,7 +155,7 @@ The full tree `init` writes, with the role of each file, is in [Project Structur
 <details>
 <summary><strong>What the instruction set covers</strong></summary>
 
-- **Working protocol**: the five phases, with Form items verified at TEST and a Circuit Breaker that stops the agent when it loops; a broad request is planned in waves, groups of tasks that share files.
+- **Working protocol**: the phases SPEC, PLAN, CODE, TEST and END, with Form items verified at TEST and a Circuit Breaker that stops the agent when it loops; a broad request is planned in waves, groups of tasks that share files.
 - **Fresh-context review**: before the TEST stop, an `[M]` or `[L]` change, one touching auth, data or money, or one its author is unsure of, is read by a second reader that gets the SPEC and the diff but not the conversation.
 - **Code style**: one `WorkChecklist` in `code-style.md`, and a YAGNI ladder that asks whether the code needs to exist before it is written.
 - **Skills, on demand**: testing, security, API design, data access, UI/UX, writing voice and more, each loaded only when the cycle's domain calls for it.
@@ -243,13 +244,13 @@ The protocol guards the points of the cycle below, so you are not the one catchi
 
 `spec-driven-guide` writes one governance file, `AGENTS.md`, at the repo root, and any harness that reads it runs the cycle. [Harnesses](docs/reference/HARNESSES.md) lists the ones whose official documentation confirms it, with the condition each one sets.
 
-Claude Code reads `AGENTS.md` while no `CLAUDE.md` exists. A `CLAUDE.md` of your own needs `@AGENTS.md` as its first line; `init` warns when it is missing.
+Claude Code reads `AGENTS.md` while no `CLAUDE.md` exists. A `CLAUDE.md` of your own needs an `@AGENTS.md` line, at the top by convention; `init` warns when no line reads `@AGENTS.md`.
 
 > **Need a rule the kit does not carry?** Write it under `## Decisions` in `.ai/backlog/context.md`, which the agent reads at every session start and no install overwrites. An edit inside `.ai/kit/` is lost on the next install; a change that belongs to every project goes upstream.
 
 ## Maintenance
 
-`npx spec-driven-guide` opens a menu whose **Settings** entry runs the governance audit.
+`npx spec-driven-guide` opens a menu whose **Settings** entry offers the governance audit, an update that re-applies the saved choices, and a clear of the generated files.
 
 To update, ask the agent in chat to update spec-driven-guide. It runs `npx spec-driven-guide@latest update`, which writes nothing, shows you the plan, and applies it with `--yes` only after your go-ahead; a major version waits for a message that names it.
 

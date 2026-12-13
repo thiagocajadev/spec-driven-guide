@@ -17,7 +17,7 @@ Under context-mode, instructions load at the moment a task needs them, and memor
 ### [Writing Soul](https://github.com/hardikpandya/stop-slop)
 
 **Keep a human pulse in technical artifacts.**
-Inspired by [stop-slop](https://github.com/hardikpandya/stop-slop) (by Hardik Pandya), this philosophy bans "AI-isms" (e.g., "Certainly!", "Crucial first step") in favor of direct, inviting, and pedagogical engineering prose.
+Inspired by [stop-slop](https://github.com/hardikpandya/stop-slop) (by Hardik Pandya), this philosophy bans "AI-isms" (e.g., "Certainly!", "Great question") in favor of direct, inviting, and pedagogical engineering prose.
 
 ### [code-review-graph](https://github.com/tirth8205/code-review-graph)
 

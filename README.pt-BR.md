@@ -138,15 +138,15 @@ Requer um **Node.js LTS** atual. O mínimo é o `engines.node` do `package.json`
 
 O assistente interativo pede o **flavor** (sabor · o padrão estrutural que o projeto segue) e, se você quiser, o seu nome e papel. O flavor diz ao agente em que camada fica cada tipo de lógica: `lite`, `vertical-slice`, `mvc`, `hexagonal` ou `legacy`. O `land:` propõe um a partir do que a árvore do projeto mostra, e o `set-flavor.mjs` troca depois sem reinstalar. A Referência Rápida compara [os flavors](docs/reference/CHEATSHEET.md#architecture-flavors---flavor) e lista as flags da [instalação não interativa](docs/reference/CHEATSHEET.md#quick-setup), do `init --quick` sem perguntas a uma simulação sem escrita.
 
-Depois de instalar, abra o chat do agente e escreva `land: <visão>`. O agente pergunta o stack, escreve `.ai/backlog/stack.md` e monta a primeira lista de tarefas. A [Referência Rápida](docs/reference/CHEATSHEET.md#stack-declaration-land) lista cada passo do ciclo.
+Depois de instalar, abra o chat do agente e escreva `land: <visão>`. O agente pergunta o stack, escreve `.ai/backlog/stack.md` e monta a primeira lista de tarefas em `.ai/backlog/tasks.md`. A [Referência Rápida](docs/reference/CHEATSHEET.md#stack-declaration-land) lista cada passo do ciclo.
 
 Instale uma vez por projeto, na raiz de cada repositório. O backlog, o manifest e o kit descrevem um projeto só, e muitos agentes também leem o `AGENTS.md` das pastas acima, então uma instalação numa pasta com vários projetos mistura o roteador dela com o de cada projeto. O `audit` avisa quando encontra um.
 
 ## O Que É Instalado
 
-O `AGENTS.md` é um roteador e o único arquivo sempre em contexto: ele lista as skills que um ciclo carrega por gatilho, e os comandos de ciclo carregam o resto. O `workflow.md` (o protocolo de 5 fases) entra quando um ciclo começa, e o resto só quando o ciclo pede.
+O `AGENTS.md` é um roteador e o único arquivo sempre em contexto: ele lista as skills que um ciclo carrega por gatilho, e os comandos de ciclo carregam o resto. O `workflow.md` (o protocolo de SPEC, PLAN, CODE, TEST e END) entra quando um ciclo começa, e o resto só quando o ciclo pede.
 
-Fora de `.ai/`, o `init` escreve o `AGENTS.md`, ou o sidecar `AGENTS.sdg.md` ao lado de um que você escreveu, e o bloco gerenciado do `.gitignore`; remove o ponteiro `CLAUDE.md` que versões anteriores deixaram; e, num projeto Node, adiciona `scripts/bump.mjs`, um script `bump` ao `package.json` e, onde existe `.husky/`, uma linha `npm test` no `.husky/pre-push`, o que `--no-bump` evita por inteiro. Nada mais fora de `.ai/` é tocado.
+Fora de `.ai/`, o `init` escreve o `AGENTS.md`, ou o sidecar `AGENTS.sdg.md` ao lado de um que você escreveu, e o bloco gerenciado do `.gitignore`; remove o ponteiro `CLAUDE.md` que versões anteriores deixaram; e, num projeto Node cujo `package.json` não tem script `bump`, `release` nem `version`, adiciona `scripts/bump.mjs`, um script `bump` ao `package.json` e, onde existe `.husky/`, uma linha `npm test` no `.husky/pre-push`, o que `--no-bump` evita por inteiro. Nada mais fora de `.ai/` é tocado.
 
 > **Clonou um projeto que já usa o SDG?** Não há nada a rodar: o `.ai/kit/` é commitado, então o clone já tem o kit e os hooks. Quando o `audit` acusar um kit alterado, `npx spec-driven-guide@<versão fixada> restore` o repara para a release que o `.ai/.sdg-manifest.json` fixa. Vindo do v11, em que o kit ficava fora do git: [MIGRATION-v12.md](docs/guides/MIGRATION-v12.md).
 
@@ -155,7 +155,7 @@ A árvore completa que o `init` escreve, com o papel de cada arquivo, está em [
 <details>
 <summary><strong>O que o conjunto de instruções cobre</strong></summary>
 
-- **Protocolo de trabalho**: as cinco fases, com os itens Form conferidos no TEST e um Circuit Breaker que para o agente quando ele entra em loop; um pedido amplo é planejado em ondas, grupos de tarefas que tocam os mesmos arquivos.
+- **Protocolo de trabalho**: as fases SPEC, PLAN, CODE, TEST e END, com os itens Form conferidos no TEST e um Circuit Breaker que para o agente quando ele entra em loop; um pedido amplo é planejado em ondas, grupos de tarefas que tocam os mesmos arquivos.
 - **Fresh-context review** (revisão com contexto limpo): antes da parada do TEST, uma mudança `[M]` ou `[L]`, uma que toque auth, dados ou dinheiro, ou uma de que o autor não tem certeza passa por um segundo leitor que recebe a SPEC e o diff, mas não a conversa.
 - **Estilo de código**: um `WorkChecklist` em `code-style.md`, e uma escada YAGNI que pergunta se o código precisa existir antes de ele ser escrito.
 - **Skills sob demanda**: testes, segurança, API, acesso a dados, UI/UX, voz da escrita e outras, cada uma carregada só quando o domínio do ciclo pede.
@@ -244,13 +244,13 @@ O `init` não liga o `git-guard`, o `check-scope` nem a permissão. A receita es
 
 O `spec-driven-guide` escreve um único arquivo de governança, o `AGENTS.md`, na raiz do repositório, e qualquer harness que o leia roda o ciclo. [Harnesses](docs/reference/HARNESSES.md) lista os que a documentação oficial confirma, com a condição de cada um.
 
-O Claude Code lê o `AGENTS.md` enquanto não existe um `CLAUDE.md`. Um `CLAUDE.md` seu precisa de `@AGENTS.md` na primeira linha; o `init` avisa quando falta.
+O Claude Code lê o `AGENTS.md` enquanto não existe um `CLAUDE.md`. Um `CLAUDE.md` seu precisa de uma linha `@AGENTS.md`, no topo por convenção; o `init` avisa quando nenhuma linha diz `@AGENTS.md`.
 
 > **Precisa de uma regra que o kit não traz?** Escreva em `## Decisions` no `.ai/backlog/context.md`, que o agente lê no início de toda sessão e nenhuma instalação sobrescreve. Uma edição dentro de `.ai/kit/` se perde na próxima instalação; uma mudança que vale para todo projeto vai para o repositório do kit.
 
 ## Manutenção
 
-O `npx spec-driven-guide` abre um menu cuja opção **Settings** roda a auditoria de governança.
+O `npx spec-driven-guide` abre um menu cuja opção **Settings** oferece a auditoria de governança, uma atualização que reaplica as escolhas salvas e a limpeza dos arquivos gerados.
 
 Para atualizar, peça ao agente no chat que atualize o spec-driven-guide. Ele roda `npx spec-driven-guide@latest update`, que não escreve nada, mostra o plano a você e só o aplica com `--yes` depois do seu sinal verde; uma versão major espera uma mensagem que a nomeie.
 

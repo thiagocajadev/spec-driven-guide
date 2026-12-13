@@ -43,7 +43,7 @@ The agent turns the approved SPEC into tasks the developer can follow.
 - **Tasks** start with an action verb. Each names what it produces (a function, a contract, a schema, a file) and what it consumes, and the tasks run in the order those links set, so no task consumes what a later one produces. A link the plan cannot name is a gap in the SPEC, closed before approval.
 - **Effort tags**: `[S]` small, `[M]` medium, `[L]` large. Every `[L]` splits into numbered steps (1.1, 1.2).
 - **Waves**, for broad requests only: tasks that touch the same files are grouped, so each file is edited once instead of once per item. Waves are lettered (A1, A2, B1), run in dependency order, and each ends with the test command green.
-- **Session sync**: the plan goes to `.ai/backlog/session.md`, which is local to the developer. The shared `tasks.md` only receives the outcome, at END, and an ai-driven epic that parks, which moves to its `## Backlog`.
+- **Session sync**: the plan goes to `.ai/backlog/session.md`, which is local to the developer. The shared `tasks.md` changes only at END, when the cycle's item leaves `## Backlog`, and when an ai-driven epic parks and moves there.
 - **Impact map**: `impact-map.md` lists the files the tasks will touch, then what imports them, the tests at risk and what is safe.
 - **Approval gate**: the agent stops until the developer approves.
 
@@ -160,7 +160,7 @@ The guided cycle stops four times. With `ai-driven` right after the prefix, the 
 - **Before the run**: SPEC and PLAN go deeper. Each epic closes every question it can foresee, names what it produces and consumes, and carries an impact map as its scope and a done condition a command checks. The epics run in the order those links set; a piece several epics share becomes a foundation epic that runs first, and a cycle between two epics is resolved in the package. One approval covers it all.
 - **During the run**: CODE, TEST and END for each epic, with no stop. The fresh-context review runs on every epic, the checks run green before each local commit on the `ai-driven/<slug>` branch, and a choice that is not obvious goes into a Decision Log.
 - **When something was not foreseen**: an ordinary obstacle goes through the Circuit Breaker. A step that needs a decision the package did not take parks the epic at once, with no alternative tried, and the epics that do not consume its output carry on. Sensitive areas the SPEC did not foresee, new dependencies, destructive operations and changes to governance the developer did not approve by name always park.
-- **After the run**: one report with each epic's commit, evidence, review findings, the Decision Log and what parked. Push, merge and the version bump stay with the developer.
+- **After the run**: one report with each epic's commit, evidence, review findings, the Decision Log and what parked. Push, publish and the version bump stay with the developer; the one merge the agent makes is the run's closing fast-forward of the default branch, after the report.
 - **Kept on**: a developer message such as `ai-driven on` keeps the mode for every cycle until `guided` or `spec-driven` turns it off; a message sent inside a cycle takes effect at the next one. Only `## Mode` in the local, unversioned `session.md` remembers it, each cycle still opens with its own package to approve, and the Phase Banner names the mode on every turn.
 
 The rules in full: [`ai-driven.md`](../../src/assets/instructions/templates/ai-driven.md).

@@ -1,8 +1,10 @@
 # Tooling (optional, inert)
 
 Pre-made scripts and hooks. **Nothing is wired by default**. `spec-driven-guide init` copies
-these files into `.ai/kit/tooling/`, but no `.husky/` and no devDep is touched, and
-`package.json` gains only the `bump` script described below. Activate on demand with agent assistance or manually.
+these files into `.ai/kit/tooling/` and wires none of them: no devDep is added,
+`package.json` gains only the `bump` script described below, and the one hook
+it writes is a `.husky/pre-push` line that runs `npm test`, only where `.husky/`
+already exists (`--no-bump` skips both). Activate on demand with agent assistance or manually.
 
 The kit carries what runs and leaves out the package's own tests: no `*.test.mjs`
 and no `hooks/fixtures/` reach `.ai/kit/`. Where this file names a test, it
@@ -327,8 +329,8 @@ passed or the project already has a `bump`, `release` or `version` script.
 ### `husky/pre-commit`
 
 Runs `check-secrets.mjs` and `check-dependencies.mjs` first (above), then the
-SDG gate against staged changes, blocking commit on BLOCK violations. The gate has four stages, each
-feeding the next:
+SDG gate against staged changes, blocking commit on BLOCK violations. The gate chains the stages
+below, each feeding the next:
 
 ```
 git diff --staged  →  spec-driven-guide gate --prompt  →  <llm-cli>  →  spec-driven-guide gate --check
@@ -392,7 +394,7 @@ absent review command exits 0 with a warning, and a BLOCK verdict still exits 1.
 ### `github-actions/release-please.yml`
 
 Derives the version from the commits, so nobody writes it by hand. On every push
-to the default branch it reads the commits since the last tag, computes the next
+to `main` (edit `branches` for another default branch) it reads the commits since the last tag, computes the next
 version, and opens or updates a **release PR** carrying the version bump and the
 generated `CHANGELOG.md`. Merging that PR tags the release.
 
@@ -438,14 +440,14 @@ then `src/assets/skills/lexicon/`.
 Scope: `src/assets/skills/*.md`, `src/content/**.md` and `.mdx`, `docs/**.md`,
 `README*.md`, `CHANGELOG.md`. Working-state files (`tasks.md`, `context.md`,
 `impact-map.md`, `stack.md`, `troubleshoot.md`, `learned.md`) are excluded, and
-so are `writing-soul.md`, `checklist-soul.md` and the lexicon tree, which quote
-banned instances by design.
+so are `writing-soul.md`, `checklist-soul.md`, `CHANGELOG-archive.md` and the
+lexicon tree, which quote banned instances by design.
 
 Always exits 0; reports go to stderr. When no lexicon resolves, the hook says so
 and names every path it tried, because a run that loaded no list proves nothing.
 
 What the lexicon catches is measured, in the package: `hooks/fixtures/padded-text.en.md` and
-`padded-text.pt-BR.md` hold thirty padded sentences each, and a test in
+`padded-text.pt-BR.md` hold at least thirty padded sentences each, and a test in
 `writing-lint.test.mjs` asserts that each one is flagged by its language's
 entries, or that the fixture excludes it as `exclude: <sentence> | <reason>`
 when an entry would fire on accurate prose. A sentence the lexicon misses
@@ -496,8 +498,10 @@ form it cannot parse, such as `bash -c '...'`, `iex` or
 `Start-Process`, is refused when it names a blocked command: a false refusal
 costs a retry, a false pass costs a push. A search tool (`grep`, `rg`,
 `Select-String`) may still mention them, unless a shell evaluates its output in
-the same line. Quotes are not parsed, so a commit message that names `git push`
-is refused when passed inline; pass it with `git commit -F <file>`.
+the same line. Quoted text is blanked before the check, so a message that only names
+`git push` passes, but quotes are not parsed further: a quoted separator, as in
+`git commit -m "a; git push"`, is refused; pass such a message with
+`git commit -F <file>`.
 
 It is the enforced half of the commit gate in `workflow.md`: the text asks the
 agent to stop before the work leaves its hands, and this hook refuses when the
@@ -580,7 +584,7 @@ export default [
 | `no-nested-ternary`                     | A ternary inside a ternary                                                 |
 | `multiline-ternary`                     | A ternary that spans lines puts each branch on its own line                |
 | `operator-linebreak`                    | Operators end the line, except `?` and `:`, which start it                 |
-| `padding-line-between-statements`       | Blank line required before/after top-level function declarations           |
+| `padding-line-between-statements`       | Blank line required before/after function declarations                     |
 | `prettier`                              | Formatting, through `eslint-plugin-prettier` and the `.prettierrc`         |
 
 Or ask your agent: "wire the SDG ESLint rules into my eslint.config.mjs."
@@ -596,7 +600,7 @@ chmod +x .husky/pre-commit .husky/commit-msg
 ```
 
 Copy the two hooks. Their test, `husky-hooks.test.mjs`, stays in the
-spec-driven-guide package, which runs it against these files on every release.
+spec-driven-guide package, whose `npm test` runs it against these files.
 
 Both hooks run unchanged on husky 9 and on v10. `pre-commit` reviews nothing
 until `SDG_GATE_LLM` carries a command, so a fresh install validates commit
@@ -608,8 +612,8 @@ Turns `release` in `context.md` from `manual` into `derived`. After this the
 agent stops writing version numbers and stops writing `CHANGELOG.md`, because
 the action generates both from the commits.
 
-1. Copy the three files, giving two of them the leading dot they carry at the
-   project root:
+1. Copy the files below, giving the two JSON files the leading dot they carry at
+   the project root:
 
 ```
 mkdir -p .github/workflows
@@ -776,7 +780,7 @@ cp .ai/kit/tooling/biome/biome.json biome.json
 | `useConsistentArrayType` | `T[]` over `Array<T>` (TS)                     |
 
 **Not covered: keep ESLint for these.** Checked against the Biome version the config's
-`$schema` pins, with `preset: "all"`, the full catalog: none of the five produce a diagnostic.
+`$schema` pins, with `preset: "all"`, the full catalog: none of the rules in the table above produce a diagnostic.
 
 | SDG rule                                | Gap in Biome                                                                                |
 | :-------------------------------------- | :------------------------------------------------------------------------------------------ |
@@ -1002,7 +1006,8 @@ the install already put it.
 `.mdx`, `docs/**.md`, `README*.md`, `CHANGELOG.md`.
 **Excluded** (working state): `tasks.md`, `context.md`, `impact-map.md`,
 `stack.md`, `troubleshoot.md`, `learned.md`, plus `writing-soul.md`,
-`checklist-soul.md` and the lexicon tree, which quote banned instances by design.
+`checklist-soul.md`, `CHANGELOG-archive.md` and the lexicon tree, which quote
+banned instances by design.
 
 **Adding a language**: drop `lexicon/<language>.md` next to the existing ones,
 using the same `## Class` headings the soul declares. No code change.

@@ -1,6 +1,6 @@
 # Project Structure
 
-This page names every directory and file that `spec-driven-guide init` writes into a project, what each one is for, and when the agent reads it. It is for the developer deciding what to commit and for the contributor changing the instruction set, who finds here where each installed file comes from under `src/assets/`.
+This page names every directory and file that `spec-driven-guide init` writes into a project, and the two the agent writes later (`session.md`, `impact-map.md`), what each one is for, and when the agent reads it. It is for the developer deciding what to commit and for the contributor changing the instruction set, who finds here where each installed file comes from under `src/assets/`.
 
 ## Fundamental concepts
 
@@ -54,16 +54,16 @@ your-project/
 │       ├── troubleshoot.md      ← Failures, their root cause and the test that pins each (committed)
 │       ├── tasks.md             ← The team's queue: ## Backlog, Decided against (committed)
 │       ├── session.md           ← Where this cycle stopped: ## Now, ## Mode, ## Active, ## Decision Log (gitignored)
-│       └── impact-map.md        ← The files the current plan touches (gitignored)
+│       └── impact-map.md        ← The files the current plan touches; written at Phase PLAN, not by init (gitignored)
 ```
 
-`AGENTS.md` is the only root file written. Claude Code, Codex, Antigravity and the other harnesses in [Harnesses](HARNESSES.md) read it, each under the condition that page names.
+`AGENTS.md` is the only agent-instruction file written at the root; `init` also writes the managed block of `.gitignore` and, on a Node project, the files named below. Claude Code, Codex, Antigravity and the other harnesses in [Harnesses](HARNESSES.md) read it, each under the condition that page names.
 
 The CLI never overwrites it blindly. It recognises its own file by the canonical title line it always emits: without that line the file belongs to the developer, stays untouched, and the governance goes to `AGENTS.sdg.md` for the developer to merge.
 
 `CLAUDE.md` is never written. A pointer an earlier release left behind is removed, because Claude Code reads `AGENTS.md` only while no `CLAUDE.md` exists. A `CLAUDE.md` the developer wrote stays, and `init` warns when it lacks an `@AGENTS.md` import.
 
-On a Node project, `init` also adds `scripts/bump.mjs` and a `bump` script to `package.json`, and, where `.husky/` exists, an `npm test` line to `.husky/pre-push`. `--no-bump` skips all three.
+On a Node project whose `package.json` has no `bump`, `release` or `version` script, `init` also adds `scripts/bump.mjs` and a `bump` script to `package.json`, and, where `.husky/` exists, an `npm test` line to `.husky/pre-push`. `--no-bump` skips all three.
 
 ---
 
@@ -102,18 +102,18 @@ One file per cycle, loaded when its prefix opens the cycle: `sdg-feat.md`, `sdg-
 
 A catalog copied in and wired to nothing. The developer activates each piece by hand, following [`tooling/README.md`](../../src/assets/tooling/README.md).
 
-| Directory             | What it holds                                                                                                                                                                                                                                                                                |
-| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `agents/`             | The fresh-context reviewer, defined once per harness, inert until copied                                                                                                                                                                                                                     |
-| `hooks/`              | `git-guard.mjs`, the enforced half of the commit gate and the ai-driven limits, and the advisory `writing-lint.mjs`                                                                                                                                                                          |
-| `husky/`              | `commit-msg` and `pre-commit` hooks                                                                                                                                                                                                                                                          |
-| `eslint-rules/`       | The local ESLint rules behind the Form check                                                                                                                                                                                                                                                 |
-| `eslint-config/`      | An ESLint snippet and a `.prettierrc`                                                                                                                                                                                                                                                        |
-| `scripts/`            | `bump.mjs`, `prune-backlog.mjs`, `recall-backlog.mjs`, `check-secrets.mjs`, `check-dependencies.mjs` with `dependency-manifests.mjs` and `dependency-registries.mjs`, `check-citations.mjs`, `check-scope.mjs` with `session-mode.mjs`, and `check-update.mjs` with `auto-update-policy.mjs` |
-| `line-endings/`       | A `.gitattributes` and an `.editorconfig` that agree on LF                                                                                                                                                                                                                                   |
-| `gitignore/`          | The managed `.gitignore` block                                                                                                                                                                                                                                                               |
-| `github-actions/`     | A release-please workflow, its config and its manifest, for `derived`                                                                                                                                                                                                                        |
-| `biome/`, `sqlfluff/` | Baseline configs for Biome and SQLFluff                                                                                                                                                                                                                                                      |
+| Directory             | What it holds                                                                                                                                                                                                                                                                                                  |
+| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agents/`             | The fresh-context reviewer, defined once per harness, inert until copied                                                                                                                                                                                                                                       |
+| `hooks/`              | `git-guard.mjs`, the enforced half of the commit gate and the ai-driven limits, and the advisory `writing-lint.mjs`                                                                                                                                                                                            |
+| `husky/`              | `commit-msg` and `pre-commit` hooks                                                                                                                                                                                                                                                                            |
+| `eslint-rules/`       | The local ESLint rules behind the Form check                                                                                                                                                                                                                                                                   |
+| `eslint-config/`      | An ESLint snippet and a `.prettierrc`                                                                                                                                                                                                                                                                          |
+| `scripts/`            | `bump.mjs`, `prune-backlog.mjs`, `recall-backlog.mjs`, `check-secrets.mjs`, `check-dependencies.mjs` with `dependency-manifests.mjs` and `dependency-registries.mjs`, `check-citations.mjs`, `check-scope.mjs` with `session-mode.mjs`, `check-update.mjs` with `auto-update-policy.mjs`, and `set-flavor.mjs` |
+| `line-endings/`       | A `.gitattributes` and an `.editorconfig` that agree on LF                                                                                                                                                                                                                                                     |
+| `gitignore/`          | The managed `.gitignore` block                                                                                                                                                                                                                                                                                 |
+| `github-actions/`     | A release-please workflow, its config and its manifest, for `derived`                                                                                                                                                                                                                                          |
+| `biome/`, `sqlfluff/` | Baseline configs for Biome and SQLFluff                                                                                                                                                                                                                                                                        |
 
 ## .ai/backlog/
 
@@ -133,18 +133,18 @@ The developer and the agent write this directory. It carries state across sessio
 
 `AGENTS.md` and the three files Session Start reads are in context from the first message. Everything else loads when a phase or a domain calls for it.
 
-| Moment        | Files read                                                                                                                                                                                                                                         |
-| :------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Session start | `AGENTS.md`, `.ai/backlog/context.md`, `stack.md`, `session.md`                                                                                                                                                                                    |
-| SPEC          | `templates/workflow.md`, `commands/sdg-<cycle>.md`, `competencies/delivery.md` on a `feat:` that needs it, the `learned.md` and `troubleshoot.md` entries `recall-backlog.mjs` prints for the files in play, and `troubleshoot.md` whole on `fix:` |
-| PLAN          | writes `session.md` and `impact-map.md`                                                                                                                                                                                                            |
-| CODE          | `skills/code-style.md`, `flavors/<chosen>/principles.md`, the domain skills the task touches                                                                                                                                                       |
-| TEST          | the Form items of `code-style.md`; `review.md` for the fresh-context review of an `[M]` or `[L]` change, one touching auth, data or money, or one its author is unsure of                                                                          |
-| END           | `commands/sdg-end.md`, `versioning.md`, the writing skills, `tasks.md`, `learned.md`, `troubleshoot.md`                                                                                                                                            |
+| Moment        | Files read                                                                                                                                                                                                                                                   |
+| :------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Session start | `AGENTS.md`, `.ai/backlog/context.md`, `stack.md`, `session.md`                                                                                                                                                                                              |
+| SPEC          | `templates/workflow.md`, `commands/sdg-<cycle>.md`, `competencies/delivery.md` on a `feat:` that needs it, the `learned.md` and `troubleshoot.md` entries `recall-backlog.mjs` prints for the files in play (never `troubleshoot.md` whole, `fix:` included) |
+| PLAN          | writes `session.md` and `impact-map.md`                                                                                                                                                                                                                      |
+| CODE          | `skills/code-style.md`, `flavors/<chosen>/principles.md`, the domain skills the task touches                                                                                                                                                                 |
+| TEST          | the Form items of `code-style.md`; `review.md` for the fresh-context review of an `[M]` or `[L]` change, one touching auth, data or money, or one its author is unsure of                                                                                    |
+| END           | `commands/sdg-end.md`, `versioning.md`, the writing skills, `tasks.md`, `learned.md`, `troubleshoot.md`                                                                                                                                                      |
 
 ### What it costs
 
-English prose runs at roughly four bytes per token, code at roughly three. A session costs the router and the Session Start files, plus `workflow.md` once a cycle opens, plus the skills each phase loads. Three tests hold that cost to a number someone raises on purpose, and a fourth holds the raise:
+A session costs the router and the Session Start files, plus `workflow.md` once a cycle opens, plus the skills each phase loads. Three tests hold that cost to a number someone raises on purpose, and a fourth holds the raise:
 
 - **Token Budget Guard**, in [`instruction-assembler.test.mjs`](../../src/engine/lib/domain/instruction-assembler.test.mjs), caps the size of `AGENTS.md`.
 - **Phase CODE budget**, in [`context-budget.test.mjs`](../../src/engine/lib/domain/context-budget.test.mjs), caps the router, `workflow.md`, `code-style.md` and the largest flavor measured together.

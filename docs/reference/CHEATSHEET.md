@@ -67,13 +67,16 @@ land: a Node.js + TypeScript API serving a React dashboard
 
 The cycle, step by step:
 
-1. Turns your vision into a scope, in and out, after surveying the code when the project already exists.
-2. Asks you to list every language, runtime and framework with its version (free-form).
-3. Classifies each entry by role (Backend / Frontend / Data / Scripts).
-4. Offers **optional** enrichment from the allow-list below.
-5. Writes `.ai/backlog/stack.md`, which Phase CODE reads on every session. Edit it directly when versions change; no regen needed.
-6. Records in `context.md` who cuts releases (`release`, `manual` when the answer is unclear) and the line endings the repository declares (`eol`).
-7. Writes the ordered epics to `tasks.md`, then stops for your approval before any `feat:`.
+1. Captures your vision, and surveys the code when the project already exists.
+2. Models the product's threats (`security.md`, Phase 0), proposes the ASVS level, and writes `## Security baseline` in `context.md`, dated, with the URL of each allow-list source it read or "not fetched" when you decline.
+3. Asks you to list every language, runtime and framework with its version (free-form).
+4. Classifies each entry by role (Backend / Frontend / Data / Scripts).
+5. Offers **optional** enrichment from the allow-list below, and an advisory lookup per versioned entry at `osv.dev` and `nvd.nist.gov`.
+6. Writes `.ai/backlog/stack.md`, which Phase CODE reads on every session. Edit it directly when versions change; no regen needed.
+7. Records in `context.md` who cuts releases (`release`, `manual` when the answer is unclear) and the line endings the repository declares (`eol`).
+8. Proposes the flavor from what the tree shows (`lite` when nothing points elsewhere) and, when you pick another than the installed one, runs `set-flavor.mjs`.
+9. Draws the scope, in and out.
+10. Writes the ordered epics to `tasks.md`, the security baseline among the foundation tasks, then stops for your approval before any `feat:`.
 
 ### WebFetch allow-list
 
@@ -189,13 +192,17 @@ Once per project, before the first `feat:`. Its phases are its own, and none of 
    │
   SURVEY     the existing code, on legacy projects only
    │
-  SCOPE      the MVP boundary, with what is out named explicitly
+  SECURITY   threat model, ASVS level, ## Security baseline in context.md
    │
   STACK      languages and versions, written to stack.md
    │
+  ARCHITECTURE  the flavor, proposed from evidence
+   │
+  SCOPE      the MVP boundary, with what is out named explicitly
+   │
   BACKLOG    epics split into sequenced feat: tasks
    │
-  STOP       vision, scope, stack and epics, presented              ⏸  you approve
+  STOP       vision, scope, stack, security baseline, flavor and epics  ⏸  you approve
 ```
 
 What you get back: `stack.md` for Phase CODE to load on every later cycle, and a `tasks.md` whose entries are already shaped as the `feat:` prefixes you will type next.

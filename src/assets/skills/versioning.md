@@ -32,7 +32,7 @@ description: Commit shape, release modes and the bump table. Load in Phase END, 
 
 MAJOR breaks a published contract, MINOR adds one, PATCH holds it. The table decides which; judgment decides nothing.
 
-A type releases when its cycle writes a changelog entry, and `chore` and `test` are the two that do not. The release-please config hides exactly those two, `bump.mjs` applies the same levels in both its forms, and `version-table.test.mjs` holds the three to this table.
+A type releases when its cycle writes a changelog entry, and `chore` and `test` are the two that do not. The release-please config hides exactly those two, `bump.mjs` applies the same levels in both its forms, and the package's `version-table.test.mjs` holds the three to this table.
 
 ## Release mode
 
