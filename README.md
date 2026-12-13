@@ -253,6 +253,8 @@ Claude Code reads `AGENTS.md` while no `CLAUDE.md` exists. A `CLAUDE.md` of your
 
 To update, ask the agent in chat to update spec-driven-guide. It runs `npx spec-driven-guide@latest update`, which writes nothing, shows you the plan, and applies it with `--yes` only after your go-ahead; a major version waits for a message that names it.
 
+The kit also keeps itself updated, on by default. At each session start the agent runs `check-update.mjs`, which asks the npm registry at most once a day and sends nothing from the project. A patch or minor release past its cooldown applies on its own between cycles, outside CI, with the files an install writes committed: `update --auto` audits before and after and puts the old kit back if a check fails that did not fail before, then the agent proposes a `chore:` commit and waits for you. Any other newer release is only reported, with the reason it waits. To keep the reports and stop the apply, answer no in the wizard, or pass `--no-auto-update` with `--quick` or `--flavor`; `SDG_AUTO_UPDATE=off` turns the check off.
+
 <details>
 <summary><strong>If you prefer, run it straight from the CLI</strong></summary>
 
@@ -263,6 +265,7 @@ npx spec-driven-guide audit      # Run the governance audit; exits non-zero on a
 npx spec-driven-guide audit --strict  # Same, and a check that skipped fails too (CI runs it)
 npx spec-driven-guide update     # Print the update plan: versions, the CHANGELOG between them, kit files removed
 npx spec-driven-guide update --yes  # Apply that plan with the manifest's selections, then run the audit
+npx spec-driven-guide@<version> update --auto  # What the session-start check runs: apply a patch or minor on its own, undo it if the audit gets worse
 npx spec-driven-guide narrative  # Check the changelog narrative on its own
 npx spec-driven-guide restore    # Rebuild .ai/kit/ from the committed manifest
 npx spec-driven-guide clear      # Remove .ai/ and the root files the CLI wrote

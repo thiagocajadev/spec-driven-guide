@@ -489,6 +489,21 @@ describe("InstructionAssembler", () => {
       );
     });
 
+    it("runs the update check as Session Start step 4", () => {
+      const actual = buildMasterInstructions(baseSelections);
+      const sessionStart = actual.split("## Persistence Policy").at(0);
+
+      const expectedFacts = [true, true];
+      const actualFacts = [
+        sessionStart.includes(
+          "4. Run `node .ai/kit/tooling/scripts/check-update.mjs`.",
+        ),
+        sessionStart.includes("follow `sdg-update.md`, At session start."),
+      ];
+
+      assert.deepEqual(actualFacts, expectedFacts);
+    });
+
     it("references delivery.md (fused competency) and NOT the legacy split files", () => {
       const actual = buildMasterInstructions(baseSelections);
 
@@ -735,8 +750,14 @@ describe("InstructionAssembler", () => {
      * spec-driven-guide arrives with no prefix, like the mode's, so the router
      * names it once, above the no-prefix fallback, and loads `sdg-update.md`
      * only then: 133 bytes, 3583 in the largest flavor, rounded to the next ten.
+     *
+     * why: raised from 3590 by the auto-update run of 2026-12-13, with the
+     * developer's approval by name. Session Start step 4 runs the update
+     * check, which has to happen before any task, so it sits in the router;
+     * the command's rules load only on an `Apply:` line: 160 bytes, 3743 in
+     * the largest flavor, rounded to the next ten.
      */
-    const TOKEN_BUDGET_BYTES = 3590;
+    const TOKEN_BUDGET_BYTES = 3750;
 
     it(`should stay under ${TOKEN_BUDGET_BYTES} bytes`, () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);

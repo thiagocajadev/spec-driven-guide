@@ -254,6 +254,8 @@ O `npx spec-driven-guide` abre um menu cuja opção **Settings** roda a auditori
 
 Para atualizar, peça ao agente no chat que atualize o spec-driven-guide. Ele roda `npx spec-driven-guide@latest update`, que não escreve nada, mostra o plano a você e só o aplica com `--yes` depois do seu sinal verde; uma versão major espera uma mensagem que a nomeie.
 
+O kit também se mantém atualizado, ligado por padrão. A cada início de sessão o agente roda `check-update.mjs`, que consulta o registry do npm no máximo uma vez por dia e não envia nada do projeto. Uma versão patch ou minor que passou do período de espera é aplicada sozinha entre ciclos, fora de CI, com os arquivos que a instalação escreve já commitados: o `update --auto` roda a auditoria antes e depois e devolve o kit antigo se falhar um check que antes passava; depois o agente propõe um commit `chore:` e espera por você. Qualquer outra versão nova só é avisada, com o motivo da espera. Para manter os avisos sem aplicar, responda não no wizard ou passe `--no-auto-update` com `--quick` ou `--flavor`; `SDG_AUTO_UPDATE=off` desliga a checagem.
+
 <details>
 <summary><strong>Se preferir, rode direto pelo CLI</strong></summary>
 
@@ -264,6 +266,7 @@ npx spec-driven-guide audit      # Rodar a auditoria de governança; sai com err
 npx spec-driven-guide audit --strict  # A mesma, e uma checagem que pulou também falha (o CI roda assim)
 npx spec-driven-guide update     # Mostrar o plano de atualização: versões, o CHANGELOG entre elas, arquivos do kit que saem
 npx spec-driven-guide update --yes  # Aplicar esse plano com as escolhas do manifesto, depois rodar a auditoria
+npx spec-driven-guide@<version> update --auto  # O que a checagem do início de sessão roda: aplica patch ou minor sozinho e desfaz se a auditoria piorar
 npx spec-driven-guide narrative  # Checar só a narrativa do changelog
 npx spec-driven-guide restore    # Reconstruir .ai/kit/ a partir do manifesto commitado
 npx spec-driven-guide clear      # Remover o .ai/ e os arquivos de raiz que o CLI escreveu

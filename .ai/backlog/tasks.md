@@ -24,6 +24,7 @@
 
 ## Done
 
+- [DONE] feat: auto-update, epic E4, the session-start check (2026-12-13, branch `ai-driven/auto-update`, not pushed). Router step 4 runs `check-update.mjs`, which asks the registry once a day and prints `Apply:` with the pinned `update --auto` or the reason a release waits; `sdg-update.md` says what the agent does with each line.
 - [DONE] feat: auto-update, epic E3, `update --auto` (2026-12-13, branch `ai-driven/auto-update`, not pushed). Re-judges its release by the policy, snapshots to `tmp/sdg/`, audits before and after, and rolls back on a new failing check or a throwing install.
 - [DONE] feat: auto-update, epic E2, the policy and the registry reader (2026-12-13, branch `ai-driven/auto-update`, not pushed). `auto-update-policy.mjs` reads the releases, picks the newest of the installed major past a seven-day cooldown, and returns `skipped`, `current`, `notify` or `apply`.
 - [DONE] feat: auto-update, epic E1, the opt-out recorded (2026-12-13, branch `ai-driven/auto-update`, not pushed). The wizard step and `init --no-auto-update` write `selections.autoUpdate`, which a re-install keeps; absent reads as on.

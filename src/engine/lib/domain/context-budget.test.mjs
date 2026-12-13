@@ -82,8 +82,12 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: raised from 33240 by epic 7 of the same run, with the developer's
  * approval by name. The Scope lock row says `check-scope` warns in a guided
  * cycle, which widens the same column by two: 33246, rounded to the next ten.
+ *
+ * why: raised from 33250 by the auto-update run (2026-12-13), with the
+ * developer's approval by name. The router's Session Start step 4 runs the
+ * update check before any task (160 bytes): 33406, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 33250;
+const PHASE_CODE_BUDGET_BYTES = 33410;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

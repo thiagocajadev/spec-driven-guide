@@ -181,7 +181,8 @@ function buildMasterInstructions(selections) {
 
       1. Read \`.ai/backlog/context.md\`: project brief. If missing, generate from the build manifest + \`README.md\`.
       2. Read \`.ai/backlog/stack.md\`: developer-curated stack declarations.
-      3. Read \`.ai/backlog/session.md\`: \`## Now\` holds the objective; check for \`[IN_PROGRESS]\`. If found: load workflow.md and resume. The queue behind it is \`tasks.md\`.`;
+      3. Read \`.ai/backlog/session.md\`: \`## Now\` holds the objective; check for \`[IN_PROGRESS]\`. If found: load workflow.md and resume. The queue behind it is \`tasks.md\`.
+      4. Run \`node .ai/kit/tooling/scripts/check-update.mjs\`. Relay a line that names a newer release; on an \`Apply:\` line, follow \`sdg-update.md\`, At session start.`;
 
     return sessionStartString;
   }

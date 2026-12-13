@@ -36,14 +36,21 @@ import { LoadMeasure } from "./load-measure.mjs";
  * approval by name. The Scope lock row says `check-scope` warns in a guided
  * cycle and widens the column by two (12 bytes): audit 19968, docs 44689,
  * end 48701, feat 18964, fix 19452, land 48909, each rounded up to the next ten.
+ *
+ * why: re-measured by the auto-update run (2026-12-13), with the developer's
+ * approval by name. The router's Session Start step 4 runs the update check
+ * (160 bytes in every route): audit 20128, docs 44849, end 48861, feat 19124,
+ * fix 19612, land 49069. `sdg-update.md` gained its At session start section,
+ * the rules for the check's verdicts: `update:` 7489. Each is rounded up to
+ * the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 19970;
-const DOCS_LOAD_BUDGET_BYTES = 44690;
-const END_LOAD_BUDGET_BYTES = 48710;
-const FEAT_LOAD_BUDGET_BYTES = 18970;
-const FIX_LOAD_BUDGET_BYTES = 19460;
-const LAND_LOAD_BUDGET_BYTES = 48910;
-const UPDATE_LOAD_BUDGET_BYTES = 5790;
+const AUDIT_LOAD_BUDGET_BYTES = 20130;
+const DOCS_LOAD_BUDGET_BYTES = 44850;
+const END_LOAD_BUDGET_BYTES = 48870;
+const FEAT_LOAD_BUDGET_BYTES = 19130;
+const FIX_LOAD_BUDGET_BYTES = 19620;
+const LAND_LOAD_BUDGET_BYTES = 49070;
+const UPDATE_LOAD_BUDGET_BYTES = 7490;
 
 const CYCLE_LOAD_BUDGETS = {
   audit: AUDIT_LOAD_BUDGET_BYTES,

@@ -24,6 +24,9 @@ npx spec-driven-guide init --flavor mvc --dry-run
 # Skip scripts/bump.mjs and the bump script in package.json
 npx spec-driven-guide init --quick --no-bump
 
+# Keep the update reports, never let the kit apply a release on its own
+npx spec-driven-guide init --quick --no-auto-update
+
 # After cloning a project that already uses SDG (.ai/kit/ is not in git)
 npx spec-driven-guide restore
 ```
@@ -92,6 +95,8 @@ npx spec-driven-guide update     # Print the update plan and write nothing: the 
                                  # the CHANGELOG sections between them, the kit files applying removes, and
                                  # the migration guide of each major it crosses
 npx spec-driven-guide update --yes  # Apply that plan with the manifest's selections, then run the audit
+npx spec-driven-guide@<version> update --auto  # Apply a patch or minor on its own: refuses unless the policy allows it,
+                                 # audits before and after, and puts the old kit back if the audit gets worse
 npx spec-driven-guide narrative  # Check the changelog narrative on its own
 npx spec-driven-guide clear      # Remove .ai/ and the root files the CLI wrote
 ```
@@ -116,6 +121,8 @@ Prefix your message to the AI Agent to activate the corresponding governance cyc
 | No prefix                             | n/a             | Agent asks: "feat, fix, docs, audit, or land?", then proceeds.                                                                                                            |
 
 > The argument after `end:` is optional. Bare `end:` runs the END checklist; anything after it is context for that closure.
+
+> **Auto-update.** At every session start the agent runs `node .ai/kit/tooling/scripts/check-update.mjs`, which asks the npm registry at most once a day. A patch or minor release past its cooldown prints an `Apply:` line: the agent runs it between cycles, reports the audit, and proposes a `chore:` commit for your approval. Every other newer release is reported with the reason it waits. `--no-auto-update` keeps the reports and stops the apply; `SDG_AUTO_UPDATE=off` turns the check off, and `CI` skips it.
 
 ---
 
