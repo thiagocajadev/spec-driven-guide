@@ -59,7 +59,7 @@ A developer meeting the guide for the first time reads from the top: Thiago and 
 | **Flavor**         | The architectural shape of the project, chosen at install: vertical slice, MVC, lite, or legacy                                                                                                                                 |
 | **Work Checklist** | The Form items in `code-style.md`: the shape the code takes from its first line, verified at TEST                                                                                                                               |
 | **Backlog**        | `.ai/backlog/`, what you and the agent write about this project: brief, stack, patterns, failures and the task queue. Versioned, so the team reads it, apart from `session.md` and `impact-map.md`, which hold one developer's cycle and stay out of git                                                                           |
-| **Kit**            | `.ai/kit/`, what the CLI installs: skills, protocol, commands and tooling. Rewritten on every install and restored from the manifest, so it stays out of git                                                                    |
+| **Kit**            | `.ai/kit/`, what the CLI installs: skills, protocol, commands and tooling. Rewritten on every install and committed with the project, so a clone carries it and a pull request shows every change to it |
 | **Harness**        | Everything around the model: the guides that steer it before it acts, the sensors that check it after, and the memory it carries. SDG is the portable layer of it; Claude Code, Codex or Antigravity is the runtime it installs into |
 
 </details>
@@ -147,7 +147,7 @@ Install it once per project, at the root of each repository. The backlog, the ma
 
 Outside `.ai/`, `init` writes `AGENTS.md`, or the `AGENTS.sdg.md` sidecar beside one you wrote, and the managed block of `.gitignore`; it removes the `CLAUDE.md` pointer earlier releases left; and on a Node project it adds `scripts/bump.mjs`, a `bump` script in `package.json` and, where `.husky/` exists, an `npm test` line in `.husky/pre-push`, all of which `--no-bump` skips. Nothing else outside `.ai/` is touched.
 
-> **Cloning a project that already uses SDG?** `.ai/kit/` is not in git. Run `npx spec-driven-guide restore` once after the clone: it rebuilds the kit from the committed manifest, at the pinned version. `AGENTS.md` tells the agent the same when the kit is missing.
+> **Cloning a project that already uses SDG?** Nothing to run: `.ai/kit/` is committed, so the clone has the kit and its hooks. When `audit` flags a changed kit, `npx spec-driven-guide@<pinned version> restore` repairs it to the release `.ai/.sdg-manifest.json` pins. Upgrading from v11, where the kit stayed out of git: [MIGRATION-v12.md](docs/guides/MIGRATION-v12.md).
 
 The full tree `init` writes, with the role of each file, is in [Project Structure](docs/reference/PROJECT-STRUCTURE.md#installed-tree).
 
@@ -267,7 +267,7 @@ npx spec-driven-guide update     # Print the update plan: versions, the CHANGELO
 npx spec-driven-guide update --yes  # Apply that plan with the manifest's selections, then run the audit
 npx spec-driven-guide@<version> update --auto  # What the session-start check runs: apply a patch or minor on its own, undo it if the audit gets worse
 npx spec-driven-guide narrative  # Check the changelog narrative on its own
-npx spec-driven-guide restore    # Rebuild .ai/kit/ from the committed manifest
+npx spec-driven-guide@<pin> restore   # Repair .ai/kit/ to the release the manifest pins
 npx spec-driven-guide clear      # Remove .ai/ and the root files the CLI wrote
 ```
 

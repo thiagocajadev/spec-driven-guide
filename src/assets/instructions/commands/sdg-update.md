@@ -32,4 +32,4 @@ The same files `init` never touches: `.ai/backlog/`, the project's memory, apart
 ## When it refuses
 
 - No manifest: the project has no install yet. Run `npx spec-driven-guide init`.
-- The CLI is older than the installed release: an update never moves back. `npx spec-driven-guide@<installed> restore` rebuilds the installed one.
+- The CLI is older than the installed release: an update never moves back, and the committed kit stays on the installed one.

@@ -40,9 +40,11 @@ const REGISTRY_HEADERS = {
 const RELEASE_VERSION = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
 const OFF_VALUES = new Set(["off", "0", "false"]);
 const FALSE_VALUES = new Set(["", "0", "false"]);
-// why: every path an install may write outside the git-ignored kit. A change
-// waiting in any of them would be mixed into the update's own diff.
+// why: every path an install may write. The kit is committed from v12 on, so a
+// local edit waiting in it, or in any other of them, would be overwritten or
+// mixed into the update's own diff.
 const INSTALL_WRITTEN_PATHS = [
+  ".ai/kit",
   ".ai/.sdg-manifest.json",
   "AGENTS.md",
   "AGENTS.sdg.md",

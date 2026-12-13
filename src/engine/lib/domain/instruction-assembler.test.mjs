@@ -26,7 +26,6 @@ const {
 } = InstructionAssembler;
 
 const VOLATILE_ENTRIES = [
-  ".ai/kit/",
   ".ai/backlog/session.md",
   ".ai/backlog/impact-map.md",
 ];
@@ -467,6 +466,31 @@ describe("InstructionAssembler", () => {
 
       assert.ok(hasCodeStyleRef);
       assert.ok(hasWorkflowRef);
+    });
+
+    it("routes the chosen flavor under flavors/<name>/", () => {
+      const inputSelections = { flavor: "mvc" };
+
+      const expectedRoute = ".ai/kit/instructions/flavors/mvc/principles.md";
+      const actual = buildMasterInstructions(inputSelections);
+      const actualHasRoute = actual.includes(expectedRoute);
+      const actualHasSingularRoute = actual.includes("instructions/flavor/");
+      const expectedHasSingularRoute = false;
+
+      assert.ok(actualHasRoute);
+      assert.equal(actualHasSingularRoute, expectedHasSingularRoute);
+    });
+
+    it("says the kit is committed and how a flagged kit is repaired", () => {
+      const actual = buildMasterInstructions(baseSelections);
+
+      const expectedRepair = "run the `restore` command it prints";
+      const actualHasRepair = actual.includes(expectedRepair);
+      const actualCallsKitUnversioned = actual.includes("is not versioned");
+      const expectedCallsKitUnversioned = false;
+
+      assert.ok(actualHasRepair);
+      assert.equal(actualCallsKitUnversioned, expectedCallsKitUnversioned);
     });
 
     it("does NOT reference removed staff-dna.md skill", () => {
@@ -1080,6 +1104,76 @@ describe("InstructionAssembler", () => {
         const expectedMissing = [];
 
         assert.deepEqual(actualMissing, expectedMissing);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("leaves the kit to git, so a fresh clone carries it", () => {
+      const tmpDir = makeTempDir();
+
+      try {
+        writeGitignore(tmpDir);
+
+        const actualLines = readGitignore(tmpDir).split("\n");
+        const actualIgnoresKit = actualLines.includes(".ai/kit/");
+
+        const expectedIgnoresKit = false;
+
+        assert.equal(actualIgnoresKit, expectedIgnoresKit);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("keeps a .ai/kit/ line the developer wrote outside the markers", () => {
+      const tmpDir = makeTempDir();
+      const developerContent = ["node_modules/", ".ai/kit/", ""].join("\n");
+
+      try {
+        fileSystem.writeFileSync(gitignorePathOf(tmpDir), developerContent);
+
+        writeGitignore(tmpDir);
+
+        const actualContent = readGitignore(tmpDir);
+        const actualDeveloperBody = actualContent.slice(
+          0,
+          actualContent.indexOf("# >>> spec-driven-guide"),
+        );
+
+        const actualKeepsOptOut = actualDeveloperBody
+          .split("\n")
+          .includes(".ai/kit/");
+
+        const expectedKeepsOptOut = true;
+
+        assert.equal(actualKeepsOptOut, expectedKeepsOptOut);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("drops the kit line an earlier release wrote inside the markers", () => {
+      const tmpDir = makeTempDir();
+      const earlierBlock = [
+        "# >>> spec-driven-guide, managed block",
+        "# SDG kit: written by the CLI, pinned by the manifest",
+        ".ai/kit/",
+        "# <<< spec-driven-guide",
+        "",
+      ].join("\n");
+
+      try {
+        fileSystem.writeFileSync(gitignorePathOf(tmpDir), earlierBlock);
+
+        writeGitignore(tmpDir);
+
+        const actualLines = readGitignore(tmpDir).split("\n");
+        const actualIgnoresKit = actualLines.includes(".ai/kit/");
+
+        const expectedIgnoresKit = false;
+
+        assert.equal(actualIgnoresKit, expectedIgnoresKit);
       } finally {
         cleanup(tmpDir);
       }

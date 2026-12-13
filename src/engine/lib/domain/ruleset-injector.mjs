@@ -13,6 +13,7 @@ const SOURCE_INSTRUCTIONS = path.join(SOURCE_ASSETS, "instructions");
 const SOURCE_SKILLS = path.join(SOURCE_ASSETS, "skills");
 const SOURCE_COMMANDS = path.join(SOURCE_INSTRUCTIONS, "commands");
 const SOURCE_COMPETENCIES = path.join(SOURCE_INSTRUCTIONS, "competencies");
+const SOURCE_FLAVORS = path.join(SOURCE_INSTRUCTIONS, "flavors");
 
 function prepareProjectStructure(targetDirectory) {
   const instructionsDir = resolveKitPath(targetDirectory, "instructions");
@@ -24,8 +25,12 @@ function prepareProjectStructure(targetDirectory) {
   fileSystem.mkdirSync(skillsDir, { recursive: true });
 }
 
-function injectRulesets(targetDirectory, selections) {
-  const { flavor } = selections;
+/**
+ * why: all four flavors ship, whichever one init chose, so the kit a team
+ * commits is the same for every selection and a flavor switch rewrites one
+ * router line instead of the tree.
+ */
+function injectRulesets(targetDirectory) {
   const projectAiInstructions = resolveKitPath(targetDirectory, "instructions");
 
   const projectAiSkills = resolveKitPath(targetDirectory, "skills");
@@ -34,9 +39,11 @@ function injectRulesets(targetDirectory, selections) {
     copyRecursiveSync(SOURCE_SKILLS, projectAiSkills);
   }
 
-  const flavorSrc = path.join(SOURCE_INSTRUCTIONS, "flavors", flavor);
-  if (fileSystem.existsSync(flavorSrc)) {
-    copyRecursiveSync(flavorSrc, path.join(projectAiInstructions, "flavor"));
+  if (fileSystem.existsSync(SOURCE_FLAVORS)) {
+    copyRecursiveSync(
+      SOURCE_FLAVORS,
+      path.join(projectAiInstructions, "flavors"),
+    );
   }
 
   injectCompetencies(projectAiInstructions);
@@ -57,7 +64,7 @@ function injectRulesets(targetDirectory, selections) {
 function collectOutputSummary() {
   const directories = [
     ".ai/kit/skills/",
-    ".ai/kit/instructions/flavor/",
+    ".ai/kit/instructions/flavors/",
     ".ai/kit/instructions/competencies/",
     ".ai/kit/instructions/templates/",
     ".ai/kit/commands/",

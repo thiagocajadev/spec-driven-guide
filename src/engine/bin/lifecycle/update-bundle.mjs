@@ -34,8 +34,12 @@ const PACKAGE_ROOT = path.join(getDirname(import.meta.url), "../../../..");
 const CHANGELOG_PATH = path.join(PACKAGE_ROOT, "CHANGELOG.md");
 const GUIDES_DIRECTORY = path.join(PACKAGE_ROOT, "docs", "guides");
 const RELEASE_HEADING = /^## \[(\d+\.\d+\.\d+)\]/;
-const SNAPSHOT_PATHS = [".ai/kit", ...INSTALL_WRITTEN_PATHS];
+const SNAPSHOT_PATHS = INSTALL_WRITTEN_PATHS;
 const NO_SELECTION = { eligible: null, cooling: null, newerMajor: null };
+// why: the kit is committed from v12 on, so an update left half-committed
+// splits the release across commits and the audit flags the half left out.
+const KIT_COMMIT_REMINDER =
+  "\n  Commit .ai/kit/ with the rest of the update, in one commit; `git diff -- .ai/kit` shows what the release changed.\n";
 
 async function update(targetDirectory = process.cwd(), options = {}) {
   const updateOutcome = await orchestrateUpdate(targetDirectory, options);
@@ -324,6 +328,8 @@ async function applyUpdate(targetDirectory, manifest, plan) {
   });
 
   await auditWhereItReads(targetDirectory);
+
+  console.log(KIT_COMMIT_REMINDER);
 
   const appliedPlan = success(plan);
   return appliedPlan;

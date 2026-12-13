@@ -7,7 +7,13 @@ import path from "node:path";
 
 import { ManifestUtils } from "./manifest-utils.mjs";
 
-const { computeHashes, hashFile, loadManifest } = ManifestUtils;
+const {
+  computeHashes,
+  hashFile,
+  hashFileAsLf,
+  isPackageOnlyAsset,
+  loadManifest,
+} = ManifestUtils;
 
 /**
  * why: `.ai/` holds two owners. `.ai/backlog/` is the project's and is versioned;
@@ -18,10 +24,14 @@ const { computeHashes, hashFile, loadManifest } = ManifestUtils;
  */
 const KIT_SEGMENTS = [".ai", "kit"];
 
+// why: a file manager writes these into any folder it opens; neither an agent
+// nor a hook reads them, so finding one in the kit is not a stray file.
+const OS_METADATA_FILES = new Set([".DS_Store", "Thumbs.db", "desktop.ini"]);
+
 /**
  * why: manifest keys are independent of layout, so a family table maps each one
- * onto the directory the injector writes it into. `flavor` is singular on disk:
- * only the flavor chosen at init is ever emitted.
+ * onto the directory the injector writes it into. Every flavor is emitted
+ * under `flavors/<name>/`; the router names the one init chose.
  */
 const MANIFEST_FAMILY_DIRECTORIES = {
   skills: ["skills"],
@@ -29,7 +39,7 @@ const MANIFEST_FAMILY_DIRECTORIES = {
   tooling: ["tooling"],
   templates: ["instructions", "templates"],
   competencies: ["instructions", "competencies"],
-  flavor: ["instructions", "flavor"],
+  flavors: ["instructions", "flavors"],
 };
 
 function resolveKitDirectory(targetDirectory) {
@@ -61,6 +71,23 @@ function clearKit(targetDirectory, selections) {
  * the same list, which keeps the plan and the install from disagreeing.
  */
 function listOffCanonFiles(targetDirectory, selections) {
+  const strayFiles = listStrayFiles(targetDirectory, computeHashes(selections));
+
+  // why: a kit from before v12 carried the package's tests; the CLI wrote
+  // them, so dropping them is not a removal worth showing the developer.
+  const offCanonFiles = strayFiles.filter(
+    (relativePath) => !isPackageOnlyAsset(relativePath),
+  );
+
+  return offCanonFiles;
+}
+
+/**
+ * Names every file in the kit that the given hashes do not pin, test files
+ * included. The audit reads it whole: a file nobody pinned is one a pull
+ * request added.
+ */
+function listStrayFiles(targetDirectory, contentHashes) {
   const kitDirectory = resolveKitDirectory(targetDirectory);
 
   if (!fileSystem.existsSync(kitDirectory)) {
@@ -68,11 +95,12 @@ function listOffCanonFiles(targetDirectory, selections) {
     return emptyKit;
   }
 
-  const previousFiles = listFilesRecursively(kitDirectory, "");
-  const canonKeys = Object.keys(computeHashes(selections));
+  const kitFiles = listFilesRecursively(kitDirectory, "").filter(
+    (relativePath) => !OS_METADATA_FILES.has(path.basename(relativePath)),
+  );
 
-  const offCanonFiles = collectOffCanonFiles(previousFiles, canonKeys);
-  return offCanonFiles;
+  const strayFiles = collectOffCanonFiles(kitFiles, Object.keys(contentHashes));
+  return strayFiles;
 }
 
 function wipeKitDirectory(targetDirectory) {
@@ -198,9 +226,12 @@ function verifyAgainstManifest(targetDirectory, contentHashes) {
     }
 
     const emittedPath = resolveKitPath(targetDirectory, relativePath);
-    const actualHash = hashFile(emittedPath);
 
-    if (actualHash !== expectedHash) {
+    const isMatch =
+      hashFile(emittedPath) === expectedHash ||
+      hashFileAsLf(emittedPath) === expectedHash;
+
+    if (!isMatch) {
       mismatchedFiles.push(manifestKey);
     }
   }
@@ -232,6 +263,7 @@ export const KitEmission = {
   resolveKitPath,
   clearKit,
   listOffCanonFiles,
+  listStrayFiles,
   migrateLegacyTree,
   verifyAgainstManifest,
 };

@@ -6,7 +6,7 @@ This page names every directory and file that `spec-driven-guide init` writes in
 
 | Concept      | What it is                                                                                                                    |
 | :----------- | :---------------------------------------------------------------------------------------------------------------------------- |
-| **Kit**      | `.ai/kit/`, what the CLI installs. Cleared and rewritten on every install, gitignored                                         |
+| **Kit**      | `.ai/kit/`, what the CLI installs. Cleared and rewritten on every install, committed with the project                         |
 | **Backlog**  | `.ai/backlog/`, what the developer and the agent write about the project. Versioned, except two files                         |
 | **Manifest** | `.ai/.sdg-manifest.json`, the installed version, the selections and one hash per file. Committed                              |
 | **Skill**    | One file in `.ai/kit/skills/` with a ruleset for one domain, loaded only when a cycle needs it                                |
@@ -19,7 +19,7 @@ your-project/
 ├── AGENTS.md                    ← The router: session start, cycle prefixes, skill registry (committed)
 ├── .ai/
 │   ├── .sdg-manifest.json       ← The pin: version, selections, one hash per file (committed)
-│   ├── kit/                     ← The CLI writes it, and rewrites it on every install (gitignored)
+│   ├── kit/                     ← The CLI writes it, and rewrites it on every install (committed)
 │   │   ├── skills/              ← Engineering skills, loaded on demand
 │   │   │   ├── code-style.md    ← Code style, the YAGNI ladder and the Work Checklist (Form)
 │   │   │   ├── testing.md       ← Test structure, regression tests, unit and integration boundaries
@@ -42,10 +42,10 @@ your-project/
 │   │   │   └── lexicon/         ← Defect instances, one file per language
 │   │   ├── instructions/
 │   │   │   ├── templates/       ← workflow.md, agent-roles.md, ai-driven.md, backlog seeds
-│   │   │   ├── flavor/          ← principles.md for the flavor chosen at init
+│   │   │   ├── flavors/         ← principles.md of all four flavors; the router names the one chosen
 │   │   │   └── competencies/    ← delivery.md: BFF envelope and UI contract
 │   │   ├── commands/            ← One file per cycle (feat, fix, docs, audit, land, end), and update
-│   │   └── tooling/             ← Hooks, lint rules, release scripts, reviewer agents, samples. Nothing wired by default
+│   │   └── tooling/             ← Hooks, lint rules, release scripts, reviewer agents, samples. No tests. Nothing wired by default
 │   └── backlog/                 ← The developer and the agent write it, classified by volatility
 │       ├── context.md           ← Project brief: vision, commands, decisions (committed)
 │       ├── stack.md             ← Languages, runtimes and versions, written by land: (committed)
@@ -86,7 +86,7 @@ Each skill is a self-contained ruleset that opens with `name` and `description` 
 - **`templates/agent-roles.md`**: the handoff for a subagent that takes CODE and TEST. Loaded only when the agent delegates.
 - **`templates/ai-driven.md`**: the ai-driven mode, every approval moved to the front of the run. Loaded only when a developer message turns the mode on, or while `## Mode` in `session.md` holds it.
 - **`templates/backlog/`**: the seeds for the files in `.ai/backlog/`, written only when the file does not exist yet.
-- **`flavor/principles.md`**: the architectural flavor chosen at init (`vertical-slice`, `mvc`, `lite` or `legacy`), which says where logic belongs. The quick reference lists [the pipeline of each one](CHEATSHEET.md#architecture-flavors---flavor).
+- **`flavors/<name>/principles.md`**: the four architectural flavors (`vertical-slice`, `mvc`, `lite` and `legacy`), each saying where logic belongs. All four ship; the router names the one chosen at init. The quick reference lists [the pipeline of each one](CHEATSHEET.md#architecture-flavors---flavor).
 - **`competencies/delivery.md`**: both sides of the delivery contract. Its Backend section holds the BFF response envelope and the execution flow; its Frontend section holds the wireframe discipline and the HTTP integration path. A `feat:` SPEC loads the half that matches the task.
 
 There is no idiom catalog per language. The stack lives in `.ai/backlog/stack.md`, written by the `land:` cycle.
@@ -137,7 +137,7 @@ The developer and the agent write this directory. It carries state across sessio
 | Session start | `AGENTS.md`, `.ai/backlog/context.md`, `stack.md`, `session.md`                                                                                                                                                                                    |
 | SPEC          | `templates/workflow.md`, `commands/sdg-<cycle>.md`, `competencies/delivery.md` on a `feat:` that needs it, the `learned.md` and `troubleshoot.md` entries `recall-backlog.mjs` prints for the files in play, and `troubleshoot.md` whole on `fix:` |
 | PLAN          | writes `session.md` and `impact-map.md`                                                                                                                                                                                                            |
-| CODE          | `skills/code-style.md`, `flavor/principles.md`, the domain skills the task touches                                                                                                                                                                 |
+| CODE          | `skills/code-style.md`, `flavors/<chosen>/principles.md`, the domain skills the task touches                                                                                                                                                       |
 | TEST          | the Form items of `code-style.md`; `review.md` for the fresh-context review of an `[M]` or `[L]` change, one touching auth, data or money, or one its author is unsure of                                                                          |
 | END           | `commands/sdg-end.md`, `versioning.md`, the writing skills, `tasks.md`, `learned.md`, `troubleshoot.md`                                                                                                                                            |
 

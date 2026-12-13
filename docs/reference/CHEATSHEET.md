@@ -27,8 +27,8 @@ npx spec-driven-guide init --quick --no-bump
 # Keep the update reports, never let the kit apply a release on its own
 npx spec-driven-guide init --quick --no-auto-update
 
-# After cloning a project that already uses SDG (.ai/kit/ is not in git)
-npx spec-driven-guide restore
+# When audit flags a changed .ai/kit/ (the kit is committed; a clone needs nothing)
+npx spec-driven-guide@<pinned version> restore
 ```
 
 After install, open the agent chat and run `land: <one-line vision>`. The agent elicits the stack, writes `.ai/backlog/stack.md`, and seeds the backlog.
@@ -87,7 +87,7 @@ git diff --staged | npx spec-driven-guide gate --prompt | <llm-cli> | npx spec-d
                                  # --prompt prints the review prompt; --check reads the verdict, exit 1 blocks;
                                  # --strict, with --check, also fails when the verdict cannot be read
 npx spec-driven-guide review     # Detect drift between local rules and source engine
-npx spec-driven-guide restore    # Rebuild .ai/kit/ from the committed manifest
+npx spec-driven-guide@<pin> restore   # Repair .ai/kit/ to the release the manifest pins
 npx spec-driven-guide audit      # Run the governance audit; exits non-zero on any gap, never on a warning (⚠️)
 npx spec-driven-guide audit --skip-hygiene  # Same, without lint and tests (when the caller already ran them)
 npx spec-driven-guide audit --strict  # Same, and a check that skipped fails too; CI runs it this way

@@ -861,7 +861,7 @@ function listSummaryEntries(results) {
       label: "Kit Sync",
       verdict: { ...results.drift, isSkipped: isDriftSkipped },
       reason: isDriftSkipped
-        ? "skipped: no manifest"
+        ? (results.drift.value.reason ?? "skipped: no manifest")
         : results.drift.error?.message?.message,
     },
     {

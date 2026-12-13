@@ -298,8 +298,14 @@ describe("Updater, end to end on a fixture project", () => {
         applyOutput.includes("AUDIT SUMMARY") &&
         !applyOutput.includes("Run the audit in the updated project");
 
+      const expectedCommitReminder =
+        "Commit .ai/kit/ with the rest of the update";
+
+      const actualRemindsCommit = applyOutput.includes(expectedCommitReminder);
+
       assert.deepEqual(actualStatuses, expectedStatuses, applyOutput);
       assert.equal(actualAuditRan, expectedAuditRan);
+      assert.ok(actualRemindsCommit);
       assert.deepEqual(actualPlanMissing, expectedPlanMissing);
       assert.deepEqual(treeAfterPlan, treeBeforePlan);
       assert.deepEqual(backlogAfterApply, backlogBeforeApply);

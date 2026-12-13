@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fileSystem from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { createHash } from "node:crypto";
 
 import { KitEmission } from "./kit-emission.mjs";
 
@@ -10,6 +11,7 @@ const {
   resolveKitPath,
   clearKit,
   listOffCanonFiles,
+  listStrayFiles,
   migrateLegacyTree,
   verifyAgainstManifest,
 } = KitEmission;
@@ -118,6 +120,45 @@ describe("KitEmission", () => {
       }
     });
 
+    it("leaves out a test file an earlier release wrote into the kit", () => {
+      const tmpDir = makeTempDir();
+      seedFile(
+        resolveKitPath(tmpDir, "tooling", "scripts", "bump.test.mjs"),
+        "export {};\n",
+      );
+
+      try {
+        const actualListed = listOffCanonFiles(tmpDir, SELECTIONS);
+        const expectedListed = [];
+
+        assert.deepEqual(actualListed, expectedListed);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("keeps every flavor in the canon, whichever one was chosen", () => {
+      const tmpDir = makeTempDir();
+      const otherFlavor = resolveKitPath(
+        tmpDir,
+        "instructions",
+        "flavors",
+        "mvc",
+        "principles.md",
+      );
+
+      seedFile(otherFlavor, "# mvc\n");
+
+      try {
+        const actualListed = listOffCanonFiles(tmpDir, SELECTIONS);
+        const expectedListed = [];
+
+        assert.deepEqual(actualListed, expectedListed);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
     it("lists nothing when there is no kit yet", () => {
       const tmpDir = makeTempDir();
 
@@ -194,6 +235,39 @@ describe("KitEmission", () => {
     });
   });
 
+  describe("listStrayFiles()", () => {
+    it("names a test file the hashes do not pin, unlike the removal report", () => {
+      const tmpDir = makeTempDir();
+      seedFile(
+        resolveKitPath(tmpDir, "tooling", "planted.test.mjs"),
+        "export {};\n",
+      );
+
+      try {
+        const actualStray = listStrayFiles(tmpDir, {});
+        const expectedStray = [path.join("tooling", "planted.test.mjs")];
+
+        assert.deepEqual(actualStray, expectedStray);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("ignores the metadata a file manager leaves in a folder", () => {
+      const tmpDir = makeTempDir();
+      seedFile(resolveKitPath(tmpDir, "skills", ".DS_Store"), "");
+
+      try {
+        const actualStray = listStrayFiles(tmpDir, {});
+        const expectedStray = [];
+
+        assert.deepEqual(actualStray, expectedStray);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+  });
+
   describe("verifyAgainstManifest()", () => {
     it("names a file whose bytes stopped matching the pin", () => {
       const tmpDir = makeTempDir();
@@ -205,6 +279,76 @@ describe("KitEmission", () => {
       try {
         const actualDrifted = verifyAgainstManifest(tmpDir, {
           "skills/testing.md": emptyFileHash,
+        });
+
+        const expectedDrifted = ["skills/testing.md"];
+
+        assert.deepEqual(actualDrifted, expectedDrifted);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("maps a flavors key onto instructions/flavors/<name>/", () => {
+      const tmpDir = makeTempDir();
+      const emptyFileHash =
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+
+      seedFile(
+        resolveKitPath(
+          tmpDir,
+          "instructions",
+          "flavors",
+          "lite",
+          "principles.md",
+        ),
+        "",
+      );
+
+      try {
+        const actualDrifted = verifyAgainstManifest(tmpDir, {
+          "flavors/lite/principles.md": emptyFileHash,
+        });
+
+        const expectedDrifted = [];
+
+        assert.deepEqual(actualDrifted, expectedDrifted);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("matches a file a Windows checkout gave CRLF endings", () => {
+      const tmpDir = makeTempDir();
+
+      seedFile(resolveKitPath(tmpDir, "skills", "testing.md"), "a\r\nb\r\n");
+
+      try {
+        const expectedLfHash = createHash("sha256")
+          .update("a\nb\n")
+          .digest("hex");
+
+        const actualDrifted = verifyAgainstManifest(tmpDir, {
+          "skills/testing.md": expectedLfHash,
+        });
+
+        const expectedDrifted = [];
+
+        assert.deepEqual(actualDrifted, expectedDrifted);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("still names a CRLF file whose text changed", () => {
+      const tmpDir = makeTempDir();
+
+      seedFile(resolveKitPath(tmpDir, "skills", "testing.md"), "a\r\nX\r\n");
+
+      try {
+        const pinnedHash = createHash("sha256").update("a\nb\n").digest("hex");
+        const actualDrifted = verifyAgainstManifest(tmpDir, {
+          "skills/testing.md": pinnedHash,
         });
 
         const expectedDrifted = ["skills/testing.md"];

@@ -79,8 +79,6 @@ const KIT_WRITE =
   /(?<!\b(?:never|not|n't)\s+)\b(?:writes?|written|edit(?:s|ed)?|add(?:s|ed)?|append(?:s|ed)?|promote[sd]?|goes|moves?|moved|puts?|saves?|saved|update[sd]?|extend(?:s|ed)?|create[sd]?|insert(?:s|ed)?|document(?:s|ed)?|propose[sd]?)\b(?:\s+[^\s.;|]+){0,6}?\s+`?\.ai\/kit\//i;
 const KIT_TARGET_HEADER = /^\|.*\b(?:goes|target|write|promot)/i;
 const KIT_TARGET_ROW = /^\|[^|]*\|\s*`?\.ai\/kit\//;
-const FLAVOR_ROUTE = "instructions/flavor/";
-const FLAVORS_DIRECTORY = "instructions/flavors";
 const ASSET_TEXT_FILES = listTextFiles(ASSETS, "");
 const REPOSITORY_DOCS = [
   "../../README.md",
@@ -959,9 +957,9 @@ function findSectionGaps(claims, read) {
 /**
  * why: a route to a file the CLI never installs fails silently, since the
  * agent reads nothing and carries on. The mapping is the one `kit-emission`
- * writes: `commands/` sits under `instructions/` in the source, and
- * `instructions/flavor/` holds whichever flavor init chose, so every flavor
- * has to carry the routed file. A path with a placeholder is skipped.
+ * writes: `commands/` sits under `instructions/` in the source, and every
+ * other path, `instructions/flavors/<name>/` included, sits where it does in
+ * the kit. A path with a placeholder is skipped.
  */
 function findUnresolvedKitPaths(keys, read, exists) {
   const gaps = keys.flatMap((key) =>
@@ -985,19 +983,6 @@ function resolveKitSources(kitPath) {
   if (relativePath.startsWith("commands/")) {
     const commandSources = [`instructions/${relativePath}`];
     return commandSources;
-  }
-
-  if (relativePath.startsWith(FLAVOR_ROUTE)) {
-    const routedFile = relativePath.slice(FLAVOR_ROUTE.length);
-
-    const flavorSources = fileSystem
-      .readdirSync(path.join(ASSETS, FLAVORS_DIRECTORY), {
-        withFileTypes: true,
-      })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => `${FLAVORS_DIRECTORY}/${entry.name}/${routedFile}`);
-
-    return flavorSources;
   }
 
   const directSources = [relativePath];

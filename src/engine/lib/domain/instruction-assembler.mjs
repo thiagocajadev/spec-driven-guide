@@ -13,7 +13,7 @@ import { FsUtils } from "../core/fs-utils.mjs";
 import { KitEmission } from "./kit-emission.mjs";
 
 const { displayName } = DisplayUtils;
-const { computeHashes, loadManifest } = ManifestUtils;
+const { computeHashes, isPackageOnlyAsset, loadManifest } = ManifestUtils;
 const { getDirname, writeJsonAtomic, safeReadJson } = FsUtils;
 const { resolveKitPath } = KitEmission;
 
@@ -170,7 +170,7 @@ function buildMasterInstructions(selections) {
     const headerString = dedent`
       # Staff Engineer: Governance Command Center
 
-      > \`.ai/kit/\` is not versioned. Missing (fresh clone)? Run \`npx spec-driven-guide restore\` before any task.`;
+      > \`.ai/kit/\` is committed. When \`audit\` flags it, run the \`restore\` command it prints.`;
 
     return headerString;
   }
@@ -264,7 +264,7 @@ function buildMasterInstructions(selections) {
     if (flavor && flavor !== "none") {
       sections.push(
         "**Architectural flavor**",
-        `- \`.ai/kit/instructions/flavor/principles.md\`, Flavor: ${displayName(flavor)}`,
+        `- \`.ai/kit/instructions/flavors/${flavor}/principles.md\`, Flavor: ${displayName(flavor)}`,
         "",
       );
     }
@@ -674,11 +674,13 @@ const MANAGED_BLOCK_END = "# <<< spec-driven-guide";
 
 /**
  * The block is rewritten whole on every run, which is what lets an entry be
- * retired as easily as added. `.ai/` is split by ownership: the kit is written
- * by the CLI and regenerated from the manifest, so it never enters git, while
- * `.ai/backlog/` is the project's. Inside the backlog only the session pointer
- * and the blast-radius map are volatile; the task queue, context, stack,
- * learned and troubleshoot stay versioned as team knowledge.
+ * retired as easily as added. The kit is written by the CLI and committed by
+ * the project, so a fresh clone runs its hooks with no restore and a kit change
+ * shows in the pull request that makes it. `.ai/kit/` is deliberately not a
+ * reclaimed line: one the developer writes outside the markers survives, and
+ * is how a project keeps the kit out of git. Inside the backlog only the
+ * session pointer and the blast-radius map are volatile; the task queue,
+ * context, stack, learned and troubleshoot stay versioned as team knowledge.
  */
 /**
  * why: `.env.*` alone also ignores `.env.example`, the one env file a project
@@ -689,10 +691,6 @@ const MANAGED_BLOCKS = [
   {
     header: "# Environment: never commit secrets",
     entries: [".env", ".env.*", "!.env.example"],
-  },
-  {
-    header: "# SDG kit: written by the CLI, pinned by the manifest",
-    entries: [".ai/kit/"],
   },
   {
     header: "# AI artifacts: session state, not project logic",
@@ -969,6 +967,10 @@ function writeToolingAssets(targetDirectory) {
   fileSystem.cpSync(sourceToolingDir, targetToolingDir, {
     recursive: true,
     force: true,
+    filter: (sourcePath) =>
+      !isPackageOnlyAsset(
+        path.join("tooling", path.relative(sourceToolingDir, sourcePath)),
+      ),
   });
 
   const executableHooks = ["pre-commit", "commit-msg"];

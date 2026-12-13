@@ -54,6 +54,15 @@ describe("GitignoreSample", () => {
     }
   });
 
+  it("leaves the kit to git, as an install does", () => {
+    const sampleContent = fileSystem.readFileSync(SAMPLE_PATH, "utf8");
+
+    const actualIgnoresKit = sampleContent.split("\n").includes(".ai/kit/");
+    const expectedIgnoresKit = false;
+
+    assert.equal(actualIgnoresKit, expectedIgnoresKit);
+  });
+
   it("keeps the developer sections above the managed block", () => {
     const sampleContent = fileSystem.readFileSync(SAMPLE_PATH, "utf8");
 

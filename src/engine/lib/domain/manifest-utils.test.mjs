@@ -2,7 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { ManifestUtils } from "./manifest-utils.mjs";
 
-const { compareHashes, computeHashes, daysAgo } = ManifestUtils;
+const { compareHashes, computeHashes, daysAgo, isPackageOnlyAsset } =
+  ManifestUtils;
 
 describe("ManifestUtils", () => {
   describe("compareHashes()", () => {
@@ -207,6 +208,36 @@ describe("ManifestUtils", () => {
       assert.ok(actualHasToolingCoverage);
     });
 
+    it("hashes all four flavors under flavors/<name>/, whichever was chosen", () => {
+      const hashes = computeHashes({ flavor: "lite" });
+
+      const expectedFlavorKeys = [
+        "flavors/legacy/principles.md",
+        "flavors/lite/principles.md",
+        "flavors/mvc/principles.md",
+        "flavors/vertical-slice/principles.md",
+      ];
+
+      const actualFlavorKeys = Object.keys(hashes)
+        .filter((entry) => entry.startsWith("flavor"))
+        .sort();
+
+      assert.deepEqual(actualFlavorKeys, expectedFlavorKeys);
+    });
+
+    it("leaves the package's tests and their fixtures out of the kit", () => {
+      const hashes = computeHashes({ flavor: "lite" });
+
+      const actualPackageOnlyKeys = Object.keys(hashes).filter(
+        (entry) =>
+          entry.endsWith(".test.mjs") || entry.includes("hooks/fixtures"),
+      );
+
+      const expectedPackageOnlyKeys = [];
+
+      assert.deepEqual(actualPackageOnlyKeys, expectedPackageOnlyKeys);
+    });
+
     it("hashes files of any extension, including extensionless ones", () => {
       const hashes = computeHashes({ flavor: "lite" });
 
@@ -220,6 +251,23 @@ describe("ManifestUtils", () => {
       const expectedMissing = [];
 
       assert.deepEqual(actualMissing, expectedMissing);
+    });
+  });
+
+  describe("isPackageOnlyAsset()", () => {
+    it("marks test files and hook fixtures, on either separator", () => {
+      const inputPaths = [
+        "tooling/scripts/bump.test.mjs",
+        "tooling\\hooks\\fixtures\\padded-text.en.md",
+        "tooling/hooks/fixtures",
+        "tooling/hooks/git-guard.mjs",
+        "skills/testing.md",
+      ];
+
+      const expectedMarks = [true, true, true, false, false];
+      const actualMarks = inputPaths.map(isPackageOnlyAsset);
+
+      assert.deepEqual(actualMarks, expectedMarks);
     });
   });
 });

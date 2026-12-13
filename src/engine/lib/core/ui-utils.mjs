@@ -50,7 +50,7 @@ function printSuccessAgents(targetDir) {
   );
 
   console.log(
-    "  .ai/kit/                 (skills, commands and templates, not versioned)",
+    "  .ai/kit/                 (skills, commands and templates, committed)",
   );
 
   console.log(
@@ -69,7 +69,7 @@ function printQuickSuccess(targetDir) {
   );
 
   console.log(
-    "  .ai/kit/                 (skills, commands and templates, not versioned)",
+    "  .ai/kit/                 (skills, commands and templates, committed)",
   );
 
   console.log(
@@ -294,7 +294,7 @@ function printHelp(version) {
 
   Commands:
     init         Install the instruction set (interactive or via flags)
-    restore      Rebuild .ai/kit/ from the tracked manifest
+    restore      Repair .ai/kit/ to the release the manifest pins
     update       Plan the move to this release; --yes applies it
     clear        Remove the .ai/ folder
     audit        Detect drift and law violations

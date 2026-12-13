@@ -4,6 +4,10 @@ Pre-made scripts and hooks. **Nothing is wired by default**. `spec-driven-guide 
 these files into `.ai/kit/tooling/`, but no `.husky/` and no devDep is touched, and
 `package.json` gains only the `bump` script described below. Activate on demand with agent assistance or manually.
 
+The kit carries what runs and leaves out the package's own tests: no `*.test.mjs`
+and no `hooks/fixtures/` reach `.ai/kit/`. Where this file names a test, it
+names the one in the spec-driven-guide package, where `npm test` runs it.
+
 ## Inventory
 
 ### `scripts/prune-backlog.mjs`
@@ -357,7 +361,7 @@ away, since a failing `head` ends the hook before any `echo` runs.
 
 ### `husky/husky-hooks.test.mjs`
 
-Characterization test for both hooks. It runs the real files through `sh -e`,
+Stays in the package, not in the kit. Characterization test for both hooks. It runs the real files through `sh -e`,
 the way husky invokes them, inside a throwaway git repository with one staged
 file, and asserts the exit code.
 
@@ -421,7 +425,7 @@ banned instances by design.
 Always exits 0; reports go to stderr. When no lexicon resolves, the hook says so
 and names every path it tried, because a run that loaded no list proves nothing.
 
-What the lexicon catches is measured: `hooks/fixtures/padded-text.en.md` and
+What the lexicon catches is measured, in the package: `hooks/fixtures/padded-text.en.md` and
 `padded-text.pt-BR.md` hold thirty padded sentences each, and a test in
 `writing-lint.test.mjs` asserts that each one is flagged by its language's
 entries, or that the fixture excludes it as `exclude: <sentence> | <reason>`
@@ -572,9 +576,8 @@ cp .ai/kit/tooling/husky/commit-msg .husky/commit-msg
 chmod +x .husky/pre-commit .husky/commit-msg
 ```
 
-Copy the two hooks, not the test beside them: `husky-hooks.test.mjs` stays in
-`.ai/kit/tooling/husky/`, where a test runner can reach it, and points at the files
-in that directory rather than at the installed copies.
+Copy the two hooks. Their test, `husky-hooks.test.mjs`, stays in the
+spec-driven-guide package, which runs it against these files on every release.
 
 Both hooks run unchanged on husky 9 and on v10. `pre-commit` reviews nothing
 until `SDG_GATE_LLM` carries a command, so a fresh install validates commit
@@ -796,6 +799,24 @@ Projects that must stay on CRLF (some Windows-only .NET solutions) write
 `eol=crlf` instead and record `eol: crlf`; the point is that the repository
 declares it, not which ending it picks.
 
+### Audit the committed kit in CI
+
+`.ai/kit/` is committed, so a pull request can change it. The `audit` compares
+the kit and the manifest with the release the manifest pins, but only when the
+CLI that runs it is that release; another version compares the kit with the
+manifest alone and reports the release comparison as skipped. CI runs the
+pinned version, so the full comparison happens on every pull request:
+
+```
+npx spec-driven-guide@$(node -p "require('./.ai/.sdg-manifest.json').sdgAgentVersion") audit
+```
+
+A pull request that edits a kit file and its hash in the manifest together
+fails here, naming the file. One that moves the pin to another real release
+passes, since its kit matches that release: the version change shows in the
+manifest's diff, which the `CODEOWNERS` recipe of the git-guard section puts
+in front of an owner.
+
 ### Merge `learned.md` by union (teams)
 
 Two branches that each close a cycle with a lesson both add a line at the end
@@ -900,10 +921,20 @@ echo '{"tool_input":{"command":"git push"}}' | node .ai/kit/tooling/hooks/git-gu
 ```
 
 5. Optional, on GitHub: a `.github/CODEOWNERS` that names an owner for the
-   hooks, CI, the tooling and the tests, so a pull request that changes a gate
-   waits for that owner's review. It binds only once branch protection, or a
-   ruleset, turns on "Require review from Code Owners", a repository setting
-   the developer turns on; without it the file is a list of names.
+   hooks, CI, the tooling, the tests, the kit and its manifest, so a pull
+   request that changes a gate, or the text an agent obeys, waits for that
+   owner's review. It binds only once branch protection, or a ruleset, turns
+   on "Require review from Code Owners", a repository setting the developer
+   turns on; without it the file is a list of names. A starting point, with
+   your own owner and paths:
+
+```
+.ai/kit/                @your-team/governance
+.ai/.sdg-manifest.json  @your-team/governance
+AGENTS.md               @your-team/governance
+.husky/                 @your-team/governance
+.github/workflows/      @your-team/governance
+```
 
 `init` never writes these files. Harness configuration is the developer's, and
 the hook runs from where the install already put it.

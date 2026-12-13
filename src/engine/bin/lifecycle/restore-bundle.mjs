@@ -1,5 +1,6 @@
 /**
- * Restore Bundle: rebuilds `.ai/kit/` from the manifest the repository tracks.
+ * Restore Bundle: repairs the committed `.ai/kit/` to the release the
+ * manifest pins.
  */
 
 import { createRequire } from "node:module";
@@ -24,9 +25,10 @@ async function restore(targetDirectory = process.cwd()) {
 
 /**
  * The kit is a pure function of the pinned version and the recorded selections,
- * both of which the manifest carries and git keeps. That is what lets a clone
- * with no `.ai/kit/` rebuild the exact tree its commit described, and what makes
- * the hash check afterwards a verdict rather than a formality.
+ * both of which the manifest carries and git keeps. A project commits its kit,
+ * so this is the repair for a kit the audit flagged: it rebuilds the exact tree
+ * the pin describes, and the hash check afterwards makes that a verdict rather
+ * than a formality. The developer reviews the result as a diff.
  */
 async function orchestrateRestore(targetDirectory) {
   const manifest = loadManifest(targetDirectory);
@@ -46,7 +48,15 @@ async function orchestrateRestore(targetDirectory) {
     selections: manifest.selections,
   });
 
-  const verificationResult = reportVerification(targetDirectory, manifest);
+  // why: the manifest read above may carry an edited hash, the very drift
+  // this repair undoes; the check reads the one the install wrote.
+  const rewrittenManifest = loadManifest(targetDirectory);
+
+  const verificationResult = reportVerification(
+    targetDirectory,
+    rewrittenManifest,
+  );
+
   return verificationResult;
 }
 
@@ -103,7 +113,11 @@ function reportVerification(targetDirectory, manifest) {
 
   const restoredCount = Object.keys(manifest.contentHashes).length;
   console.log(
-    `\n  ✅ .ai/kit/ restored: ${restoredCount} files match the manifest.\n`,
+    `\n  ✅ .ai/kit/ restored: ${restoredCount} files match the manifest.`,
+  );
+
+  console.log(
+    "      Review what changed with `git diff -- .ai/kit` and commit it.\n",
   );
 
   const verifiedResult = success();

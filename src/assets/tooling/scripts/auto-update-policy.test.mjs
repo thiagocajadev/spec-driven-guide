@@ -457,6 +457,26 @@ describe("AutoUpdatePolicy", () => {
       assert.deepEqual(actualTree, expectedTree);
     });
 
+    it("asks git about the committed kit, so a local edit there waits", () => {
+      const askedPaths = [];
+      const runGit = (gitArguments) => {
+        askedPaths.push(...gitArguments);
+
+        const kitEdit = " M .ai/kit/skills/code-style.md\n";
+        return kitEdit;
+      };
+
+      const actual = readDirtyInstallFiles({ projectRoot: ".", runGit });
+
+      const expectedAskedPath = ".ai/kit";
+      const expectedIsTreeDirty = true;
+      const actualAskedKit = askedPaths.includes(expectedAskedPath);
+      const actualIsTreeDirty = actual.isTreeDirty;
+
+      assert.ok(actualAskedKit);
+      assert.equal(actualIsTreeDirty, expectedIsTreeDirty);
+    });
+
     it("reads a clean tree as clean", () => {
       const runGit = () => "";
 

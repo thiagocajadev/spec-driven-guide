@@ -3,7 +3,8 @@
 > Where this cycle stopped, for this developer, on this machine. Not versioned:
 > two people in two tasks would collide on the one line that matters, and the
 > conflict would land inside markdown the agent reads as instruction.
-> The queue and its record live in `tasks.md`, which the team shares.
+> The queue lives in `tasks.md`, which the team shares; a closed cycle is
+> recorded in CHANGELOG and git log.
 > Recovery: if lost, ask the agent to read recent git commits and reconstruct.
 
 ## Now

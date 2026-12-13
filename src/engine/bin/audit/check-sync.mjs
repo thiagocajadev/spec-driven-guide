@@ -10,9 +10,10 @@ import { KitEmission } from "../../lib/domain/kit-emission.mjs";
 import { InstructionAssembler } from "../../lib/domain/instruction-assembler.mjs";
 
 const { bootstrapIfDirect, isMaintainerMode } = FsUtils;
-const { loadManifest } = ManifestUtils;
+const { computeHashes, isPackageOnlyAsset, loadManifest } = ManifestUtils;
 const { success, fail } = ResultUtils;
-const { resolveKitDirectory, verifyAgainstManifest } = KitEmission;
+const { listStrayFiles, resolveKitDirectory, verifyAgainstManifest } =
+  KitEmission;
 const { buildMasterInstructions, findManagedRootFiles } = InstructionAssembler;
 
 const require = createRequire(import.meta.url);
@@ -22,11 +23,12 @@ const PROJECT_ROOT = process.cwd();
 const ASSETS_ROOT = path.join(PROJECT_ROOT, "src", "assets");
 const KIT_ROOT = resolveKitDirectory(PROJECT_ROOT);
 
-// Live and source layouts diverge: init flattens commands to .ai/kit/ and copies
-// only the selected flavor. Pairing them by name silently skipped both.
+// Live and source layouts diverge: init flattens commands to .ai/kit/. Pairing
+// the trees by name silently skipped it.
 const MIRRORED_TREES = [
   { live: "instructions/templates", source: "instructions/templates" },
   { live: "instructions/competencies", source: "instructions/competencies" },
+  { live: "instructions/flavors", source: "instructions/flavors" },
   { live: "commands", source: "instructions/commands" },
   { live: "skills", source: "skills" },
   { live: "tooling", source: "tooling" },
@@ -73,13 +75,9 @@ function orchestrateSyncCheck() {
     return missingKit;
   }
 
-  const mirroredTrees = [...MIRRORED_TREES, resolveFlavorTree()].filter(
-    Boolean,
-  );
-
   const driftedFiles = [];
 
-  for (const tree of mirroredTrees) {
+  for (const tree of MIRRORED_TREES) {
     const liveDirectory = path.join(KIT_ROOT, tree.live);
     const sourceDirectory = path.join(ASSETS_ROOT, tree.source);
 
@@ -105,37 +103,152 @@ function orchestrateSyncCheck() {
 }
 
 /**
- * why: an install outside this repository has no `src/assets/` to mirror, but it
- * has the manifest, which pins the hash of every file the kit should hold. A
- * missing kit is the state of every fresh clone, and reporting it as in sync
- * would approve the one tree the agent is about to read and cannot find.
+ * why: an install outside this repository has no `src/assets/` to mirror. The
+ * kit is committed, so a pull request can edit a kit file and its hash in the
+ * manifest together, and a kit compared with its manifest alone would pass.
+ * The CLI at the pinned version carries the release itself, so it compares
+ * the kit and the manifest with that release. Another version describes
+ * another release: it still compares the kit with the manifest, and reports
+ * the release comparison as skipped with the command that runs it.
  */
-function checkInstalledKit() {
-  const manifest = loadManifest(PROJECT_ROOT);
+function checkInstalledKit(
+  projectRoot = PROJECT_ROOT,
+  packageVersion = packageJson.version,
+) {
+  const manifest = loadManifest(projectRoot);
 
   if (!manifest) {
-    const notInstalled = success({ skipped: true, reason: "no manifest" });
+    const notInstalled = success({
+      skipped: true,
+      reason: "skipped: no manifest",
+    });
+
     return notInstalled;
   }
 
-  if (!fileSystem.existsSync(KIT_ROOT)) {
-    const missingKit = reportMissingKit("npx spec-driven-guide restore");
+  const pinnedVersion = manifest.sdgAgentVersion;
+  const repairCommand = `npx spec-driven-guide@${pinnedVersion} restore`;
+
+  if (!fileSystem.existsSync(resolveKitDirectory(projectRoot))) {
+    const missingKit = reportMissingKit(repairCommand);
     return missingKit;
   }
 
-  const driftedKeys = verifyAgainstManifest(
-    PROJECT_ROOT,
-    manifest.contentHashes,
+  if (pinnedVersion !== packageVersion) {
+    const manifestVerdict = compareWithManifestOnly({
+      projectRoot,
+      manifest,
+      packageVersion,
+      repairCommand,
+    });
+
+    return manifestVerdict;
+  }
+
+  const releaseDrifts = collectReleaseDrifts(projectRoot, manifest);
+
+  const noLegacyReferences = [];
+  const releaseVerdict = reportResult(
+    releaseDrifts,
+    noLegacyReferences,
+    repairCommand,
   );
 
-  const drifts = driftedKeys.map((manifestKey) => ({
+  return releaseVerdict;
+}
+
+function compareWithManifestOnly({
+  projectRoot,
+  manifest,
+  packageVersion,
+  repairCommand,
+}) {
+  const manifestDrifts = verifyAgainstManifest(
+    projectRoot,
+    manifest.contentHashes,
+  ).map((manifestKey) => ({
     relativePath: manifestKey,
     reason: "differs from the manifest",
   }));
 
-  const noLegacyReferences = [];
-  const installedResult = reportResult(drifts, noLegacyReferences);
-  return installedResult;
+  if (manifestDrifts.length > 0) {
+    const noLegacyReferences = [];
+    const manifestFailure = reportResult(
+      manifestDrifts,
+      noLegacyReferences,
+      repairCommand,
+    );
+
+    return manifestFailure;
+  }
+
+  const pinnedVersion = manifest.sdgAgentVersion;
+  const reason = `release not compared: this CLI is v${packageVersion}, the manifest pins v${pinnedVersion}. Run: npx spec-driven-guide@${pinnedVersion} audit`;
+
+  console.log(`\n  ⏭️  .ai/kit/ matches its manifest; ${reason}\n`);
+
+  const releaseSkipped = success({ skipped: true, reason });
+  return releaseSkipped;
+}
+
+/**
+ * Three equalities, each named in the report when it breaks: every kit file
+ * matches the release, every manifest hash matches the release, and the kit
+ * holds no file the release does not carry. A test file left in the kit counts
+ * as extra, since a project's own test runner would pick it up.
+ */
+function collectReleaseDrifts(projectRoot, manifest) {
+  const releaseHashes = computeHashes(manifest.selections);
+  const releaseLabel = `release v${manifest.sdgAgentVersion}`;
+
+  const kitDrifts = verifyAgainstManifest(projectRoot, releaseHashes).map(
+    (releaseKey) => ({
+      relativePath: releaseKey,
+      reason: `differs from ${releaseLabel}`,
+    }),
+  );
+
+  const manifestDrifts = listManifestDrifts(
+    manifest.contentHashes,
+    releaseHashes,
+  ).map((manifestKey) => ({
+    relativePath: `.ai/.sdg-manifest.json: ${manifestKey}`,
+    reason: `hash differs from ${releaseLabel}`,
+  }));
+
+  const extraFiles = listStrayFiles(projectRoot, releaseHashes).map(
+    (relativePath) => ({
+      relativePath: path.posix.join(
+        ".ai/kit",
+        relativePath.replaceAll("\\", "/"),
+      ),
+      reason: `not in ${releaseLabel}`,
+    }),
+  );
+
+  const releaseDrifts = [...kitDrifts, ...manifestDrifts, ...extraFiles];
+  return releaseDrifts;
+}
+
+function listManifestDrifts(contentHashes, releaseHashes) {
+  const normalizedHashes = Object.fromEntries(
+    Object.entries(contentHashes ?? {}).map(([manifestKey, hash]) => [
+      manifestKey.replaceAll("\\", "/"),
+      hash,
+    ]),
+  );
+
+  const allKeys = new Set([
+    ...Object.keys(normalizedHashes),
+    ...Object.keys(releaseHashes),
+  ]);
+
+  const driftedKeys = [...allKeys].filter(
+    (manifestKey) =>
+      normalizedHashes[manifestKey] !== releaseHashes[manifestKey],
+  );
+
+  return driftedKeys;
 }
 
 function reportMissingKit(rebuildCommand) {
@@ -166,6 +279,10 @@ function collectMissingFiles(sourceDirectory, liveDirectory, relativePrefix) {
     const sourcePath = path.join(sourceDirectory, entry.name);
     const livePath = path.join(liveDirectory, entry.name);
     const relativePath = path.join(relativePrefix, entry.name);
+
+    if (isPackageOnlyAsset(relativePath)) {
+      continue;
+    }
 
     if (entry.isDirectory()) {
       gaps.push(...collectMissingFiles(sourcePath, livePath, relativePath));
@@ -242,27 +359,6 @@ function scanDirectoryForLegacyReferences(
   }
 }
 
-/**
- * Only the flavor chosen at init lands in .ai/kit/, under a singular directory
- * name. The manifest is the only record of which one it was.
- */
-function resolveFlavorTree() {
-  const manifest = loadManifest(PROJECT_ROOT);
-  const selectedFlavor = manifest?.selections?.flavor;
-
-  if (!selectedFlavor) {
-    const unresolvedTree = null;
-    return unresolvedTree;
-  }
-
-  const flavorTree = {
-    live: "instructions/flavor",
-    source: path.join("instructions", "flavors", selectedFlavor),
-  };
-
-  return flavorTree;
-}
-
 function collectDriftedFiles(liveDirectory, sourceDirectory, relativePrefix) {
   if (!fileSystem.existsSync(liveDirectory)) {
     const emptyResult = [];
@@ -279,6 +375,15 @@ function collectDriftedFiles(liveDirectory, sourceDirectory, relativePrefix) {
     const relativePath = path.join(relativePrefix, entry.name);
     const livePath = path.join(liveDirectory, entry.name);
     const sourcePath = path.join(sourceDirectory, entry.name);
+
+    if (isPackageOnlyAsset(relativePath)) {
+      localDrifts.push({
+        relativePath,
+        reason: "belongs to the package, not the kit",
+      });
+
+      continue;
+    }
 
     if (entry.isDirectory()) {
       const nestedDrifts = collectDriftedFiles(
@@ -344,7 +449,7 @@ function reportLegacyReferences(legacyReferences) {
   return legacyFailure;
 }
 
-function reportResult(drifts, legacyReferences) {
+function reportResult(drifts, legacyReferences, repairCommand = null) {
   if (legacyReferences.length > 0) {
     const legacyFailure = reportLegacyReferences(legacyReferences);
     return legacyFailure;
@@ -363,8 +468,12 @@ function reportResult(drifts, legacyReferences) {
     console.error(`     ${drift.relativePath} (${drift.reason})`);
   }
 
+  const repairLine = repairCommand
+    ? `Repair it with \`${repairCommand}\`, then review \`git diff -- .ai/kit\``
+    : "Re-run `npx spec-driven-guide init` to regenerate it";
+
   console.error(
-    "\n  Fix: .ai/kit/ is never edited by hand. Re-run `npx spec-driven-guide init` to regenerate it; a change it needs belongs in its source, `src/assets/` of spec-driven-guide.\n",
+    `\n  Fix: .ai/kit/ is never edited by hand. ${repairLine}; a change it needs belongs in its source, \`src/assets/\` of spec-driven-guide.\n`,
   );
 
   const driftFailure = fail({ message: "SYNC_DRIFT", count: drifts.length });
@@ -460,6 +569,7 @@ function skipRouter(reason) {
 
 export const SyncChecker = {
   check: checkDrift,
+  checkInstalled: checkInstalledKit,
   checkRouter: checkRouterDrift,
   judgeRouter,
 };

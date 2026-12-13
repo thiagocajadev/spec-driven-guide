@@ -22,14 +22,59 @@ function hashFile(filePath) {
   return hash;
 }
 
+/**
+ * why: the kit is committed, and a Windows checkout with `core.autocrlf` turns
+ * every line ending into CRLF, while the release hashes its LF source. The
+ * kit's files are text, so the comparison reads them with LF endings, the way
+ * Router Sync reads the router; a change to the text itself still differs.
+ */
+function hashFileAsLf(filePath) {
+  if (!fileSystem.existsSync(filePath)) {
+    const missingFile = null;
+    return missingFile;
+  }
+
+  const lfContent = fileSystem
+    .readFileSync(filePath, "utf8")
+    .replace(/\r\n/g, "\n");
+
+  const lfHash = crypto.createHash("sha256").update(lfContent).digest("hex");
+  return lfHash;
+}
+
+/**
+ * why: the consumer kit carries what an agent reads and what a hook runs, never
+ * the package's own tests or the fixtures only those tests read. The hashes,
+ * the copy, the off-canon listing and the maintainer mirror all ask this one
+ * predicate, so the kit an install writes and the kit the audit expects never
+ * disagree about a test file.
+ */
+const PACKAGE_ONLY_PATTERNS = [
+  /\.test\.mjs$/,
+  /(?:^|\/)tooling\/hooks\/fixtures(?:\/|$)/,
+];
+
+function isPackageOnlyAsset(assetPath) {
+  const posixPath = assetPath.replaceAll("\\", "/");
+
+  const isPackageOnly = PACKAGE_ONLY_PATTERNS.some((pattern) =>
+    pattern.test(posixPath),
+  );
+
+  return isPackageOnly;
+}
+
+/**
+ * why: every flavor ships, whichever one init chose, so a flavor switch
+ * rewrites the manifest and one router line instead of the kit. The selections
+ * stay first in the signature because every caller passes them positionally.
+ */
 function computeHashes(
-  selections,
+  _selections,
   instructionsDir = INSTRUCTIONS_DIR,
   skillsDir = SKILLS_DIR,
   toolingDir = TOOLING_DIR,
 ) {
-  const { flavor } = selections;
-
   const scanTargets = [
     { directory: skillsDir, prefix: "skills" },
     { directory: toolingDir, prefix: "tooling" },
@@ -39,12 +84,8 @@ function computeHashes(
       prefix: "competencies",
     },
     { directory: path.join(instructionsDir, "commands"), prefix: "commands" },
+    { directory: path.join(instructionsDir, "flavors"), prefix: "flavors" },
   ];
-
-  if (flavor) {
-    const flavorDirectory = path.join(instructionsDir, "flavors", flavor);
-    scanTargets.push({ directory: flavorDirectory, prefix: "flavor" });
-  }
 
   const hashes = {};
 
@@ -71,6 +112,10 @@ function scanDir(directory, relativePrefix, hashes) {
   for (const entry of entries) {
     const fullPath = path.join(directory, entry.name);
     const relativeFilePath = path.posix.join(relativePrefix, entry.name);
+
+    if (isPackageOnlyAsset(relativeFilePath)) {
+      continue;
+    }
 
     if (entry.isDirectory()) {
       scanDir(fullPath, relativeFilePath, hashes);
@@ -157,7 +202,9 @@ function loadManifest(projectRoot) {
 }
 
 export const ManifestUtils = {
+  isPackageOnlyAsset,
   hashFile,
+  hashFileAsLf,
   computeHashes,
   compareHashes,
   daysAgo,

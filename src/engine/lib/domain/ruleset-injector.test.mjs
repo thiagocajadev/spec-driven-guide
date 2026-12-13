@@ -79,24 +79,30 @@ describe("RulesetInjector", () => {
       }
     });
 
-    it("copies flavor files to .ai/kit/instructions/flavor/", () => {
+    it("copies all four flavors to .ai/kit/instructions/flavors/, whichever was chosen", () => {
       const tmpDir = makeTempDir();
       const inputSelections = { flavor: "lite" };
-
-      const expectedDir = path.join(
-        tmpDir,
-        ".ai",
-        "kit",
-        "instructions",
-        "flavor",
-      );
+      const flavorsDir = path.join(tmpDir, ".ai", "kit", "instructions");
 
       try {
         prepareProjectStructure(tmpDir);
         injectRulesets(tmpDir, inputSelections);
-        const actualFlavorDirExists = fileSystem.existsSync(expectedDir);
 
-        assert.ok(actualFlavorDirExists);
+        const expectedFlavors = ["legacy", "lite", "mvc", "vertical-slice"];
+        const actualFlavors = expectedFlavors.filter((flavorName) =>
+          fileSystem.existsSync(
+            path.join(flavorsDir, "flavors", flavorName, "principles.md"),
+          ),
+        );
+
+        const actualHasSingularDir = fileSystem.existsSync(
+          path.join(flavorsDir, "flavor"),
+        );
+
+        const expectedHasSingularDir = false;
+
+        assert.deepEqual(actualFlavors, expectedFlavors);
+        assert.equal(actualHasSingularDir, expectedHasSingularDir);
       } finally {
         cleanup(tmpDir);
       }
@@ -219,7 +225,7 @@ describe("RulesetInjector", () => {
     it("lists the canonical directory set (no idioms)", () => {
       const expectedDirs = [
         ".ai/kit/skills/",
-        ".ai/kit/instructions/flavor/",
+        ".ai/kit/instructions/flavors/",
         ".ai/kit/instructions/competencies/",
         ".ai/kit/instructions/templates/",
         ".ai/kit/commands/",
