@@ -51,6 +51,12 @@ const CRATES_IO_HEADERS = {
 const CRATES_IO_INTERVAL_MS = 1000;
 // why: a module path `go` downloads: a first element with a dot, then the
 // characters Go allows, never a `.` or `..` element.
+// why: Maven's `groupId:artifactId`, never a `..` that would climb the
+// repository's folders, nor an element that starts with a dot.
+const MAVEN_COORDINATES =
+  /^(?!.*\.\.)[A-Za-z0-9_-][A-Za-z0-9_.-]*:[A-Za-z0-9_-][A-Za-z0-9_.-]*$/;
+// why: NuGet's package id: letters, digits, `.`, `_` and `-`, up to 100.
+const NUGET_PACKAGE_ID = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}$/;
 const GO_MODULE_PATH =
   /^(?!-)[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/(?!\.{1,2}(?:\/|$))[A-Za-z0-9._~-]+)*$/;
 
@@ -323,6 +329,36 @@ const ADAPTERS = {
         url: `https://proxy.golang.org/${escapeGoModulePath(name)}/@v/list`,
         fetchUrl,
         readBody: () => ({}),
+      }),
+  },
+  // why: Maven Central keeps a `maven-metadata.xml` for each artifact it
+  // knows, and gives no first-publish time there.
+  maven: {
+    label: "Maven Central",
+    isValidName: (name) => MAVEN_COORDINATES.test(name),
+    lookUp: (name, { fetchUrl }) => {
+      const [groupId, artifactId] = name.split(":");
+
+      const answer = askHttpRegistry({
+        url: `https://repo1.maven.org/maven2/${groupId.replaceAll(".", "/")}/${artifactId}/maven-metadata.xml`,
+        fetchUrl,
+        readBody: (bodyText) => (/<metadata[\s>]/.test(bodyText) ? {} : null),
+      });
+
+      return answer;
+    },
+  },
+  // why: NuGet's flat container lists a package's versions under its id in
+  // lower case; it gives no first-publish time there.
+  nuget: {
+    label: "NuGet",
+    isValidName: (name) => NUGET_PACKAGE_ID.test(name),
+    lookUp: (name, { fetchUrl }) =>
+      askHttpRegistry({
+        url: `https://api.nuget.org/v3-flatcontainer/${name.toLowerCase()}/index.json`,
+        fetchUrl,
+        readBody: (bodyText) =>
+          Array.isArray(parseJson(bodyText)?.versions) ? {} : null,
       }),
   },
 };

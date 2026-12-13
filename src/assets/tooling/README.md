@@ -105,7 +105,8 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   `devDependencies`, `optionalDependencies` or `peerDependencies`, and asks
   `npm view` about each. A staged `requirements*.txt`, a file of a
   `requirements/` folder, or a `pyproject.toml` is read the same way, and PyPI is asked over HTTPS; a staged
-  `Cargo.toml` asks crates.io, and a `go.mod` the Go module proxy. A name the registry does
+  `Cargo.toml` asks crates.io, a `go.mod` the Go module proxy, a `pom.xml`
+  Maven Central, and a `*.csproj` nuget.org. A name the registry does
   not know is refused: an agent can write one, and anyone can register it
   later. A package first
   published less than 30 days ago warns. A private registry that refuses the
@@ -138,10 +139,17 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   `pyproject.toml` that declares a Poetry, uv or PDM index, a `Cargo.toml`
   under a `.cargo/config.toml` (or `.cargo/config`) that replaces crates.io,
   in its folder, any folder above it, or `CARGO_HOME`, a `go.mod` read while
-  `GOPROXY` names another proxy first (its value is never printed). A Go
-  module that `GOPRIVATE` or `GONOPROXY` matches is skipped on its own. Each
-  Go setting is read as `go` reads it: the environment, then the file
-  `go env -w` writes.
+  `GOPROXY` names another proxy first (its value is never printed), a
+  `pom.xml` that declares `<repositories>` or `<pluginRepositories>`, or sits
+  under a Maven settings file (`~/.m2/settings.xml`,
+  `$MAVEN_HOME/conf/settings.xml`) that mirrors Maven Central or adds a
+  repository, a `*.csproj` that names a source in `<RestoreSources>` or
+  `<RestoreAdditionalProjectSources>`, or sits under a `nuget.config` that
+  names a source other than nuget.org, in its folder, any folder above it, or
+  the user's own. A config in the repository counts whether git tracks it or
+  ignores it. A Go module that `GOPRIVATE` or `GONOPROXY`
+  matches is skipped on its own; each Go setting is read as `go` reads it,
+  the environment first, then the file `go env -w` writes.
   npm never needs this: it answers through the project's `.npmrc`.
 - Rust: `Cargo.toml` is read in `[dependencies]`, `[dev-dependencies]`,
   `[build-dependencies]`, their `[target.<cfg>.*]` forms and
@@ -157,7 +165,21 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   does not know warns and never refuses: a private module looks the same, and
   belongs in `GOPRIVATE`. No age warning: the proxy gives no first-publish
   time.
-- `pom.xml` and `*.csproj` are not covered yet.
+- Maven: every `<dependency>` of a `pom.xml`, in `<dependencies>`,
+  `<dependencyManagement>` or a plugin's list, is asked of Maven Central as
+  `groupId:artifactId`. A `${property}` is resolved from the same file
+  (`${project.groupId}` and `${project.version}` included); one it does not
+  define is named, not verified. A `system` dependency is a file on disk, and
+  a module of this repository (another `pom.xml` here declares it) is built
+  here, so neither is asked. Nor is an artifact in the project's own group or
+  below it: a company's parent or settings may serve it, and Maven Central
+  verifies who owns a group, so no one else can squat a name there.
+- NuGet: every `<PackageReference Include="...">` of a `*.csproj` is asked of
+  nuget.org, its version an attribute or a child; `Update` adds no reference,
+  and an `Include` built from an MSBuild property or a wildcard is named, not
+  verified.
+- Maven Central and NuGet give no first-publish time, so neither warns on
+  age.
 - A new dependency in an ai-driven run stays an impediment whatever this
   says (`ai-driven.md`): the check informs, the developer decides.
 

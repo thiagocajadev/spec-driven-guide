@@ -770,3 +770,428 @@ describe("dependency-manifests, go.mod", () => {
     assert.deepEqual(actualResult, expectedResult);
   });
 });
+
+describe("dependency-manifests, pom.xml", () => {
+  const pomText = [
+    '<?xml version="1.0"?>',
+    "<project>",
+    "  <parent>",
+    "    <groupId>org.parent</groupId>",
+    "    <artifactId>parent</artifactId>",
+    "    <version>3</version>",
+    "  </parent>",
+    "  <artifactId>demo</artifactId>",
+    "  <profiles><profile><properties><guava.group>wrong</guava.group></properties></profile></profiles>",
+    "  <properties>",
+    "    <guava.group>com.google.guava</guava.group>",
+    "    <alias.group>${guava.group}</alias.group>",
+    "    <loop.group>${loop.group}</loop.group>",
+    "  </properties>",
+    "  <dependencies>",
+    "    <dependency>",
+    "      <exclusions>",
+    "        <exclusion><groupId>x.y</groupId><artifactId>z</artifactId></exclusion>",
+    "      </exclusions>",
+    "      <groupId>${alias.group}</groupId>",
+    "      <artifactId>guava</artifactId>",
+    "    </dependency>",
+    "    <!-- <dependency><groupId>a.b</groupId>",
+    "      <artifactId>commented</artifactId></dependency> -->",
+    "    <dependency>",
+    "      <groupId>${loop.group}</groupId>",
+    "      <artifactId>loop</artifactId>",
+    "    </dependency>",
+    "    <dependency>",
+    "      <groupId>${undefined.group}</groupId>",
+    "      <artifactId>lost</artifactId>",
+    "    </dependency>",
+    "    <dependency>",
+    "      <groupId>com.sun</groupId>",
+    "      <artifactId>tools</artifactId>",
+    "      <scope>system</scope>",
+    "    </dependency>",
+    "    <dependency>",
+    "      <groupId>${project.groupId}</groupId>",
+    "      <artifactId>sibling</artifactId>",
+    "    </dependency>",
+    "    <dependency>",
+    "      <groupId>${project.groupId}</groupId>",
+    "      <artifactId>published</artifactId>",
+    "    </dependency>",
+    "    <dependency>",
+    "      <groupId>org.parent.billing</groupId>",
+    "      <artifactId>core</artifactId>",
+    "    </dependency>",
+    '    <dependency xmlns="http://maven.apache.org/POM/4.0.0" >',
+    "      <groupId ><![CDATA[com.cdata]]></groupId>",
+    "      <artifactId>spaced</artifactId>",
+    "    </dependency >",
+    "  </dependencies>",
+    "</project>",
+  ].join("\n");
+
+  function makeContext({ siblings = {}, localFiles = {}, environment = {} }) {
+    const context = {
+      manifestPath: "app/pom.xml",
+      readSibling: (filePath) => siblings[filePath] ?? null,
+      listFiles: () => Object.keys(siblings),
+      environment,
+      rootDirectory: "",
+      readLocalFile: (filePath) => localFiles[filePath] ?? null,
+      platform: "linux",
+    };
+
+    return context;
+  }
+
+  const siblingPom =
+    "<project><parent><groupId>x.parent</groupId><artifactId>p</artifactId></parent><groupId>org.parent</groupId><artifactId>sibling</artifactId></project>";
+
+  it("reads each dependency as group:artifact, resolving properties, and names what it skips", () => {
+    const reading = DependencyManifests.readPomManifest(
+      pomText,
+      makeContext({ siblings: { "lib/pom.xml": siblingPom } }),
+    );
+
+    const expectedEntries = [
+      ["com.google.guava:guava", "com.google.guava:guava", 16],
+      [
+        "${loop.group}:loop",
+        "a property this file does not define, not verified",
+        25,
+      ],
+      [
+        "${undefined.group}:lost",
+        "a property this file does not define, not verified",
+        29,
+      ],
+      ["com.sun:tools", "a system dependency", 33],
+      ["org.parent:sibling", "a module of this repository", 38],
+      [
+        "org.parent:published",
+        "a dependency in this project's own group, not verified",
+        42,
+      ],
+      [
+        "org.parent.billing:core",
+        "a dependency in this project's own group, not verified",
+        46,
+      ],
+      ["com.cdata:spaced", "com.cdata:spaced", 50],
+    ];
+
+    const actualEntries = reading.entries.map(
+      ({ name, target, skipReason, line }) => [
+        name,
+        target ?? skipReason,
+        line,
+      ],
+    );
+
+    assert.deepEqual(actualEntries, expectedEntries);
+  });
+});
+
+describe("dependency-manifests, *.csproj", () => {
+  const projectText = [
+    '<Project Sdk="Microsoft.NET.Sdk">',
+    "  <ItemGroup>",
+    '    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />',
+    '    <PackageReference Include="NoVersion" />',
+    "    <PackageReference Include='Serilog'>",
+    "      <Version>3.1.1</Version>",
+    "    </PackageReference>",
+    '    <PackageReference Include="$(SharedPackage)" Version="1.0.0" />',
+    '    <PackageReference Update="Updated.Only" Version="2.0.0" />',
+    '    <PackageReference Include="First;Second" />',
+    "    <PackageReference Condition=\"'$(Major)' > '1'\" Include=\"Conditional\" />",
+    '    <!-- <PackageReference Include="Commented" /> -->',
+    "  </ItemGroup>",
+    "</Project>",
+  ].join("\n");
+
+  function makeContext({
+    siblings = {},
+    localFiles = {},
+    environment = {},
+    platform = "linux",
+  }) {
+    const context = {
+      manifestPath: "src/App/App.csproj",
+      readSibling: (filePath) => siblings[filePath] ?? null,
+      listFiles: () => Object.keys(siblings),
+      environment,
+      rootDirectory: path.join(path.sep, "work", "repo"),
+      readLocalFile: (filePath) => localFiles[filePath] ?? null,
+      platform,
+    };
+
+    return context;
+  }
+
+  it("reads each PackageReference Include, its version an attribute or a child", () => {
+    const reading = DependencyManifests.readProjectManifest(
+      projectText,
+      makeContext({}),
+    );
+
+    const expectedEntries = [
+      ["Newtonsoft.Json", "13.0.3", "Newtonsoft.Json", 3],
+      ["NoVersion", "", "NoVersion", 4],
+      ["Serilog", "3.1.1", "Serilog", 5],
+      [
+        "$(SharedPackage)",
+        "",
+        "an MSBuild property or wildcard, not verified",
+        8,
+      ],
+      ["First", "", "First", 10],
+      ["Second", "", "Second", 10],
+      ["Conditional", "", "Conditional", 11],
+    ];
+
+    const actualEntries = reading.entries.map(
+      ({ name, spec, target, skipReason, line }) => [
+        name,
+        spec,
+        target ?? skipReason,
+        line,
+      ],
+    );
+
+    assert.deepEqual(actualEntries, expectedEntries);
+  });
+
+  const privateConfig =
+    '<configuration><packageSources><add key="corp" value="https://nuget.corp.example/v3/index.json" /></packageSources></configuration>';
+
+  const publicConfig =
+    '<configuration><packageSources><clear /><add key="nuget.org" value="https://api.nuget.org/v3/index.json" /></packageSources></configuration>';
+
+  it("routes the project when a nuget.config in or above it, or the user's own, names another source", () => {
+    const inputContexts = [
+      makeContext({ siblings: { "NuGet.Config": privateConfig } }),
+      makeContext({ siblings: { "src/nuget.config": privateConfig } }),
+      makeContext({ siblings: { "other/nuget.config": privateConfig } }),
+      makeContext({ siblings: { "nuget.config": publicConfig } }),
+      makeContext({
+        localFiles: {
+          [path.join(path.sep, "work", "NuGet.Config")]: privateConfig,
+        },
+      }),
+      makeContext({
+        environment: { HOME: path.join(path.sep, "home", "dev") },
+        localFiles: {
+          [path.join(
+            path.sep,
+            "home",
+            "dev",
+            ".nuget",
+            "NuGet",
+            "NuGet.Config",
+          )]: privateConfig,
+        },
+      }),
+      makeContext({
+        platform: "win32",
+        environment: { APPDATA: path.join(path.sep, "appdata") },
+        localFiles: {
+          [path.join(path.sep, "appdata", "NuGet", "NuGet.Config")]:
+            privateConfig,
+        },
+      }),
+    ];
+
+    inputContexts.push(
+      makeContext({
+        localFiles: {
+          [path.join(path.sep, "work", "repo", "src", "App", "nuget.config")]:
+            privateConfig,
+        },
+      }),
+    );
+
+    const outside =
+      "a NuGet config outside the repository names a package source other than nuget.org";
+
+    const expectedSources = [
+      "NuGet.Config names a package source other than nuget.org",
+      "src/nuget.config names a package source other than nuget.org",
+      null,
+      null,
+      outside,
+      outside,
+      outside,
+      "src/App/nuget.config names a package source other than nuget.org",
+    ];
+
+    const actualSources = inputContexts.map(
+      (context) =>
+        DependencyManifests.readProjectManifest(projectText, context)
+          .privateSource,
+    );
+
+    assert.deepEqual(actualSources, expectedSources);
+  });
+});
+
+describe("dependency-manifests, a pom.xml routed elsewhere", () => {
+  const dependencyPom =
+    "<project><groupId>a.b</groupId><artifactId>c</artifactId><dependencies><dependency><groupId>d.e</groupId><artifactId>f</artifactId></dependency></dependencies></project>";
+
+  function readSource({
+    pomText = dependencyPom,
+    localFiles = {},
+    environment = {},
+  }) {
+    const context = {
+      manifestPath: "pom.xml",
+      readSibling: () => null,
+      listFiles: () => [],
+      environment,
+      rootDirectory: "",
+      readLocalFile: (filePath) => localFiles[filePath] ?? null,
+      platform: "linux",
+    };
+
+    const source = DependencyManifests.readPomManifest(
+      pomText,
+      context,
+    ).privateSource;
+
+    return source;
+  }
+
+  it("routes a pom with its own repositories, or a settings file that mirrors Central or adds one", () => {
+    const home = path.join(path.sep, "home", "dev");
+    const mavenHome = path.join(path.sep, "opt", "maven");
+    const userSettings = path.join(home, ".m2", "settings.xml");
+    const settingsFor = (body) => `<settings>${body}</settings>`;
+
+    const actualSources = [
+      readSource({
+        pomText: dependencyPom.replace(
+          "</project>",
+          "\n<repositories><repository><id>corp</id></repository></repositories></project>",
+        ),
+      }),
+      readSource({
+        environment: { HOME: home },
+        localFiles: {
+          [userSettings]: settingsFor(
+            "<mirrors><mirror><mirrorOf>*</mirrorOf></mirror></mirrors>",
+          ),
+        },
+      }),
+      readSource({
+        environment: { MAVEN_HOME: mavenHome },
+        localFiles: {
+          [path.join(mavenHome, "conf", "settings.xml")]: settingsFor(
+            "<mirrors><mirror><mirrorOf>external:*,!corp</mirrorOf></mirror></mirrors>",
+          ),
+        },
+      }),
+      readSource({
+        environment: { HOME: home },
+        localFiles: {
+          [userSettings]: settingsFor(
+            "<profiles><profile><repositories><repository /></repositories></profile></profiles>",
+          ),
+        },
+      }),
+      readSource({
+        environment: { HOME: home },
+        localFiles: {
+          [userSettings]: settingsFor(
+            "<mirrors><mirror><mirrorOf>corp-only</mirrorOf></mirror></mirrors><!-- <repository> -->",
+          ),
+        },
+      }),
+      DependencyManifests.readPomManifest("<html></html>"),
+      DependencyManifests.readProjectManifest("<html></html>"),
+      readSource({
+        pomText: dependencyPom.replace(
+          "</project>",
+          "<pluginRepositories><pluginRepository /></pluginRepositories></project>",
+        ),
+      }),
+      readSource({
+        environment: { HOME: home },
+        localFiles: {
+          [userSettings]: settingsFor(
+            "<pluginRepositories><pluginRepository><id>corp</id></pluginRepository></pluginRepositories>",
+          ),
+        },
+      }),
+    ];
+
+    const settings =
+      "a Maven settings file outside the repository mirrors Maven Central or adds a repository";
+
+    const expectedSources = [
+      "it declares its own repositories (line 2)",
+      settings,
+      settings,
+      settings,
+      null,
+      null,
+      null,
+      "it declares its own repositories (line 1)",
+      settings,
+    ];
+
+    assert.deepEqual(actualSources, expectedSources);
+  });
+});
+
+describe("dependency-manifests, sources named in the project or the working tree", () => {
+  it("routes a csproj that names a source in RestoreSources, and a Cargo.toml under an ignored config", () => {
+    const rootDirectory = path.join(path.sep, "work", "repo");
+    const context = {
+      manifestPath: "crates/demo/Cargo.toml",
+      readSibling: () => null,
+      listFiles: () => [],
+      environment: {},
+      rootDirectory,
+      readLocalFile: (filePath) =>
+        filePath === path.join(rootDirectory, "crates", ".cargo", "config.toml")
+          ? '[source.crates-io]\nreplace-with = "company"\n'
+          : null,
+      platform: "linux",
+    };
+
+    const projectWith = (body) =>
+      `<Project>\n<PropertyGroup>${body}</PropertyGroup>\n<ItemGroup><PackageReference Include="A" /></ItemGroup></Project>`;
+
+    const expectedSources = [
+      "it names a package source in RestoreSources (line 2)",
+      "it names a package source in RestoreAdditionalProjectSources (line 2)",
+      null,
+      "crates/.cargo/config.toml replaces crates.io with the source company",
+    ];
+
+    const actualSources = [
+      DependencyManifests.readProjectManifest(
+        projectWith(
+          "<RestoreSources>https://api.nuget.org/v3/index.json;https://nuget.corp.example/v3/index.json</RestoreSources>",
+        ),
+      ).privateSource,
+      DependencyManifests.readProjectManifest(
+        projectWith(
+          "<RestoreAdditionalProjectSources>$(Feed)</RestoreAdditionalProjectSources>",
+        ),
+      ).privateSource,
+      DependencyManifests.readProjectManifest(
+        projectWith(
+          "<RestoreSources> https://api.nuget.org/v3/index.json; </RestoreSources>",
+        ),
+      ).privateSource,
+      DependencyManifests.readCargoManifest(
+        '[dependencies]\nx = "1"\n',
+        context,
+      ).privateSource,
+    ];
+
+    assert.deepEqual(actualSources, expectedSources);
+  });
+});

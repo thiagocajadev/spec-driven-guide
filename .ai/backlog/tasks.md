@@ -6,8 +6,6 @@
 
 ## Backlog
 
-- **Dependencies in manifests other than package.json** (anti-slop gaps run, epic 1, 2026-12-13): `check-dependencies.mjs` reads `package.json` only; `requirements.txt`, `pyproject.toml`, `Cargo.toml`, `go.mod` and the other manifests a project may hold add names nobody verifies. Done when each manifest the `land:` survey can find has a reader and a registry lookup with an injected test double, offline still reported as skipped.
-
 ### Decided against
 
 > Kept so the next reader does not propose them again. The full reasoning is in git history.
@@ -26,6 +24,7 @@
 
 ## Done
 
+- [DONE] feat: backlog zero, epic M4, Maven and NuGet (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `check-dependencies` reads `pom.xml` and `*.csproj`, asks Maven Central and nuget.org, and skips a name routed to another repository or source; the backlog item "Dependencies in manifests other than package.json" is done.
 - [DONE] feat: backlog zero, epic M3, Go (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `check-dependencies` reads `go.mod`, asks the Go module proxy, warns on an unknown module without refusing, and skips a module routed elsewhere by `replace`, GOPRIVATE, GONOPROXY or GOPROXY.
 - [DONE] feat: backlog zero, epic M2, Rust (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `check-dependencies` reads `Cargo.toml`, asks crates.io one request a second, and skips a dependency or a manifest routed to another registry.
 - [DONE] feat: backlog zero, epic M1, Python (2026-12-13, branch `ai-driven/backlog-zero`, not pushed). `check-dependencies` reads `requirements*.txt` (includes followed) and `pyproject.toml`, asks PyPI, and skips a file routed to a private index.

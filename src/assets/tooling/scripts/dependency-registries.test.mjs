@@ -327,3 +327,83 @@ describe("dependency-registries, the Go proxy adapter", () => {
     assert.deepEqual(actualValidity, expectedValidity);
   });
 });
+
+describe("dependency-registries, the Maven Central and NuGet adapters", () => {
+  it("asks each registry at its own path and reads only its own body as an answer", async () => {
+    const actualUrls = [];
+    const makeFetchFor = (bodyText) => async (url) => {
+      actualUrls.push(url);
+
+      const response = { status: 200, text: async () => bodyText };
+      return response;
+    };
+
+    const answers = [
+      await DependencyRegistries.ADAPTERS.maven.lookUp(
+        "com.google.guava:guava",
+        {
+          fetchUrl: makeFetchFor(
+            '<?xml version="1.0"?>\n<metadata>\n</metadata>',
+          ),
+        },
+      ),
+      await DependencyRegistries.ADAPTERS.maven.lookUp("a.b:c", {
+        fetchUrl: makeFetchFor("<html>a login page</html>"),
+      }),
+      await DependencyRegistries.ADAPTERS.nuget.lookUp("Newtonsoft.Json", {
+        fetchUrl: makeFetchFor('{"versions": ["13.0.3"]}'),
+      }),
+      await DependencyRegistries.ADAPTERS.nuget.lookUp("X", {
+        fetchUrl: makeFetchFor("{}"),
+      }),
+    ];
+
+    const expectedResult = [
+      [
+        "https://repo1.maven.org/maven2/com/google/guava/guava/maven-metadata.xml",
+        "https://repo1.maven.org/maven2/a/b/c/maven-metadata.xml",
+        "https://api.nuget.org/v3-flatcontainer/newtonsoft.json/index.json",
+        "https://api.nuget.org/v3-flatcontainer/x/index.json",
+      ],
+      ["found", "unreachable", "found", "unreachable"],
+    ];
+
+    const actualResult = [actualUrls, answers.map(({ outcome }) => outcome)];
+
+    assert.deepEqual(actualResult, expectedResult);
+  });
+
+  it("accepts only Maven coordinates and a NuGet id", () => {
+    const inputs = [
+      ["maven", "com.google.guava:guava"],
+      ["maven", "guava"],
+      ["maven", "com..evil:x"],
+      ["maven", "com.x:.hidden"],
+      ["maven", "a:b:c"],
+      ["nuget", "Newtonsoft.Json"],
+      ["nuget", "a b"],
+      ["nuget", ".x"],
+      ["nuget", `a${"b".repeat(99)}`],
+      ["nuget", `a${"b".repeat(100)}`],
+    ];
+
+    const expectedValidity = [
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+    ];
+
+    const actualValidity = inputs.map(([ecosystem, name]) =>
+      DependencyRegistries.ADAPTERS[ecosystem].isValidName(name),
+    );
+
+    assert.deepEqual(actualValidity, expectedValidity);
+  });
+});

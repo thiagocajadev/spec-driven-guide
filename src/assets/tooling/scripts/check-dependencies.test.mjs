@@ -992,3 +992,131 @@ describe("check-dependencies, go.mod", () => {
     }
   });
 });
+
+describe("check-dependencies, pom.xml and *.csproj", () => {
+  it("refuses an unknown artifact and an unknown package with their lines, and skips what is routed or unresolved", async () => {
+    const repositoryDirectory = makeRepository({
+      "README.md": "demo\n",
+    });
+
+    const asked = [];
+    // why: the machine's own Maven and NuGet settings would route the files;
+    // the test points every folder they are read from at an empty one.
+    const userSettings = {
+      HOME: repositoryDirectory,
+      USERPROFILE: repositoryDirectory,
+      APPDATA: repositoryDirectory,
+      MAVEN_HOME: "",
+      M2_HOME: "",
+    };
+
+    const savedSettings = Object.fromEntries(
+      Object.keys(userSettings).map((key) => [key, process.env[key]]),
+    );
+
+    Object.assign(process.env, userSettings);
+
+    try {
+      writeFiles(repositoryDirectory, {
+        "app/pom.xml": [
+          "<project>",
+          "  <groupId>org.demo</groupId>",
+          "  <artifactId>app</artifactId>",
+          "  <dependencies>",
+          "    <dependency>",
+          "      <groupId>com.google.guava</groupId>",
+          "      <artifactId>guava</artifactId>",
+          "    </dependency>",
+          "    <dependency>",
+          "      <groupId>com.unknown</groupId>",
+          "      <artifactId>made-up</artifactId>",
+          "    </dependency>",
+          "    <dependency>",
+          "      <groupId>${missing.group}</groupId>",
+          "      <artifactId>lost</artifactId>",
+          "    </dependency>",
+          "  </dependencies>",
+          "</project>",
+        ].join("\n"),
+        "src/App/App.csproj": [
+          '<Project Sdk="Microsoft.NET.Sdk">',
+          "  <ItemGroup>",
+          '    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />',
+          '    <PackageReference Include="Made.Up.Package" Version="1.0.0" />',
+          "  </ItemGroup>",
+          "</Project>",
+        ].join("\n"),
+        "internal/Lib/Lib.csproj":
+          '<Project><ItemGroup><PackageReference Include="Corp.Internal" /></ItemGroup></Project>',
+        "internal/NuGet.Config":
+          '<configuration><packageSources><add key="corp" value="https://nuget.corp.example/v3/index.json" /></packageSources></configuration>',
+      });
+
+      const reading = CheckDependencies.readManifests(
+        repositoryDirectory,
+        STAGED,
+      );
+
+      const known = new Set(["com.google.guava:guava", "Newtonsoft.Json"]);
+      const lookUp = (name) => {
+        asked.push(name);
+
+        const answer = known.has(name)
+          ? { outcome: "found" }
+          : { outcome: "missing" };
+
+        return answer;
+      };
+
+      const verdict = await CheckDependencies.judgeManifests({
+        manifests: reading.manifests,
+        lookUps: { maven: lookUp, nuget: lookUp },
+        now: NOW,
+        isStrict: true,
+      });
+
+      const expectedResult = [
+        [
+          "com.google.guava:guava",
+          "com.unknown:made-up",
+          "Newtonsoft.Json",
+          "Made.Up.Package",
+        ],
+        1,
+        true,
+        true,
+        true,
+        true,
+      ];
+
+      const actualResult = [
+        asked,
+        verdict.exitCode,
+        verdict.message.includes(
+          "app/pom.xml:9: com.unknown:made-up: not on the registry",
+        ),
+        verdict.message.includes(
+          "app/pom.xml:13: ${missing.group}:lost: a property this file does not define, not verified, not looked up",
+        ),
+        verdict.message.includes(
+          "src/App/App.csproj:4: Made.Up.Package: not on the registry",
+        ),
+        verdict.message.includes(
+          "internal/Lib/Lib.csproj: internal/NuGet.Config names a package source other than nuget.org; skipped, no name looked up",
+        ),
+      ];
+
+      assert.deepEqual(actualResult, expectedResult);
+    } finally {
+      for (const [key, value] of Object.entries(savedSettings)) {
+        if (value === undefined) {
+          delete process.env[key];
+        } else {
+          process.env[key] = value;
+        }
+      }
+
+      fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+    }
+  });
+});
