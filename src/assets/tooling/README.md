@@ -86,6 +86,37 @@ node .ai/kit/tooling/scripts/check-secrets.mjs
   a repository setting under Code security, which blocks a push that carries a
   secret of a type it recognizes, even when the hooks were skipped.
 
+### `scripts/check-dependencies.mjs`
+
+Refuses a dependency the registry does not know. The shipped `husky/pre-commit`
+runs it after the secret scan:
+
+```
+node .ai/kit/tooling/scripts/check-dependencies.mjs
+node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
+```
+
+- It lists the names a staged `package.json` adds to `dependencies`,
+  `devDependencies`, `optionalDependencies` or `peerDependencies`, and asks
+  `npm view` about each. A name the registry does not know is refused: an
+  agent can write one, and anyone can register it later. A package first
+  published less than 30 days ago warns. A private registry that refuses the
+  question warns that it could not verify.
+- `npm` answers, so the project's `.npmrc` registry and auth apply, and only
+  names already in the manifest leave the machine. An npm alias is read by its
+  target; a path, git or workspace spec is named and not looked up.
+- Offline, it reports skipped and exits 0, so the network never blocks a
+  commit. `--strict` fails instead, as it does on a `--base` ref git does not
+  know; with `--base <ref>` it compares the working tree with a ref, which is
+  how CI runs it after checkout. A `package.json` that does not parse is
+  refused in every mode.
+- A name kept with a new target (`foo` moved to `npm:other@1` or to a git URL)
+  is looked up as added: the name is old, the code is not.
+- Only `package.json` is read. `requirements.txt`, `pyproject.toml`,
+  `Cargo.toml`, `go.mod` and the other manifests are not covered yet.
+- A new dependency in an ai-driven run stays an impediment whatever this
+  says (`ai-driven.md`): the check informs, the developer decides.
+
 ### `scripts/session-mode.mjs`
 
 Tells a check whether an ai-driven run is in progress: `.ai/backlog/session.md`,
@@ -128,8 +159,8 @@ passed or the project already has a `bump`, `release` or `version` script.
 
 ### `husky/pre-commit`
 
-Runs `check-secrets.mjs` first (above), then the SDG gate against staged
-changes, blocking commit on BLOCK violations. The gate has four stages, each
+Runs `check-secrets.mjs` and `check-dependencies.mjs` first (above), then the
+SDG gate against staged changes, blocking commit on BLOCK violations. The gate has four stages, each
 feeding the next:
 
 ```

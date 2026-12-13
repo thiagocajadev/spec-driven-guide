@@ -19,6 +19,13 @@ if [ -f .ai/kit/tooling/scripts/check-secrets.mjs ]; then
   node .ai/kit/tooling/scripts/check-secrets.mjs || exit 1
 fi
 
+# why: an agent can write a package name that does not exist, and anyone can
+# register that name later. Only a staged package.json is read, and an
+# unreachable registry skips with a note instead of blocking the commit.
+if [ -f .ai/kit/tooling/scripts/check-dependencies.mjs ]; then
+  node .ai/kit/tooling/scripts/check-dependencies.mjs || exit 1
+fi
+
 # Review command. Uncomment one line, or export SDG_GATE_LLM in the environment.
 # Any CLI works: the gate only cares that stdout carries the JSON it asked for.
 # SDG_GATE_LLM="claude --output-format json"

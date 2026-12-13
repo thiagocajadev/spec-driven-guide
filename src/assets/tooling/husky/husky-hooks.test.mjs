@@ -210,6 +210,37 @@ describe("husky pre-commit, the secret scan", () => {
   });
 });
 
+describe("husky pre-commit, the dependency check", () => {
+  it("runs check-dependencies after the secret scan, only where the kit holds it", () => {
+    const hookLines = fileSystem
+      .readFileSync(PRE_COMMIT_PATH, "utf8")
+      .split("\n");
+
+    const secretLine =
+      "  node .ai/kit/tooling/scripts/check-secrets.mjs || exit 1";
+
+    const dependencyLine =
+      "  node .ai/kit/tooling/scripts/check-dependencies.mjs || exit 1";
+
+    const expectedOrder = [
+      "if [ -f .ai/kit/tooling/scripts/check-dependencies.mjs ]; then",
+      dependencyLine,
+    ];
+
+    const actualOrder = expectedOrder.filter((line) =>
+      hookLines.includes(line),
+    );
+
+    const actualAfterSecrets =
+      hookLines.indexOf(secretLine) < hookLines.indexOf(dependencyLine);
+
+    const expectedAfterSecrets = true;
+
+    assert.deepEqual(actualOrder, expectedOrder);
+    assert.equal(actualAfterSecrets, expectedAfterSecrets);
+  });
+});
+
 describe("husky commit-msg", () => {
   it("exits 0 on a conventional prefix", () => {
     const targetDir = makeTempDir();

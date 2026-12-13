@@ -45,6 +45,11 @@ jobs:
       - name: Audit dependencies
         run: npm audit --audit-level=moderate
 
+      # why: a dependency added since main must exist on the registry. Under
+      # --strict an unreachable registry fails the job instead of passing it.
+      - name: Verify new dependencies
+        run: node src/assets/tooling/scripts/check-dependencies.mjs --base origin/main --strict
+
       - name: Lint
         run: npm run lint
 

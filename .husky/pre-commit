@@ -14,6 +14,9 @@ fi
 # removed (check-secrets.mjs). It reads the source, so a fresh clone checks too.
 node src/assets/tooling/scripts/check-secrets.mjs || exit 1
 
+# why: a dependency the registry does not know is refused (check-dependencies.mjs).
+node src/assets/tooling/scripts/check-dependencies.mjs || exit 1
+
 # why: lint-staged lints and formats what is being committed, and pre-push runs
 # the suite. Running the whole lint and the whole suite here as well doubled the
 # cost of every commit without catching anything the other two miss.
