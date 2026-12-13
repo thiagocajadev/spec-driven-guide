@@ -138,9 +138,10 @@ describe("GatePrompt", () => {
       const unexpectedSection = "## Pre-filter Signals";
       const actual = GatePrompt.buildPrompt(input);
       const containsSection = actual.includes(unexpectedSection);
-      const isSectionAbsent = !containsSection;
+      const actualIsSectionAbsent = !containsSection;
+      const expectedIsSectionAbsent = true;
 
-      assert.ok(isSectionAbsent);
+      assert.equal(actualIsSectionAbsent, expectedIsSectionAbsent);
     });
   });
 });

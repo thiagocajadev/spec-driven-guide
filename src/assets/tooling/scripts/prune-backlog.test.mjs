@@ -153,12 +153,14 @@ describe("prune-backlog.mjs", () => {
       const actualHasNoDoneOld3 = !actualContent.includes("- [DONE] old 3");
       const actualHasNoDoneOld4 = !actualContent.includes("- [DONE] old 4");
 
-      assert.ok(actualIncludesInProgress);
-      assert.ok(actualIncludesBacklog);
-      assert.ok(actualIncludesDoneOld1);
-      assert.ok(actualIncludesDoneOld2);
-      assert.ok(actualHasNoDoneOld3);
-      assert.ok(actualHasNoDoneOld4);
+      const expectedPresent = true;
+
+      assert.equal(actualIncludesInProgress, expectedPresent);
+      assert.equal(actualIncludesBacklog, expectedPresent);
+      assert.equal(actualIncludesDoneOld1, expectedPresent);
+      assert.equal(actualIncludesDoneOld2, expectedPresent);
+      assert.equal(actualHasNoDoneOld3, expectedPresent);
+      assert.equal(actualHasNoDoneOld4, expectedPresent);
     } finally {
       cleanup(projectDir);
     }
@@ -180,7 +182,12 @@ describe("prune-backlog.mjs", () => {
     writeTasks(backlogDir, inputContent);
 
     try {
-      assert.throws(() => runScript(projectDir, ["--keep", "3"]));
+      const expectedError = Error;
+
+      assert.throws(
+        () => runScript(projectDir, ["--keep", "3"]),
+        expectedError,
+      );
     } finally {
       cleanup(projectDir);
     }
@@ -246,7 +253,12 @@ describe("prune-backlog.mjs", () => {
     const { projectDir } = makeTempProject();
 
     try {
-      assert.throws(() => runScript(projectDir, ["--keep", "3"]));
+      const expectedError = Error;
+
+      assert.throws(
+        () => runScript(projectDir, ["--keep", "3"]),
+        expectedError,
+      );
     } finally {
       cleanup(projectDir);
     }

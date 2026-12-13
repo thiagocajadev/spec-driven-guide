@@ -51,7 +51,7 @@ function scanFilesForViolations(files) {
     const fileViolations = [];
 
     for (const rule of NARRATIVE_CHECKLIST) {
-      if (!rule.heuristic) {
+      if (!rule.heuristic || AuditFileScanner.isExempt(filePath, rule.label)) {
         continue;
       }
 

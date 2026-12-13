@@ -23,10 +23,11 @@ export const noInlineAssert = {
   create(context) {
     const filename = context.filename;
     if (!TEST_FILE_PATTERN.test(filename)) {
-      return {};
+      const noVisitors = {};
+      return noVisitors;
     }
 
-    return {
+    const visitors = {
       CallExpression(node) {
         const { callee, arguments: args } = node;
         if (callee.type !== "MemberExpression") {
@@ -73,5 +74,7 @@ export const noInlineAssert = {
         }
       },
     };
+
+    return visitors;
   },
 };

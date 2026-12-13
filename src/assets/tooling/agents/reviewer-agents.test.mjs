@@ -161,11 +161,21 @@ describe("reviewer agent adapters", () => {
 
     const allowedTools = ["Read", "Grep", "Glob"];
     const cheaperModels = ["sonnet", "haiku"];
-    const hasReadOnlyTools = hasOnly(actualTools, allowedTools);
-    const isCheaperModel = cheaperModels.includes(actualModel);
+    const actualHasReadOnlyTools = hasOnly(actualTools, allowedTools);
+    const actualIsCheaperModel = cheaperModels.includes(actualModel);
+    const expectedTrue = true;
 
-    assert.ok(hasReadOnlyTools, `claude-code adapter grants ${actualTools}`);
-    assert.ok(isCheaperModel, `claude-code adapter runs on ${actualModel}`);
+    assert.equal(
+      actualHasReadOnlyTools,
+      expectedTrue,
+      `claude-code adapter grants ${actualTools}`,
+    );
+
+    assert.equal(
+      actualIsCheaperModel,
+      expectedTrue,
+      `claude-code adapter runs on ${actualModel}`,
+    );
   });
 
   it("keeps the Cursor and Copilot reviewers read-only", () => {
@@ -218,9 +228,25 @@ describe("reviewer agent adapters", () => {
         opencodeFrontmatter,
       );
 
-    assert.ok(hasReadOnlyGeminiTools, `gemini grants ${actualGeminiTools}`);
-    assert.ok(deniesEdit, "the opencode adapter must deny edit");
-    assert.ok(deniesShell, "the opencode adapter must deny shell");
+    const expectedTrue = true;
+
+    assert.equal(
+      hasReadOnlyGeminiTools,
+      expectedTrue,
+      `gemini grants ${actualGeminiTools}`,
+    );
+
+    assert.equal(
+      deniesEdit,
+      expectedTrue,
+      "the opencode adapter must deny edit",
+    );
+
+    assert.equal(
+      deniesShell,
+      expectedTrue,
+      "the opencode adapter must deny shell",
+    );
   });
 
   it("keeps an activated Claude Code reviewer equal to its template", (test) => {

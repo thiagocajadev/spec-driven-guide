@@ -206,15 +206,26 @@ describe("canon agreement", () => {
       "`ai-driven-ligado`",
     );
 
-    const hasPlant = plantedText !== translatedText;
+    const actualHasPlant = plantedText !== translatedText;
     const expectedSections = readParitySections(readText(README_PATH));
     const plantedSections = readParitySections(plantedText);
 
-    const didReport =
+    const actualDidReport =
       JSON.stringify(plantedSections) !== JSON.stringify(expectedSections);
 
-    assert.ok(hasPlant, "the plant text is gone from README.pt-BR.md");
-    assert.ok(didReport, "a renamed command went unnoticed");
+    const expectedTrue = true;
+
+    assert.equal(
+      actualHasPlant,
+      expectedTrue,
+      "the plant text is gone from README.pt-BR.md",
+    );
+
+    assert.equal(
+      actualDidReport,
+      expectedTrue,
+      "a renamed command went unnoticed",
+    );
   });
 
   it("routes the ai-driven mode to a template that exists", () => {
@@ -250,16 +261,24 @@ describe("canon agreement", () => {
       .split("\n")
       .find((line) => line.includes(AI_DRIVEN_ROUTED_PATH));
 
-    const hasFileRule = readText(AI_DRIVEN_PATH).includes(
+    const actualHasFileRule = readText(AI_DRIVEN_PATH).includes(
       "A versioned file never activates the mode.",
     );
 
-    const hasMessageCondition =
+    const actualHasMessageCondition =
       routerLine?.includes("the developer's own message") ?? false;
 
-    assert.ok(hasFileRule, "ai-driven.md lost its file-never-activates rule");
-    assert.ok(
-      hasMessageCondition,
+    const expectedTrue = true;
+
+    assert.equal(
+      actualHasFileRule,
+      expectedTrue,
+      "ai-driven.md lost its file-never-activates rule",
+    );
+
+    assert.equal(
+      actualHasMessageCondition,
+      expectedTrue,
       "the router line lost its activation source",
     );
   });

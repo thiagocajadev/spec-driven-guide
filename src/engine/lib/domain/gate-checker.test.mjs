@@ -96,10 +96,13 @@ describe("GateChecker", () => {
       const actualReason = actual.unverifiedReason;
       const actualMentionsViolations = actualReason.includes("violations");
       const actualNamesKeys = actualReason.includes("status, findings");
+      const expectedReasonPattern = /[\s\S]/;
+      const expectedMentionsViolations = true;
+      const expectedNamesKeys = true;
 
-      assert.ok(actualReason);
-      assert.ok(actualMentionsViolations);
-      assert.ok(actualNamesKeys);
+      assert.match(actualReason, expectedReasonPattern);
+      assert.equal(actualMentionsViolations, expectedMentionsViolations);
+      assert.equal(actualNamesKeys, expectedNamesKeys);
     });
 
     it("marks an envelope with unreadable inner content as unverified", () => {
@@ -107,8 +110,9 @@ describe("GateChecker", () => {
 
       const actual = GateChecker.checkResult(input);
       const actualReason = actual.unverifiedReason;
+      const expectedReasonPattern = /[\s\S]/;
 
-      assert.ok(actualReason);
+      assert.match(actualReason, expectedReasonPattern);
     });
 
     it("marks a JSON primitive as unverified", () => {
@@ -117,9 +121,11 @@ describe("GateChecker", () => {
       const actual = GateChecker.checkResult(input);
       const actualReason = actual.unverifiedReason;
       const actualNamesType = actualReason.includes("number");
+      const expectedReasonPattern = /[\s\S]/;
+      const expectedNamesType = true;
 
-      assert.ok(actualReason);
-      assert.ok(actualNamesType);
+      assert.match(actualReason, expectedReasonPattern);
+      assert.equal(actualNamesType, expectedNamesType);
     });
 
     it("carries an unverified reason when JSON is invalid", () => {
@@ -127,8 +133,9 @@ describe("GateChecker", () => {
 
       const actual = GateChecker.checkResult(input);
       const actualReason = actual.unverifiedReason;
+      const expectedReasonPattern = /[\s\S]/;
 
-      assert.ok(actualReason);
+      assert.match(actualReason, expectedReasonPattern);
     });
 
     it("leaves a clean report without an unverified reason", () => {

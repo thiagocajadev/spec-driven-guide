@@ -17,22 +17,23 @@ describe("RulesLoader", () => {
     it("separates BLOCK and WARN rules into distinct arrays", () => {
       const actual = RulesLoader.loadRules();
 
-      const isBlockArray = Array.isArray(actual.block);
-      const isWarnArray = Array.isArray(actual.warn);
+      const expectedTrue = true;
+      const actualIsBlockArray = Array.isArray(actual.block);
+      const actualIsWarnArray = Array.isArray(actual.warn);
 
-      assert.ok(isBlockArray);
-      assert.ok(isWarnArray);
+      assert.equal(actualIsBlockArray, expectedTrue);
+      assert.equal(actualIsWarnArray, expectedTrue);
 
-      const hasOnlyBlockRules = actual.block.every(
+      const actualHasOnlyBlockRules = actual.block.every(
         (rule) => rule.tier === "BLOCK",
       );
 
-      const hasOnlyWarnRules = actual.warn.every(
+      const actualHasOnlyWarnRules = actual.warn.every(
         (rule) => rule.tier === "WARN",
       );
 
-      assert.ok(hasOnlyBlockRules);
-      assert.ok(hasOnlyWarnRules);
+      assert.equal(actualHasOnlyBlockRules, expectedTrue);
+      assert.equal(actualHasOnlyWarnRules, expectedTrue);
     });
 
     it("includes all rules in the all array", () => {
@@ -48,11 +49,12 @@ describe("RulesLoader", () => {
     it("loads exclude patterns", () => {
       const actual = RulesLoader.loadRules();
 
-      const isExcludeArray = Array.isArray(actual.exclude);
-      const hasExcludes = actual.exclude.length > 0;
+      const expectedTrue = true;
+      const actualIsExcludeArray = Array.isArray(actual.exclude);
+      const actualHasExcludes = actual.exclude.length > 0;
 
-      assert.ok(isExcludeArray);
-      assert.ok(hasExcludes);
+      assert.equal(actualIsExcludeArray, expectedTrue);
+      assert.equal(actualHasExcludes, expectedTrue);
     });
 
     it("includes explaining-returns as a BLOCK rule", () => {

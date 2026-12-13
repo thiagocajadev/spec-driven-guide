@@ -38,6 +38,10 @@ const USAGE =
   "Usage: node .ai/kit/tooling/scripts/recall-backlog.mjs <path> [<path>...]\n";
 
 function run() {
+  printRecallFromCommandLine();
+}
+
+function printRecallFromCommandLine() {
   printRecall(process.argv.slice(2), process.cwd());
 }
 
@@ -247,7 +251,8 @@ function countWholeEntries(matches, entryBudget) {
     wholeCount += 1;
   }
 
-  return wholeCount;
+  const wholeEntryCount = wholeCount;
+  return wholeEntryCount;
 }
 
 function formatWholeEntries(matches) {
@@ -280,14 +285,17 @@ function byteLength(text) {
   return bytes;
 }
 
-const RecallBacklog = {
+export const RecallBacklog = {
   OUTPUT_BUDGET_BYTES,
   recallEntries,
   splitEntries,
+  normalizePath,
+  mentionsAnyQuery,
+  isSamePlace,
+  formatWithinBudget,
+  readTitle,
   run,
 };
-
-export { RecallBacklog };
 
 function isDirectInvocation() {
   if (!process.argv[1]) {

@@ -26,11 +26,11 @@ describe("governance.NARRATIVE_CHECKLIST", () => {
     );
 
     const orphanLabels = orphanRules.map((rule) => rule.label);
-    const orphanCount = orphanRules.length;
+    const actualOrphanCount = orphanRules.length;
     const expectedOrphanCount = 0;
     const failureMessage = `every checklist label must have a strategy mapping (Bug Y/Z regression). Orphans: ${orphanLabels.join(", ")}`;
 
-    assert.equal(orphanCount, expectedOrphanCount, failureMessage);
+    assert.equal(actualOrphanCount, expectedOrphanCount, failureMessage);
   });
 
   it("says what each enforced label's heuristic checks", () => {
@@ -43,7 +43,7 @@ describe("governance.NARRATIVE_CHECKLIST", () => {
   });
 
   it("exposes Pure entry point, Explaining Returns, and Boolean prefix as enforced rules", () => {
-    const ruleLabels = NARRATIVE_CHECKLIST.map((rule) => rule.label);
+    const actualRuleLabels = NARRATIVE_CHECKLIST.map((rule) => rule.label);
     const requiredRules = [
       "Pure entry point",
       "Explaining Returns",
@@ -51,10 +51,11 @@ describe("governance.NARRATIVE_CHECKLIST", () => {
     ];
 
     for (const expectedLabel of requiredRules) {
-      const isPresent = ruleLabels.includes(expectedLabel);
+      const actualIsPresent = actualRuleLabels.includes(expectedLabel);
+      const expectedIsPresent = true;
       const failureMessage = `checklist must expose label "${expectedLabel}"`;
 
-      assert.ok(isPresent, failureMessage);
+      assert.equal(actualIsPresent, expectedIsPresent, failureMessage);
     }
   });
 });
@@ -120,11 +121,11 @@ describe("governance.validateNamingDiscipline (No framework abbreviations)", () 
 
     for (const token of bannedTokens) {
       const source = `function step(${token}) { return ${token}; }`;
+      const expectedPass = EXPECT_FAIL;
       const actualPass = rule.heuristic(source).pass;
-
       const failureMessage = `must flag token "${token}"`;
 
-      assert.equal(actualPass, EXPECT_FAIL, failureMessage);
+      assert.equal(actualPass, expectedPass, failureMessage);
     }
   });
 
@@ -132,23 +133,29 @@ describe("governance.validateNamingDiscipline (No framework abbreviations)", () 
     const source =
       "function handler(request, response) { const context = { request }; }";
 
+    const expectedPass = EXPECT_PASS;
+
     const actualPass = rule.heuristic(source).pass;
 
-    assert.equal(actualPass, EXPECT_PASS);
+    assert.equal(actualPass, expectedPass);
   });
 
   it("does not match substrings without word boundary (Promise.resolve)", () => {
     const source = "const settled = Promise.resolve(value);";
+
+    const expectedPass = EXPECT_PASS;
     const actualPass = rule.heuristic(source).pass;
 
-    assert.equal(actualPass, EXPECT_PASS);
+    assert.equal(actualPass, expectedPass);
   });
 
   it("does not match banned tokens inside string literals", () => {
     const source = "const message = 'please req a review on res';";
+
+    const expectedPass = EXPECT_PASS;
     const actualPass = rule.heuristic(source).pass;
 
-    assert.equal(actualPass, EXPECT_PASS);
+    assert.equal(actualPass, expectedPass);
   });
 
   it("does not match banned tokens inside comments", () => {
@@ -157,9 +164,11 @@ describe("governance.validateNamingDiscipline (No framework abbreviations)", () 
       "const payload = request.body;",
     ].join("\n");
 
+    const expectedPass = EXPECT_PASS;
+
     const actualPass = rule.heuristic(source).pass;
 
-    assert.equal(actualPass, EXPECT_PASS);
+    assert.equal(actualPass, expectedPass);
   });
 });
 
@@ -246,9 +255,11 @@ describe("governance.validateExplainingReturns (No Logic in Return)", () => {
       "}",
     ].join("\n");
 
+    const expectedPass = EXPECT_PASS;
+
     const actualPass = rule.heuristic(source).pass;
 
-    assert.equal(actualPass, EXPECT_PASS);
+    assert.equal(actualPass, expectedPass);
   });
 
   it("accepts void-terminator (bare side-effect call)", () => {
@@ -258,9 +269,11 @@ describe("governance.validateExplainingReturns (No Logic in Return)", () => {
       "}",
     ].join("\n");
 
+    const expectedPass = EXPECT_PASS;
+
     const actualPass = rule.heuristic(source).pass;
 
-    assert.equal(actualPass, EXPECT_PASS);
+    assert.equal(actualPass, expectedPass);
   });
 });
 
@@ -301,9 +314,11 @@ describe("governance.validateVerticalDensity (Vertical Density)", () => {
       "",
     ].join("\n");
 
+    const expectedPass = EXPECT_PASS;
+
     const actualPass = rule.heuristic(source).pass;
 
-    assert.equal(actualPass, EXPECT_PASS);
+    assert.equal(actualPass, expectedPass);
   });
 
   it("flags blank between atomic prep and return (Explaining Return Tight)", () => {
@@ -334,9 +349,11 @@ describe("governance.validateVerticalDensity (Vertical Density)", () => {
       "",
     ].join("\n");
 
+    const expectedPass = EXPECT_PASS;
+
     const actualPass = rule.heuristic(source).pass;
 
-    assert.equal(actualPass, EXPECT_PASS);
+    assert.equal(actualPass, expectedPass);
   });
 
   it("accepts multi-atomic group with legitimate final blank", () => {
@@ -353,11 +370,13 @@ describe("governance.validateVerticalDensity (Vertical Density)", () => {
 
     const result = rule.heuristic(source);
 
-    const hasTightViolation = (result.reason || "").includes(
+    const expectedHasTightViolation = EXPECT_FAIL;
+
+    const actualHasTightViolation = (result.reason || "").includes(
       "Explaining Return pair",
     );
 
-    assert.equal(hasTightViolation, EXPECT_FAIL);
+    assert.equal(actualHasTightViolation, expectedHasTightViolation);
   });
 
   it("flags orphan atomic after tight pair", () => {
@@ -390,9 +409,11 @@ describe("governance.validateVerticalDensity (Vertical Density)", () => {
       "",
     ].join("\n");
 
+    const expectedPass = EXPECT_PASS;
+
     const actualPass = rule.heuristic(source).pass;
 
-    assert.equal(actualPass, EXPECT_PASS);
+    assert.equal(actualPass, expectedPass);
   });
 
   it("accepts 2+2 balanced groups", () => {
@@ -409,9 +430,13 @@ describe("governance.validateVerticalDensity (Vertical Density)", () => {
 
     const result = rule.heuristic(source);
 
-    const hasOrphanViolation = (result.reason || "").includes("orphan atomic");
+    const expectedHasOrphanViolation = EXPECT_FAIL;
 
-    assert.equal(hasOrphanViolation, EXPECT_FAIL);
+    const actualHasOrphanViolation = (result.reason || "").includes(
+      "orphan atomic",
+    );
+
+    assert.equal(actualHasOrphanViolation, expectedHasOrphanViolation);
   });
 
   it("does not flag orphan when trailing line is a rich step with call", () => {
@@ -427,9 +452,13 @@ describe("governance.validateVerticalDensity (Vertical Density)", () => {
 
     const result = rule.heuristic(source);
 
-    const hasOrphanViolation = (result.reason || "").includes("orphan atomic");
+    const expectedHasOrphanViolation = EXPECT_FAIL;
 
-    assert.equal(hasOrphanViolation, EXPECT_FAIL);
+    const actualHasOrphanViolation = (result.reason || "").includes(
+      "orphan atomic",
+    );
+
+    assert.equal(actualHasOrphanViolation, expectedHasOrphanViolation);
   });
 
   it("flags Explaining Return Tight with call-expression prep", () => {
@@ -513,25 +542,31 @@ describe("governance.validateNoSectionBanners (No section banners)", () => {
       "\n",
     );
 
+    const expectedPass = EXPECT_FAIL;
+
     const actualPass = rule.heuristic(source).pass;
 
-    assert.equal(actualPass, EXPECT_FAIL);
+    assert.equal(actualPass, expectedPass);
   });
 
   it("flags hash banner (python/shell style)", () => {
     const source = ["# ===== Section =====", "def helper(): pass"].join("\n");
 
+    const expectedPass = EXPECT_FAIL;
+
     const actualPass = rule.heuristic(source).pass;
 
-    assert.equal(actualPass, EXPECT_FAIL);
+    assert.equal(actualPass, expectedPass);
   });
 
   it("flags sql-style banner", () => {
     const source = ["-- ----- Section -----", "SELECT 1;"].join("\n");
 
+    const expectedPass = EXPECT_FAIL;
+
     const actualPass = rule.heuristic(source).pass;
 
-    assert.equal(actualPass, EXPECT_FAIL);
+    assert.equal(actualPass, expectedPass);
   });
 
   it("accepts clean source without banners", () => {
@@ -542,8 +577,10 @@ describe("governance.validateNoSectionBanners (No section banners)", () => {
       "",
     ].join("\n");
 
+    const expectedPass = EXPECT_PASS;
+
     const actualPass = rule.heuristic(source).pass;
 
-    assert.equal(actualPass, EXPECT_PASS);
+    assert.equal(actualPass, expectedPass);
   });
 });

@@ -59,8 +59,13 @@ describe("line-endings samples", () => {
 
     const expectedEnding = "end_of_line = lf";
     const defaultRules = editorRules.slice(defaultSection + 1, nextSection);
-    const hasLfDefault = defaultRules.includes(expectedEnding);
+    const actualHasLfDefault = defaultRules.includes(expectedEnding);
+    const expectedHasLfDefault = true;
 
-    assert.ok(hasLfDefault, "the [*] section must declare end_of_line = lf");
+    assert.equal(
+      actualHasLfDefault,
+      expectedHasLfDefault,
+      "the [*] section must declare end_of_line = lf",
+    );
   });
 });

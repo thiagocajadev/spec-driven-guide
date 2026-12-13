@@ -406,17 +406,25 @@ describe("InstructionAssembler", () => {
 
         const actualRaw = fileSystem.readFileSync(manifestPath, "utf8");
         const actual = JSON.parse(actualRaw);
-        const actualGeneratedAt = actual.generatedAt;
+        const actualHasGeneratedAt = Boolean(actual.generatedAt);
         const actualSdgVersion = actual.sdgAgentVersion;
         const actualContentHashesIsObject =
           typeof actual.contentHashes === "object";
 
         const actualSelections = actual.selections;
+        const expectedHasGeneratedAt = true;
+        const expectedSdgVersion = inputVersion;
+        const expectedContentHashesIsObject = true;
+        const expectedSelections = inputSelections;
 
-        assert.ok(actualGeneratedAt);
-        assert.equal(actualSdgVersion, inputVersion);
-        assert.ok(actualContentHashesIsObject);
-        assert.deepEqual(actualSelections, inputSelections);
+        assert.strictEqual(actualHasGeneratedAt, expectedHasGeneratedAt);
+        assert.equal(actualSdgVersion, expectedSdgVersion);
+        assert.strictEqual(
+          actualContentHashesIsObject,
+          expectedContentHashesIsObject,
+        );
+
+        assert.deepEqual(actualSelections, expectedSelections);
       } finally {
         cleanup(tmpDir);
       }
@@ -437,8 +445,9 @@ describe("InstructionAssembler", () => {
 
         const actualTs = new Date(actualManifest.generatedAt).getTime();
         const actualTsInRange = actualTs >= before && actualTs <= after;
+        const expectedTsInRange = true;
 
-        assert.ok(actualTsInRange);
+        assert.strictEqual(actualTsInRange, expectedTsInRange);
       } finally {
         cleanup(tmpDir);
       }
@@ -462,17 +471,20 @@ describe("InstructionAssembler", () => {
 
     it("does NOT reference removed staff-dna.md skill", () => {
       const actual = buildMasterInstructions(baseSelections);
-      const hasNoStaffDnaLink = !actual.includes("staff-dna.md");
+      const expectedHasNoStaffDnaLink = true;
+      const actualHasNoStaffDnaLink = !actual.includes("staff-dna.md");
 
-      assert.ok(hasNoStaffDnaLink);
+      assert.strictEqual(actualHasNoStaffDnaLink, expectedHasNoStaffDnaLink);
     });
 
     it("references .ai/backlog/stack.md in Session Start", () => {
       const actual = buildMasterInstructions(baseSelections);
-      const hasStackPointer = actual.includes(".ai/backlog/stack.md");
+      const expectedHasStackPointer = true;
+      const actualHasStackPointer = actual.includes(".ai/backlog/stack.md");
 
-      assert.ok(
-        hasStackPointer,
+      assert.strictEqual(
+        actualHasStackPointer,
+        expectedHasStackPointer,
         "stack.md must appear as Phase CODE context source",
       );
     });
@@ -480,37 +492,59 @@ describe("InstructionAssembler", () => {
     it("references delivery.md (fused competency) and NOT the legacy split files", () => {
       const actual = buildMasterInstructions(baseSelections);
 
-      const hasDeliveryRef = actual.includes(
+      const expectedHasDeliveryRef = true;
+      const actualHasDeliveryRef = actual.includes(
         ".ai/kit/instructions/competencies/delivery.md",
       );
 
-      const hasNoBackendSplit = !actual.includes("competencies/backend.md");
-      const hasNoFrontendSplit = !actual.includes("competencies/frontend.md");
+      const expectedHasNoBackendSplit = true;
+      const actualHasNoBackendSplit = !actual.includes(
+        "competencies/backend.md",
+      );
 
-      assert.ok(
-        hasDeliveryRef,
+      const expectedHasNoFrontendSplit = true;
+      const actualHasNoFrontendSplit = !actual.includes(
+        "competencies/frontend.md",
+      );
+
+      assert.strictEqual(
+        actualHasDeliveryRef,
+        expectedHasDeliveryRef,
         "delivery.md must replace the split backend/frontend competencies",
       );
 
-      assert.ok(
-        hasNoBackendSplit,
+      assert.strictEqual(
+        actualHasNoBackendSplit,
+        expectedHasNoBackendSplit,
         "legacy backend.md reference must not resurface",
       );
 
-      assert.ok(
-        hasNoFrontendSplit,
+      assert.strictEqual(
+        actualHasNoFrontendSplit,
+        expectedHasNoFrontendSplit,
         "legacy frontend.md reference must not resurface",
       );
     });
 
     it("does NOT reference the removed idioms directory", () => {
       const actual = buildMasterInstructions(baseSelections);
-      const hasNoIdiomsRef = !actual.match(/idioms\/[a-z-]+\/patterns\.md/);
-      const hasNoIdiomsHeader = !actual.includes("Stack idioms");
+      const expectedHasNoIdiomsRef = true;
+      const actualHasNoIdiomsRef = !actual.match(
+        /idioms\/[a-z-]+\/patterns\.md/,
+      );
 
-      assert.ok(hasNoIdiomsRef, "static idiom paths must not resurface");
-      assert.ok(
-        hasNoIdiomsHeader,
+      const expectedHasNoIdiomsHeader = true;
+      const actualHasNoIdiomsHeader = !actual.includes("Stack idioms");
+
+      assert.strictEqual(
+        actualHasNoIdiomsRef,
+        expectedHasNoIdiomsRef,
+        "static idiom paths must not resurface",
+      );
+
+      assert.strictEqual(
+        actualHasNoIdiomsHeader,
+        expectedHasNoIdiomsHeader,
         "Stack idioms header must be replaced by Stack context",
       );
     });
@@ -538,45 +572,78 @@ describe("InstructionAssembler", () => {
 
     it("includes Phase CODE skill loading section", () => {
       const actual = buildMasterInstructions(baseSelections);
-      const hasPhaseCodeHeader = actual.includes("## Phase CODE");
+      const expectedHasPhaseCodeHeader = true;
+      const actualHasPhaseCodeHeader = actual.includes("## Phase CODE");
 
-      assert.ok(hasPhaseCodeHeader);
+      assert.strictEqual(actualHasPhaseCodeHeader, expectedHasPhaseCodeHeader);
     });
 
     it("classifies testing/security/observability/visual-density as surgical skills", () => {
       const actual = buildMasterInstructions(baseSelections);
 
-      const hasSurgicalHeader = actual.includes("**Surgical**");
-      const hasTestingSkill = actual.includes("testing.md");
-      const hasSecuritySkill = actual.includes("security.md");
-      const hasObservabilitySkill = actual.includes("observability.md");
-      const hasVisualDensitySkill = actual.includes("visual-density.md");
+      const expectedHasSurgicalHeader = true;
+      const actualHasSurgicalHeader = actual.includes("**Surgical**");
+      const expectedHasTestingSkill = true;
+      const actualHasTestingSkill = actual.includes("testing.md");
+      const expectedHasSecuritySkill = true;
+      const actualHasSecuritySkill = actual.includes("security.md");
+      const expectedHasObservabilitySkill = true;
+      const actualHasObservabilitySkill = actual.includes("observability.md");
+      const expectedHasVisualDensitySkill = true;
+      const actualHasVisualDensitySkill = actual.includes("visual-density.md");
 
-      assert.ok(hasSurgicalHeader);
-      assert.ok(hasTestingSkill);
-      assert.ok(hasSecuritySkill);
-      assert.ok(hasObservabilitySkill);
-      assert.ok(hasVisualDensitySkill);
+      assert.strictEqual(actualHasSurgicalHeader, expectedHasSurgicalHeader);
+      assert.strictEqual(actualHasTestingSkill, expectedHasTestingSkill);
+      assert.strictEqual(actualHasSecuritySkill, expectedHasSecuritySkill);
+      assert.strictEqual(
+        actualHasObservabilitySkill,
+        expectedHasObservabilitySkill,
+      );
+
+      assert.strictEqual(
+        actualHasVisualDensitySkill,
+        expectedHasVisualDensitySkill,
+      );
     });
 
     it("unconditionally includes Agent Roles block", () => {
       const actual = buildMasterInstructions(baseSelections);
-      const hasAgentRolesHeader = actual.includes("## Agent Roles");
-      const hasAgentRolesLink = actual.includes("agent-roles.md");
+      const expectedHasAgentRolesHeader = true;
+      const actualHasAgentRolesHeader = actual.includes("## Agent Roles");
+      const expectedHasAgentRolesLink = true;
+      const actualHasAgentRolesLink = actual.includes("agent-roles.md");
 
-      assert.ok(hasAgentRolesHeader);
-      assert.ok(hasAgentRolesLink);
+      assert.strictEqual(
+        actualHasAgentRolesHeader,
+        expectedHasAgentRolesHeader,
+      );
+
+      assert.strictEqual(actualHasAgentRolesLink, expectedHasAgentRolesLink);
     });
 
     it("does NOT include DNA-GATE or Working Protocol inline blocks", () => {
       const actual = buildMasterInstructions(baseSelections);
-      const hasNoDnaGateBlock = !actual.includes("DNA-GATE & MENTAL RESET");
-      const hasNoPhaseBanner = !actual.includes("PHASE EXECUTION IS MANDATORY");
-      const hasNoWorkingProtocolBlock = !actual.includes("## Working Protocol");
+      const expectedHasNoDnaGateBlock = true;
+      const actualHasNoDnaGateBlock = !actual.includes(
+        "DNA-GATE & MENTAL RESET",
+      );
 
-      assert.ok(hasNoDnaGateBlock);
-      assert.ok(hasNoPhaseBanner);
-      assert.ok(hasNoWorkingProtocolBlock);
+      const expectedHasNoPhaseBanner = true;
+      const actualHasNoPhaseBanner = !actual.includes(
+        "PHASE EXECUTION IS MANDATORY",
+      );
+
+      const expectedHasNoWorkingProtocolBlock = true;
+      const actualHasNoWorkingProtocolBlock = !actual.includes(
+        "## Working Protocol",
+      );
+
+      assert.strictEqual(actualHasNoDnaGateBlock, expectedHasNoDnaGateBlock);
+      assert.strictEqual(actualHasNoPhaseBanner, expectedHasNoPhaseBanner);
+      assert.strictEqual(
+        actualHasNoWorkingProtocolBlock,
+        expectedHasNoWorkingProtocolBlock,
+      );
     });
   });
 
@@ -637,10 +704,15 @@ describe("InstructionAssembler", () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);
       const actualBytes = Buffer.byteLength(actual, "utf8");
 
-      const isWithinTokenBudget = actualBytes <= TOKEN_BUDGET_BYTES;
+      const actualIsWithinTokenBudget = actualBytes <= TOKEN_BUDGET_BYTES;
+      const expectedIsWithinTokenBudget = true;
       const tokenLeakMessage = `Token leak detected: ${actualBytes} bytes (budget: ${TOKEN_BUDGET_BYTES}).`;
 
-      assert.ok(isWithinTokenBudget, tokenLeakMessage);
+      assert.strictEqual(
+        actualIsWithinTokenBudget,
+        expectedIsWithinTokenBudget,
+        tokenLeakMessage,
+      );
     });
 
     it("does not duplicate any file path reference", () => {
@@ -667,9 +739,14 @@ describe("InstructionAssembler", () => {
       ];
 
       for (const pattern of forbiddenPatterns) {
-        const isPatternAbsent = !actual.includes(pattern);
+        const expectedIsPatternAbsent = true;
+        const actualIsPatternAbsent = !actual.includes(pattern);
 
-        assert.ok(isPatternAbsent, `Verbose pattern leaked: "${pattern}"`);
+        assert.strictEqual(
+          actualIsPatternAbsent,
+          expectedIsPatternAbsent,
+          `Verbose pattern leaked: "${pattern}"`,
+        );
       }
     });
   });
@@ -721,9 +798,14 @@ describe("InstructionAssembler", () => {
 
         for (const relativePath of expectedFiles) {
           const absolutePath = path.join(tmpDir, relativePath);
-          const fileExists = fileSystem.existsSync(absolutePath);
+          const expectedFileExists = true;
+          const actualFileExists = fileSystem.existsSync(absolutePath);
 
-          assert.ok(fileExists, `Missing tooling asset: ${relativePath}`);
+          assert.strictEqual(
+            actualFileExists,
+            expectedFileExists,
+            `Missing tooling asset: ${relativePath}`,
+          );
         }
       } finally {
         cleanup(tmpDir);
@@ -781,12 +863,12 @@ describe("InstructionAssembler", () => {
 
       try {
         writeToolingAssets(tmpDir);
-        const firstRunContent = fileSystem.readFileSync(referencePath, "utf8");
+        const expectedContent = fileSystem.readFileSync(referencePath, "utf8");
 
         writeToolingAssets(tmpDir);
-        const secondRunContent = fileSystem.readFileSync(referencePath, "utf8");
+        const actualContent = fileSystem.readFileSync(referencePath, "utf8");
 
-        assert.equal(firstRunContent, secondRunContent);
+        assert.equal(actualContent, expectedContent);
       } finally {
         cleanup(tmpDir);
       }
@@ -806,9 +888,11 @@ describe("InstructionAssembler", () => {
         );
 
         const actualHasToolingPath = actualContent.includes(".ai/kit/tooling/");
+        const expectedHasToolingSection = true;
+        const expectedHasToolingPath = true;
 
-        assert.ok(actualHasToolingSection);
-        assert.ok(actualHasToolingPath);
+        assert.strictEqual(actualHasToolingSection, expectedHasToolingSection);
+        assert.strictEqual(actualHasToolingPath, expectedHasToolingPath);
       } finally {
         cleanup(tmpDir);
       }
@@ -875,18 +959,26 @@ describe("InstructionAssembler", () => {
       try {
         writeBacklogFiles(tmpDir, { flavor: "lite" });
 
+        const expectedExists = true;
         const actualExists = fileSystem.existsSync(stackPath);
 
-        assert.ok(actualExists, "stack.md seed must be written on init");
+        assert.strictEqual(
+          actualExists,
+          expectedExists,
+          "stack.md seed must be written on init",
+        );
 
         const actualContent = fileSystem.readFileSync(stackPath, "utf8");
         const actualHasProjectStack = actualContent.includes("# Project Stack");
         const actualHasBackend = actualContent.includes("### Backend");
         const actualHasFrontend = actualContent.includes("### Frontend");
+        const expectedHasProjectStack = true;
+        const expectedHasBackend = true;
+        const expectedHasFrontend = true;
 
-        assert.ok(actualHasProjectStack);
-        assert.ok(actualHasBackend);
-        assert.ok(actualHasFrontend);
+        assert.strictEqual(actualHasProjectStack, expectedHasProjectStack);
+        assert.strictEqual(actualHasBackend, expectedHasBackend);
+        assert.strictEqual(actualHasFrontend, expectedHasFrontend);
       } finally {
         cleanup(tmpDir);
       }
@@ -904,9 +996,10 @@ describe("InstructionAssembler", () => {
 
         writeBacklogFiles(tmpDir, { flavor: "lite" });
 
+        const expectedContent = preexistingContent;
         const actualContent = fileSystem.readFileSync(stackPath, "utf8");
 
-        assert.equal(actualContent, preexistingContent);
+        assert.equal(actualContent, expectedContent);
       } finally {
         cleanup(tmpDir);
       }

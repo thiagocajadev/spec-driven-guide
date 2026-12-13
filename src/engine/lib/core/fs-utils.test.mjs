@@ -94,6 +94,8 @@ describe("FsUtils", () => {
 
       copyRecursiveSync(srcDir, destDir);
 
+      const expectedRootText = rootText;
+      const expectedNestedText = nestedText;
       const actualRootText = fileSystem.readFileSync(
         path.join(destDir, "root.txt"),
         "utf8",
@@ -104,8 +106,8 @@ describe("FsUtils", () => {
         "utf8",
       );
 
-      assert.equal(actualRootText, rootText);
-      assert.equal(actualNestedText, nestedText);
+      assert.equal(actualRootText, expectedRootText);
+      assert.equal(actualNestedText, expectedNestedText);
 
       fileSystem.rmSync(tmpDir, { recursive: true, force: true });
     });

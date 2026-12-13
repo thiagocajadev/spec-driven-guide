@@ -13,6 +13,7 @@ const {
   pickResultIcon,
   describeCompliance,
   judgeStrict,
+  judgeTestBlocks,
 } = AuditRunner;
 
 const PASSED_ICON = "✅";
@@ -99,9 +100,14 @@ describe("AuditRunner.pickResultIcon", () => {
     const skippedVerdict = { isFailure: false, isSkipped: true };
 
     const actualIcon = pickResultIcon(skippedVerdict);
-    const isDistinctFromPass = actualIcon !== PASSED_ICON;
+    const actualIsDistinctFromPass = actualIcon !== PASSED_ICON;
+    const expectedIsDistinctFromPass = true;
 
-    assert.ok(isDistinctFromPass, "a skipped check printed the pass icon");
+    assert.equal(
+      actualIsDistinctFromPass,
+      expectedIsDistinctFromPass,
+      "a skipped check printed the pass icon",
+    );
   });
 
   it("shows a failure as failed even when it is also marked skipped", () => {
@@ -516,5 +522,118 @@ describe("the audit's Writing Voice check", () => {
     const actualOutput = outcome.stdout;
 
     assert.match(actualOutput, expectedLine);
+  });
+});
+
+describe("AuditRunner.judgeTestBlocks", () => {
+  it("names the block that asserts on literals while its neighbour names both sides", () => {
+    const testSource = [
+      'it("adds", () => {',
+      "  const expectedSum = 3;",
+      "  const actualSum = add(1, 2);",
+      "",
+      "  assert.strictEqual(actualSum, expectedSum);",
+      "});",
+      "",
+      'it("subtracts", () => {',
+      "  assert.ok(isSubtracted(3, 2));",
+      "});",
+    ].join("\n");
+
+    const expectedFindings = [
+      { line: 8, title: "subtracts", missingNames: ["expected*", "actual*"] },
+    ];
+
+    const actualFindings = judgeTestBlocks(testSource);
+
+    assert.deepStrictEqual(actualFindings, expectedFindings);
+  });
+
+  it("reads a title or a comment that says expected as naming nothing", () => {
+    const testSource = [
+      'it("returns the expected actual value", () => {',
+      "  // expected and actual live in the title only",
+      "  assert.ok(isReady());",
+      "});",
+    ].join("\n");
+
+    const expectedMissing = [["expected*", "actual*"]];
+
+    const actualMissing = judgeTestBlocks(testSource).map(
+      (finding) => finding.missingNames,
+    );
+
+    assert.deepStrictEqual(actualMissing, expectedMissing);
+  });
+
+  it("asks a block that only asserts a throw for an expected name alone", () => {
+    const testSource = [
+      'it("refuses a named error", () => {',
+      "  const expectedError = /refused/;",
+      "",
+      "  assert.throws(() => refuse(), expectedError);",
+      "});",
+      "",
+      'it("refuses a bare error", () => {',
+      "  assert.throws(() => refuse());",
+      "});",
+    ].join("\n");
+
+    const expectedFindings = [
+      { line: 7, title: "refuses a bare error", missingNames: ["expected*"] },
+    ];
+
+    const actualFindings = judgeTestBlocks(testSource);
+
+    assert.deepStrictEqual(actualFindings, expectedFindings);
+  });
+
+  it("judges a one-line block on its own line and skips a block with no assert", () => {
+    const testSource = [
+      'it("is one line", () => assert.ok(isReady()));',
+      'it("names both sides", () => {',
+      "  const expectedReady = true;",
+      "  const actualReady = isReady();",
+      "",
+      "  assert.equal(actualReady, expectedReady);",
+      "});",
+      'it("only logs", () => {',
+      "  console.log(isReady());",
+      "});",
+    ].join("\n");
+
+    const expectedLines = [1];
+
+    const actualLines = judgeTestBlocks(testSource).map(
+      (finding) => finding.line,
+    );
+
+    assert.deepStrictEqual(actualLines, expectedLines);
+  });
+
+  it("judges a file with no it( block as one block, without a title", () => {
+    const unnamedSource = [
+      'test("adds", () => {',
+      "  assert.strictEqual(add(1, 2), 3);",
+      "});",
+    ].join("\n");
+
+    const namedSource = [
+      'test("adds", () => {',
+      "  const expectedSum = 3;",
+      "  const actualSum = add(1, 2);",
+      "",
+      "  assert.strictEqual(actualSum, expectedSum);",
+      "});",
+    ].join("\n");
+
+    const expectedFindings = [
+      [{ line: 1, title: null, missingNames: ["expected*", "actual*"] }],
+      [],
+    ];
+
+    const actualFindings = [unnamedSource, namedSource].map(judgeTestBlocks);
+
+    assert.deepStrictEqual(actualFindings, expectedFindings);
   });
 });

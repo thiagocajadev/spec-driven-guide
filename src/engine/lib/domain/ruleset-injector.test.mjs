@@ -45,7 +45,10 @@ describe("RulesetInjector", () => {
       try {
         prepareProjectStructure(tmpDir);
 
-        assert.doesNotThrow(() => prepareProjectStructure(tmpDir));
+        const expectedForbiddenError = Error;
+        const actualSecondCall = () => prepareProjectStructure(tmpDir);
+
+        assert.doesNotThrow(actualSecondCall, expectedForbiddenError);
       } finally {
         cleanup(tmpDir);
       }
@@ -159,12 +162,18 @@ describe("RulesetInjector", () => {
         prepareProjectStructure(tmpDir);
         injectRulesets(tmpDir, inputSelections);
 
-        const hasDelivery = fileSystem.existsSync(deliveryPath);
+        const actualHasDelivery = fileSystem.existsSync(deliveryPath);
+        const expectedPresent = true;
         const hasLegacyBackend = fileSystem.existsSync(backendPath);
         const hasLegacyFrontend = fileSystem.existsSync(frontendPath);
         const expectedAbsent = false;
 
-        assert.ok(hasDelivery, "delivery.md must be copied");
+        assert.equal(
+          actualHasDelivery,
+          expectedPresent,
+          "delivery.md must be copied",
+        );
+
         assert.equal(
           hasLegacyBackend,
           expectedAbsent,
@@ -196,10 +205,10 @@ describe("RulesetInjector", () => {
         prepareProjectStructure(tmpDir);
         injectRulesets(tmpDir, inputSelections);
 
-        const hasLegacyIdiomsDir = fileSystem.existsSync(legacyIdiomsDir);
+        const actualHasLegacyIdiomsDir = fileSystem.existsSync(legacyIdiomsDir);
         const expectedAbsent = false;
 
-        assert.equal(hasLegacyIdiomsDir, expectedAbsent);
+        assert.equal(actualHasLegacyIdiomsDir, expectedAbsent);
       } finally {
         cleanup(tmpDir);
       }

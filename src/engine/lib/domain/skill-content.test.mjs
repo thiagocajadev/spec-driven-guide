@@ -67,8 +67,13 @@ describe("Skill Content: Governance Layer", () => {
       const actualRuleExists = ruleIndex !== -1;
       const actualOrdered = formIndex > ruleIndex;
       const actual = actualRuleExists && actualOrdered;
+      const expected = true;
 
-      assert.ok(actual, "WorkChecklist must exist with its Form section");
+      assert.strictEqual(
+        actual,
+        expected,
+        "WorkChecklist must exist with its Form section",
+      );
     });
 
     // why: current models treat a recited checklist as noise, and the Form
@@ -151,13 +156,16 @@ describe("Skill Content: Governance Layer", () => {
       const stackIndex = input.indexOf("## Phase: STACK");
       const backlogIndex = input.indexOf("## Phase: BACKLOG");
 
-      const isStackBetweenScopeAndBacklog =
+      const actualIsStackBetweenScopeAndBacklog =
         scopeIndex !== -1 &&
         stackIndex > scopeIndex &&
         stackIndex < backlogIndex;
 
-      assert.ok(
-        isStackBetweenScopeAndBacklog,
+      const expectedIsStackBetweenScopeAndBacklog = true;
+
+      assert.strictEqual(
+        actualIsStackBetweenScopeAndBacklog,
+        expectedIsStackBetweenScopeAndBacklog,
         "Phase STACK must sit between SCOPE and BACKLOG",
       );
     });
@@ -190,9 +198,10 @@ describe("Skill Content: Governance Layer", () => {
     it("directs the output to .ai/backlog/stack.md", () => {
       const input = readAsset(LAND_COMMAND);
 
-      const hasStackOutputRef = input.includes(".ai/backlog/stack.md");
+      const actualHasStackOutputRef = input.includes(".ai/backlog/stack.md");
+      const expectedHasStackOutputRef = true;
 
-      assert.ok(hasStackOutputRef);
+      assert.strictEqual(actualHasStackOutputRef, expectedHasStackOutputRef);
     });
   });
 
@@ -223,9 +232,14 @@ describe("Skill Content: Governance Layer", () => {
     it("guides the developer to run land:", () => {
       const input = readAsset(STACK_TEMPLATE);
 
-      const hasLandHint = input.includes("run `land:`");
+      const actualHasLandHint = input.includes("run `land:`");
+      const expectedHasLandHint = true;
 
-      assert.ok(hasLandHint, "seed must tell the dev to populate via land:");
+      assert.strictEqual(
+        actualHasLandHint,
+        expectedHasLandHint,
+        "seed must tell the dev to populate via land:",
+      );
     });
   });
 

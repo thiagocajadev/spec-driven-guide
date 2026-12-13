@@ -2,12 +2,17 @@
 
 import fileSystem from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const DONE_HEADING = "## Done";
 const DONE_ENTRY_PREFIX = "- [DONE]";
 const DEFAULT_KEEP = 3;
 
 function run() {
+  pruneFromCommandLine();
+}
+
+function pruneFromCommandLine() {
   const keepCount = parseKeepArg(process.argv.slice(2));
   const tasksPath = resolveTasksPath();
 
@@ -175,4 +180,25 @@ function keepFirstEntries(doneBlock, entryIndices, keepCount) {
   return pruned;
 }
 
-run();
+export const PruneBacklog = {
+  parseKeepArg,
+  pruneDoneSection,
+};
+
+function isDirectRun() {
+  if (!process.argv[1]) {
+    return false;
+  }
+
+  const currentFile = fileURLToPath(import.meta.url);
+  const entryFile = fileSystem.realpathSync(path.resolve(process.argv[1]));
+
+  const isEntry = currentFile === entryFile;
+  return isEntry;
+}
+
+// why: the file is copied into projects that do not have the engine, so it
+// carries its own entry guard instead of importing FsUtils.bootstrapIfDirect.
+if (isDirectRun()) {
+  run();
+}

@@ -14,7 +14,8 @@ export const blankBeforeAssertion = {
       if (node.type === "CallExpression") {
         const callee = node.callee;
         if (callee.type === "Identifier") {
-          return callee.name === "expect";
+          const isExpectCall = callee.name === "expect";
+          return isExpectCall;
         }
 
         if (callee.type === "MemberExpression") {
@@ -25,18 +26,20 @@ export const blankBeforeAssertion = {
             return true;
           }
 
-          return isAssertionCall(callee.object);
+          const isChainedAssertion = isAssertionCall(callee.object);
+          return isChainedAssertion;
         }
       }
 
       if (node.type === "MemberExpression") {
-        return isAssertionCall(node.object);
+        const isMemberAssertion = isAssertionCall(node.object);
+        return isMemberAssertion;
       }
 
       return false;
     }
 
-    function isPrevSiblingAssertion(node) {
+    function isPreviousSiblingAssertion(node) {
       const siblings = node.parent?.body;
       if (!siblings) {
         return false;
@@ -47,10 +50,12 @@ export const blankBeforeAssertion = {
         return false;
       }
 
-      const prev = siblings[index - 1];
-      return (
-        prev.type === "ExpressionStatement" && isAssertionCall(prev.expression)
-      );
+      const previous = siblings[index - 1];
+      const isPreviousAssertion =
+        previous.type === "ExpressionStatement" &&
+        isAssertionCall(previous.expression);
+
+      return isPreviousAssertion;
     }
 
     function hasBlankLineBefore(node) {
@@ -68,16 +73,17 @@ export const blankBeforeAssertion = {
         node.range[0],
       );
 
-      return textBetween.includes("\n\n");
+      const hasBlankLine = textBetween.includes("\n\n");
+      return hasBlankLine;
     }
 
-    return {
+    const visitors = {
       ExpressionStatement(node) {
         if (!isAssertionCall(node.expression)) {
           return;
         }
 
-        if (isPrevSiblingAssertion(node)) {
+        if (isPreviousSiblingAssertion(node)) {
           return;
         }
 
@@ -90,10 +96,13 @@ export const blankBeforeAssertion = {
           message: "Expected a blank line before the first assertion.",
           fix(fixer) {
             const tokenBefore = context.sourceCode.getTokenBefore(node);
-            return fixer.insertTextAfter(tokenBefore, "\n");
+            const blankLineFix = fixer.insertTextAfter(tokenBefore, "\n");
+            return blankLineFix;
           },
         });
       },
     };
+
+    return visitors;
   },
 };

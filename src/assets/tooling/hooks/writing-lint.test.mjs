@@ -37,121 +37,155 @@ describe("writing-lint.isScopedPath", () => {
 
   it("accepts skills markdown under src/assets/skills", () => {
     const inputPath = "src/assets/skills/code-style.md";
+
+    const expectedIsScoped = true;
     const actualIsScoped = isScopedPath(inputPath);
 
-    assert.ok(actualIsScoped);
+    assert.equal(actualIsScoped, expectedIsScoped);
   });
 
   it("accepts docs markdown", () => {
     const inputPath = "docs/concepts/CONSTITUTION.md";
+
+    const expectedIsScoped = true;
     const actualIsScoped = isScopedPath(inputPath);
 
-    assert.ok(actualIsScoped);
+    assert.equal(actualIsScoped, expectedIsScoped);
   });
 
   it("accepts top-level README markdown", () => {
     const inputPath = "/abs/path/README.md";
+
+    const expectedIsScoped = true;
     const actualIsScoped = isScopedPath(inputPath);
 
-    assert.ok(actualIsScoped);
+    assert.equal(actualIsScoped, expectedIsScoped);
   });
 
   it("accepts CHANGELOG.md", () => {
     const inputPath = "/repo/CHANGELOG.md";
+
+    const expectedIsScoped = true;
     const actualIsScoped = isScopedPath(inputPath);
 
-    assert.ok(actualIsScoped);
+    assert.equal(actualIsScoped, expectedIsScoped);
   });
 
   it("accepts a post under the content tree", () => {
     const inputPath = "src/content/blog/seo-para-agentes.md";
+
+    const expectedIsScoped = true;
     const actualIsScoped = isScopedPath(inputPath);
 
-    assert.ok(actualIsScoped);
+    assert.equal(actualIsScoped, expectedIsScoped);
   });
 
   it("accepts an mdx post under the content tree", () => {
     const inputPath = "/repo/src/content/blog/anti-patterns.mdx";
+
+    const expectedIsScoped = true;
     const actualIsScoped = isScopedPath(inputPath);
 
-    assert.ok(actualIsScoped);
+    assert.equal(actualIsScoped, expectedIsScoped);
   });
 
   it("rejects the lexicon itself, which is a list of banned terms", () => {
     const inputPath = "src/assets/skills/lexicon/pt-BR.md";
+
+    const expectedIsRejected = true;
     const actualIsRejected = !isScopedPath(inputPath);
 
-    assert.ok(actualIsRejected);
+    assert.equal(actualIsRejected, expectedIsRejected);
   });
 
   it("rejects the installed lexicon under .ai", () => {
     const inputPath = ".ai/kit/skills/lexicon/en.md";
+
+    const expectedIsRejected = true;
     const actualIsRejected = !isScopedPath(inputPath);
 
-    assert.ok(actualIsRejected);
+    assert.equal(actualIsRejected, expectedIsRejected);
   });
 
   it("rejects the checklist, which quotes real defects to teach the classes", () => {
     const inputPath = "src/assets/skills/checklist-soul.md";
+
+    const expectedIsRejected = true;
     const actualIsRejected = !isScopedPath(inputPath);
 
-    assert.ok(actualIsRejected);
+    assert.equal(actualIsRejected, expectedIsRejected);
   });
 
   it("rejects the soul, which spells out the punctuation it bans", () => {
     const inputPath = "src/assets/skills/writing-soul.md";
+
+    const expectedIsRejected = true;
     const actualIsRejected = !isScopedPath(inputPath);
 
-    assert.ok(actualIsRejected);
+    assert.equal(actualIsRejected, expectedIsRejected);
   });
 
   it("rejects working-state filenames even when path is otherwise scoped", () => {
     const inputPath = ".ai/backlog/tasks.md";
+
+    const expectedIsRejected = true;
     const actualIsRejected = !isScopedPath(inputPath);
 
-    assert.ok(actualIsRejected);
+    assert.equal(actualIsRejected, expectedIsRejected);
   });
 
   it("rejects non-markdown files", () => {
     const inputPath = "src/engine/lib/domain/wizard.mjs";
+
+    const expectedIsRejected = true;
     const actualIsRejected = !isScopedPath(inputPath);
 
-    assert.ok(actualIsRejected);
+    assert.equal(actualIsRejected, expectedIsRejected);
   });
 
   it("rejects empty filePath", () => {
     const inputPath = "";
+
+    const expectedIsRejected = true;
     const actualIsRejected = !isScopedPath(inputPath);
 
-    assert.ok(actualIsRejected);
+    assert.equal(actualIsRejected, expectedIsRejected);
   });
 
   it("accepts an absolute Windows path, which Claude Code sends with backslashes", () => {
     const inputPath = "D:\\repo\\docs\\reference\\GUIDE.md";
+
+    const expectedIsScoped = true;
     const actualIsScoped = isScopedPath(inputPath);
 
-    assert.ok(actualIsScoped);
+    assert.equal(actualIsScoped, expectedIsScoped);
   });
 
   it("accepts a relative path written with backslashes", () => {
     const inputPath = "src\\assets\\skills\\code-style.md";
+
+    const expectedIsScoped = true;
     const actualIsScoped = isScopedPath(inputPath);
 
-    assert.ok(actualIsScoped);
+    assert.equal(actualIsScoped, expectedIsScoped);
   });
 
   it("rejects the lexicon when its path uses backslashes", () => {
     const inputPath = "D:\\repo\\.ai\\kit\\skills\\lexicon\\en.md";
+
+    const expectedIsRejected = true;
     const actualIsRejected = !isScopedPath(inputPath);
 
-    assert.ok(actualIsRejected);
+    assert.equal(actualIsRejected, expectedIsRejected);
   });
 
   it("rejects a working-state filename when its path uses backslashes", () => {
     const inputPath = "D:\\repo\\docs\\learned.md";
+
+    const expectedIsRejected = true;
     const actualIsRejected = !isScopedPath(inputPath);
 
-    assert.ok(actualIsRejected);
+    assert.equal(actualIsRejected, expectedIsRejected);
   });
 });
 

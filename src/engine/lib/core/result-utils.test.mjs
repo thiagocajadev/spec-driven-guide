@@ -103,8 +103,11 @@ describe("ResultUtils", () => {
       const actualErrIsSuccess = actualErr.isSuccess;
       const actualErrIsFailure = actualErr.isFailure;
 
-      assert.notEqual(actualOkIsSuccess, actualOkIsFailure);
-      assert.notEqual(actualErrIsSuccess, actualErrIsFailure);
+      const expectedOkIsFailure = !actualOkIsSuccess;
+      const expectedErrIsFailure = !actualErrIsSuccess;
+
+      assert.equal(actualOkIsFailure, expectedOkIsFailure);
+      assert.equal(actualErrIsFailure, expectedErrIsFailure);
     });
   });
 });

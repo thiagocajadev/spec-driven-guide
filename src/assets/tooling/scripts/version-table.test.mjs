@@ -4,7 +4,9 @@ import fileSystem from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { detectBumpType, resolveLevel } from "./bump.mjs";
+import { Bump } from "./bump.mjs";
+
+const { detectBumpType, resolveLevel } = Bump;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

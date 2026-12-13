@@ -43,7 +43,7 @@ export const duplicateConsecutiveStatement = {
       });
     }
 
-    return {
+    const visitors = {
       Program(node) {
         reportDuplicates(node.body);
       },
@@ -57,5 +57,7 @@ export const duplicateConsecutiveStatement = {
         reportDuplicates(node.consequent);
       },
     };
+
+    return visitors;
   },
 };

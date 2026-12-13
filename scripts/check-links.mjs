@@ -317,6 +317,10 @@ function formatReference(broken) {
 }
 
 async function run() {
+  await checkLinksFromCommandLine();
+}
+
+async function checkLinksFromCommandLine() {
   const isExternalChecked = process.argv.includes("--external");
   const findings = findBrokenReferences();
 

@@ -25,11 +25,13 @@ export const semanticSpacing = {
       }
 
       if (node.type === "VariableDeclaration") {
-        return node.declarations.some(
+        const hasMultilineInit = node.declarations.some(
           (declarator) =>
             declarator.init &&
             declarator.init.loc.start.line !== declarator.init.loc.end.line,
         );
+
+        return hasMultilineInit;
       }
 
       return false;
@@ -46,12 +48,14 @@ export const semanticSpacing = {
         node.range[0],
       );
 
-      return textBetween.includes("\n\n");
+      const hasBlankLine = textBetween.includes("\n\n");
+      return hasBlankLine;
     }
 
     function insertBlankAfter(fixer, node) {
       const lastToken = context.sourceCode.getLastToken(node);
-      return fixer.insertTextAfter(lastToken, "\n");
+      const blankLineFix = fixer.insertTextAfter(lastToken, "\n");
+      return blankLineFix;
     }
 
     function removeBlankBefore(fixer, node) {
@@ -67,7 +71,12 @@ export const semanticSpacing = {
       }
 
       const removeStart = tokenBefore.range[1] + doubleNewlineIdx;
-      return fixer.removeRange([removeStart, removeStart + 1]);
+      const blankLineRemoval = fixer.removeRange([
+        removeStart,
+        removeStart + 1,
+      ]);
+
+      return blankLineRemoval;
     }
 
     function isAssertionStatement(statement) {
@@ -81,7 +90,8 @@ export const semanticSpacing = {
         if (n.type === "CallExpression") {
           const c = n.callee;
           if (c.type === "Identifier") {
-            return c.name === "expect";
+            const isExpectCall = c.name === "expect";
+            return isExpectCall;
           }
 
           if (
@@ -93,18 +103,21 @@ export const semanticSpacing = {
           }
 
           if (c.type === "MemberExpression") {
-            return walk(c.object);
+            const isChainedAssertion = walk(c.object);
+            return isChainedAssertion;
           }
         }
 
         if (n.type === "MemberExpression") {
-          return walk(n.object);
+          const isMemberAssertion = walk(n.object);
+          return isMemberAssertion;
         }
 
         return false;
       }
 
-      return walk(expr);
+      const isAssertion = walk(expr);
+      return isAssertion;
     }
 
     function checkBlock(node) {
@@ -249,8 +262,10 @@ export const semanticSpacing = {
       });
     }
 
-    return {
+    const visitors = {
       BlockStatement: checkBlock,
     };
+
+    return visitors;
   },
 };

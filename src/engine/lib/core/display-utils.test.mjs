@@ -57,9 +57,10 @@ describe("DisplayUtils", () => {
   describe("smartTruncate()", () => {
     it("returns original content if below threshold", () => {
       const content = "line 1\nline 2\nline 3";
+      const expected = content;
       const actual = DisplayUtils.smartTruncate(content, 10, 10);
 
-      assert.equal(actual, content);
+      assert.equal(actual, expected);
     });
 
     it("truncates and show head/tail for long content", () => {

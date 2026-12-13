@@ -496,7 +496,7 @@ describe("canon copies", () => {
 
     it(`reports a planted drift in ${entry.rule}`, () => {
       const [plantFile, original, planted] = entry.plant;
-      const isUniquePlant =
+      const actualIsUniquePlant =
         countOccurrences(readCanon(plantFile), original) === UNIQUE_OCCURRENCE;
 
       const readPlanted = (key) =>
@@ -505,10 +505,20 @@ describe("canon copies", () => {
           : readCanon(key);
 
       const plantedGaps = findCanonGaps(entry, readPlanted, existsInAssets);
-      const didReport = plantedGaps.length > 0;
+      const actualDidReport = plantedGaps.length > 0;
+      const expectedTrue = true;
 
-      assert.ok(isUniquePlant, `the plant text is not unique in ${plantFile}`);
-      assert.ok(didReport, "the planted drift went unnoticed");
+      assert.equal(
+        actualIsUniquePlant,
+        expectedTrue,
+        `the plant text is not unique in ${plantFile}`,
+      );
+
+      assert.equal(
+        actualDidReport,
+        expectedTrue,
+        "the planted drift went unnoticed",
+      );
     });
   }
 });

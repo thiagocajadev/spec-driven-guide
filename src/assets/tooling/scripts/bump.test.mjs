@@ -6,13 +6,15 @@ import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import {
+import { Bump } from "./bump.mjs";
+
+const {
   deriveLevel,
   detectBumpType,
   incrementVersion,
   promoteUnreleased,
   resolveLevel,
-} from "./bump.mjs";
+} = Bump;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -305,8 +307,10 @@ describe("bump.mjs", () => {
       const actualKeepsAdded = releasedBlock.includes("### Added");
       const actualKeepsFixed = releasedBlock.includes("### Fixed");
 
-      assert.ok(actualKeepsAdded);
-      assert.ok(actualKeepsFixed);
+      const expectedKeeps = true;
+
+      assert.equal(actualKeepsAdded, expectedKeeps);
+      assert.equal(actualKeepsFixed, expectedKeeps);
     });
 
     it("leaves no double blank line where a section was dropped", () => {

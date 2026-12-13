@@ -40,6 +40,10 @@ const SECTION_HEADING = /^###.*$/gm;
 const FRESH_BLOCK = "## [Unreleased]\n\n### Added\n\n### Fixed\n\n";
 
 function run() {
+  bumpFromCommandLine();
+}
+
+function bumpFromCommandLine() {
   const rootDirectory = process.cwd();
   const requestedType = process.argv[2];
   const level = resolveLevel(requestedType, readCommitsSinceLastTag);
@@ -70,7 +74,7 @@ function run() {
   console.log("⚠️  Files updated. Commit only after the release is approved.");
 }
 
-export function resolveLevel(requestedType, readCommits) {
+function resolveLevel(requestedType, readCommits) {
   if (requestedType === AUTO_TYPE) {
     const derivedLevel = deriveLevel(readCommits());
     return derivedLevel;
@@ -85,7 +89,7 @@ export function resolveLevel(requestedType, readCommits) {
   return level;
 }
 
-export function deriveLevel(commitMessages) {
+function deriveLevel(commitMessages) {
   const hasCommits = commitMessages.length > 0;
   if (!hasCommits) {
     throw new Error("No commits since the last tag. Nothing to release.");
@@ -109,7 +113,7 @@ export function deriveLevel(commitMessages) {
  * producing the same numbers, so moving between the two modes never renumbers
  * a release. `version-table.test.mjs` holds this function to that table.
  */
-export function detectBumpType(commitMessage) {
+function detectBumpType(commitMessage) {
   const [firstLine] = commitMessage.split("\n");
   const footer = commitMessage.split("\n").slice(1).join("\n");
 
@@ -142,7 +146,7 @@ function selectStrongestLevel(bumpTypes) {
   return strongestLevel;
 }
 
-export function incrementVersion(currentVersion, level) {
+function incrementVersion(currentVersion, level) {
   const parts = currentVersion
     .split(".")
     .map((value) => Number.parseInt(value, 10));
@@ -181,7 +185,7 @@ function planChangelog(changelogPath, nextVersion, releaseDate) {
  * Renames `## [Unreleased]` to the release heading, drops the scaffolding
  * sections the cycle left empty, and seeds a fresh Unreleased block above it.
  */
-export function promoteUnreleased(content, version, releaseDate) {
+function promoteUnreleased(content, version, releaseDate) {
   guardNotAlreadyPromoted(content, version);
 
   const headingMatch = content.match(UNRELEASED_HEADING);
@@ -356,6 +360,16 @@ function readGitOutput(gitArguments) {
     throw new Error("Could not read the commit history. Is this a git repo?");
   }
 }
+
+export const Bump = {
+  resolveLevel,
+  deriveLevel,
+  detectBumpType,
+  incrementVersion,
+  promoteUnreleased,
+  selectStrongestLevel,
+  dropEmptySubsections,
+};
 
 function isDirectRun() {
   if (!process.argv[1]) {

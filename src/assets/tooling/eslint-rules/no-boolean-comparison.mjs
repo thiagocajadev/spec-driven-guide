@@ -10,16 +10,20 @@ export const noBooleanComparison = {
 
   create(context) {
     function isBooleanLiteral(node) {
-      return node.type === "Literal" && typeof node.value === "boolean";
+      const isBoolean =
+        node.type === "Literal" && typeof node.value === "boolean";
+
+      return isBoolean;
     }
 
     function requiresParens(node) {
-      return (
-        node.type === "BinaryExpression" || node.type === "LogicalExpression"
-      );
+      const needsParens =
+        node.type === "BinaryExpression" || node.type === "LogicalExpression";
+
+      return needsParens;
     }
 
-    return {
+    const visitors = {
       BinaryExpression(node) {
         if (!["==", "===", "!=", "!=="].includes(node.operator)) {
           return;
@@ -47,10 +51,13 @@ export const noBooleanComparison = {
               : subjectText;
 
             const replacement = wantNegated ? `!${wrapped}` : wrapped;
-            return fixer.replaceText(node, replacement);
+            const comparisonFix = fixer.replaceText(node, replacement);
+            return comparisonFix;
           },
         });
       },
     };
+
+    return visitors;
   },
 };
