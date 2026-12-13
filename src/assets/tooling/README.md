@@ -101,7 +101,7 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs
 node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
 ```
 
-- It lists the names a staged `package.json` adds to `dependencies`,
+- It lists the names a staged `package.json`, at any depth, adds to `dependencies`,
   `devDependencies`, `optionalDependencies` or `peerDependencies`, and asks
   `npm view` about each. A name the registry does not know is refused: an
   agent can write one, and anyone can register it later. A package first
@@ -117,6 +117,9 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   refused in every mode.
 - A name kept with a new target (`foo` moved to `npm:other@1` or to a git URL)
   is looked up as added: the name is old, the code is not.
+- Each finding names its manifest, and its line where the format keeps one. A
+  manifest the change deletes adds nothing. A registry that does not answer
+  is asked once per run, not once per name.
 - Only `package.json` is read. `requirements.txt`, `pyproject.toml`,
   `Cargo.toml`, `go.mod` and the other manifests are not covered yet.
 - A new dependency in an ai-driven run stays an impediment whatever this

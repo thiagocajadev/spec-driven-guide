@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The guard refuses PowerShell's delete of `*` at the project root.** PowerShell's `*` matches a leading dot, so `Remove-Item -Recurse -Force *` at the root deletes `.git` with the rest, and the lone star passed because bash's `rm -rf *` never matches a dot. A lone `*` at the root is now refused when the delete is `Remove-Item` or `ri`, or carries `-Force` (from `-fo` up, any case, bound or not), also through a wrapper such as `pwsh -c`; `rm -rf *` and `rm -r -f *` still pass, and so does a forced delete below the root.
 
+### Changed
+
+- **`check-dependencies` reads every manifest the change stages, and names it.** It read the root `package.json` only. It now finds each supported manifest at any depth (`node_modules` left out), so a nested `package.json` in a workspace is read too, and each finding starts with its manifest's path. A manifest the change deletes adds nothing, where a deleted `package.json` used to refuse the commit. Reading and asking moved into `dependency-manifests.mjs` and `dependency-registries.mjs`, the base the next ecosystems plug into: a reader per manifest kind, and an adapter per registry with an injected `fetch` that accepts HTTPS only. A registry that does not answer is asked once per run.
+
 ### Fixed
 
 ## [11.8.0] - 2026-12-13

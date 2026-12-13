@@ -2,23 +2,25 @@
 /**
  * check-dependencies: refuses a dependency the registry does not know.
  *
- *   node check-dependencies.mjs            # staged package.json against HEAD
+ *   node check-dependencies.mjs            # staged manifests against HEAD
  *   node check-dependencies.mjs --base <ref> [--strict]
  *
- * Lists the names added to `package.json` (dependencies, devDependencies,
- * optionalDependencies, peerDependencies) and asks npm about each:
+ * Reads every dependency manifest the change stages, at any depth (the kinds
+ * `dependency-manifests.mjs` knows), lists the names each adds, and asks the
+ * ecosystem's registry about each (`dependency-registries.mjs`):
  * - a name the registry answers with 404 is refused: an agent can write a
  *   package that does not exist, and an attacker can register it later;
  * - a package first published less than 30 days ago warns;
  * - a private registry that refuses the question (401, 403) warns that it
  *   could not verify;
+ * - a manifest that routes its names to a private source is skipped with
+ *   its reason, so none of its names leaves the machine;
  * - an unreachable registry reports skipped and exits 0, or exits 1 under
  *   `--strict`, which CI runs: a check that could not run never reads as passed.
  *
- * Only `package.json` is read. A spec that is not a registry version (a path,
- * a git URL, a workspace) is named and left alone. `npm` itself answers, so the
- * project's `.npmrc` registry and auth apply, and only names already in the
- * manifest leave the machine.
+ * A spec that is not a registry version (a path, a git URL, a workspace) is
+ * named and left alone. Each finding names its manifest. No package manager
+ * installs anything, and lock files are not read.
  *
  * why: OWASP LLM05 and LLM09 both describe a hallucinated package name an
  * attacker registers (docs/research/ANTI-SLOP-SURVEY.md). A new dependency in
@@ -28,41 +30,36 @@
 import fileSystem from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const MANIFEST = "package.json";
-const DEPENDENCY_SECTIONS = [
-  "dependencies",
-  "devDependencies",
-  "optionalDependencies",
-  "peerDependencies",
-];
+import { DependencyManifests } from "./dependency-manifests.mjs";
+import { DependencyRegistries } from "./dependency-registries.mjs";
+
+const { FOUND, MISSING, UNVERIFIABLE, UNREACHABLE } = DependencyRegistries;
 
 const STRICT_FLAG = "--strict";
 const BASE_FLAG = "--base";
 const YOUNG_PACKAGE_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const REGISTRY_TIMEOUT_MS = 15000;
-// why: npm's own naming rule, with no leading dash, so a name can never be
-// read as an option; the name also follows `--` on npm's command line.
-const PACKAGE_NAME = /^(?:@[a-z0-9~][a-z0-9-._~]*\/)?[a-z0-9~][a-z0-9-._~]*$/;
-const NPM_ALIAS = /^npm:((?:@[^/@]+\/)?[^@]+)(?:@.*)?$/;
-// why: a path, a URL, a git remote, a workspace and the `owner/repo` GitHub
-// shorthand are not registry versions; looking them up would read as found.
-const NON_REGISTRY_SPEC =
-  /^(?:file:|link:|workspace:|git\+|git:|git@|ssh:|github:|gitlab:|bitbucket:|https?:|\.{0,2}\/|[\w.-]+\/[\w.-]+(?:#.*)?$)/;
 
-const MISSING = "missing";
-const FOUND = "found";
-const UNVERIFIABLE = "unverifiable";
-const UNREACHABLE = "unreachable";
+const SKIPPED = "skipped";
 const UNCHANGED = "unchanged";
 const UNREADABLE = "unreadable";
 const READ = "read";
 
-function run() {
-  reportDependencies(process.cwd());
+async function run() {
+  await orchestrateCheck();
+}
+
+// why: a failure nobody caught still refuses, with one line instead of a trace.
+async function orchestrateCheck() {
+  try {
+    await reportDependencies(process.cwd());
+  } catch (error) {
+    process.stderr.write(`check-dependencies: refused. ${error.message}\n`);
+    process.exitCode = 1;
+  }
 }
 
 function readOptions(argumentsList) {
@@ -82,13 +79,13 @@ function readOptions(argumentsList) {
  * refuses; a missing or unknown `--base` ref, or a folder outside git, skips
  * with its reason, and under `--strict` fails, so CI never passes on a typo.
  */
-function reportDependencies(projectDirectory) {
+async function reportDependencies(projectDirectory) {
   const options = readOptions(process.argv.slice(2));
   const reading = readManifests(projectDirectory, options);
 
   if (reading.kind === UNCHANGED) {
     process.stdout.write(
-      "check-dependencies: package.json unchanged, skipped.\n",
+      "check-dependencies: no dependency manifest changed (package.json unchanged, skipped).\n",
     );
 
     return;
@@ -103,9 +100,8 @@ function reportDependencies(projectDirectory) {
     return;
   }
 
-  const verdict = judgeDependencies({
-    ...reading.manifests,
-    readRegistry: readNpmRegistry,
+  const verdict = await judgeManifests({
+    manifests: reading.manifests,
     now: Date.now(),
     isStrict: options.isStrict,
   });
@@ -119,7 +115,8 @@ function reportDependencies(projectDirectory) {
 /**
  * why: staged mode compares the index with HEAD, so the pre-commit judges
  * what this commit adds; base mode compares the working tree with a ref, which
- * is what CI holds after checkout.
+ * is what CI holds after checkout. A deleted manifest adds nothing, so the
+ * diff leaves it out.
  */
 function readManifests(projectDirectory, options) {
   const problem = findReadingProblem(projectDirectory, options);
@@ -128,23 +125,17 @@ function readManifests(projectDirectory, options) {
     return problem;
   }
 
-  const changedPaths = options.isBaseMode
-    ? readGit(projectDirectory, [
-        "diff",
-        "--name-only",
-        options.baseRef,
-        "--",
-        MANIFEST,
-      ])
-    : readGit(projectDirectory, [
-        "diff",
-        "--cached",
-        "--name-only",
-        "--",
-        MANIFEST,
-      ]);
+  const diffArguments = options.isBaseMode
+    ? ["diff", "-z", "--name-only", "--diff-filter=d", options.baseRef]
+    : ["diff", "-z", "--cached", "--name-only", "--diff-filter=d"];
 
-  if (changedPaths === null) {
+  const changedText = readGit(projectDirectory, [
+    ...diffArguments,
+    "--",
+    ...DependencyManifests.listManifestPathspecs(),
+  ]);
+
+  if (changedText === null) {
     const diffFailure = {
       kind: UNREADABLE,
       reason: "git could not list the changed files; not verified.",
@@ -154,33 +145,70 @@ function readManifests(projectDirectory, options) {
     return diffFailure;
   }
 
-  if (!changedPaths.trim()) {
+  // why: `-z` keeps a path with a space or a non-ASCII name as written;
+  // without it git quotes such a path, and the quoted name reads nothing.
+  const changedPaths = changedText.split("\0").filter(Boolean);
+
+  if (changedPaths.length === 0) {
     const unchanged = { kind: UNCHANGED };
     return unchanged;
   }
 
+  // why: git names each path from the repository's root, not from the folder
+  // the check runs in.
+  const rootDirectory =
+    readGit(projectDirectory, ["rev-parse", "--show-toplevel"])?.trim() ||
+    projectDirectory;
+
+  const manifests = changedPaths.map((manifestPath) =>
+    readManifestChange(rootDirectory, options, manifestPath),
+  );
+
+  const unreadable = manifests.find((manifest) => manifest.after === null);
+  const reading = unreadable
+    ? {
+        kind: UNREADABLE,
+        reason: `refused. ${unreadable.path} is missing or does not parse.`,
+        isFatal: true,
+      }
+    : { kind: READ, manifests };
+
+  return reading;
+}
+
+/**
+ * why: a manifest absent before the change reads as empty, so every name in
+ * it counts as added; one that does not parse after the change reads as null,
+ * which refuses.
+ */
+function readManifestChange(projectDirectory, options, manifestPath) {
+  const kind = DependencyManifests.findManifestKind(manifestPath);
   const beforeText = readGit(projectDirectory, [
     "show",
-    `${options.isBaseMode ? options.baseRef : "HEAD"}:${MANIFEST}`,
+    `${options.isBaseMode ? options.baseRef : "HEAD"}:${manifestPath}`,
   ]);
 
   const afterText = options.isBaseMode
-    ? readFileText(path.join(projectDirectory, MANIFEST))
-    : readGit(projectDirectory, ["show", `:${MANIFEST}`]);
+    ? readFileText(path.join(projectDirectory, manifestPath))
+    : readGit(projectDirectory, ["show", `:${manifestPath}`]);
 
-  const before = parseManifest(beforeText);
-  const after = parseManifest(afterText);
+  const before = beforeText ? kind.read(beforeText) : null;
+  const after = afterText === null ? null : kind.read(afterText);
+  const manifest = {
+    path: manifestPath,
+    ecosystem: kind.ecosystem,
+    after,
+    added:
+      after === null
+        ? []
+        : DependencyManifests.listAddedEntries(
+            before?.entries ?? [],
+            after.entries,
+          ),
+    privateSource: after?.privateSource ?? null,
+  };
 
-  const reading =
-    after === null || afterText === null
-      ? {
-          kind: UNREADABLE,
-          reason: "refused. package.json is missing or is not valid JSON.",
-          isFatal: true,
-        }
-      : { kind: READ, manifests: { before: before ?? {}, after } };
-
-  return reading;
+  return manifest;
 }
 
 function findReadingProblem(projectDirectory, options) {
@@ -245,88 +273,154 @@ function readFileText(filePath) {
 }
 
 /**
- * why: a manifest absent before the change reads as empty, so every name in it
- * counts as added; one that does not parse reads as null, which refuses.
+ * why: the npm path as before: pure over two parsed `package.json` objects
+ * and an injected registry reader.
  */
-function parseManifest(manifestText) {
-  if (!manifestText) {
-    const emptyManifest = {};
-    return emptyManifest;
-  }
+async function judgeDependencies({
+  before,
+  after,
+  readRegistry,
+  now,
+  isStrict,
+}) {
+  const verdict = await judgeManifests({
+    manifests: [
+      {
+        path: "package.json",
+        ecosystem: DependencyManifests.NPM,
+        added: listAddedDependencies(before, after),
+        privateSource: null,
+      },
+    ],
+    lookUps: { [DependencyManifests.NPM]: readRegistry },
+    now,
+    isStrict,
+  });
 
-  const manifest = parseJson(manifestText);
-  return manifest;
+  return verdict;
 }
 
-/**
- * why: a key kept with a new target (`foo` moved from `^1.0.0` to
- * `npm:other@1` or to a git URL) installs other code under a known name, so
- * a dependency counts as added when its name or its resolved target is new.
- */
 function listAddedDependencies(before, after) {
-  const readTargets = (manifest) =>
-    DEPENDENCY_SECTIONS.flatMap((section) =>
-      Object.entries(manifest[section] ?? {}).map(([name, spec]) => {
-        const dependency = { name, spec: String(spec) };
-        const target = readRegistryName(dependency) ?? dependency.spec;
-
-        const entry = { ...dependency, target };
-        return entry;
-      }),
-    );
-
-  const knownTargets = new Map(
-    readTargets(before).map(({ name, target }) => [name, target]),
+  const addedDependencies = DependencyManifests.listAddedEntries(
+    DependencyManifests.readPackageEntries(before),
+    DependencyManifests.readPackageEntries(after),
   );
-
-  const addedDependencies = readTargets(after)
-    .filter(({ name, target }) => knownTargets.get(name) !== target)
-    .map(({ name, spec }) => ({ name, spec }));
 
   return addedDependencies;
 }
 
-function readRegistryName({ name, spec }) {
-  const aliasMatch = spec.match(NPM_ALIAS);
+/**
+ * why: pure over the manifests' added entries and injected lookups, so the
+ * suite judges every outcome without the network. Once a registry is out of
+ * reach the remaining names of its ecosystem are not asked, so a hung host
+ * costs one timeout, not one per name.
+ */
+async function judgeManifests({
+  manifests,
+  lookUps = {},
+  fetchUrl = globalThis.fetch,
+  now,
+  isStrict,
+}) {
+  const unreachableEcosystems = new Set();
+  const lines = [];
 
-  if (aliasMatch) {
-    const aliasTarget = aliasMatch[1];
-    return aliasTarget;
+  for (const manifest of manifests) {
+    if (manifest.privateSource !== null) {
+      lines.push({
+        outcome: SKIPPED,
+        text: `${manifest.path}: ${manifest.privateSource}; skipped, no name looked up`,
+      });
+
+      continue;
+    }
+
+    const adapter = DependencyRegistries.ADAPTERS[manifest.ecosystem];
+    const lookUp =
+      lookUps[manifest.ecosystem] ??
+      ((name) => adapter.lookUp(name, { fetchUrl }));
+
+    for (const entry of manifest.added) {
+      const answer = await judgeEntry({
+        entry,
+        adapter,
+        lookUp: (name) =>
+          unreachableEcosystems.has(manifest.ecosystem)
+            ? { outcome: UNREACHABLE }
+            : lookUp(name),
+      });
+
+      if (answer.outcome === UNREACHABLE) {
+        unreachableEcosystems.add(manifest.ecosystem);
+      }
+
+      const location = entry.line
+        ? `${manifest.path}:${entry.line}`
+        : manifest.path;
+
+      lines.push({
+        outcome: answer.outcome,
+        text: `${location}: ${describeAnswer(entry, answer, now)}`,
+      });
+    }
   }
 
-  const registryName = NON_REGISTRY_SPEC.test(spec) ? null : name;
-  return registryName;
+  const verdict = buildVerdict(lines, isStrict);
+  return verdict;
 }
 
-/**
- * why: pure over the two manifests and an injected registry reader, so the
- * suite judges every outcome without the network. Once the registry is out of
- * reach the remaining names are not asked, so a hung registry costs one
- * timeout, not one per name.
- */
-function judgeDependencies({ before, after, readRegistry, now, isStrict }) {
-  const added = listAddedDependencies(before, after);
-  const reachState = { isReachable: true };
-  const askRegistry = (name) => {
-    const answer = reachState.isReachable
-      ? readRegistry(name)
-      : { outcome: UNREACHABLE };
+async function judgeEntry({ entry, adapter, lookUp }) {
+  if (entry.target === null) {
+    const localAnswer = { outcome: FOUND, isLocal: true };
+    return localAnswer;
+  }
 
-    reachState.isReachable &&= answer.outcome !== UNREACHABLE;
-    return answer;
+  if (!adapter.isValidName(entry.target)) {
+    const invalidAnswer = {
+      outcome: MISSING,
+      detail: `not a valid ${adapter.label} package name`,
+    };
+
+    return invalidAnswer;
+  }
+
+  const answer = await lookUp(entry.target);
+  return answer;
+}
+
+function describeAnswer(entry, answer, now) {
+  const name = entry.target ?? entry.name;
+  const ageDays = answer.createdAt
+    ? Math.floor((now - Date.parse(answer.createdAt)) / DAY_MS)
+    : null;
+
+  const foundText =
+    ageDays !== null && ageDays < YOUNG_PACKAGE_DAYS
+      ? `${name}: first published ${ageDays} day(s) ago. Warning: a new name can be a squatted one`
+      : `${name}: on the registry`;
+
+  const texts = {
+    [MISSING]: `${name}: ${answer.detail ?? "not on the registry. Check the name before installing it"}`,
+    [UNVERIFIABLE]: `${name}: the registry refused the question (${answer.detail}); not verified`,
+    [UNREACHABLE]: `${name}: the registry could not be reached; skipped, not verified`,
+    [FOUND]: answer.isLocal
+      ? `${entry.name}: ${entry.skipReason}, not looked up`
+      : foundText,
   };
 
-  const lines = added.map((dependency) =>
-    judgeDependency(dependency, askRegistry, now),
-  );
+  const answerText = texts[answer.outcome];
+  return answerText;
+}
 
+function buildVerdict(lines, isStrict) {
   const isRefused = lines.some(({ outcome }) => outcome === MISSING);
   const isUnreached = lines.some(({ outcome }) => outcome === UNREACHABLE);
   const exitCode = isRefused || (isStrict && isUnreached) ? 1 : 0;
+  const addedCount = lines.filter(({ outcome }) => outcome !== SKIPPED).length;
 
   const heading = isRefused
     ? "check-dependencies: refused. The registry does not know a package this change adds:"
-    : `check-dependencies: ${added.length} added package(s) read.`;
+    : `check-dependencies: ${addedCount} added package(s) read.`;
 
   const verdict = {
     exitCode,
@@ -336,139 +430,13 @@ function judgeDependencies({ before, after, readRegistry, now, isStrict }) {
   return verdict;
 }
 
-function judgeDependency(dependency, readRegistry, now) {
-  const registryName = readRegistryName(dependency);
-
-  if (registryName === null) {
-    const localLine = {
-      outcome: FOUND,
-      text: `${dependency.name}: ${dependency.spec} is not a registry version, not looked up`,
-    };
-
-    return localLine;
-  }
-
-  if (!PACKAGE_NAME.test(registryName)) {
-    const invalidLine = {
-      outcome: MISSING,
-      text: `${registryName}: not a valid npm package name`,
-    };
-
-    return invalidLine;
-  }
-
-  const answer = readRegistry(registryName);
-  const dependencyLine = describeAnswer(registryName, answer, now);
-  return dependencyLine;
-}
-
-function describeAnswer(registryName, answer, now) {
-  const ageDays = answer.createdAt
-    ? Math.floor((now - Date.parse(answer.createdAt)) / DAY_MS)
-    : null;
-
-  const texts = {
-    [MISSING]: `${registryName}: not on the registry. Check the name before installing it`,
-    [UNVERIFIABLE]: `${registryName}: the registry refused the question (${answer.detail}); not verified`,
-    [UNREACHABLE]: `${registryName}: the registry could not be reached; skipped, not verified`,
-    [FOUND]:
-      ageDays !== null && ageDays < YOUNG_PACKAGE_DAYS
-        ? `${registryName}: first published ${ageDays} day(s) ago. Warning: a new name can be a squatted one`
-        : `${registryName}: on the registry`,
-  };
-
-  const answerLine = { outcome: answer.outcome, text: texts[answer.outcome] };
-  return answerLine;
-}
-
-function readNpmRegistry(registryName) {
-  const npmCommand = resolveNpmCommand();
-  const outcome = spawnSync(
-    npmCommand.executable,
-    [
-      ...npmCommand.prefix,
-      "view",
-      "--json",
-      "--",
-      registryName,
-      "name",
-      "time.created",
-    ],
-    { encoding: "utf8", timeout: REGISTRY_TIMEOUT_MS },
-  );
-
-  const answer = classifyNpmAnswer(outcome);
-  return answer;
-}
-
-/**
- * why: Windows runs `npm.cmd` only through a shell, which concatenates the
- * arguments unescaped. Node runs npm's own script instead: the path npm sets
- * for its scripts, or the copy installed beside `node`; `npm` on the PATH
- * is the last resort, and on Windows it fails and reads as unreachable.
- */
-function resolveNpmCommand() {
-  const besideNode = path.join(
-    path.dirname(process.execPath),
-    "node_modules",
-    "npm",
-    "bin",
-    "npm-cli.js",
-  );
-
-  const npmScript = [process.env.npm_execpath, besideNode].find(
-    (candidate) =>
-      path.basename(candidate ?? "") === "npm-cli.js" &&
-      fileSystem.existsSync(candidate),
-  );
-
-  const npmCommand = npmScript
-    ? { executable: process.execPath, prefix: [npmScript] }
-    : { executable: "npm", prefix: [] };
-
-  return npmCommand;
-}
-
-function classifyNpmAnswer({ status, stdout, stderr, error }) {
-  const errorText = `${stdout ?? ""}\n${stderr ?? ""}`;
-
-  const parsed = status === 0 ? parseJson(stdout) : null;
-
-  if (parsed !== null) {
-    const foundAnswer = { outcome: FOUND, createdAt: parsed["time.created"] };
-    return foundAnswer;
-  }
-
-  if (/\bE404\b/.test(errorText)) {
-    const missingAnswer = { outcome: MISSING };
-    return missingAnswer;
-  }
-
-  const authCode = errorText.match(/\b(E401|E403|ENEEDAUTH)\b/);
-
-  const otherAnswer = authCode
-    ? { outcome: UNVERIFIABLE, detail: authCode[1] }
-    : { outcome: UNREACHABLE, detail: error?.code ?? "no answer" };
-
-  return otherAnswer;
-}
-
-// why: an answer npm printed but nobody can read is no answer, not a pass.
-function parseJson(text) {
-  try {
-    const parsed = JSON.parse(text);
-    return parsed;
-  } catch {
-    const unreadable = null;
-    return unreadable;
-  }
-}
-
 export const CheckDependencies = {
   judgeDependencies,
+  judgeManifests,
+  readManifests,
   listAddedDependencies,
-  readRegistryName,
-  classifyNpmAnswer,
+  readRegistryName: DependencyManifests.readRegistryName,
+  classifyNpmAnswer: DependencyRegistries.classifyNpmAnswer,
   readOptions,
   run,
 };

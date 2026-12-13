@@ -22,8 +22,8 @@ function makeRegistry(answers) {
   return readRegistry;
 }
 
-function judge(after, answers, isStrict = false) {
-  const verdict = CheckDependencies.judgeDependencies({
+async function judge(after, answers, isStrict = false) {
+  const verdict = await CheckDependencies.judgeDependencies({
     before: { dependencies: { "left-pad": "^1.3.0" } },
     after,
     readRegistry: makeRegistry(answers),
@@ -35,8 +35,8 @@ function judge(after, answers, isStrict = false) {
 }
 
 describe("check-dependencies, the verdict", () => {
-  it("refuses a package the registry does not know", () => {
-    const verdict = judge(
+  it("refuses a package the registry does not know", async () => {
+    const verdict = await judge(
       { dependencies: { "left-pad": "^1.3.0", "lefft-padd": "^1.0.0" } },
       {},
     );
@@ -52,8 +52,8 @@ describe("check-dependencies, the verdict", () => {
     assert.equal(actualNamed, expectedNamed);
   });
 
-  it("warns on a package first published less than 30 days ago", () => {
-    const verdict = judge(
+  it("warns on a package first published less than 30 days ago", async () => {
+    const verdict = await judge(
       { devDependencies: { "fresh-name": "^0.1.0" } },
       { "fresh-name": { outcome: "found", createdAt: RECENT_DATE } },
     );
@@ -67,20 +67,20 @@ describe("check-dependencies, the verdict", () => {
     assert.deepEqual(actualResult, expectedResult);
   });
 
-  it("skips an unreachable registry, and fails on it under --strict", () => {
+  it("skips an unreachable registry, and fails on it under --strict", async () => {
     const after = { dependencies: { "any-name": "^1.0.0" } };
     const answers = { "any-name": { outcome: "unreachable" } };
     const expectedExitCodes = [0, 1];
     const actualExitCodes = [
-      judge(after, answers).exitCode,
-      judge(after, answers, true).exitCode,
+      (await judge(after, answers)).exitCode,
+      (await judge(after, answers, true)).exitCode,
     ];
 
     assert.deepEqual(actualExitCodes, expectedExitCodes);
   });
 
-  it("warns without refusing when a private registry refuses the question", () => {
-    const verdict = judge(
+  it("warns without refusing when a private registry refuses the question", async () => {
+    const verdict = await judge(
       { dependencies: { "@team/private": "^2.0.0" } },
       { "@team/private": { outcome: "unverifiable", detail: "E403" } },
     );
@@ -94,9 +94,9 @@ describe("check-dependencies, the verdict", () => {
     assert.deepEqual(actualResult, expectedResult);
   });
 
-  it("looks up neither a kept dependency nor one moved to another section", () => {
+  it("looks up neither a kept dependency nor one moved to another section", async () => {
     const lookedUp = [];
-    const verdict = CheckDependencies.judgeDependencies({
+    const verdict = await CheckDependencies.judgeDependencies({
       before: { dependencies: { "left-pad": "^1.3.0" } },
       after: { devDependencies: { "left-pad": "^1.3.0" } },
       readRegistry: (name) => {
@@ -129,8 +129,8 @@ describe("check-dependencies, the verdict", () => {
     assert.deepEqual(actualNames, expectedNames);
   });
 
-  it("refuses a name npm would never accept, before any lookup", () => {
-    const verdict = judge(
+  it("refuses a name npm would never accept, before any lookup", async () => {
+    const verdict = await judge(
       { dependencies: { "bad name; rm -rf /": "^1.0.0" } },
       {},
     );
@@ -201,8 +201,12 @@ describe("check-dependencies, in a repository", () => {
 });
 
 describe("check-dependencies, the review fixes", () => {
-  it("refuses a name that starts with a dash, before any lookup", () => {
-    const verdict = judge({ dependencies: { "--userconfig": "^1.0.0" } }, {});
+  it("refuses a name that starts with a dash, before any lookup", async () => {
+    const verdict = await judge(
+      { dependencies: { "--userconfig": "^1.0.0" } },
+      {},
+    );
+
     const expectedResult = [1, true];
     const actualResult = [
       verdict.exitCode,
@@ -212,9 +216,9 @@ describe("check-dependencies, the review fixes", () => {
     assert.deepEqual(actualResult, expectedResult);
   });
 
-  it("looks up a kept name whose target changed, and leaves owner/repo alone", () => {
+  it("looks up a kept name whose target changed, and leaves owner/repo alone", async () => {
     const lookedUp = [];
-    CheckDependencies.judgeDependencies({
+    await CheckDependencies.judgeDependencies({
       before: { dependencies: { "left-pad": "^1.3.0", tool: "^2.0.0" } },
       after: {
         dependencies: {
@@ -239,9 +243,9 @@ describe("check-dependencies, the review fixes", () => {
     assert.deepEqual(actualLookedUp, expectedLookedUp);
   });
 
-  it("asks an unreachable registry once, not once per name", () => {
+  it("asks an unreachable registry once, not once per name", async () => {
     const asked = [];
-    const verdict = CheckDependencies.judgeDependencies({
+    const verdict = await CheckDependencies.judgeDependencies({
       before: {},
       after: {
         dependencies: { one: "^1.0.0", two: "^1.0.0", three: "^1.0.0" },
@@ -303,6 +307,28 @@ describe("check-dependencies, what it cannot read", () => {
     }
   });
 
+  it("reads a staged deletion of package.json as nothing added", () => {
+    const repositoryDirectory = makeManifestRepository('{ "name": "t" }');
+    const gitOptions = { cwd: repositoryDirectory, stdio: "ignore" };
+
+    try {
+      execFileSync(
+        "git",
+        ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"],
+        gitOptions,
+      );
+
+      execFileSync("git", ["rm", "-q", "package.json"], gitOptions);
+
+      const expectedStatus = 0;
+      const actualStatus = runIn(repositoryDirectory, []).status;
+
+      assert.equal(actualStatus, expectedStatus);
+    } finally {
+      fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+    }
+  });
+
   it("skips an unknown or missing --base ref, and fails on it under --strict", () => {
     const repositoryDirectory = makeManifestRepository('{ "name": "t" }');
 
@@ -319,5 +345,133 @@ describe("check-dependencies, what it cannot read", () => {
     } finally {
       fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
     }
+  });
+});
+
+describe("check-dependencies, every manifest of the change", () => {
+  it("reads two manifests staged in one commit", () => {
+    const repositoryDirectory = fileSystem.mkdtempSync(
+      path.join(os.tmpdir(), "sdg-check-dependencies-"),
+    );
+
+    const gitOptions = { cwd: repositoryDirectory, stdio: "ignore" };
+
+    try {
+      execFileSync("git", ["init", "--quiet"], gitOptions);
+      for (const folder of ["app", "ação", "node_modules/installed"]) {
+        fileSystem.mkdirSync(
+          path.join(repositoryDirectory, "packages", folder),
+          {
+            recursive: true,
+          },
+        );
+      }
+
+      for (const [manifestPath, name] of [
+        ["package.json", "root-name"],
+        ["packages/app/package.json", "app-name"],
+        ["packages/ação/package.json", "accent-name"],
+        ["packages/node_modules/installed/package.json", "installed-name"],
+      ]) {
+        fileSystem.writeFileSync(
+          path.join(repositoryDirectory, manifestPath),
+          JSON.stringify({ dependencies: { [name]: "^1.0.0" } }),
+        );
+      }
+
+      execFileSync("git", ["add", "."], gitOptions);
+
+      const reading = CheckDependencies.readManifests(repositoryDirectory, {
+        isStrict: false,
+        isBaseMode: false,
+        baseRef: null,
+      });
+
+      const expectedManifests = [
+        ["package.json", ["root-name"]],
+        ["packages/app/package.json", ["app-name"]],
+        ["packages/ação/package.json", ["accent-name"]],
+      ];
+
+      const actualManifests = reading.manifests.map((manifest) => [
+        manifest.path,
+        manifest.added.map(({ name }) => name),
+      ]);
+
+      assert.deepEqual(actualManifests, expectedManifests);
+    } finally {
+      fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+    }
+  });
+
+  it("asks an unreachable registry once across manifests, and names each manifest", async () => {
+    const asked = [];
+    const manifests = ["a/package.json", "b/package.json"].map(
+      (manifestPath, index) => ({
+        path: manifestPath,
+        ecosystem: "npm",
+        added: [
+          {
+            name: `name-${index}`,
+            spec: "^1.0.0",
+            target: `name-${index}`,
+            line: index === 0 ? null : 7,
+          },
+        ],
+        privateSource: null,
+      }),
+    );
+
+    const verdict = await CheckDependencies.judgeManifests({
+      manifests,
+      lookUps: {
+        npm: (name) => {
+          asked.push(name);
+
+          const answer = { outcome: "unreachable" };
+          return answer;
+        },
+      },
+      now: NOW,
+      isStrict: true,
+    });
+
+    const expectedResult = [["name-0"], 1, true, true];
+    const actualResult = [
+      asked,
+      verdict.exitCode,
+      verdict.message.includes("a/package.json: name-0: the registry"),
+      verdict.message.includes("b/package.json:7: name-1: the registry"),
+    ];
+
+    assert.deepEqual(actualResult, expectedResult);
+  });
+
+  it("skips a manifest routed to a private source without asking", async () => {
+    const asked = [];
+    const verdict = await CheckDependencies.judgeManifests({
+      manifests: [
+        {
+          path: "package.json",
+          ecosystem: "npm",
+          added: [{ name: "x", spec: "^1.0.0", target: "x", line: null }],
+          privateSource: "it names a private index",
+        },
+      ],
+      lookUps: { npm: (name) => asked.push(name) },
+      now: NOW,
+      isStrict: true,
+    });
+
+    const expectedResult = [[], 0, true];
+    const actualResult = [
+      asked,
+      verdict.exitCode,
+      verdict.message.includes(
+        "package.json: it names a private index; skipped, no name looked up",
+      ),
+    ];
+
+    assert.deepEqual(actualResult, expectedResult);
   });
 });
