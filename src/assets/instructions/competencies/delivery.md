@@ -43,23 +43,22 @@
 
 ## Frontend (load if the task is UI)
 
-> **No UI creation. Contract execution.** Follow SPEC. Apply Design System.
-> Mandatory: Phase 0 (Design Thinking) before code.
+> Load `.ai/kit/skills/ui-ux.md` first. It owns direction, color, space, type and states; this section owns the order of the work and the seams with the server.
 
 ### 1. Execution Flow
 
-0. **Design Thinking**: Declare Contract (palette, preset, tone).
-1. **Wireframe**: Structure only (div, flex, grid). No styles.
-2. **Contracts**: Enforce section structure from SPEC.
-3. **Design System**: Apply shadcn tokens + brand OKLCH layer.
-4. **Self-Check**: Mandatory visual/code audit.
+0. **Design Contract**: `ui-ux.md`, `Direction`. New screens and new identities declare it in the SPEC; a change inside an existing design names the tokens and components it reuses.
+1. **Structure**: semantic HTML with the real content, in reading order. No styles.
+2. **Contracts**: the sections and the states (loading, empty, error, disabled) the SPEC names.
+3. **Design System**: the project's tokens in both themes, then layout, type and space.
+4. **Evidence**: the `ScreenshotLoop` of `ui-ux.md`, at desktop and phone width, in light and dark.
 
 ### 2. Visual Layers & Scale
 
-- **Surfaces**: `ui-ux.md` owns the hierarchy and this file does not restate it. Phase 0.2 for S0→S3, Phase 0.7 / 0.8 for the per-theme calibration, Phase 0.9 for input surfaces and feedback color. Both themes ship, and neither pure white (`#FFFFFF`) nor pure black (`#000000`) appears in either.
-- **Brand**: `--color-primary-*` (OKLCH) for actions and accents. The four feedback roles sit outside the brand budget, see `ui-ux.md` Phase 0.9.
-- **Spacing**: `gap-1` to `gap-8`, following the L1–L4 hierarchy in `ui-ux.md`. No arbitrary values. No margin for layout.
-- **Radius**: the preset declares the container radius (`ui-ux.md` Part 3), and nested elements derive theirs from the concentric rule in Phase 0.6. Never introduce a parallel pixel scale here.
+`ui-ux.md` owns each of these, and this file does not restate the values:
+
+- **Surfaces and color**: `Color`. Both themes ship, every role is declared in both, and components never hold a raw color.
+- **Spacing and radius**: `Space`, levels L1 to L4, read from the column of the surface's register. No value outside the scale, and `gap` instead of margin between siblings.
 
 ### 3. HTTP Integration
 

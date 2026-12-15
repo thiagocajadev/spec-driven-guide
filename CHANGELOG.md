@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The UI skill asks for a direction instead of handing out a default look.** `ui-ux.md` fell back to gray plus blue and to Inter whenever nobody chose, the look generated pages already converge on. It now opens with a Design Contract drawn from the product's subject, names the tells of a generated screen, and has rules for space, type, composition and motion on brand and product surfaces. The BENTO, GLASS, CLEAN, MONO, NEOBRUTALISM and PAPER presets left; a project names its direction in the contract, and its own design system always wins.
+
+- **Light and dark are two designs over one set of roles, with contrast computed.** The old primary color put near-white text at 3.3 to 4.0:1, and the old light card had the color of the page. Every text pair in the new table passes 4.5:1 and every control boundary 3:1, at any hue, in both themes.
+
+- **States, forms, switches, focus and the phone layout have rules an agent can check.** They come from the maintainer's `frontend-ui-basics` skill. Component recipes, copy templates in English and pt-BR, and browser support sit in `skills/ui-ux/`, opened on demand. A change is done after someone looked at it at 1440 and 390 pixels, in light and dark. `delivery.md` no longer caps spacing below what the skill asks between sections.
+
 ## [12.1.0] - 2026-12-13
 
 ### Added

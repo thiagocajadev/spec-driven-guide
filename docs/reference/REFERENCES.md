@@ -116,27 +116,38 @@ A standard cited without its edition goes stale in silence. These carry the vers
 
 ## UI research
 
-The rules in [`ui-ux.md`](../../src/assets/skills/ui-ux.md) draw on the sources below: the design contract the agent fills before any UI code, the elevation stack, the presets and the UX quality standards.
+The rules in [`ui-ux.md`](../../src/assets/skills/ui-ux.md) and its [reference files](../../src/assets/skills/ui-ux/components.md) draw on the sources below. Everything is paraphrased; no licensed text is copied.
 
-### Design systems and tokens
+### Direction and the tells of generated UI
 
-- **[Shadcn/UI](https://ui.shadcn.com)**: component architecture, token naming, and the split between design tokens and component styles.
-- **[Tailwind CSS v4](https://tailwindcss.com)**: the `@theme` directive, which expresses tokens in plain CSS without a JavaScript config layer.
-- **[Radix UI](https://www.radix-ui.com)**: primitive component patterns, accessibility baselines and compound component APIs.
-- **[tweakcn](https://tweakcn.com)**: perceptual color scaling, OKLCH progression and concentric radius rules for shadcn-based interfaces.
-- **[TypeUI](https://typeui.sh)**: a CLI-first approach to managing design systems for AI agents, which shaped how the visual skill is structured.
+- **[frontend-design](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/frontend-design)** (Anthropic, Apache-2.0): direction grounded in the subject, the plan attacked before the code, one bold element, and the looks generated pages cluster around.
+- **[Improving frontend design through Skills](https://claude.com/blog/improving-frontend-design-through-skills)** (Anthropic): why an unguided model converges on the same fonts and gradients.
+- **[Impeccable](https://github.com/pbakaus/impeccable)** (Paul Bakaus, Apache-2.0): a catalog of patterns a program can detect, read as a reference for the tells. The kit does not install it.
 
-### Color and perception
+### Evidence for the method
 
-- **[OKLCH](https://oklch.com)**: perceptually uniform color. The palette and the contrast checks use OKLCH lightness instead of HSL, because equal numeric steps there produce equal perceived steps.
-- **[Refactoring UI](https://www.refactoringui.com)** by Adam Wathan and Steve Schoger: the 60-30-10 distribution, the elevation logic and the advice against pure black.
+- **[GameUIAgent](https://arxiv.org/html/2603.14724v1)**: on game interfaces, a structured specification scored 7.9 against 4.8 without one, and screenshot repair gained the most on weak first drafts and close to nothing on good ones. It backs the Design Contract and the two-round limit. One study, one domain.
+- **[FigmaEval](https://arxiv.org/html/2611.32321v1)**: the faults agents leave most often are excessive empty space, incoherent data and misalignment, which the pass checks by name.
+- **[Design2Code](https://arxiv.org/abs/2403.03163)**: self-revision from a screenshot helped some models and not others, so the loop has a stop rule and a fresh reviewer.
+- **[A scan of 137 sites](https://webyansh.com/post/top-web-design-trends)** (Webyansh, an agency that sells design work): which trends appear on award sites and on business sites, and which are fading.
 
-### Layout and typography
+### Interface behavior
 
-- **[Bento Grid patterns](https://bentogrids.com)**: the modular dashboard layouts behind the BENTO preset.
-- **[Modern Font Stacks](https://modernfontstacks.com)** and Google Fonts: the tested pairings in the typography table, with **[Inter](https://rsms.me/inter/)**, **[Geist](https://vercel.com/font)**, **[Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque)** and **[JetBrains Mono](https://www.jetbrains.com/lp/mono/)** among the families in the pairing table.
+- **[UI/UX Behaves](https://github.com/lohbrandt/ui-ux-behaves)** (MIT): state keys, friction that grows with the damage, and disabled controls with a reason.
+- **[VectorLab UI/UX Skills](https://github.com/vectorlabau/skills)** (MIT): loading thresholds, density and button copy.
+- **[UXKIN agent](https://github.com/uxkin/agent)** (MIT): the review from rendered screens, and never calling a screen checked from its code.
+- **[benjitaylor/skills](https://github.com/benjitaylor/skills)** (license per skill): craft rules for icons, insets and nested radii.
+- **[NN/g on toggle switches](https://www.nngroup.com/articles/toggle-switch-guidelines/)**: a switch takes effect at once.
 
-### Accessibility
+### Design systems and color
 
-- **[WCAG 2.2](https://www.w3.org/TR/WCAG22/)**: the AA baseline for contrast, keyboard navigation and focus states.
-- **[WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/)**: the tool for verifying contrast ratios outside OKLCH.
+- **[shadcn/ui](https://ui.shadcn.com)**: the token names the color roles use.
+- **[Tailwind CSS](https://tailwindcss.com)**: tokens in plain CSS through `@theme`.
+- **[OKLCH](https://oklch.com)**: perceptually uniform color. Contrast is still computed from luminance, because OKLCH lightness does not equal it.
+- **[Refactoring UI](https://www.refactoringui.com)** by Adam Wathan and Steve Schoger: hierarchy from size, weight and space, and grouping before borders.
+
+### Platform and accessibility
+
+- **[web-features](https://webstatus.dev)**: the support status behind Baseline, read for every feature in `platform.md`.
+- **[WCAG 2.2](https://www.w3.org/TR/WCAG22/)**: the AA floor for contrast, keyboard, focus and target size.
+- **[WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/)**: contrast for a single pair by hand.

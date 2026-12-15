@@ -10,6 +10,8 @@ const ASSETS = path.join(__dirname, "..", "..", "..", "assets");
 const WORKFLOW = path.join(ASSETS, "instructions", "templates", "workflow.md");
 const CODE_STYLE = path.join(ASSETS, "skills", "code-style.md");
 const CHECKLIST_SOUL = path.join(ASSETS, "skills", "checklist-soul.md");
+const UI_SKILL = path.join(ASSETS, "skills", "ui-ux.md");
+const UI_REFERENCES_DIRECTORY = path.join(ASSETS, "skills", "ui-ux");
 const LAND_COMMAND = path.join(
   ASSETS,
   "instructions",
@@ -280,6 +282,99 @@ describe("Skill Content: Governance Layer", () => {
     });
   });
 
+  // why: the skill once fell back to gray plus blue and to Inter when nobody
+  // chose, declared a light theme whose card equals its page, and met a spacing
+  // cap in delivery.md that its own section spacing exceeded. Each test below
+  // fails on that text.
+  describe("ui-ux.md: direction, two themes, one source for space", () => {
+    it("prescribes no fallback palette, preset or font pairing", () => {
+      const input = readAsset(UI_SKILL);
+
+      const expectedFallbacks = [];
+      const actualFallbacks =
+        input.match(/Default Palette|Preset Catalog|default to \[1\]/g) ?? [];
+
+      assert.deepEqual(actualFallbacks, expectedFallbacks);
+    });
+
+    it("gives each surface a different lightness in each theme", () => {
+      const input = readAsset(UI_SKILL);
+      const surfaceRoles = ["background", "card", "popover", "muted"];
+      const surfaceRows = surfaceRoles.map((role) => readRoleRow(input, role));
+
+      const expectedCount = surfaceRoles.length;
+      const actualLightCount = new Set(surfaceRows.map((row) => row.light))
+        .size;
+
+      const actualDarkCount = new Set(surfaceRows.map((row) => row.dark)).size;
+
+      assert.equal(actualLightCount, expectedCount);
+      assert.equal(actualDarkCount, expectedCount);
+    });
+
+    it("leaves the spacing values to ui-ux.md", () => {
+      const input = readAsset(DELIVERY_COMPETENCY);
+
+      const expectedValues = [];
+      const actualValues = input.match(/\bgap-\d+/g) ?? [];
+
+      assert.deepEqual(actualValues, expectedValues);
+    });
+
+    it("names every reference file it ships, and no other", () => {
+      const input = readAsset(UI_SKILL);
+
+      const expectedFiles = fileSystem
+        .readdirSync(UI_REFERENCES_DIRECTORY)
+        .sort();
+
+      const namedFiles = [
+        ...input.matchAll(/\.ai\/kit\/skills\/ui-ux\/([\w-]+\.md)/g),
+      ].map((match) => match[1]);
+
+      const actualFiles = [...new Set(namedFiles)].sort();
+
+      assert.deepEqual(actualFiles, expectedFiles);
+    });
+
+    it("asks for captures at both widths, in both themes, with a stop", () => {
+      const input = readAsset(UI_SKILL);
+      const loopRule = input.match(
+        /<rule name="ScreenshotLoop">([\s\S]*?)<\/rule>/,
+      );
+
+      const loopText = loopRule?.[1] ?? "";
+      const expectedFragments = [
+        "1440x900",
+        "390x844",
+        "in light and in dark",
+        "Stop after two rounds",
+      ];
+
+      const expectedMissing = [];
+      const actualMissing = expectedFragments.filter(
+        (fragment) => !loopText.includes(fragment),
+      );
+
+      assert.deepEqual(actualMissing, expectedMissing);
+    });
+
+    it("points delivery.md at rules that exist", () => {
+      const skillText = readAsset(UI_SKILL);
+      const deliveryText = readAsset(DELIVERY_COMPETENCY);
+      const referencedRules = ["Direction", "Color", "Space", "ScreenshotLoop"];
+
+      const expectedGaps = [];
+      const actualGaps = referencedRules.filter(
+        (rule) =>
+          !skillText.includes(`<rule name="${rule}">`) ||
+          !deliveryText.includes(`\`${rule}\``),
+      );
+
+      assert.deepEqual(actualGaps, expectedGaps);
+    });
+  });
+
   describe("workflow.md Phase CODE", () => {
     it("opens Phase CODE on the context load, with no recitation", () => {
       const input = readAsset(WORKFLOW);
@@ -340,3 +435,14 @@ describe("Skill Content: Governance Layer", () => {
     });
   });
 });
+
+function readRoleRow(skillText, role) {
+  const rowPattern = new RegExp(
+    `^\\| \`${role}\`\\s*\\| \`([\\d.]+)%[^|]*\\| \`([\\d.]+)%`,
+    "m",
+  );
+
+  const rowMatch = skillText.match(rowPattern);
+  const roleRow = { light: rowMatch?.[1], dark: rowMatch?.[2] };
+  return roleRow;
+}

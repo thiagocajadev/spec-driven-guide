@@ -1,534 +1,305 @@
 ---
 name: ui-ux
-description: Design system, presets and UI copy. Load in Phase CODE when building UI surfaces, choosing design presets, writing UI copy, or producing perennial artifacts such as a README or docs.
+description: Design direction, light and dark color, space, type, motion, states, forms and the screenshot loop for any web UI. Load in Phase CODE when building, changing or reviewing a page, component, form, dashboard or dialog, and when writing UI copy.
 ---
 
-# UI/UX: Design System, Presets & Writing Soul
+# UI/UX: direction, correctness, evidence
 
 <ruleset name="UI/UX">
 
+A screen passes three tests, in this order:
+
+1. **Direction**: it belongs to this product and would look wrong on another one.
+2. **Correctness**: space, states, forms, focus, both themes and the phone layout all hold.
+3. **Evidence**: someone looked at the rendered screen, in both themes and at two widths.
+
+Generated UI fails the first by reaching for the same defaults every time, and the other two by never being looked at.
+
+**The project wins.** Where the project has tokens, a component library or a brand, use them and skip the parts of this file they already answer. The values here fill what the project leaves open. Examples use Tailwind and shadcn/ui token names; the rules hold in any stack.
+
+**Depth on demand.** Open one only when the task reaches it:
+
+- `.ai/kit/skills/ui-ux/components.md`: theme tokens, type scale, motion and component code.
+- `.ai/kit/skills/ui-ux/states-and-copy.md`: state keys and copy templates, English and pt-BR.
+- `.ai/kit/skills/ui-ux/platform.md`: WCAG 2.2 criteria and which browser features are safe to use.
+
 ---
 
-## Part 1: Design Thinking (Phase 0, Mandatory)
+## Part 1: Direction, before any code
 
-> [!IMPORTANT]
-> Complete Phase 0 before writing any UI code: palette, type and spacing decided after the first screen get retrofitted into every screen built before them.
+<rule name="Direction">
 
-### Phase 0.1: Palette Setup (First-Time Rule)
+A new product, page or visual identity starts here. A change inside an existing design skips to Part 2 and follows what is there.
 
-<rule name="PaletteSetup">
+**Start from the subject, never from a style.** Name the product's world: its materials, tools, documents, places, vocabulary. A harbor logistics tool has container codes, tide tables and painted steel; a bakery has flour, paper and oven light. Palette, type and layout come out of that list. A style picked first ("glass", "bento", "minimal") fits any product, which is why it looks like every product.
 
-**On the first UI task** (no `--color-primary-*` tokens in `globals.css`), pause and offer:
+**Choose the register.** It decides density, type size and motion for the whole surface:
 
-```
-Palette Setup Required. Choose one:
-[1] Default Palette → Zinc neutrals + Blue primary (shadcn/ui compatible)
-[2] Custom Palette → Guided OKLCH primary + secondary selection
-```
+|          | Brand surface                                   | Product surface                                   |
+| :------- | :---------------------------------------------- | :------------------------------------------------ |
+| Examples | Landing page, portfolio, docs home, launch      | App, dashboard, settings, admin, checkout         |
+| Job      | Be remembered and understood in one visit       | Be used every day without friction                |
+| Type     | Expressive display, wide jumps between sizes    | One quiet family, small jumps, tabular numbers    |
+| Space    | Generous and uneven, sections of unequal weight | Tight inside groups, clear between them           |
+| Boldness | One large gesture                               | One small signature: a chart, a status, a control |
+| Motion   | One orchestrated moment                         | Feedback for what the person did                  |
 
-No response or ambiguous → default to [1]. Never block work on color indecision.
-
-#### Option 1: Default (Zinc + Blue H=250)
-
-Use shadcn/ui built-in tokens. Extend with `--color-primary-*` (H=250) and `--color-secondary-*` (Violet H=290) using OKLCH scale below.
-
-#### Option 2: Custom (OKLCH Guided)
-
-Ask exactly two questions: (1) Primary Hue, (2) Secondary Hue (Enter = Split-Complementary H+150).
-
-**Color Harmony:** Default Split-Complementary (H±150). Complementary (H+180) as accent at 10% only. Analogous (H±30) avoid for primary/secondary. Triadic: never use.
-
-**Reference Hues (H+150):** Red→Teal-Green, Orange→Sky Blue, Yellow→Blue, Green→Pink, Teal→Rose, Blue→Yellow-Orange, Violet→Amber, Pink→Lime.
-
-**OKLCH Progression Formula:**
-
-| Step | L   | C    | Role               |
-| ---: | :-- | :--- | :----------------- |
-|   50 | 98% | 0.01 | Near-white tint    |
-|  100 | 96% | 0.03 | Light surface      |
-|  200 | 90% | 0.06 | Borders/dividers   |
-|  300 | 82% | 0.09 | Soft accent        |
-|  400 | 72% | 0.12 | Light hover        |
-|  500 | 60% | 0.15 | **Primary action** |
-|  600 | 50% | 0.14 | Hover on 500       |
-|  700 | 40% | 0.12 | Strong accent      |
-|  800 | 25% | 0.09 | Dark surface       |
-|  900 | 15% | 0.05 | Near-black tint    |
-
-**Vibe:** Vibrant = C at 0.15 for 400-600. Muted = C at 0.08 across all. Default Muted for SaaS.
-
-</rule>
-
-### Phase 0.2: Elevation Stack
-
-<rule name="ElevationStack">
-
-Dark mode surfaces get **lighter** as they approach the user (physical elevation). Inverting light values = "Floating Darkness" failure.
-
-| Layer | Role     | Light (Zinc)     | Dark (Zinc) |
-| :---- | :------- | :--------------- | :---------- |
-| S0    | Page bg  | 50 (L≈98%)       | 950 (L≈15%) |
-| S1    | Sidebars | 100 (L≈96%)      | 900 (L≈20%) |
-| S2    | Cards    | 50 + shadow      | 800 (L≈25%) |
-| S3    | Modals   | 50 + deep shadow | 700 (L≈30%) |
-
-Both themes carry the hierarchy. No pure white (`#FFFFFF`) in light, no pure black (`#000000`) in dark. The lightest surface is Zinc 50 (L≈98%), the darkest is Zinc 950 (L≈15%). Light-mode elevation reads through shadow and subtle tint steps, never by reaching pure white.
-
-**Hover Law:** Light mode goes darker (L-5%). Dark mode goes lighter (L+10%).
-
-> Implements **FigureGround** (Part 4.0).
-
-</rule>
-
-### Phase 0.3: Color Distribution (60-30-10)
-
-<rule name="ColorDistribution">
-
-| %   | Role                        | Tokens                                 |
-| :-- | :-------------------------- | :------------------------------------- |
-| 60  | Neutral (bg, text, borders) | `zinc-*`, `bg-background`, `bg-muted`  |
-| 30  | Primary (interactive)       | `primary-500` on buttons, links        |
-| 10  | Secondary (highlights)      | `secondary-500`, badges, notifications |
-
-Violations: Secondary >10% → reduce. Primary on backgrounds → use neutral. No secondary visible → add accent.
-
-</rule>
-
-### Phase 0.4: Aesthetic Direction
-
-<rule name="AestheticDirection">
-
-Define tone: _"This interface is [adjective] for [audience] who need [outcome]."_ Then commit to **one preset** (Part 3).
-
-Name one **differentiator** (memorable element): typographic pairing, layout break, micro-interaction, or color moment. This constrains implementation.
-
-</rule>
-
-### Phase 0.5: Typography
-
-<rule name="TypographyCommitment">
-
-**2-Font Rule:** Exactly 1 Display (headings, >=20px) + 1 Body (UI text, <=16px). Code font (`JetBrains Mono`/`Fira Code`) in `<code>`/`<pre>` only, and does not count.
-
-| Tone            | Display               | Body      | Preset fit          |
-| :-------------- | :-------------------- | :-------- | :------------------ |
-| Precision/Dev   | `JetBrains Mono`      | `Inter`   | MONO, CLEAN         |
-| Premium/SaaS    | `Bricolage Grotesque` | `Inter`   | GLASS, BENTO        |
-| Editorial       | `Playfair Display`    | `Lora`    | PAPER               |
-| Bold/Expressive | `Syne`                | `DM Sans` | NEOBRUTALISM, BENTO |
-| Corporate       | `Plus Jakarta Sans`   | `Inter`   | CLEAN, BENTO        |
-| Startup/Modern  | `Outfit`              | `Geist`   | BENTO, CLEAN        |
-| Luxury/Refined  | `Cormorant Garamond`  | `Jost`    | GLASS, PAPER        |
-
-Register as `--font-display` and `--font-body` in `@theme`. Use `font-display` for h1-h3, `font-body` for everything else.
-
-**Anti-patterns:** Two serifs together. Two similar-weight sans. Display at body size. More than 2 families in layout. Never `Arial`/`Roboto`/`system-ui` as Display.
-
-</rule>
-
-### Phase 0.6: Component Nesting
-
-<rule name="Nesting">
-
-**Concentric Radius:** `Inner Radius = Outer Radius - Padding`. Outer `rounded-2xl` + `p-4` → Inner `rounded-none`. Outer `rounded-2xl` + `p-2` → Inner `rounded-lg`.
-
-**Border Hierarchy:** S1/S2 → `border-border/40` (subtle). S2/Action → `border-primary/20` (contextual).
-
-</rule>
-
-### Phase 0.7: Dark Theme Calibration
-
-<rule name="DarkThemeCalibration">
-
-Dark theme is not color inversion. It is a re-optimized palette for low-light perception.
-
-**Surfaces: use the Zinc elevation scale, never pure black:**
-
-| Token           | Zinc step | OKLCH approx | Role            |
-| :-------------- | :-------- | :----------- | :-------------- |
-| `bg-background` | 950       | L≈15%        | Page base (S0)  |
-| `bg-muted`      | 900       | L≈20%        | Sidebars (S1)   |
-| `bg-card`       | 800       | L≈25%        | Cards (S2)      |
-| `bg-popover`    | 700       | L≈30%        | Modals (S3)     |
-| hover state     | 800→750   | L+5%         | Apply Hover Law |
-
-Zinc 950 (`oklch(15% 0.005 285)`) already avoids pure black, so never override with `#000000`.
-
-**Chroma: reduce brand colors for dark backgrounds:**
-
-Apply C×0.80–0.90 to all primary/secondary OKLCH tokens in dark mode. Full chroma from light theme reads as "neon" on dark surfaces. Exception: NEOBRUTALISM preset (intentional high-chroma).
-
-**Text: opacity over zinc foreground tokens:**
-
-| Role      | Opacity on white | Token equivalent           |
-| :-------- | :--------------- | :------------------------- |
-| Primary   | 87% (0.87)       | `text-foreground`          |
-| Secondary | 65% (0.65)       | `text-muted-foreground`    |
-| Disabled  | 45% (0.45)       | `text-muted-foreground/45` |
-
-Avoid opacity below 40%: text disappears against dark zinc surfaces.
-
-**Shadows and overlays:**
-
-- Reduce shadow spread and opacity in dark mode (box-shadow fades into dark bg).
-- Avoid `rgba(0,0,0,0.6)` overlays, which accumulate with dark surfaces and create "black hole" regions. Use `bg-background/70` backdrop instead.
-- Elevation conveys depth via lighter surfaces, not stronger shadows.
-
-**Perceptual calibration (mandatory after applying rules):**
-
-| Symptom        | Fix                                    |
-| :------------- | :------------------------------------- |
-| Feels heavy    | Lighten surfaces one step (L+5%)       |
-| Colors vibrate | Reduce chroma further (C×0.75)         |
-| Looks faded    | Increase foreground contrast (L-delta) |
-
-Perception beats math. Validate visually after applying tokens, adjusting manually if WCAG passes but readability fails.
-
-</rule>
-
-### Phase 0.8: Light Theme Calibration
-
-<rule name="LightThemeCalibration">
-
-Light theme is not "default with no dark class". It gets the same surface discipline as dark: a graded Zinc scale, never pure white.
-
-**Surfaces: use the Zinc scale, never pure white:**
-
-| Token           | Zinc step | OKLCH approx | Role           |
-| :-------------- | :-------- | :----------- | :------------- |
-| `bg-background` | 50        | L≈98%        | Page base (S0) |
-| `bg-muted`      | 100       | L≈96%        | Sidebars (S1)  |
-| `bg-card`       | 50        | L≈98%        | Cards (S2)     |
-| `bg-popover`    | 50        | L≈98%        | Modals (S3)    |
-
-Zinc 50 (`oklch(98% 0.002 285)`) is the ceiling; never override with `#FFFFFF`. Cards and modals separate from the page through shadow and border, not a brighter fill.
-
-**Elevation via shadow:** surfaces cannot go lighter than the Zinc 50 ceiling, so depth reads through soft shadows (S2 `shadow-sm`, S3 `shadow-md`).
-
-**Text: never pure black, mirroring the Phase 0.7 table:**
-
-| Role      | Zinc step | Token equivalent           |
-| :-------- | :-------- | :------------------------- |
-| Primary   | 900       | `text-foreground`          |
-| Secondary | 600       | `text-muted-foreground`    |
-| Disabled  | 400       | `text-muted-foreground/70` |
-
-Zinc 900 (L≈20%) is the floor, and `#000000` never replaces it: pure black on a near-white surface reads harsh and raises glare. Below Zinc 400 disabled text stops being readable rather than reading as disabled.
-
-**Borders:** `border-border` (Zinc 200) for structure; `border-border/60` for subtle grouping. Hold the WCAG contrast floor (Part 4).
-
-> Peer of Phase 0.7. Same FigureGround law, opposite luminance direction.
-
-</rule>
-
-### Phase 0.9: Control Surfaces & Feedback
-
-<rule name="ControlSurfaces">
-
-The elevation stack rises toward the user. A control that **accepts** input does the opposite: it reads as a well cut into the surface holding it. Call that layer **S-1**, defined relative to its parent rather than to the page.
-
-**S-1 moves the same direction in both themes: down.** Elevation flips between light and dark, recession does not, because a depression loses light whichever way the scale runs.
-
-| Parent          | Field fill | Field border | Focus                       |
-| :-------------- | :--------- | :----------- | :-------------------------- |
-| Light card (50) | Zinc 100   | Zinc 200     | `border-primary` + `ring-2` |
-| Light page (50) | Zinc 100   | Zinc 200     | same                        |
-| Dark card (800) | Zinc 900   | Zinc 700     | same                        |
-| Dark page (950) | Zinc 950   | Zinc 700     | same                        |
-
-The last row is the exception that proves the rule: the dark page already sits on the floor of the scale, so the field cannot drop below it. **When the parent is at the floor, the fill holds and the border carries the boundary alone.** Never give a field both the same fill and the same border weight as its parent, because a control with neither is a control the user cannot find.
-
-**Radius** follows the concentric rule of Phase 0.6, computed from the container that holds the field, not from a global default.
-
-**No two containers share an elevation step.** A card inside a card either climbs one step (S2 → S3) or drops its fill and groups by border and spacing. Prefer dropping the fill: **Closure** (Part 4.0) says define the boundary with space before adding chrome. Adjacent surfaces differ by at least one full step on the Zinc scale, and where they cannot, a border does the work instead.
-
-</rule>
-
-<rule name="SemanticFeedback">
-
-Primary and secondary carry the brand. They say nothing about **state**, so a form built from them alone invents an error color per project.
-
-| Role            | Hue        | Says                                               |
-| :-------------- | :--------- | :------------------------------------------------- |
-| **destructive** | Red ~25    | Irreversible action, validation failure, data loss |
-| **success**     | Green ~150 | Write confirmed, check passing                     |
-| **warning**     | Amber ~75  | Degraded, needs attention, nothing lost yet        |
-| **info**        | Blue ~250  | Neutral notice                                     |
-
-**These four sit outside the 60-30-10 budget.** That distribution describes the interface at rest; feedback appears in answer to a state and leaves with it. Counting it against the budget pushes designers to under-signal failure.
-
-Each role ships three tokens off the Phase 0.1 progression: fill at step 100 light / 900 dark, foreground at 700 light / 300 dark, border at 200 light / 800 dark. The dark-mode chroma reduction of Phase 0.7 (C×0.80–0.90) applies here too.
-
-**When the brand primary is blue**, info collides with it. Info then drops its fill and reads through border plus icon, leaving saturated blue to mean "action".
-
-**Never carry the meaning in hue alone.** Accessibility (Part 4) forbids it: every feedback surface pairs color with an icon and a word.
-
-</rule>
-
-<rule name="FormAnatomy">
-
-One field per row, in fixed vertical order: **label, control, help text**. Error text replaces help text in the same slot, so the row height never jumps.
-
-- **The label sits above the control.** A placeholder is not a label: it disappears the moment the user types, which is the moment they need it.
-- **Help text is permanent**, not a tooltip. If the field needs an explanation to be filled correctly, that explanation is part of the field.
-- **Required is marked on the label**, and the form states its convention once at the top. Marking optional instead is valid when most fields are required, provided the choice is stated.
-- **Field width tracks expected content.** A postal code the width of the row teaches the wrong expectation before the user types a character.
-- **Grouping uses `fieldset` + `legend`** when fields form one unit (address, payment). **CommonRegion** (Part 4.0) applies: a bounded container survives responsive reflow, proximity alone does not.
-- **Validation fires on blur** for a field the user has left, and on submit for the form. Never on every keystroke, which corrects a person mid-thought.
-- **The submit control owns its loading state** and blocks the second press. Trusting the user not to double-submit is not a strategy.
-
-</rule>
-
-### Design Contract (Required Before Code)
-
-Before writing UI code, declare:
+**Write the contract.** Short, and specific enough that swapping the product name would break it:
 
 ```
 Design Contract
-──────────────────
-Palette:       [Default Zinc+Blue | Custom H=___ + H=___]
-Preset:        [BENTO | GLASS | CLEAN | MONO | NEOBRUTALISM | PAPER]
-Tone:          "[adjective] for [audience] who need [outcome]"
-Differentiator: [the one memorable element]
-Typography:    [Display font] + [Body font]
+Subject:    [the product's world, 3 to 5 concrete things from it]
+Audience:   [who, doing what, in which light and on which device]
+Register:   [brand | product]
+Color:      [neutral hue + accent hue, each with its reason in the subject; light and dark]
+Type:       [display and body, or one family, and why these]
+Layout:     [composition in one sentence, plus a small ASCII wireframe]
+Signature:  [the one memorable element]
+Left out:   [the default you would have reached for, and what replaces it]
 ```
 
-Cannot fill Palette and Preset → ask before generating code.
+**Then attack it.** Reread each line and ask whether the same line would come out for a different product. If yes, it is a default: replace it and say so under `Left out`. The contract goes into the SPEC, so the developer approves the direction before the code. When the developer gave a direction, it wins over everything in this part, including the list of tells.
 
----
-
-## Part 2: Component Architecture
-
-> Styling: Tailwind v4 + shadcn/ui. Utility-first CSS. Icons: **Lucide** (`lucide-react`), a single icon library per project.
-
-### The ViewModel Law
-
-<rule name="ViewModelLaw">
-
-1. Components are **declarative** (render only)
-2. UI state, mapping, conditional logic → ViewModel hook (`useXxxVM`)
-3. Pure transformations live outside components
-4. Business and domain logic stays out of the ViewModel, which shapes data for one screen and gets rewritten with it
-5. Trivial components (<10 lines, no logic) skip ViewModel
-
-**ViewModel pattern:** Component receives props → calls `useXxxVM(props)` → VM returns derived state → Component renders. VM handles: UI state (loading/empty/error), derived state (isActive→color), mapping (API→UI). Domain logic stays in services. Formatting stays in utils.
-
-**States are first-class:** Every component exposes loading, empty, error, disabled as props, not afterthought branches.
-
-**Anti-patterns:** API calls in components. ViewModel as dumping ground. Raw backend data in UI. Inline business ternaries. Scattered styling logic.
+**Spend the boldness once.** One signature element, and everything around it quiet. Two compete, and the screen reads as noise.
 
 </rule>
 
-### State Management
+<rule name="Tells">
 
-<rule name="StateManagement">
+### Tells of a generated screen
 
-| State type        | Mechanism               | When                                |
-| :---------------- | :---------------------- | :---------------------------------- |
-| UI-only, isolated | `useState` / local hook | Modals, toggles, form state         |
-| Shared UI         | React Context           | Theme, sidebar: no business logic   |
-| Server/remote     | React Query / SWR       | All API data: caching, revalidation |
-| Global app        | Zustand                 | Client-side global (session, prefs) |
+Each is legitimate when the subject asks for it. Arriving at one without a reason is the defect.
 
-Never call APIs directly in components. Never use Context for server data. Prop drilling up to 2 levels is fine.
+- **Color**: purple or blue-to-violet gradients; cyan or acid green on near-black; a cream page with a serif and a terracotta accent; gradient text; colored glow behind cards or the hero.
+- **Type**: the same handful of fonts (Inter, Roboto, Geist, Space Grotesk, Plus Jakarta Sans, Fraunces, Playfair); an oversized italic serif hero; one word of the headline in another color; monospace for labels that are not code.
+- **Labels**: a small uppercase tracked label above every heading; a pill above the hero title; `01 / 02 / 03` on things that are not a sequence; a colored dot that pulses with nothing live behind it.
+- **Layout**: a centered hero, then three identical cards, then three more; an icon in a rounded square on top of each card; a colored bar down one side of a rounded box; cards inside cards; the same radius and the same gap on everything.
+- **Surface**: glass blur as decoration; a hairline border plus a wide soft shadow on every card; grid, stripe or dot backgrounds with no meaning.
+- **Motion**: every section fading up on scroll; every card lifting on hover; marquees; bounce.
+- **Content**: round invented numbers, "John Doe", totals that do not add up, buzzwords ("streamline", "supercharge"), emoji as icons, sparkles for anything with AI.
 
-</rule>
-
-### Spacing (L1-L4)
-
-<rule name="SpacingHierarchy">
-
-| Level | Category | Values      | Usage                        |
-| ----: | :------- | :---------- | :--------------------------- |
-|    L1 | Internal | p-1, gap-2  | Button padding, icon spacing |
-|    L2 | Siblings | p-4, gap-4  | Elements inside cards        |
-|    L3 | Sections | p-8, gap-12 | Blocks, grid spacing         |
-|    L4 | Page     | py-24, px-6 | Page breathing space         |
-
-> Implements **Proximity** (Part 4.0).
+Remove decoration, never structure: a table that looks empty after the cleanup lost something it needed.
 
 </rule>
 
 ---
 
-## Part 3: Presets
+## Part 2: Foundations
 
-> Phase 0 must be completed before selecting a preset.
+<rule name="Color">
 
-### Preset Catalog
+### Color: two themes designed together
 
-Each preset defines: Typography, Surface, Borders, Radius, States, Elevation, Density.
+Light and dark are two designs over one set of roles, decided in the same sitting. Dark is not light inverted, and light is not the page before someone added dark. **No UI ships with one theme** unless the developer asked for one.
 
-| Preset           | Personality          | Surface                       | Borders                      | Radius            | Hover/Focus                                                     | Default Palette     |
-| :--------------- | :------------------- | :---------------------------- | :--------------------------- | :---------------- | :-------------------------------------------------------------- | :------------------ |
-| **BENTO**        | Modular dashboard    | `bg-card` (S2)                | `border-primary/20`          | `rounded-xl/2xl`  | `border-primary/20` · `ring-2 ring-primary`                     | Zinc + Blue H=250   |
-| **GLASS**        | Layered depth        | `bg-card/60 backdrop-blur-xl` | `border-border/30`           | `rounded-2xl`     | `bg-card/80` · `ring-2 ring-white/20`                           | Zinc + Violet H=290 |
-| **CLEAN**        | Professional minimal | `bg-card`                     | `border-border/50`           | `rounded-lg`      | `bg-muted/10` · `ring-2 ring-primary`                           | Zinc + Blue/Teal    |
-| **MONO**         | Developer-centric    | `bg-background`               | `border-border/80`           | `rounded-none/sm` | `bg-muted/30` · `outline outline-1`                             | Zinc monochromatic  |
-| **NEOBRUTALISM** | Bold anti-corporate  | Flat colors                   | `border-2 border-foreground` | `rounded-lg`      | `translate-x-[2px] translate-y-[2px] shadow-none` · `outline-2` | High-Chroma C>=0.18 |
-| **PAPER**        | Warm editorial       | `bg-card`                     | `border-border/60`           | `rounded-lg`      | `shadow-sm→hover:shadow-md` · `ring-1 ring-muted`               | Zinc + Amber H=80   |
+- **Components use roles, never raw colors.** A hex value or `bg-white` inside a component is a theme that breaks later.
+- **Every color role is declared in both themes.** A role present in only one is a bug even if nobody sees it today.
+- **Tint the neutrals.** Give every gray a trace of the palette's hue. Pure gray next to a chosen accent looks unfinished, and neither `#FFFFFF` nor `#000000` is a surface.
+- **Choose the theme by the system, let the person override it**, remember the choice, apply it before first paint, and set `color-scheme` so native controls and scrollbars follow.
 
-BENTO grid: `grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 auto-rows-[minmax(180px,1fr)]`. NEOBRUTALISM shadow: `shadow-[4px_4px_0px_0px]`.
+Starting values in OKLCH, lightness and chroma, with `H` the neutral hue and `A` the accent hue. Every text pair below passes 4.5:1 and every control boundary 3:1 at any hue, in both themes, so the hue can move freely, while a change of lightness or chroma needs a new check:
 
-### Composition Rules
+| Role (`--token`)                            | Light                              | Dark                               | Use                                          |
+| :------------------------------------------ | :--------------------------------- | :--------------------------------- | :------------------------------------------- |
+| `background`                                | `96.5% 0.008 H`                    | `17% 0.012 H`                      | Page                                         |
+| `card`                                      | `99% 0.004 H`                      | `21.5% 0.014 H`                    | Raised surface: lighter than the page        |
+| `popover`                                   | `99.5% 0.002 H`                    | `26% 0.016 H`                      | Menus and dialogs; shadow separates in light |
+| `muted`                                     | `94% 0.01 H`                       | `14.5% 0.012 H`                    | Wells and tracks: darker than the page       |
+| `border`                                    | `88.5% 0.012 H`                    | `31% 0.016 H`                      | Dividers and decorative edges only           |
+| `input`                                     | `63% 0.02 H`                       | `55% 0.02 H`                       | Boundary of a control, 3:1                   |
+| `foreground`                                | `24% 0.02 H`                       | `93% 0.01 H`                       | Text                                         |
+| `muted-foreground`                          | `47% 0.02 H`                       | `74% 0.015 H`                      | Secondary text                               |
+| `primary`                                   | `50% 0.16 A`                       | `76% 0.13 A`                       | The main action                              |
+| `primary-foreground`                        | `98.5% 0.01 A`                     | `19% 0.03 A`                       | Text on it: dark text in the dark theme      |
+| `link`                                      | `46% 0.15 A`                       | `80% 0.11 A`                       | Accent as text                               |
+| `ring`                                      | `55% 0.16 A`                       | `72% 0.14 A`                       | Focus                                        |
+| `destructive`, `success`, `warning`, `info` | text `42% 0.12` on fill `95% 0.03` | text `85% 0.09` on fill `27% 0.05` | Hues 25, 150, 75, 240                        |
 
-<rule name="CompositionModel">
+- **Depth runs one way in each theme.** The page is the middle, raised surfaces get lighter, wells get darker. In light a soft shadow helps; in dark, shadow does little and lightness does the work. No two nested containers share a step; in light, a menu over a card separates by its shadow and border. Hover follows the theme: a little darker in light, a little lighter in dark.
+- **Accent is rationed.** Count its uses on one screen: the main action, the current item, links, focus. If it also paints icons, borders and headings, nothing is primary.
+- **Feedback colors stay out of the palette count** and never travel alone: each comes with an icon and a word.
+- **Brand surfaces may go further**: a saturated page, two full hues, a photograph that sets the palette. The contrast floors still hold.
 
-Declare: Layout (`default | bento`) + Skin (`clean | glass | brutalism | paper | mono`) + Accent (`none | serif | mono`).
+</rule>
 
-**Hard rules:** Never mix skins. Accent changes only typography. Layout is independent.
+<rule name="Space">
 
-**Safe combos:** `bento+glass` (premium), `bento+clean` (SaaS), `default+paper` (editorial), `default+mono` (dev tools), `bento+brutalism` (experimental).
+### Space: rhythm, not padding
 
-**Nesting:** Follow Elevation Stack. Base→S0, Container→S1/S2, Child→one layer up. Apply border rules from Phase 0.2.
+Generated screens fail here most often, in both directions: elements glued together, or large holes with nothing holding them.
+
+- **Scale**: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 160. No values between, except a fluid `clamp()` from one step to another.
+- **Levels**:
+
+| Level | Between                   | Product                           | Brand                                     |
+| :---- | :------------------------ | :-------------------------------- | :---------------------------------------- |
+| L1    | Parts of one control      | 4 to 8                            | 4 to 8                                    |
+| L2    | Related items in a group  | 8 to 16                           | 12 to 16                                  |
+| L3    | Groups                    | 24 to 32                          | 32 to 64                                  |
+| L4    | Sections                  | 48 to 64                          | 96 to 160, fluid                          |
+| Edge  | Content and its container | 16 to 24                          | 24 to 48                                  |
+| Page  | Content and the screen    | 16 at phone width, 24 to 32 above | 16 to 24 at phone width, 48 or more above |
+
+- **The gap between groups is at least twice the gap inside them.** One gap everywhere erases the grouping. A heading sits closer to its own content than to what came before it.
+- **Empty space has a job**: it isolates the important thing or separates two groups. A hole beside a short column is a layout that did not balance; change the columns, not the padding.
+- **Sections differ in weight.** Three sections of the same height and structure in a row read as a template. Vary the span, the density or the alignment, and keep one shared edge.
+- **Group with space first**, then a divider, then a background, and a border last. A card is for an object the person can act on, not for every paragraph.
+- **Radius**: inner radius = outer radius minus padding; once padding passes the outer radius, the inner element takes its own small radius. Larger objects get larger radii, controls smaller ones.
+- **Density on product surfaces**: rows of 40 to 48px, 32 to 36 when dense. Text stays at least 12px from the edge of its container.
+- **Use `gap` between siblings**, not margins, and one left edge per column.
+
+</rule>
+
+<rule name="Type">
+
+### Type carries the personality
+
+- **Choose for the subject**, outside the families named under Tells, and say why in the contract. One family with a wide range of weights or widths is often enough; two must be clearly different from each other. Check that the family has the accents of every language the product ships in.
+- **Brand scale**: ratio 1.333 or more, display sizes fluid with `clamp()`, line height 0.95 to 1.1 on display. A long headline gets a smaller size, not four lines at full size.
+- **Product scale**: 12, 14, 16, 18, 20, 24, 30. At most four sizes per screen. Nothing under 12, and table cells and values never at 12.
+- **Hierarchy is size plus weight plus space**, one step of each. Three weights at most. Not color alone, and not capitals.
+- **Reading**: 45 to 75 characters per line, line height 1.5 to 1.7 for prose, `text-wrap: balance` on headings and `pretty` on paragraphs.
+- **Numbers that are compared** are right-aligned with `tabular-nums`.
+- **Truncate only with a way to read the rest**: a tooltip, an expansion or the detail view.
+- **Sentence case** on titles, buttons, labels and menus. Inputs are 16px on phones, or iOS zooms on focus.
+- **Load fonts without a jump**: self-host, `font-display: swap`, a fallback with adjusted metrics, preload only the one above the fold.
+
+</rule>
+
+<rule name="Composition">
+
+### Composition and richness
+
+Richness comes from material and detail, not from effects.
+
+- **One focal point per screen**, found in under a second with the page blurred. Then one secondary zone. Everything else steps back.
+- **Asymmetry on a grid.** Place content on unequal columns (7/5, 8/4, 2/3/7) with shared lines. Symmetric and centered is for a page with one thing on it.
+- **Show the product's real thing first**: the interface, the document, the object, the result. A headline, a paragraph and two buttons over a gradient is a hero with nothing in it.
+- **Real, coherent content.** Plausible names, uneven numbers, totals that add up, dates in order, text of realistic length. Incoherent sample data is among the most common failures of generated UI.
+- **Images are made or chosen for the subject**, sized, with `alt`, and they work in both themes. No pile of SVG shapes standing in for an illustration; with no image available, let type or data carry the space.
+- **Detail is where elegance lives**: icons from one set at one stroke, aligned to the text's center line; hairlines that meet; selection, scrollbar and caret colored by the theme; a considered empty state, 404 and print view.
+
+</rule>
+
+<rule name="Motion">
+
+### Motion explains a change
+
+- **Every animation has a cause**: something opened, moved, arrived, was confirmed. Brand surfaces may add one orchestrated moment on load or scroll.
+- **Timing**: 100 to 150ms for hover and press, 150 to 250ms for small surfaces, up to 400ms for a large one. Ease out on enter, faster on exit. No bounce on interface chrome. Items that move as one group share one clock, with 40 to 80ms between them.
+- **Native first**: CSS transitions, `@starting-style`, view transitions and scroll-driven animations before a library. Status of each in `platform.md`.
+- **Animate `transform` and `opacity`**, list the properties (never `transition: all`), and never move the neighbors on hover.
+- **Content is visible without the animation.** Text that waits at `opacity: 0` for a script is text that may never appear.
+- **`prefers-reduced-motion: reduce`** removes movement and keeps the meaning.
 
 </rule>
 
 ---
 
-## Part 4: UX Quality Standards
-
-### Part 4.0: Gestalt Foundations
-
-> Eight perceptual laws that explain _why_ the rules below work. Apply when two layouts pass token rules equally: the law tells you which one the brain will read correctly. Each rule below points to the existing tokens / presets it governs.
-
-<rule name="Proximity">
-
-**Proximity**: close elements read as one group; distance separates groups. Apply via Spacing L1–L4 (L1/L2 within a group, L3/L4 between groups). Anti-pattern: uniform gaps everywhere, so no boundary cues.
-
-</rule>
-
-<rule name="Similarity">
-
-**Similarity**: shared shape / color / size / weight signals shared kind. One semantic token per state, one icon family per project, matching variant per action class. Anti-pattern: identical primary button for save vs delete.
-
-</rule>
-
-<rule name="Continuity">
-
-**Continuity**: eye follows the smoothest line. Align edges to a grid; read order = tab order = DOM order. Break alignment only to mark a phase change. Anti-pattern: zig-zag card grids without anchor column.
-
-</rule>
-
-<rule name="Closure">
-
-**Closure**: the mind completes implied shapes from partial cues. Use spacing and alignment to define boundaries before adding borders or backgrounds. Subtract chrome before adding it. Anti-pattern: border on every cluster when whitespace already groups them.
-
-</rule>
-
-<rule name="FigureGround">
-
-**FigureGround**: foreground emerges from a recessive background. Drives Elevation Stack S0–S3 (lighter surface = higher) and dark-mode chroma reduction (C×0.80–0.90). One focal element per zone. Anti-pattern: equal-elevation modal over content; competing focal points.
-
-</rule>
-
-<rule name="CommonRegion">
-
-**CommonRegion**: a bounded container groups its contents across distance. Cards, sections, fieldsets, panels. Pick this over Proximity when grouping must survive responsive reflow. Anti-pattern: proximity-only grouping that breaks below the `md` breakpoint.
-
-</rule>
-
-<rule name="CommonFate">
-
-**CommonFate**: items moving together belong together. Drives staggered entry (40–80ms), coordinated expand/collapse, list reorder transitions. Independent timing on a grouped set reads as unrelated. Anti-pattern: each card animating on its own clock during a single state change.
-
-</rule>
-
-<rule name="Pragnanz">
-
-**Prägnanz** (good figure): the simplest interpretation wins. Caps the system: 60-30-10 distribution, 2-Font Rule, 3 hierarchy layers, 4 elevation steps. Each new variant must justify itself against the simplest reading. Anti-pattern: five typefaces, seven elevations, three accents, all of them "necessary".
-
-</rule>
-
----
-
-### Foundational Principles
-
-- **Solution-first**: Every visual decision traces to a user outcome. No justification → remove it.
-- **Visual hierarchy**: One primary focus, one secondary zone, one tertiary layer per screen. Weight/scale/contrast carry hierarchy, not color alone.
-- **Foundations before features**: Tokens (color, spacing, radius, typography) must exist before components are styled. No magic values.
-- **Component system**: Every element is a primitive or composition of primitives. No half-componentized regions.
-- **Flow-driven layout**: Read order, tab order, DOM order must agree. Grid serves the flow.
-- **Light and dark are peers**: Both ship from day one. Same components, same token names.
-
-### Mobile-First
-
-<rule name="MobileFirst">
-
-Design starts at mobile (<=640px). Desktop extends, not overrides. Touch target min 44x44px. Respect `env(safe-area-inset-*)`. No hover-only interactions.
-
-</rule>
-
-### Interaction & Motion
-
-<rule name="InteractionMotion">
-
-Entry animations: max 8px translate, 120-200ms, stagger 40-80ms. Easing: `ease-out` or `cubic-bezier(0.16, 1, 0.3, 1)`. Hover feedback within 100ms. Respect `prefers-reduced-motion`.
-
-> Stagger and coordinated transitions implement **CommonFate** (Part 4.0).
-
-</rule>
-
-### Visual Resilience (States)
+## Part 3: Correctness
 
 <rule name="States">
 
-Every interactive UI implements: **Loading** (structural skeleton), **Empty** (message + optional action), **Error** (message + retry), **Disabled** (distinct, no pointer events). "Handle it later" = never handled.
+### States
+
+Every view that shows data has these designed before it is done. Keys and copy in `states-and-copy.md`.
+
+- **Loading**: under 100ms nothing; up to 1s a spinner inside the control that started it; past that a skeleton shaped like the final layout. Nothing shifts when content arrives.
+- **Empty**: first use (what goes here, and the action that creates it), no results (and "Clear filters"), all done. Three different messages.
+- **Error**: what happened and what to do, at the smallest scope: field, section, page. Keep what the person typed.
+- **Success**: shown in place when the result is visible, a toast when it is not. Toasts stay 10 seconds or more and pause on hover and focus; error messages never vanish on their own.
+- **Disabled, with a reason.** Prefer letting the person act and explaining on submit; hide what they can never use; otherwise disable and print the reason beside it. `aria-disabled` keeps the control focusable, and the code must then ignore the activation. Disabled text stays readable, because it is information.
+- **Partial or stale** data says so ("Showing results from 10:42") instead of looking complete.
+- **Destructive**: friction grows with the damage. Reversible: do it and offer Undo for 10 seconds. Serious: a dialog naming the object and the count. Rare and final: type the name. Never "Are you sure?" with Yes and No.
 
 </rule>
 
-### Accessibility
+<rule name="Forms">
+
+### Forms, switches and disclosure
+
+- **Field order**: label, control, help text. The error replaces the help text in the same slot, linked with `aria-describedby`, plus `aria-invalid`. A placeholder is an example, never the label.
+- **Fields sit on a well or a visible boundary** (`input`, 3:1), and their width suggests the expected length. One column.
+- **Validate on blur and on submit**, never on each keystroke. A failed submit focuses the first invalid field and keeps every value. Submit stays enabled, and while sending it shows progress and ignores a second press.
+- **Right `type`, `autocomplete`, `inputmode`**, and paste allowed everywhere.
+- **A switch acts now; a checkbox waits for Save.** The label names the setting, never the action, and does not change with the state. A failed switch rolls back and says so. A setting that depends on another sits indented under it.
+- **One choice among a few**: radio buttons for 2 to 5 options, a segmented control for 2 to 4 view modes, a select for more.
+- **Essentials visible, the rest one click away**, never two levels deep. The summary says what is inside ("Advanced: proxy, timeouts"). A section holding an error, a required field or a changed value opens by itself. Past 7 rows, split the group.
+- **Surface by task size**: one field edits in place; up to about six fields in a dialog or panel; more than that on a page with a URL. No dialog over a dialog. Tabs are peer views, steps are a sequence.
+
+</rule>
 
 <rule name="Accessibility">
 
-- Semantic elements: `<button>`, `<a>`, `<input>`. WCAG AA is the floor.
-- Keyboard: all actions via Tab, logical order, visible focus (`ring`/`outline`).
-- Contrast: 4.5:1 normal text, 3:1 large. OKLCH L-delta >= 40pt (text vs bg). Secondary text on S1/S2: L-delta >= 25pt.
-- No color dependency: information also conveyed by text, icon, position, or pattern.
-- ARIA only when necessary; must reflect real state.
-- Body text: 45-75 chars line length, min 16px, line-height 1.5-1.7.
+### Keyboard, targets and structure
+
+- WCAG 2.2 AA is the floor: text 4.5:1 (3:1 from 24px, or bold from 18.7px), control boundaries and focus 3:1.
+- Native elements first. Tab follows reading order, focus is always visible (2px ring, 2px offset, `:focus-visible`), Esc closes what opened and focus returns to its trigger. A dialog opens with focus on its first field, or on Cancel when it destroys something. Sticky bars never cover the focused element.
+- Targets: 24 by 24 CSS pixels everywhere, 44 by 44 on touch. Pad the hit area, not the glyph.
+- Icon buttons carry an `aria-label` and a tooltip with the same words. Headings do not skip levels. Meaning never rides on color alone. Every drag has a click alternative.
 
 </rule>
 
-### Performance
+<rule name="Responsive">
 
-<rule name="Performance">
+### Responsive
 
-Feedback within 100ms. Animations at 60fps, no layout thrashing. Avoid unnecessary re-renders. Lazy load non-critical content.
-
-</rule>
-
-### Consistency
-
-<rule name="Consistency">
-
-Same interaction → same response. Same component → same states everywhere. No per-screen behavior changes.
+- Design the phone layout, do not collapse into it: decide what comes first at 390px. No sideways scroll, no clipped text, down to 320px.
+- Components answer to their container (`@container`), pages to the viewport. Full height uses `dvh` or `svh`, and fixed bars respect `env(safe-area-inset-*)`.
+- Nothing lives only on hover, and hover styles sit inside `@media (hover: hover)`. A row shows one or two actions and keeps the rest in a visible menu.
+- A form longer than the phone screen keeps its main action in a sticky bar.
+- Tables: keep the name and the main value at 390px, scroll inside their own container or become a list. From about 25 rows, paginate or virtualize, with filters in the URL.
 
 </rule>
 
-### Structured Components
+<rule name="Components">
 
-Decompose multi-stage flows via **steps** / **tabs** / **modals**. >3 concerns without decomposition = layout failure.
+### Component architecture
 
-- **Steps**: linear progress + position indicator.
-- **Tabs**: peer content; URL-synced for shareable state.
-- **Modals**: close on Esc + backdrop + explicit cancel.
-- **Progression**: user knows where they are + what's next (breadcrumbs/counters/CTA).
-- **Error Prevention**: destructive actions need typed intent or second tap.
+- **Components render.** Screen state, mapping and conditions live in a view model hook (`useXxxVM`), pure transformations outside it, business rules in services. A component under ten lines with no logic skips the hook.
+- **State by kind**: local state for one component, context for theme and layout, a query library for server data, a store for client-wide state. Server data never goes into context, and components never call the API.
+- **States are props** (`isLoading`, `error`, `isEmpty`, `isDisabled`), not branches added later.
+- **Reuse before writing**: the project's component, then the library's, then a native element, then a new one. Same action, same component, same word, on every screen.
 
-### Anti-Patterns (UI/UX)
+</rule>
 
-- **Information overload** → hierarchy + drill-down.
-- **Uncontrolled tables** → paginate + filter at >25 rows.
-- **Visual noise** → respect 60-30-10.
-- **Decorative motion** → remove if not communicating state.
-- **Fixed-layout bias** → fr/auto/tokens over pixels.
-- **Platform bias** → mobile-first + cross-platform primitives.
+<rule name="Copy">
+
+### Copy
+
+`writing-soul.md` owns the voice and `checklist-soul.md` the passes that check it. On an interface: buttons are verb plus object ("Save changes"), an action keeps its name through the flow (Publish, Publishing, Published), one term per concept, errors say what happened and what to do, and the decline option is as easy to find as the accept one.
+
+</rule>
 
 ---
 
-## Part 5: Writing Soul (UI Copy & Perennial Artifacts)
+## Part 4: Evidence, the screenshot loop
 
-> Load `.ai/kit/skills/writing-soul.md` (rules) and `.ai/kit/skills/checklist-soul.md` (passes) for all non-code writing: UI copy, READMEs, changelogs, guides, commit messages.
+<rule name="ScreenshotLoop">
+
+A UI change is done when someone has seen it. Code alone does not show overflow, imbalance or a border that vanished in dark.
+
+1. **Check** the contrast of every color pair the change touched, in both themes, and look for colors declared in only one.
+2. **Capture** each changed screen at 1440x900 and 390x844, in light and in dark, plus the states the change touched, with the browser the harness provides or the project's own tool.
+3. **Look** at every image and answer the pass below from what is visible.
+4. **Fix the largest fault first**: overflow and layout, then hierarchy, balance and empty holes, then states, then spacing, then polish. Capture again.
+5. **Stop after two rounds**, or when a round changes nothing visible. Repeated self-correction gains the most on a weak first draft and close to nothing on a good one. Beyond that, hand the images and the contract to a fresh reviewer, without your reasoning.
+
+**The pass**
+
+- [ ] **Direction**: would this screen look wrong with another product's name on it? Is the signature visible?
+- [ ] **Focus**: one thing is the most important, and it is the first thing seen.
+- [ ] **Balance**: no hole without a job, nothing glued, groups readable from spacing alone.
+- [ ] **Edges**: columns share their left edge; nothing is 1 to 3px off; nothing overlaps or clips.
+- [ ] **Both themes**: surfaces separate, borders and focus visible, muted text readable, images fit.
+- [ ] **390px**: composed, not squeezed; the main action within reach.
+- [ ] **Content**: real, coherent, with totals that match.
+- [ ] **States**: loading, empty, error and disabled exist for what changed.
+- [ ] **Keyboard**: reached, visible, in order.
+- [ ] **Tells**: none present without a reason in the contract.
+
+Report what was seen and name what was not. A screen judged from its code is unverified, and the report says so.
+
+</rule>
 
 </ruleset>

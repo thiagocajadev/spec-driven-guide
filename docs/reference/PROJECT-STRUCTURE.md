@@ -30,7 +30,8 @@ your-project/
 │   │   │   ├── observability.md ← Logging, metrics, tracing
 │   │   │   ├── ci-cd.md         ← Pipelines and deployment
 │   │   │   ├── cloud.md         ← Cloud and containers
-│   │   │   ├── ui-ux.md         ← Design contract, presets, UX standards
+│   │   │   ├── ui-ux.md         ← Design direction, foundations, states, screenshot loop
+│   │   │   ├── ui-ux/           ← Opened on demand: component recipes, states and copy, platform support
 │   │   │   ├── visual-density.md ← Visual density in depth
 │   │   │   ├── review.md        ← PR craft, reviewer checklist, fresh-context review
 │   │   │   ├── refactoring.md   ← Smells and their treatment; a refactor changes no behavior
@@ -76,7 +77,7 @@ On a Node project whose `package.json` has no `bump`, `release` or `version` scr
 Each skill is a self-contained ruleset that opens with `name` and `description` frontmatter. The sources live in [`src/assets/skills/`](../../src/assets/skills/).
 
 - **`code-style.md`** loads at every Phase CODE entry. It holds the code style rules, the YAGNI ladder with its never-cut list, and the `WorkChecklist`, whose Form items Phase TEST verifies on every changed file through the heuristics in `governance.mjs`.
-- **Domain skills** (`api-design.md`, `data-access.md`, `sql-style.md`, `ci-cd.md`, `cloud.md`, `ui-ux.md`) load when the task touches that domain. The router groups them as Backend and Frontend.
+- **Domain skills** (`api-design.md`, `data-access.md`, `sql-style.md`, `ci-cd.md`, `cloud.md`, `ui-ux.md`) load when the task touches that domain. The router groups them as Backend and Frontend. `ui-ux.md` names three files under `ui-ux/` (component recipes, states and copy, platform support) that the agent opens only when the task reaches them.
 - **Surgical skills** (`testing.md`, `security.md`, `observability.md`, `review.md`, `refactoring.md`, `performance.md`, `domain.md`, `visual-density.md`, `writing-soul.md`) load only when the task directly touches their concern. `review.md` also holds the fresh-context review that an `[M]` or `[L]` change, or one touching auth, data or money, gets before the TEST stop.
 - **`versioning.md`** holds the commit subject the `commit-msg` hook enforces, the table that derives MAJOR, MINOR or PATCH from the commit type, and the two release modes a project declares as `release` in `context.md`: `derived`, where CI computes the version and writes `CHANGELOG.md` from the commit bodies, and `manual`, where the bump runs locally. `sdg-end.md` loads it on every Phase END.
 - **The writing skills.** `writing-soul.md` states each voice rule as a defect class plus the test that detects it. `checklist-soul.md` holds the passes that check a draft. `lexicon/<language>.md` holds the concrete instances of each class in one language, which `tooling/hooks/writing-lint.mjs` reads at runtime. `writing-readme.md` governs the banner above a README's first paragraph. `docs:`, `land:` and `end:` load the first two; `docs:` adds `writing-readme.md` when the cycle touches a README.
@@ -88,7 +89,7 @@ Each skill is a self-contained ruleset that opens with `name` and `description` 
 - **`templates/ai-driven.md`**: the ai-driven mode, every approval moved to the front of the run. Loaded only when a developer message turns the mode on, or while `## Mode` in `session.md` holds it.
 - **`templates/backlog/`**: the seeds for the files in `.ai/backlog/`, written only when the file does not exist yet.
 - **`flavors/<name>/principles.md`**: the architectural flavors (`lite`, `vertical-slice`, `mvc`, `hexagonal` and `legacy`), each saying where logic belongs. Every one ships; the router names the one chosen at init, and `set-flavor.mjs` switches it. The quick reference lists [the pipeline of each one](CHEATSHEET.md#architecture-flavors---flavor).
-- **`competencies/delivery.md`**: both sides of the delivery contract. Its Backend section holds the BFF response envelope and the execution flow; its Frontend section holds the wireframe discipline and the HTTP integration path. A `feat:` SPEC loads the half that matches the task.
+- **`competencies/delivery.md`**: both sides of the delivery contract. Its Backend section holds the BFF response envelope and the execution flow; its Frontend section holds the order of UI work and the HTTP integration path. A `feat:` SPEC loads the half that matches the task.
 
 There is no idiom catalog per language. The stack lives in `.ai/backlog/stack.md`, written by the `land:` cycle.
 
