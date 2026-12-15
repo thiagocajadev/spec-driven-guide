@@ -259,6 +259,8 @@ node .ai/kit/tooling/scripts/capture-ui.mjs <url>... [--out <folder>]
 - It prints sideways scroll, invisible text, script errors, and a dark theme
   that renders the same as the light one. Whether the page looks right is for
   whoever reads the images.
+- A sticky bar appears once, in the middle of a full-page image; check it in a
+  capture of the viewport before calling it an overlap.
 - A theme that ignores the system setting is captured with the `dark` class and
   `data-theme="dark"` on the root element. A page that does not load exits 1.
 

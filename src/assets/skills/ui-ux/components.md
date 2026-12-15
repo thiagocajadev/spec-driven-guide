@@ -212,13 +212,13 @@ export function SettingRow(props: SettingRowProps) {
 
 ```html
 <details name="settings">
-  <summary>Advanced <span>Proxy, timeouts, logging</span></summary>
+  <summary>Advanced <span>Proxy off, timeout 30 s, normal log</span></summary>
   …
 </details>
 ```
 
 - The same `name` on several `<details>` makes an exclusive accordion with no script. `::details-content` styles the panel.
-- Replace the summary text with "2 changed" when values differ from the default, and render it `open` when it holds an error or a required field.
+- The summary repeats the current values and changes with them. Render the section `open` when it holds an error, a required field or a changed value.
 
 ## Field
 

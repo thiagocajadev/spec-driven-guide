@@ -307,10 +307,14 @@ function measurePage() {
   ].filter((element) => {
     const hasText = element.textContent.trim().length > 0;
     const hasBox = element.getClientRects().length > 0;
-    const isTransparent = !element.checkVisibility({
-      opacityProperty: true,
-      visibilityProperty: true,
-    });
+    // why: plain `checkVisibility()` is already false inside a closed
+    // `<details>`, which hides its text on purpose.
+    const isTransparent =
+      element.checkVisibility() &&
+      !element.checkVisibility({
+        opacityProperty: true,
+        visibilityProperty: true,
+      });
 
     const isInvisible =
       hasText &&
@@ -384,6 +388,7 @@ export const CaptureUi = {
   findBrowserType,
   captureAll,
   formatReport,
+  measurePage,
   nameUrl,
   run,
 };

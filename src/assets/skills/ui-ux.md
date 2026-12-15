@@ -35,14 +35,14 @@ A new product, page or visual identity starts here. A change inside an existing 
 
 **Choose the register.** It decides density, type size and motion for the whole surface:
 
-|          | Brand surface                                   | Product surface                                   |
-| :------- | :---------------------------------------------- | :------------------------------------------------ |
-| Examples | Landing page, portfolio, docs home, launch      | App, dashboard, settings, admin, checkout         |
-| Job      | Be remembered and understood in one visit       | Be used every day without friction                |
-| Type     | Expressive display, wide jumps between sizes    | One quiet family, small jumps, tabular numbers    |
-| Space    | Generous and uneven, sections of unequal weight | Tight inside groups, clear between them           |
-| Boldness | One large gesture                               | One small signature: a chart, a status, a control |
-| Motion   | One orchestrated moment                         | Feedback for what the person did                  |
+|          | Brand surface                                   | Product surface                                                                |
+| :------- | :---------------------------------------------- | :----------------------------------------------------------------------------- |
+| Examples | Landing page, portfolio, docs home, launch      | App, dashboard, settings, admin, checkout                                      |
+| Job      | Be remembered and understood in one visit       | Be used every day without friction                                             |
+| Type     | Expressive display, wide jumps between sizes    | One family, tabular numbers, and one clear jump for the line that matters most |
+| Space    | Generous and uneven, sections of unequal weight | Tight inside groups, clear between them                                        |
+| Boldness | One large gesture; the subject in every section | One statement at full strength: the state of things, the number, the answer    |
+| Motion   | One orchestrated moment                         | Feedback for what the person did                                               |
 
 **Write the contract.** Short, and specific enough that swapping the product name would break it:
 
@@ -60,7 +60,9 @@ Left out:   [the default you would have reached for, and what replaces it]
 
 **Then attack it.** Reread each line and ask whether the same line would come out for a different product. If yes, it is a default: replace it and say so under `Left out`. The contract goes into the SPEC, so the developer approves the direction before the code. When the developer gave a direction, it wins over everything in this part, including the list of tells.
 
-**Spend the boldness once.** One signature element, and everything around it quiet. Two compete, and the screen reads as noise.
+**A signature does work.** It says, shows or lets someone try something that only this product has. A frame, a texture or a motif around ordinary content is decoration, and reads as applied. On a product screen it is usually the answer to the first question the person brings, given at full size.
+
+**Loud once, present everywhere.** One element carries the boldness and the rest stays quieter, but the subject does not end at the first screen: each section holds something this product alone could show, and the palette travels down the page with it. A strong hero over generic sections is half a design.
 
 </rule>
 
@@ -176,8 +178,12 @@ Richness comes from material and detail, not from effects.
 - **Asymmetry on a grid.** Place content on unequal columns (7/5, 8/4, 2/3/7) with shared lines. Symmetric and centered is for a page with one thing on it.
 - **Show the product's real thing first**: the interface, the document, the object, the result. A headline, a paragraph and two buttons over a gradient is a hero with nothing in it.
 - **Real, coherent content.** Plausible names, uneven numbers, totals that add up, dates in order, text of realistic length. Incoherent sample data is among the most common failures of generated UI.
-- **Images are made or chosen for the subject**, sized, with `alt`, and they work in both themes. No pile of SVG shapes standing in for an illustration; with no image available, let type or data carry the space.
-- **Detail is where elegance lives**: icons from one set at one stroke, aligned to the text's center line; hairlines that meet; selection, scrollbar and caret colored by the theme; a considered empty state, 404 and print view.
+- **Images are made or chosen for the subject**, sized, with `alt`, and they work in both themes.
+- **With no photograph, draw what explains.** How the thing is built, how the work proceeds, what changes when someone acts on it: drawn with care, at one stroke and one scale, each earning its place by teaching something. Where nothing is worth drawing, type or data carries the space; clip art never does.
+- **A page with one goal keeps its action in reach**: in the header, after the argument, and completed in place, without sending the person to another program.
+- **Beside something tall, put something that helps with it.** A long form next to a short paragraph leaves a hole; the steps, the answers or the summary belong there.
+- **Every mark adds information.** A bar beside the number it repeats, or uneven heights that measure nothing, is decoration that looks like data.
+- **Detail is where elegance lives**: the product's own mark in the header; native parts such as a select's arrow at the same inset as the text; icons from one set at one stroke, aligned to the text's center line; hairlines that meet; selection, scrollbar and caret colored by the theme; a considered empty state, 404 and print view.
 
 </rule>
 
@@ -223,8 +229,9 @@ Every view that shows data has these designed before it is done. Keys and copy i
 - **Validate on blur and on submit**, never on each keystroke. A failed submit focuses the first invalid field and keeps every value. Submit stays enabled, and while sending it shows progress and ignores a second press.
 - **Right `type`, `autocomplete`, `inputmode`**, and paste allowed everywhere.
 - **A switch acts now; a checkbox waits for Save.** The label names the setting, never the action, and does not change with the state. A failed switch rolls back and says so. A setting that depends on another sits indented under it.
+- **Answers belong to the person**: nothing preselected that they did not say, and an "I don't know" where they may not.
 - **One choice among a few**: radio buttons for 2 to 5 options, a segmented control for 2 to 4 view modes, a select for more.
-- **Essentials visible, the rest one click away**, never two levels deep. The summary says what is inside ("Advanced: proxy, timeouts"). A section holding an error, a required field or a changed value opens by itself. Past 7 rows, split the group.
+- **Essentials visible, the rest one click away**, never two levels deep. The summary shows the current values ("Proxy off, timeout 30 s"), or names what is inside. A section holding an error, a required field or a changed value opens by itself, and a control that is locked stays outside it, in view, with its reason: someone will come looking for it. Past 7 rows, split the group.
 - **Surface by task size**: one field edits in place; up to about six fields in a dialog or panel; more than that on a page with a URL. No dialog over a dialog. Tabs are peer views, steps are a sequence.
 
 </rule>
@@ -247,7 +254,7 @@ Every view that shows data has these designed before it is done. Keys and copy i
 - Design the phone layout, do not collapse into it: decide what comes first at 390px. No sideways scroll, no clipped text, down to 320px.
 - Components answer to their container (`@container`), pages to the viewport. Full height uses `dvh` or `svh`, and fixed bars respect `env(safe-area-inset-*)`.
 - Nothing lives only on hover, and hover styles sit inside `@media (hover: hover)`. A row shows one or two actions and keeps the rest in a visible menu.
-- A form longer than the phone screen keeps its main action in a sticky bar.
+- A form longer than the phone screen keeps its main action in a sticky bar, which reserves its own space and never sits over a field.
 - Tables: keep the name and the main value at 390px, scroll inside their own container or become a list. From about 25 rows, paginate or virtualize, with filters in the URL.
 
 </rule>
@@ -267,7 +274,7 @@ Every view that shows data has these designed before it is done. Keys and copy i
 
 ### Copy
 
-`writing-soul.md` owns the voice and `checklist-soul.md` the passes that check it. On an interface: buttons are verb plus object ("Save changes"), an action keeps its name through the flow (Publish, Publishing, Published), one term per concept, errors say what happened and what to do, and the decline option is as easy to find as the accept one.
+`writing-soul.md` owns the voice and `checklist-soul.md` the passes that check it. On an interface: buttons are verb plus object ("Save changes"), an action keeps its name through the flow (Publish, Publishing, Published), one term per concept, words and formats this audience uses (no file paths or log levels for someone who is not technical, unless they need them to act), errors say what happened and what to do, and the decline option is as easy to find as the accept one.
 
 </rule>
 
@@ -287,9 +294,9 @@ A UI change is done when someone has seen it. Code alone does not show overflow,
 
 **The pass**
 
-- [ ] **Direction**: would this screen look wrong with another product's name on it? Is the signature visible?
+- [ ] **Direction**: would this screen look wrong with another product's name on it? Does the signature do work, and is the subject present in every section?
 - [ ] **Focus**: one thing is the most important, and it is the first thing seen.
-- [ ] **Balance**: no hole without a job, nothing glued, groups readable from spacing alone.
+- [ ] **Balance**: no hole without a job, beside tall elements above all, nothing glued, groups readable from spacing alone.
 - [ ] **Edges**: columns share their left edge; nothing is 1 to 3px off; nothing overlaps or clips.
 - [ ] **Both themes**: surfaces separate, borders and focus visible, muted text readable, images fit.
 - [ ] **390px**: composed, not squeezed; the main action within reach.

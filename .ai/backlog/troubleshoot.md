@@ -4,6 +4,14 @@
 
 ## Failure Records (RCA)
 
+- **2026-12-15 The UI skill prescribed a palette that failed its own contrast rule**:
+  - **Issue**: Pages built with `ui-ux.md` came out generic, and flat in the light theme. Its primary color put near-white text at 3.3 to 4.0:1 while the same file required 4.5:1, its light card had the color of the page, and `delivery.md` capped spacing below what the skill asked between sections.
+  - **Root Cause**: The values were written by lightness step and never computed, the fallback (gray plus blue, Inter) applied whenever nobody chose, and two files owned the spacing.
+  - **Gotcha**: OKLCH lightness is not luminance: the same step passes or fails by hue. A rule that prescribes a value needs a check that computes it.
+  - **Fix**: RESOLVED. The skill asks for a direction, its color table was swept over every hue pair, `check-ui.mjs` computes contrast in both themes, and `ui-ux.md` alone owns spacing.
+  - **Pinned by**: `src/assets/tooling/scripts/check-ui.test.mjs`, "refuses the palette the skill used to prescribe" and "passes the palette the skill prescribes, at every hue, in both themes"; `src/engine/lib/domain/skill-content.test.mjs`, "prescribes no fallback palette, preset or font pairing" and "leaves the spacing values to ui-ux.md".
+  - **Files**: `src/assets/skills/ui-ux.md`, `src/assets/instructions/competencies/delivery.md`, `src/assets/tooling/scripts/check-ui.mjs`
+
 - **2026-12-13 A CRLF consumer passed a pending [Unreleased]**:
   - **Issue**: A consumer project with no `.gitattributes`, checked out on Windows with `core.autocrlf`, passed Narrative (Changelog) with entries still waiting for the bump; the same file in LF failed it. The first fix (`13c43f4`) normalized that one regex and left `main` red in CI, since the pending narrative it now saw had no bump.
   - **Root Cause**: Forty-two text reads under `src/` each handled `\r` on their own or not at all, and the rewrites wrote LF lines into CRLF files. The repository's own `context.md` said code never needs to normalize CRLF, which holds for this checkout and not for the projects the kit runs in.

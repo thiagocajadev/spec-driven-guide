@@ -150,6 +150,46 @@ describe("capture-ui browser", () => {
   });
 });
 
+describe("capture-ui.measurePage", () => {
+  it("counts transparent text, and not the text of a closed disclosure", (context) => {
+    const visibleText = makeTextElement({ isRendered: true, isOpaque: true });
+    const transparentText = makeTextElement({
+      isRendered: true,
+      isOpaque: false,
+    });
+
+    const collapsedText = makeTextElement({
+      isRendered: false,
+      isOpaque: false,
+    });
+
+    globalThis.document = {
+      documentElement: { scrollWidth: 400, clientWidth: 390 },
+      querySelectorAll: () => [visibleText, transparentText, collapsedText],
+    };
+
+    context.after(() => {
+      delete globalThis.document;
+    });
+
+    const expectedMeasures = { sidewaysPixels: 10, invisibleTextCount: 1 };
+    const actualMeasures = CaptureUi.measurePage();
+
+    assert.deepEqual(actualMeasures, expectedMeasures);
+  });
+});
+
+function makeTextElement({ isRendered, isOpaque }) {
+  const element = {
+    textContent: "Porta do servidor",
+    getClientRects: () => [{}],
+    checkVisibility: (options) => isRendered && (!options || isOpaque),
+    closest: () => null,
+  };
+
+  return element;
+}
+
 describe("capture-ui.captureAll", () => {
   it("captures desktop and phone, in light and in dark", async () => {
     const browserType = makeBrowserType();

@@ -7,6 +7,8 @@
 
 ## Backlog
 
+- **`feat:` a design file the project keeps** (proposed 2026-12-15, undecided): the Design Contract of `ui-ux.md` goes into the SPEC and is lost when the cycle closes, so the next session may choose another color and another font. A short versioned `DESIGN.md` would hold the approved contract and tokens, be read before any UI work, and give `check-ui` something to compare the code with. The format comes from `VoltAgent/awesome-design-md` (MIT); its catalog of brand copies stays out, since imitating a known brand is another way to look generic. `thesysdev/openui` was read too and does not fit: it is a runtime for products whose model generates the interface.
+
 ### Decided against
 
 > Kept so the next reader does not propose them again. The full reasoning is in git history.
