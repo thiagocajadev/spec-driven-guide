@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **States, forms, switches, focus and the phone layout have rules an agent can check.** They come from the maintainer's `frontend-ui-basics` skill. Component recipes, copy templates in English and pt-BR, and browser support sit in `skills/ui-ux/`, opened on demand. A change is done after someone looked at it at 1440 and 390 pixels, in light and dark. `delivery.md` no longer caps spacing below what the skill asks between sections.
 
+- **`check-ui` computes the contrast nobody had computed, and `capture-ui` photographs the page.** `check-ui.mjs` reads the color roles in both themes, exits 1 on text under 4.5:1 or on a role declared in one theme only, and warns on common tells of generated UI by file and line. `capture-ui.mjs` saves a running page at desktop and phone width, in light and dark, with the Playwright the project already has, and names sideways scroll, invisible text and a dark theme that does not exist. Both sit in `.ai/kit/tooling/scripts/`, wired to nothing; the skill's screenshot loop runs them.
+
 ## [12.1.0] - 2026-12-13
 
 ### Added

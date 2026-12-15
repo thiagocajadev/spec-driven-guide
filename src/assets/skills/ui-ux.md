@@ -279,8 +279,8 @@ Every view that shows data has these designed before it is done. Keys and copy i
 
 A UI change is done when someone has seen it. Code alone does not show overflow, imbalance or a border that vanished in dark.
 
-1. **Check** the contrast of every color pair the change touched, in both themes, and look for colors declared in only one.
-2. **Capture** each changed screen at 1440x900 and 390x844, in light and in dark, plus the states the change touched, with the browser the harness provides or the project's own tool.
+1. **Check**: `node .ai/kit/tooling/scripts/check-ui.mjs <paths>` computes the contrast of the color roles in both themes, finds a role declared in only one, and lists common tells.
+2. **Capture** each changed screen at 1440x900 and 390x844, in light and in dark, plus the states the change touched, with `node .ai/kit/tooling/scripts/capture-ui.mjs <url>` where the project has Playwright, or with the browser the harness provides.
 3. **Look** at every image and answer the pass below from what is visible.
 4. **Fix the largest fault first**: overflow and layout, then hierarchy, balance and empty holes, then states, then spacing, then polish. Capture again.
 5. **Stop after two rounds**, or when a round changes nothing visible. Repeated self-correction gains the most on a weak first draft and close to nothing on a good one. Beyond that, hand the images and the contract to a fresh reviewer, without your reasoning.
