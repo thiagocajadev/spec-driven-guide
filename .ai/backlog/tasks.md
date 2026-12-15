@@ -7,7 +7,7 @@
 
 ## Backlog
 
-- **`feat:` a design file the project keeps** (proposed 2026-12-15, undecided): the Design Contract of `ui-ux.md` goes into the SPEC and is lost when the cycle closes, so the next session may choose another color and another font. A short versioned `DESIGN.md` would hold the approved contract and tokens, be read before any UI work, and give `check-ui` something to compare the code with. The format comes from `VoltAgent/awesome-design-md` (MIT); its catalog of brand copies stays out, since imitating a known brand is another way to look generic. `thesysdev/openui` was read too and does not fit: it is a runtime for products whose model generates the interface.
+- **`feat:` a design file the project keeps** (tried and stopped 2026-12-15, the developer decides whether to close it): a versioned `DESIGN.md` in the `google-labs-code/design.md` format would hold the approved contract, be read before any UI work, and give `check-ui` something to compare the code with. The trial came first and went against it, 0 to 4: `learned.md`, "A design file made the second screen drift". Nothing was built. Reopen if a project with many uneven screens, or one whose code no longer shows its direction, drifts between sessions.
 
 ### Decided against
 
