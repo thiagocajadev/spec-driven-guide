@@ -380,6 +380,10 @@ node .ai/kit/tooling/scripts/bump.mjs <feat|fix|refactor|docs|land|audit|major|p
 - Without a `CHANGELOG.md` it bumps the version alone.
 - Git is only read, never written. Staging, committing and tagging stay where
   the approval is, which is with the person running it.
+- `auto` refuses when the last tag names a version other than `package.json`'s:
+  the releases since it went untagged, and the range would count commits they
+  already shipped. Tag each release commit as `v<version>`, or pass the type.
+  A tag that is not a plain `v<version>` is not judged.
 
 On a Node project `init` installs this same file as `scripts/bump.mjs` and adds
 `"bump": "node scripts/bump.mjs"` to `package.json`, unless `--no-bump` is

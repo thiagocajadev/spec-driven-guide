@@ -89,7 +89,7 @@ When every epic is delivered or parked, the run stops with one report, written i
 1. Each delivered epic: its commit, its checklist with the evidence, its review findings and the answer to each.
 2. Each parked epic: why it parked, what it needs, and where it sits in `tasks.md`.
 3. The Decision Log.
-4. The branch, the range its closing merge will move the default branch over (`<old tip>..<new tip>`), and the commands the developer runs to bump the version and push.
+4. The branch, the range its closing merge will move the default branch over (`<old tip>..<new tip>`), and the commands the developer runs to bump the version, tag the release commit and push.
 5. The distinct `Scope-Map` values the run's commits carry, and any run commit that carries none. A value that changed mid-run names the developer's approval of the map edit.
 
 The run ends with the report, then its closing merge, then the session reset, in that order, since the guard allows the merge only while the run is in progress. A `this run` line leaves `## Mode` after the merge, and the next cycle runs guided; an `until turned off` line stays, and the next cycle opens a new package.

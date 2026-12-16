@@ -54,6 +54,8 @@ The maintainer runs the release locally and the commit carries the version: `<ty
 
 It reads git and never writes to it. Staging, committing and tagging stay where the approval is.
 
+**The approved release commit gets its tag.** Once the developer approves the release commit, the agent creates the annotated tag `v<version>` on it (`git tag -a v<version> -m "<subject>"`), locally; pushing the tag stays with the developer, beside the branch. `auto` counts the commits since the last tag, so an untagged release makes the next one count what it already shipped, and `bump.mjs` refuses `auto` when the last tag names another version than `package.json`.
+
 ## Non-negotiables
 
 **One cycle, one release commit.** Adjustments found along the way ship as a separate `chore:` before it, so the release commit describes its cycle and nothing else.

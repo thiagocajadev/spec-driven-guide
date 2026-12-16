@@ -9,7 +9,7 @@ Two purposes:
 1. **Cycle Closure**: Closes active `feat:`, `fix:`, `docs:`, `audit:` or `land:` cycle through standard END checklist.
 2. **Mid-Conversation Recovery**: If agent lost cycle state, re-read `.ai/backlog/session.md` and reconstruct before running checklist.
 
-**Every cycle that writes a changelog entry ends in a version**, and which mechanism produces it is declared as `release` in `context.md`. On `manual`, the `bump` command from `context.md` runs before the release commit, because a release commit without it describes a version that does not exist; an ai-driven run holds the bump for the developer after its final report (`ai-driven.md`, Execution). On `derived`, the commit type is what CI reads to pick the bump, so a mistyped prefix silently ships the wrong version. See `versioning.md`, `VersionControl`.
+**Every cycle that writes a changelog entry ends in a version**, and which mechanism produces it is declared as `release` in `context.md`. On `manual`, the `bump` command from `context.md` runs before the release commit, because a release commit without it describes a version that does not exist, and the approved release commit gets its tag `v<version>`; an ai-driven run holds the bump for the developer after its final report (`ai-driven.md`, Execution). On `derived`, the commit type is what CI reads to pick the bump, so a mistyped prefix silently ships the wrong version. See `versioning.md`, `VersionControl`.
 
 The cycle is incomplete until every END step is checked. New work waits until every step is done and this cycle's changes are committed, because a half-closed cycle leaves its changes in the tree for the next one to sweep up.
 

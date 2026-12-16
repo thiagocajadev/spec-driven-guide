@@ -35,6 +35,7 @@ const LEVEL_BY_TYPE = {
 };
 
 const AUTO_TYPE = "auto";
+const TAGGED_VERSION = /^v?(\d+\.\d+\.\d+)$/;
 const LEVEL_PRECEDENCE = ["patch", "minor", "major"];
 const UNRELEASED_HEADING = /^##[ \t]*\[Unreleased\].*$/im;
 const NEXT_RELEASE_HEADING = /\n## \[/;
@@ -54,11 +55,14 @@ function run() {
 function bumpFromCommandLine() {
   const rootDirectory = process.cwd();
   const requestedType = process.argv[2];
-  const level = resolveLevel(requestedType, readCommitsSinceLastTag);
-
   const packagePath = path.join(rootDirectory, "package.json");
   const packageData = readPackageJson(packagePath);
   const currentVersion = packageData.version;
+
+  const level = resolveLevel(requestedType, () =>
+    readCommitsSinceLastTag(currentVersion),
+  );
+
   const nextVersion = incrementVersion(currentVersion, level);
 
   // why: every refusal is decided before the first write, so a refused bump
@@ -397,8 +401,10 @@ function writeTextFile(filePath, text, textFormat) {
   fileSystem.writeFileSync(filePath, formatText(text, textFormat));
 }
 
-function readCommitsSinceLastTag() {
+function readCommitsSinceLastTag(currentVersion) {
   const lastTag = readLastTag();
+  refuseStaleTag(lastTag, currentVersion);
+
   const range = lastTag === null ? [] : [`${lastTag}..HEAD`];
   const logArguments = ["log", "-z", "--format=%B", ...range];
 
@@ -407,6 +413,24 @@ function readCommitsSinceLastTag() {
 
   const commitMessages = entries.filter((entry) => entry.trim() !== "");
   return commitMessages;
+}
+
+/**
+ * why: `auto` reads the commits since the last tag, so a tag older than the
+ * version in package.json means releases went untagged, and the range would
+ * count commits those releases already shipped. A tag that is not a plain
+ * `v<version>` (a pre-release, a monorepo `pkg@1.0.0`) is not judged, and no
+ * tag at all is the state before a first release.
+ */
+function refuseStaleTag(lastTag, currentVersion) {
+  const taggedVersion = lastTag?.match(TAGGED_VERSION)?.[1] ?? null;
+  const isStale = taggedVersion !== null && taggedVersion !== currentVersion;
+
+  if (isStale) {
+    throw new Error(
+      `The last tag, ${lastTag}, is not package.json's ${currentVersion}: the releases since it were not tagged, so auto would count commits they already shipped. Tag each release commit as v<version>, or pass the type instead of auto.`,
+    );
+  }
 }
 
 // why: no tag yet is the ordinary state before a first release, and git reports

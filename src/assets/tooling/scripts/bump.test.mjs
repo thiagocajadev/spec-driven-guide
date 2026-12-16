@@ -633,6 +633,74 @@ describe("bump.mjs", () => {
       }
     });
 
+    it("refuses auto when the last tag is older than package.json, and writes nothing", () => {
+      const changelogContent = buildFixOnlyChangelog();
+      const { projectDir, packagePath, changelogPath } = makeProject(
+        "1.0.3",
+        changelogContent,
+      );
+
+      try {
+        makeTaggedRepository(projectDir, ["feat: released as 1.0.3, untagged"]);
+
+        const outcome = runScript(projectDir, ["auto"]);
+
+        const expectedOutcome = {
+          status: 1,
+          version: "1.0.3",
+          changelog: changelogContent,
+          namesTag: true,
+        };
+
+        const actualOutcome = {
+          status: outcome.status,
+          version: readJson(packagePath).version,
+          changelog: fileSystem.readFileSync(changelogPath, "utf8"),
+          namesTag: outcome.stderr.includes("The last tag, v1.0.0, is not"),
+        };
+
+        assert.deepEqual(actualOutcome, expectedOutcome);
+      } finally {
+        cleanup(projectDir);
+      }
+    });
+
+    it("bumps with an explicit type whatever the tags say", () => {
+      const { projectDir, packagePath } = makeProject("1.0.3", null);
+
+      try {
+        makeTaggedRepository(projectDir, ["fix: released as 1.0.3, untagged"]);
+
+        const expectedVersion = "1.0.4";
+        runScript(projectDir, ["fix"]);
+        const actualVersion = readJson(packagePath).version;
+
+        assert.equal(actualVersion, expectedVersion);
+      } finally {
+        cleanup(projectDir);
+      }
+    });
+
+    it("does not judge a last tag that names no version", () => {
+      const { projectDir, packagePath } = makeProject("1.0.3", null);
+      const gitOptions = { cwd: projectDir, stdio: "ignore" };
+
+      try {
+        makeTaggedRepository(projectDir, []);
+        commitEmpty(projectDir, "chore: between");
+        execFileSync("git", ["tag", "baseline"], gitOptions);
+        commitEmpty(projectDir, "fix: after the baseline");
+
+        const expectedVersion = "1.0.4";
+        runScript(projectDir, ["auto"]);
+        const actualVersion = readJson(packagePath).version;
+
+        assert.equal(actualVersion, expectedVersion);
+      } finally {
+        cleanup(projectDir);
+      }
+    });
+
     it("never runs a git command that writes", () => {
       const scriptSource = fileSystem.readFileSync(SCRIPT_PATH, "utf8");
       const writingCommands = ["commit", "tag", "add", "push", "reset"];
