@@ -1,11 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fileSystem from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { TextFile } from "./text-file.mjs";
+import { TemporaryDirectory } from "../../../../tests/support/temporary-directory.mjs";
 
 const { normalize, read, readFormat, detectFormat, format, write } = TextFile;
 
@@ -34,10 +34,7 @@ const ALLOWED_RAW_READS = new Map([
 ]);
 
 function makeDirectory() {
-  const directory = fileSystem.mkdtempSync(
-    path.join(os.tmpdir(), "sdg-text-file-"),
-  );
-
+  const directory = TemporaryDirectory.make("sdg-text-file-");
   return directory;
 }
 

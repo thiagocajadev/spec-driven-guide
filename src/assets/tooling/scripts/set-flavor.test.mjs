@@ -1,7 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fileSystem from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -9,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { SetFlavor } from "./set-flavor.mjs";
 import { InstructionAssembler } from "../../../engine/lib/domain/instruction-assembler.mjs";
 import { SyncChecker } from "../../../engine/bin/audit/check-sync.mjs";
+import { TemporaryDirectory } from "../../../../tests/support/temporary-directory.mjs";
 
 const { planFlavorSwitch, switchFromCommandLine } = SetFlavor;
 const { buildMasterInstructions } = InstructionAssembler;
@@ -39,10 +39,7 @@ function buildManifest(flavor) {
 }
 
 function makeProject({ flavor, routerName = "AGENTS.md", hasRouter = true }) {
-  const projectRoot = fileSystem.mkdtempSync(
-    path.join(os.tmpdir(), "set-flavor-"),
-  );
-
+  const projectRoot = TemporaryDirectory.make("set-flavor-");
   const manifest = buildManifest(flavor);
 
   fileSystem.mkdirSync(path.join(projectRoot, ".ai"), { recursive: true });
@@ -257,10 +254,7 @@ describe("set-flavor", () => {
 
   it("runs when the script is reached through a link, not only by its real path", (testContext) => {
     const projectRoot = makeProject({ flavor: "lite" });
-    const linkRoot = fileSystem.mkdtempSync(
-      path.join(os.tmpdir(), "set-flavor-link-"),
-    );
-
+    const linkRoot = TemporaryDirectory.make("set-flavor-link-");
     const linkPath = path.join(linkRoot, "scripts");
     fileSystem.symlinkSync(
       path.dirname(SCRIPT_PATH),

@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A run of the test suite leaves no temporary folder behind.** Run with the system temp folder pointed at an empty one, the suite left 38 folders there: seven test files made folders they removed only on some paths, and the git fixture copies of the scope tests were never removed. Every test folder now comes from `tests/support/temporary-directory.mjs`, which removes each one when its test file's process ends, whatever path a test took, and the same run now leaves none. A test runs the helper in a child process and checks its folders are gone after it exits; `npm test` now also runs the tests under `tests/`. Only test code leaked; nothing that ships did.
+
 ## [12.3.0] - 2026-12-16
 
 ### Added

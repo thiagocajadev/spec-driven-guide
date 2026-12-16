@@ -1,10 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fileSystem from "node:fs";
-import os from "node:os";
 import path from "node:path";
 
 import { SessionMode } from "./session-mode.mjs";
+import { TemporaryDirectory } from "../../../../tests/support/temporary-directory.mjs";
 
 const { isAiDrivenRun, isRunInText } = SessionMode;
 
@@ -38,10 +38,7 @@ function buildSession({ modeLine = "", activeLine = "" }) {
 }
 
 function makeProject(sessionText) {
-  const projectDirectory = fileSystem.mkdtempSync(
-    path.join(os.tmpdir(), "sdg-session-mode-"),
-  );
-
+  const projectDirectory = TemporaryDirectory.make("sdg-session-mode-");
   const backlogDirectory = path.join(projectDirectory, ".ai", "backlog");
 
   fileSystem.mkdirSync(backlogDirectory, { recursive: true });
@@ -116,9 +113,7 @@ describe("session-mode.isAiDrivenRun", () => {
   });
 
   it("reads no run where no session file exists", () => {
-    const emptyDirectory = fileSystem.mkdtempSync(
-      path.join(os.tmpdir(), "sdg-session-none-"),
-    );
+    const emptyDirectory = TemporaryDirectory.make("sdg-session-none-");
 
     const expectedRun = false;
     const actualRun = isAiDrivenRun(emptyDirectory);
@@ -158,9 +153,7 @@ describe("session-mode.isTaskInProgress", () => {
     const expectedTasks = [false, false, false, false];
     const actualTasks = inputTexts.map(SessionMode.isTaskInText);
 
-    const emptyDirectory = fileSystem.mkdtempSync(
-      path.join(os.tmpdir(), "sdg-session-task-none-"),
-    );
+    const emptyDirectory = TemporaryDirectory.make("sdg-session-task-none-");
 
     const expectedMissing = false;
     const actualMissing = SessionMode.isTaskInProgress(emptyDirectory);

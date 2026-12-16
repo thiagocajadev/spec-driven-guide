@@ -1,13 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fileSystem from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { CheckUi } from "./check-ui.mjs";
 import { TextFile } from "./text-file.mjs";
+import { TemporaryDirectory } from "../../../../tests/support/temporary-directory.mjs";
 
 const SCRIPTS_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT_PATH = path.join(SCRIPTS_DIRECTORY, "check-ui.mjs");
@@ -415,9 +415,7 @@ describe("check-ui command", () => {
 });
 
 function makeProject(files) {
-  const projectRoot = fileSystem.mkdtempSync(
-    path.join(os.tmpdir(), "sdg-check-ui-"),
-  );
+  const projectRoot = TemporaryDirectory.make("sdg-check-ui-");
 
   Object.entries(files).forEach(([relativePath, text]) => {
     const filePath = path.join(projectRoot, relativePath);

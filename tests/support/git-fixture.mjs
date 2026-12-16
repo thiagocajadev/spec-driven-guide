@@ -6,10 +6,10 @@
  */
 
 import fileSystem from "node:fs";
-import os from "node:os";
 import path from "node:path";
 
 import { RunProcess } from "./run-process.mjs";
+import { TemporaryDirectory } from "./temporary-directory.mjs";
 
 /**
  * why: the developer's own git config (a system `core.autocrlf=true` on
@@ -64,9 +64,7 @@ async function makeTemplate({
   files = {},
   environment = FIXTURE_GIT_ENVIRONMENT,
 } = {}) {
-  const templateDirectory = fileSystem.mkdtempSync(
-    path.join(os.tmpdir(), "sdg-git-template-"),
-  );
+  const templateDirectory = TemporaryDirectory.make("sdg-git-template-");
 
   const runTemplateGit = (gitArguments) =>
     runFixtureGit(templateDirectory, gitArguments, environment);
@@ -85,9 +83,7 @@ async function makeTemplate({
 }
 
 function copyTemplate(templateDirectory) {
-  const copyDirectory = fileSystem.mkdtempSync(
-    path.join(os.tmpdir(), "sdg-git-copy-"),
-  );
+  const copyDirectory = TemporaryDirectory.make("sdg-git-copy-");
 
   fileSystem.cpSync(templateDirectory, copyDirectory, { recursive: true });
 

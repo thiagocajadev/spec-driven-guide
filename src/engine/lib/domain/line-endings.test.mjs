@@ -1,10 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fileSystem from "node:fs";
-import os from "node:os";
 import path from "node:path";
 
 import { LineEndings } from "./line-endings.mjs";
+import { TemporaryDirectory } from "../../../../tests/support/temporary-directory.mjs";
 
 const {
   writeLineEndings,
@@ -32,9 +32,7 @@ const CONTEXT_LINES = [
 ];
 
 function makeProject(files) {
-  const projectDirectory = fileSystem.mkdtempSync(
-    path.join(os.tmpdir(), "sdg-line-endings-"),
-  );
+  const projectDirectory = TemporaryDirectory.make("sdg-line-endings-");
 
   fileSystem.mkdirSync(path.join(projectDirectory, ".ai", "backlog"), {
     recursive: true,

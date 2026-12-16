@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { GitGuard } from "./git-guard.mjs";
+import { TemporaryDirectory } from "../../../../tests/support/temporary-directory.mjs";
 
 const { findBlockedCommand, readScriptNames } = GitGuard;
 
@@ -35,9 +36,7 @@ function buildPayload(command, toolName = "Bash", cwd = undefined) {
 }
 
 function makeSessionProject(activeLine) {
-  const projectDirectory = fileSystem.mkdtempSync(
-    path.join(os.tmpdir(), "sdg-git-guard-"),
-  );
+  const projectDirectory = TemporaryDirectory.make("sdg-git-guard-");
 
   const backlogDirectory = path.join(projectDirectory, ".ai", "backlog");
   const sessionText = [
@@ -574,9 +573,7 @@ describe("git-guard.readScriptNames", () => {
 
 describe("git-guard reads the payload's folder", () => {
   it("refuses an npm script that publishes, read from package.json", () => {
-    const projectDirectory = fileSystem.mkdtempSync(
-      path.join(os.tmpdir(), "sdg-git-guard-scripts-"),
-    );
+    const projectDirectory = TemporaryDirectory.make("sdg-git-guard-scripts-");
 
     fileSystem.writeFileSync(
       path.join(projectDirectory, "package.json"),
@@ -906,7 +903,7 @@ describe("git-guard, a lone star at the root in PowerShell", () => {
 // skips instead of passing on nothing.
 function makeLinkedProject() {
   const baseDirectory = fileSystem.realpathSync.native(
-    fileSystem.mkdtempSync(path.join(os.tmpdir(), "sdg-git-guard-link-")),
+    TemporaryDirectory.make("sdg-git-guard-link-"),
   );
 
   const projectDirectory = path.join(baseDirectory, "project");
@@ -1201,10 +1198,7 @@ describe("git-guard, a download piped into an interpreter", () => {
 
 describe("git-guard reads the project from git", () => {
   it("passes a delete inside the repository from a subfolder and refuses one above it", (testContext) => {
-    const projectDirectory = fileSystem.mkdtempSync(
-      path.join(os.tmpdir(), "sdg-git-guard-delete-"),
-    );
-
+    const projectDirectory = TemporaryDirectory.make("sdg-git-guard-delete-");
     const subDirectory = path.join(projectDirectory, "packages", "app");
 
     fileSystem.mkdirSync(subDirectory, { recursive: true });

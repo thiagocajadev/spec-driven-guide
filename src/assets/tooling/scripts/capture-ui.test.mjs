@@ -1,12 +1,12 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fileSystem from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { CaptureUi } from "./capture-ui.mjs";
+import { TemporaryDirectory } from "../../../../tests/support/temporary-directory.mjs";
 
 const SCRIPT_PATH = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -93,7 +93,7 @@ function makeBrowserType(options = {}) {
 }
 
 function makeFolder() {
-  const folder = fileSystem.mkdtempSync(path.join(os.tmpdir(), "sdg-capture-"));
+  const folder = TemporaryDirectory.make("sdg-capture-");
   return folder;
 }
 

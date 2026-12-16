@@ -4,6 +4,14 @@
 
 ## Failure Records (RCA)
 
+- **2026-12-16 The test suite left 38 temporary folders behind on every run**:
+  - **Issue**: With `TEMP` and `TMP` pointed at an empty folder, one run of the suite left 38 folders there, from seven test files and from the git fixture copies of `check-scope.test.mjs`.
+  - **Root Cause**: Each file made its folders with `mkdtempSync` and removed them only on some paths, four of the seven never; a fixture copy handed to a test had no owner that removed it.
+  - **Gotcha**: A leak in test code fails nothing, so no check ever saw it; it showed only when the temp folder was emptied first and counted after.
+  - **Fix**: RESOLVED. `tests/support/temporary-directory.mjs` makes every test folder and removes them all when the test file's process exits; the seven files and `git-fixture.mjs` use it, and the same run leaves 0.
+  - **Pinned by**: `tests/support/temporary-directory.test.mjs`, "removes every folder it made when the process exits".
+  - **Files**: `tests/support/temporary-directory.mjs`, `tests/support/git-fixture.mjs`
+
 - **2026-12-15 The UI skill prescribed a palette that failed its own contrast rule**:
   - **Issue**: Pages built with `ui-ux.md` came out generic, and flat in the light theme. Its primary color put near-white text at 3.3 to 4.0:1 while the same file required 4.5:1, its light card had the color of the page, and `delivery.md` capped spacing below what the skill asked between sections.
   - **Root Cause**: The values were written by lightness step and never computed, the fallback (gray plus blue, Inter) applied whenever nobody chose, and two files owned the spacing.
