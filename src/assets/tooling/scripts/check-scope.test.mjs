@@ -1,13 +1,13 @@
-import { describe, it } from "node:test";
+import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fileSystem from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { CheckScope } from "./check-scope.mjs";
 import { SessionMode } from "./session-mode.mjs";
+import { GitFixture } from "../../../../tests/support/git-fixture.mjs";
 
 const { judgeScope, computeScopeStamp } = CheckScope;
 
@@ -46,10 +46,18 @@ function judgePaths(stagedPaths, mapText = MAP_FIXTURE) {
   return verdict;
 }
 
+/**
+ * why: every repository here starts empty, so one `git init` serves them all
+ * and each test copies it.
+ */
+const EMPTY_REPOSITORY = await GitFixture.makeTemplate();
+
+after(() => {
+  fileSystem.rmSync(EMPTY_REPOSITORY, { recursive: true, force: true });
+});
+
 function makeRepository({ sessionText, mapText, stagedFiles }) {
-  const repositoryDirectory = fileSystem.mkdtempSync(
-    path.join(os.tmpdir(), "sdg-check-scope-"),
-  );
+  const repositoryDirectory = GitFixture.copyTemplate(EMPTY_REPOSITORY);
 
   const backlogDirectory = path.join(repositoryDirectory, ".ai", "backlog");
   const gitOptions = { cwd: repositoryDirectory, stdio: "ignore" };
@@ -67,13 +75,14 @@ function makeRepository({ sessionText, mapText, stagedFiles }) {
     );
   }
 
-  execFileSync("git", ["init", "--quiet"], gitOptions);
-
   for (const stagedFile of stagedFiles) {
     const filePath = path.join(repositoryDirectory, stagedFile);
     fileSystem.mkdirSync(path.dirname(filePath), { recursive: true });
     fileSystem.writeFileSync(filePath, "content\n");
-    execFileSync("git", ["add", stagedFile], gitOptions);
+  }
+
+  if (stagedFiles.length > 0) {
+    execFileSync("git", ["add", "--", ...stagedFiles], gitOptions);
   }
 
   return repositoryDirectory;

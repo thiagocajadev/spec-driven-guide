@@ -1,10 +1,12 @@
-import { describe, it } from "node:test";
+import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fileSystem from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+
+import { GitFixture } from "../../../../tests/support/git-fixture.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -13,17 +15,31 @@ const COMMIT_MSG_PATH = path.join(__dirname, "commit-msg");
 const ABSENT_LLM_COMMAND = "sdg-absent-llm-command";
 const SHIM_LLM_COMMAND = "sdg-shim-llm";
 
-function makeStagedRepository() {
-  const repositoryDir = makeTempDir();
+/**
+ * why: every hook run here starts from the same staged file, so the
+ * repository is built once and each test copies it.
+ */
+const STAGED_TEMPLATE = await makeStagedTemplate();
 
+after(() => {
+  cleanup(STAGED_TEMPLATE);
+});
+
+async function makeStagedTemplate() {
+  const templateDir = await GitFixture.makeTemplate();
   const sourceLines = ["export function greet() {", '  return "hello";', "}"];
-  const sourceBody = sourceLines.join("\n");
-  const sourcePath = path.join(repositoryDir, "greet.mjs");
-  fileSystem.writeFileSync(sourcePath, sourceBody);
+  GitFixture.writeFixtureFiles(templateDir, {
+    "greet.mjs": sourceLines.join("\n"),
+  });
 
-  const gitOptions = { cwd: repositoryDir, stdio: "ignore" };
-  execFileSync("git", ["init", "--quiet"], gitOptions);
-  execFileSync("git", ["add", "greet.mjs"], gitOptions);
+  await GitFixture.runFixtureGit(templateDir, ["add", "greet.mjs"]);
+
+  const stagedTemplate = templateDir;
+  return stagedTemplate;
+}
+
+function makeStagedRepository() {
+  const repositoryDir = GitFixture.copyTemplate(STAGED_TEMPLATE);
   return repositoryDir;
 }
 

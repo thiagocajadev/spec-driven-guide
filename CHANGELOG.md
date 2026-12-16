@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The local lint skips the installed kit, as CI already did.** `eslint .` read the 25 script files of `.ai/kit/`, byte copies of `src/assets/` that the same run lints and that `check-sync` holds to their source. CI never had them: git ignores the folder, and the CI job creates it after its Lint step. Ignoring it locally makes the two runs lint the same files, and took `eslint .` from 3.99 to 3.26 s on this machine.
 
+- **The scope and husky tests copy one repository instead of building one per test.** `check-scope.test.mjs` ran `git init` and one `git add` per staged file for each fixture, and `husky-hooks.test.mjs` built the same staged repository four times. Both now copy a template built once per file and stage in one call: 32 to 21 child processes and 1.55 to 1.31 s for the first, 17 to 11 and 1.28 to 1.09 s for the second. Their spawns of the script and of the `sh` hooks stay, since those are what the tests check. `git-guard.test.mjs` and `check-sync.test.mjs` are unchanged: every hook spawn there asserts the exit code, the message or a read from the payload's folder, and each kit install serves one test that changes it.
+
 ### Fixed
 
 ## [12.2.0] - 2026-12-16
