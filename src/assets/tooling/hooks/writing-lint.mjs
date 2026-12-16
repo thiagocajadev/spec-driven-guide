@@ -24,6 +24,7 @@ import path from "node:path";
 import fileSystem from "node:fs";
 import { fileURLToPath } from "node:url";
 import { TextFile } from "../scripts/text-file.mjs";
+import { TermMatcher } from "./term-matcher.mjs";
 
 /**
  * why: the same script runs from two trees, `.ai/kit/tooling/hooks/` in a consumer
@@ -235,7 +236,7 @@ function readInstance(line, isInsideFence, currentClassName) {
 
 function buildEntry(instance, className, language) {
   const [term, suggestion] = splitInstance(instance);
-  const matcher = buildTermMatcher(term);
+  const matcher = TermMatcher.buildTermMatcher(term);
 
   const entry = { term, suggestion, className, language, matcher };
   return entry;
@@ -255,32 +256,6 @@ function splitInstance(instance) {
 
   const splitInstanceParts = [term, suggestion];
   return splitInstanceParts;
-}
-
-/**
- * why: \b is ASCII-only in JavaScript, so it misfires on accented terms.
- * Unicode lookarounds give the same boundary for every language, and a term
- * that starts or ends in punctuation is matched as a plain substring.
- */
-function buildTermMatcher(term) {
-  const escapedTerm = escapeRegex(term);
-  const hasLeadingWordCharacter = /^[\p{L}\p{N}]/u.test(term);
-  const hasTrailingWordCharacter = /[\p{L}\p{N}]$/u.test(term);
-
-  const leadingBoundary = hasLeadingWordCharacter ? "(?<![\\p{L}\\p{N}])" : "";
-  const trailingBoundary = hasTrailingWordCharacter ? "(?![\\p{L}\\p{N}])" : "";
-
-  const matcher = new RegExp(
-    `${leadingBoundary}${escapedTerm}${trailingBoundary}`,
-    "iu",
-  );
-
-  return matcher;
-}
-
-function escapeRegex(value) {
-  const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return escaped;
 }
 
 function isScopedPath(filePath) {

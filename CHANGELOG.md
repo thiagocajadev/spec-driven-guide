@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`check-dependencies` reads git in one batch per side of the change.** It started a `git cat-file` for each changed manifest on each side, so a commit touching N manifests cost 3 + 2N git processes; it now asks one `rev-parse` for the repository and its root, and reads every manifest of a side through one `git cat-file --batch -Z`, four processes whatever N is. A path with a space or an accent travels whole. A file a manifest includes is read alone, as before, and so is everything when git cannot run the batch, with the same verdict. The pre-commit hook and the CI step run it, and its test file went from 171 child processes to 150 while gaining three tests.
 
+- **The Writing Voice check compiles one Unicode class instead of one per term.** Every lexicon term was its own regex with `[\p{L}\p{N}]` lookarounds under `iu`, and that compile, about 1.3 ms a term, was most of what the check cost. The class now compiles once, and each occurrence of a term is checked against the code point beside it, trying every occurrence as the regex did. The hits are the same, proved by a test that runs the old matcher and the new one over every lexicon term in ten boundary positions. The matcher moved to `hooks/term-matcher.mjs`, beside `writing-lint.mjs`, which the audit's Narrative Siblings check would otherwise refuse for density. Loading the lexicons and scanning five documents went from 177 to 17 ms in a fresh process.
+
 ### Fixed
 
 ## [12.2.0] - 2026-12-16

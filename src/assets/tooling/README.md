@@ -508,6 +508,11 @@ lexicon tree, which quote banned instances by design.
 Always exits 0; reports go to stderr. When no lexicon resolves, the hook says so
 and names every path it tried, because a run that loaded no list proves nothing.
 
+A term matches on Unicode word boundaries, in `hooks/term-matcher.mjs` beside
+it: a term that starts or ends with a letter or digit matches only where the
+character beside it is neither, in every language, and a term that starts and
+ends in punctuation matches anywhere. Copy both files when copying the hook.
+
 What the lexicon catches is measured, in the spec-driven-guide repository: `hooks/fixtures/padded-text.en.md` and
 `padded-text.pt-BR.md` hold at least thirty padded sentences each, and a test in
 `writing-lint.test.mjs` asserts that each one is flagged by its language's
