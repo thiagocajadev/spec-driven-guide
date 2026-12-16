@@ -5,6 +5,7 @@ const APPROVAL_TRAILER = /^Ceiling-Approved:\s*([A-Z0-9_]+)\b/gm;
 // why: `git log` over a long branch outgrows execFileSync's 1 MB default,
 // and a truncated log would read as no approval at all.
 const GIT_OUTPUT_LIMIT_BYTES = 64 * 1024 * 1024;
+const LINE_FEED = 0x0a;
 
 /**
  * why: a ceiling is a constant a test holds the canon under, so the commit
@@ -92,26 +93,70 @@ function hasBaseline(repositoryRoot) {
 /**
  * why: the ratchet judges what is committed, the text that reaches the
  * baseline on a push, so a raise in the working tree waits for the commit
- * that carries its trailer instead of turning the suite red before it.
+ * that carries its trailer instead of turning the suite red before it. One
+ * `cat-file --batch` reads every file at the ref: ten ceilings sit in four
+ * files, and two git calls per ceiling and ref were most of the ratchet's time.
  */
-function readCommittedFile(repositoryRoot, file, ref = "HEAD") {
-  const listing = runGit(repositoryRoot, [
-    "ls-tree",
-    "--name-only",
-    ref,
-    "--",
-    file,
-  ]);
+function readCommittedFiles(repositoryRoot, files, ref = "HEAD") {
+  const fileWithLineBreak = files.find((file) => file.includes("\n"));
 
-  const isAbsent = listing.trim() === "";
-
-  if (isAbsent) {
-    const noText = null;
-    return noText;
+  if (fileWithLineBreak !== undefined) {
+    throw new Error(
+      `cannot read ${JSON.stringify(fileWithLineBreak)}: cat-file --batch takes one path per line`,
+    );
   }
 
-  const committedText = runGit(repositoryRoot, ["show", `${ref}:${file}`]);
-  return committedText;
+  // why: a ref that does not resolve throws here, as it did before the batch,
+  // instead of reading every file as absent and passing the ratchet.
+  const commit = runGit(repositoryRoot, [
+    "rev-parse",
+    "--verify",
+    "--quiet",
+    `${ref}^{commit}`,
+  ]).trim();
+
+  const batchOutput = execFileSync("git", ["cat-file", "--batch"], {
+    cwd: repositoryRoot,
+    input: files.map((file) => `${commit}:${file}\n`).join(""),
+    maxBuffer: GIT_OUTPUT_LIMIT_BYTES,
+    stdio: ["pipe", "pipe", "ignore"],
+  });
+
+  const committedTexts = parseBatchOutput(batchOutput, files);
+  return committedTexts;
+}
+
+/**
+ * why: each answer is a header, `<oid> <type> <size>`, then that many bytes
+ * and a line break, or `<request> missing` for a path absent at the ref.
+ */
+function parseBatchOutput(batchOutput, files) {
+  const fileTexts = [];
+  let offset = 0;
+
+  for (const file of files) {
+    const headerEnd = batchOutput.indexOf(LINE_FEED, offset);
+    const header = batchOutput.toString("utf8", offset, headerEnd);
+    offset = headerEnd + 1;
+
+    if (header.endsWith(" missing")) {
+      fileTexts.push([file, null]);
+      continue;
+    }
+
+    const [, objectType, size] = header.split(" ");
+
+    if (objectType !== "blob") {
+      throw new Error(`${file} is a ${objectType} at the ref, not a file`);
+    }
+
+    const contentEnd = offset + Number(size);
+    fileTexts.push([file, batchOutput.toString("utf8", offset, contentEnd)]);
+    offset = contentEnd + 1;
+  }
+
+  const committedTexts = new Map(fileTexts);
+  return committedTexts;
 }
 
 function readApprovedCeilings(repositoryRoot) {
@@ -160,6 +205,6 @@ export const Ceilings = {
   judgeRatchet,
   hasBaseline,
   BASELINE_REF,
-  readCommittedFile,
+  readCommittedFiles,
   readApprovedCeilings,
 };

@@ -13,7 +13,7 @@ const {
   judgeRatchet,
   hasBaseline,
   BASELINE_REF,
-  readCommittedFile,
+  readCommittedFiles,
   readApprovedCeilings,
 } = Ceilings;
 
@@ -25,8 +25,27 @@ const REPOSITORY_ROOT = path.resolve(
 const SAMPLE_FILE = "budget.test.mjs";
 const SAMPLE_CEILINGS = [{ file: SAMPLE_FILE, constant: "SAMPLE_BYTES" }];
 
+/**
+ * why: the identity and the signing switch travel in the environment, which
+ * git reads on every call, instead of three `git config` processes per repository.
+ */
+const FIXTURE_GIT_ENVIRONMENT = {
+  ...process.env,
+  GIT_AUTHOR_NAME: "Ratchet Test",
+  GIT_AUTHOR_EMAIL: "test@example.com",
+  GIT_COMMITTER_NAME: "Ratchet Test",
+  GIT_COMMITTER_EMAIL: "test@example.com",
+  GIT_CONFIG_COUNT: "1",
+  GIT_CONFIG_KEY_0: "commit.gpgsign",
+  GIT_CONFIG_VALUE_0: "false",
+};
+
 function runGit(directory, gitArguments) {
-  execFileSync("git", gitArguments, { cwd: directory, stdio: "ignore" });
+  execFileSync("git", gitArguments, {
+    cwd: directory,
+    stdio: "ignore",
+    env: FIXTURE_GIT_ENVIRONMENT,
+  });
 }
 
 function commitSample(directory, { value, message }) {
@@ -49,9 +68,6 @@ function makeRepository({ raisedTo, message }) {
   );
 
   runGit(directory, ["init", "--quiet", "--initial-branch=main"]);
-  runGit(directory, ["config", "user.email", "test@example.com"]);
-  runGit(directory, ["config", "user.name", "Ratchet Test"]);
-  runGit(directory, ["config", "commit.gpgsign", "false"]);
   commitSample(directory, { value: 100, message: "test: baseline" });
   runGit(directory, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
   commitSample(directory, { value: raisedTo, message });
@@ -60,11 +76,14 @@ function makeRepository({ raisedTo, message }) {
 }
 
 function judgeRepository(directory, ceilings) {
+  const files = [...new Set(ceilings.map((ceiling) => ceiling.file))];
+  const headTexts = readCommittedFiles(directory, files);
+  const baselineTexts = readCommittedFiles(directory, files, BASELINE_REF);
+
   const gaps = judgeRatchet({
     ceilings,
-    readHeadText: (file) => readCommittedFile(directory, file),
-    readBaselineText: (file) =>
-      readCommittedFile(directory, file, BASELINE_REF),
+    readHeadText: (file) => headTexts.get(file),
+    readBaselineText: (file) => baselineTexts.get(file),
     approved: readApprovedCeilings(directory),
   });
 
@@ -115,6 +134,27 @@ describe("Ceiling ratchet against origin/main", () => {
     fileSystem.rmSync(directory, { recursive: true, force: true });
 
     assert.deepEqual(actualGaps, expectedGaps);
+  });
+
+  it("throws on a ref that does not resolve, instead of reading every file as absent", () => {
+    const directory = makeRepository({
+      raisedTo: 120,
+      message: "feat: grow the sample",
+    });
+
+    const readMissingRef = () =>
+      readCommittedFiles(directory, [SAMPLE_FILE], "origin/no-such-branch");
+
+    const expectedError = /rev-parse/;
+    const actualThrow = () => {
+      try {
+        readMissingRef();
+      } finally {
+        fileSystem.rmSync(directory, { recursive: true, force: true });
+      }
+    };
+
+    assert.throws(actualThrow, expectedError);
   });
 
   it("has no baseline in a shallow clone, whose history it cannot read", () => {
