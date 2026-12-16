@@ -67,6 +67,27 @@ Without a budget, "fast enough" becomes whatever it happens to be in prod.
 
 ---
 
+## Ambitious Target, Measured Gain
+
+Asked only to "optimize this", an agent tunes one loop, calls the code already efficient and stops. A high target moves the search to the structure; a measurement keeps the result honest.
+
+- **Assume the headroom exists.** Set the target high, 10x on the measured path, and search like someone sure it is there: the algorithm, the data structure, batched I/O, work that need not run at all. Local tuning comes last.
+- **Keep the premise true.** A request never claims that someone already found the gain, and an agent never invents one. A false premise pushes the search to deliver something anyway, and that something tends to be a dropped edge case or a gamed benchmark.
+- **Measure every hypothesis** with the stack's bench tool on prod-like data (Profiling Discipline). A gain nobody measured is not reported.
+- **Quality is the gate, not the trade.** The tests stay green, the same input gives the same output, and the benchmark covers more than the case being tuned. A gain that breaks a test, skips a validation or caches only the measured case is a regression.
+- **Report the measured gain and what blocks the rest.** Falling short of the target is a valid result; inflating it is not.
+
+The request, ready to adapt:
+
+```
+Assume this path has a 10x gain and search for it as someone sure it exists.
+Consider changing the algorithm and the structure, not only local tuning.
+Measure each hypothesis with <benchmark>. <test suite> stays green.
+If you reach less than 10x, report the measured gain and what blocks the rest.
+```
+
+---
+
 ## Anti-Patterns
 
 - **"Premature optimization"** used as an excuse to skip profiling on a known hot path.

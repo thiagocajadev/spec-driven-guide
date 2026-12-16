@@ -14,6 +14,7 @@ Follow Phase SPEC. Context charges:
   - **RCA**: Identify layer, file, line where contract/logic breaks.
   - **Observed vs Expected**: Contrast broken behavior with desired outcome.
   - **Minimal Surface**: Fix targets ONLY the bug. No refactors.
+  - **Performance Findings**: Note any measurable slowness on the path the RCA traces. The fix applies none of it unless the incident is the slowness. The TEST report lists each finding, with the measurement that would prove it (`performance.md`), for a cycle of its own.
 - **Verification**: Reproduction Case is primary validator.
 
 ## Phase: PLAN → MODE: PLANNING

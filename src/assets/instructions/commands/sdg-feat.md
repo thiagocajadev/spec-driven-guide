@@ -15,4 +15,5 @@ Follow Phase SPEC. Context charges:
   - **Contract-First**: Define inputs/outputs (API or Props) before implementation.
   - **Backend SPEC**: Response contract (method, path, I/O types, error codes). Load `.ai/kit/instructions/competencies/delivery.md` (Backend section).
   - **Frontend SPEC**: Section structure, layout skeleton, states (Loading/Empty/Error). Load `.ai/kit/instructions/competencies/delivery.md` (Frontend section).
+  - **Performance from the start**: Name the hot path the feature adds (a request handler, a loop over user data, a query, a render loop), its complexity and its budget (`performance.md`, Budget Declaration), or `none`. A hot path loads `.ai/kit/skills/performance.md` in Phase CODE and is built to its Ambitious Target, Measured Gain, not tuned after release.
 - **Verification**: Min 3 checks: Happy Path, Edge Case, Expected Failure.

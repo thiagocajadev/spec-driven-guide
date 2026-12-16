@@ -63,12 +63,19 @@ import { LoadMeasure } from "./load-measure.mjs";
  * and `land:` closes with the commit of the manifest and the router, and
  * confirms the line endings `init` declared instead of offering a recipe: land
  * 52866. Each is rounded up to the next ten.
+ *
+ * why: `feat:` and `fix:` re-measured by the ambitious-performance run
+ * (2026-12-15), with the developer's approval by name. `sdg-feat.md` asks the
+ * SPEC for the hot path, its complexity and its budget, or `none`: feat
+ * 19578. `sdg-fix.md` notes the slowness the root-cause analysis meets as
+ * findings for a cycle of their own: fix 19990. Each is rounded up to the
+ * next ten.
  */
 const AUDIT_LOAD_BUDGET_BYTES = 20510;
 const DOCS_LOAD_BUDGET_BYTES = 44950;
 const END_LOAD_BUDGET_BYTES = 48970;
-const FEAT_LOAD_BUDGET_BYTES = 19220;
-const FIX_LOAD_BUDGET_BYTES = 19710;
+const FEAT_LOAD_BUDGET_BYTES = 19580;
+const FIX_LOAD_BUDGET_BYTES = 19990;
 const LAND_LOAD_BUDGET_BYTES = 52870;
 const UPDATE_LOAD_BUDGET_BYTES = 7580;
 

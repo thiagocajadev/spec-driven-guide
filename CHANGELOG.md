@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Performance has a front in each cycle, aimed high and measured.** `performance.md` gains Ambitious Target, Measured Gain: assume a 10x headroom exists and search the algorithm and the structure before local tuning, measure every hypothesis, keep the tests green and the output the same, and report the measured gain with what blocks the rest. The premise stays true, since telling the model someone already found the gain pushes it toward a dropped edge case or a gamed benchmark. A `feat:` SPEC now names the hot path it adds, its complexity and its budget, or `none`, and a hot path loads the skill in Phase CODE. A `fix:` SPEC notes the slowness its root-cause analysis meets as findings for a cycle of their own, so the fix stays minimal. The README shows both under Start with a prefix.
+
 ### Fixed
 
 ## [12.1.1] - 2026-12-15

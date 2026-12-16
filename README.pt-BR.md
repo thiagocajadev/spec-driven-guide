@@ -83,6 +83,8 @@ Instrua o agente do mesmo jeito que você escreveria uma mensagem de commit.
 
 O agente propõe a SPEC a partir do contexto que ele já tem do projeto, e vocês alinham juntos antes de qualquer código. Onde houver risco, detalhe o quanto puder.
 
+**Desempenho tem uma frente em cada ciclo.** Um `feat:` nomeia na SPEC o caminho quente e o orçamento dele, então a feature já nasce com eles. Um `fix:` lista a lentidão que encontra no caminho como achados para um ciclo próprio, e a correção continua mínima. Quando pedir velocidade, peça grande e medido: assuma que existe um ganho de 10x, peça que cada hipótese seja medida, mantenha os testes verdes e fique com o resultado medido, não com o prometido. O pedido está pronto em [`performance.md`](src/assets/skills/performance.md#ambitious-target-measured-gain).
+
 ## SPEC e PLAN vêm primeiro
 
 <!-- prettier-ignore-start -->
