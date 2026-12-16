@@ -1,9 +1,9 @@
-import { describe, it } from "node:test";
+import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fileSystem from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { AuditRunner } from "./audit-bundle.mjs";
@@ -855,20 +855,31 @@ describe("AuditRunner.judgeRequired", () => {
  * request could switch the release comparison off by deleting the manifest,
  * and a consumer's CI had no flag that made "the comparison ran" a condition.
  */
-describe("the audit's --require option", () => {
+/**
+ * why: each test copies its own installed project and runs the audit in a
+ * child process, so the four run at once from one install.
+ */
+describe("the audit's --require option", { concurrency: true }, () => {
   const ENTRY_POINT = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
     "../index.mjs",
   );
 
   const REQUIRE_BOTH = ["--skip-hygiene", "--require", "kit,router"];
+  let installedTemplate = null;
 
-  it("passes a healthy kit with --require kit,router", () => {
+  after(() => {
+    if (installedTemplate !== null) {
+      fileSystem.rmSync(installedTemplate, { recursive: true, force: true });
+    }
+  });
+
+  it("passes a healthy kit with --require kit,router", async () => {
     const projectRoot = installProject();
 
     try {
       const expectedStatus = 0;
-      const actualStatus = runAudit(projectRoot, REQUIRE_BOTH).status;
+      const actualStatus = (await runAudit(projectRoot, REQUIRE_BOTH)).status;
 
       assert.equal(actualStatus, expectedStatus);
     } finally {
@@ -876,7 +887,7 @@ describe("the audit's --require option", () => {
     }
   });
 
-  it("turns a skipped Kit Sync and Router Sync into failures", () => {
+  it("turns a skipped Kit Sync and Router Sync into failures", async () => {
     const projectRoot = installProject();
 
     try {
@@ -893,8 +904,8 @@ describe("the audit's --require option", () => {
       const expectedStatuses = [0, 1];
       const expectedKitLine = /Kit Sync\s+· required: release not compared/;
       const expectedRouterLine = /Router Sync\s+· required: skipped/;
-      const plainRun = runAudit(projectRoot, ["--skip-hygiene"]);
-      const requiredRun = runAudit(projectRoot, REQUIRE_BOTH);
+      const plainRun = await runAudit(projectRoot, ["--skip-hygiene"]);
+      const requiredRun = await runAudit(projectRoot, REQUIRE_BOTH);
       const actualStatuses = [plainRun.status, requiredRun.status];
       const actualOutput = requiredRun.stdout;
 
@@ -906,7 +917,7 @@ describe("the audit's --require option", () => {
     }
   });
 
-  it("fails a kit whose manifest was deleted, with no flag asked", () => {
+  it("fails a kit whose manifest was deleted, with no flag asked", async () => {
     const projectRoot = installProject();
 
     try {
@@ -914,7 +925,7 @@ describe("the audit's --require option", () => {
 
       const expectedStatus = 1;
       const expectedKitLine = /Kit Sync\s+· MANIFEST_MISSING/;
-      const outcome = runAudit(projectRoot, ["--skip-hygiene"]);
+      const outcome = await runAudit(projectRoot, ["--skip-hygiene"]);
       const actualStatus = outcome.status;
       const actualOutput = outcome.stdout;
 
@@ -925,7 +936,7 @@ describe("the audit's --require option", () => {
     }
   });
 
-  it("exits 1 on a name it does not know, listing the valid ones", () => {
+  it("exits 1 on a name it does not know, listing the valid ones", async () => {
     const projectRoot = installProject();
 
     try {
@@ -933,7 +944,7 @@ describe("the audit's --require option", () => {
       const expectedMessage =
         /--require does not know "nope"\. Valid names: kit, router\./;
 
-      const outcome = runAudit(projectRoot, ["--require", "kit,nope"]);
+      const outcome = await runAudit(projectRoot, ["--require", "kit,nope"]);
       const actualStatus = outcome.status;
       const actualMessage = outcome.stderr;
 
@@ -945,27 +956,55 @@ describe("the audit's --require option", () => {
   });
 
   function installProject() {
+    installedTemplate ??= installTemplate();
+
     const projectRoot = fileSystem.mkdtempSync(
       path.join(os.tmpdir(), "sdg-require-"),
     );
 
-    spawnSync(process.execPath, [ENTRY_POINT, "init", "--quick"], {
-      cwd: projectRoot,
-      encoding: "utf8",
-    });
-
-    fileSystem.writeFileSync(path.join(projectRoot, "README.md"), "# Demo\n");
+    fileSystem.cpSync(installedTemplate, projectRoot, { recursive: true });
 
     const installedRoot = projectRoot;
     return installedRoot;
   }
 
-  function runAudit(projectRoot, auditArguments) {
-    const outcome = spawnSync(
-      process.execPath,
-      [ENTRY_POINT, "audit", ...auditArguments],
-      { cwd: projectRoot, encoding: "utf8" },
+  function installTemplate() {
+    const templateRoot = fileSystem.mkdtempSync(
+      path.join(os.tmpdir(), "sdg-require-template-"),
     );
+
+    spawnSync(process.execPath, [ENTRY_POINT, "init", "--quick"], {
+      cwd: templateRoot,
+      encoding: "utf8",
+    });
+
+    fileSystem.writeFileSync(path.join(templateRoot, "README.md"), "# Demo\n");
+
+    return templateRoot;
+  }
+
+  /**
+   * why: the async twin of spawnSync's outcome, so a test awaits its audit
+   * instead of blocking the others. Standard input is closed, as spawnSync
+   * leaves it.
+   */
+  function runAudit(projectRoot, auditArguments) {
+    const outcome = new Promise((resolve, reject) => {
+      const child = spawn(
+        process.execPath,
+        [ENTRY_POINT, "audit", ...auditArguments],
+        { cwd: projectRoot, stdio: ["ignore", "pipe", "pipe"] },
+      );
+
+      const output = { stdout: "", stderr: "" };
+
+      child.stdout.setEncoding("utf8");
+      child.stderr.setEncoding("utf8");
+      child.stdout.on("data", (chunk) => (output.stdout += chunk));
+      child.stderr.on("data", (chunk) => (output.stderr += chunk));
+      child.on("error", reject);
+      child.on("close", (status) => resolve({ status, ...output }));
+    });
 
     return outcome;
   }

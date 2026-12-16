@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fileSystem from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { CheckDependencies } from "./check-dependencies.mjs";
@@ -267,86 +267,110 @@ describe("check-dependencies, the review fixes", () => {
   });
 });
 
-describe("check-dependencies, what it cannot read", () => {
-  function makeManifestRepository(manifestText) {
-    const repositoryDirectory = fileSystem.mkdtempSync(
-      path.join(os.tmpdir(), "sdg-check-dependencies-"),
-    );
-
-    const gitOptions = { cwd: repositoryDirectory, stdio: "ignore" };
-    execFileSync("git", ["init", "--quiet"], gitOptions);
-    fileSystem.writeFileSync(
-      path.join(repositoryDirectory, "package.json"),
-      manifestText,
-    );
-
-    execFileSync("git", ["add", "package.json"], gitOptions);
-    return repositoryDirectory;
-  }
-
-  function runIn(repositoryDirectory, scriptArguments) {
-    const outcome = spawnSync(
-      process.execPath,
-      [SCRIPT_PATH, ...scriptArguments],
-      { cwd: repositoryDirectory, encoding: "utf8" },
-    );
-
-    return outcome;
-  }
-
-  it("refuses a staged package.json that is not valid JSON", () => {
-    const repositoryDirectory = makeManifestRepository('{ "name": ');
-
-    try {
-      const expectedStatus = 1;
-      const actualStatus = runIn(repositoryDirectory, []).status;
-
-      assert.equal(actualStatus, expectedStatus);
-    } finally {
-      fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
-    }
-  });
-
-  it("reads a staged deletion of package.json as nothing added", () => {
-    const repositoryDirectory = makeManifestRepository('{ "name": "t" }');
-    const gitOptions = { cwd: repositoryDirectory, stdio: "ignore" };
-
-    try {
-      execFileSync(
-        "git",
-        ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"],
-        gitOptions,
+/**
+ * why: each test owns its repository and runs the script in a child process,
+ * so the three run at once.
+ */
+describe(
+  "check-dependencies, what it cannot read",
+  { concurrency: true },
+  () => {
+    async function makeManifestRepository(manifestText) {
+      const repositoryDirectory = fileSystem.mkdtempSync(
+        path.join(os.tmpdir(), "sdg-check-dependencies-"),
       );
 
-      execFileSync("git", ["rm", "-q", "package.json"], gitOptions);
+      await runGit(repositoryDirectory, ["init", "--quiet"]);
+      fileSystem.writeFileSync(
+        path.join(repositoryDirectory, "package.json"),
+        manifestText,
+      );
 
-      const expectedStatus = 0;
-      const actualStatus = runIn(repositoryDirectory, []).status;
+      await runGit(repositoryDirectory, ["add", "package.json"]);
 
-      assert.equal(actualStatus, expectedStatus);
-    } finally {
-      fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+      const stagedDirectory = repositoryDirectory;
+      return stagedDirectory;
     }
-  });
 
-  it("skips an unknown or missing --base ref, and fails on it under --strict", () => {
-    const repositoryDirectory = makeManifestRepository('{ "name": "t" }');
+    function runIn(repositoryDirectory, scriptArguments) {
+      const outcome = runProcess(
+        process.execPath,
+        [SCRIPT_PATH, ...scriptArguments],
+        { cwd: repositoryDirectory },
+      );
 
-    try {
-      const expectedStatuses = [0, 1, 1];
-      const actualStatuses = [
-        runIn(repositoryDirectory, ["--base", "no-such-ref"]).status,
-        runIn(repositoryDirectory, ["--base", "no-such-ref", "--strict"])
-          .status,
-        runIn(repositoryDirectory, ["--base", "--strict"]).status,
-      ];
-
-      assert.deepEqual(actualStatuses, expectedStatuses);
-    } finally {
-      fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+      return outcome;
     }
-  });
-});
+
+    it("refuses a staged package.json that is not valid JSON", async () => {
+      const repositoryDirectory = await makeManifestRepository('{ "name": ');
+
+      try {
+        const expectedStatus = 1;
+        const actualStatus = (await runIn(repositoryDirectory, [])).status;
+
+        assert.equal(actualStatus, expectedStatus);
+      } finally {
+        fileSystem.rmSync(repositoryDirectory, {
+          recursive: true,
+          force: true,
+        });
+      }
+    });
+
+    it("reads a staged deletion of package.json as nothing added", async () => {
+      const repositoryDirectory =
+        await makeManifestRepository('{ "name": "t" }');
+
+      try {
+        await runGit(repositoryDirectory, [
+          "-c",
+          "user.name=t",
+          "-c",
+          "user.email=t@t",
+          "commit",
+          "-qm",
+          "x",
+        ]);
+
+        await runGit(repositoryDirectory, ["rm", "-q", "package.json"]);
+
+        const expectedStatus = 0;
+        const actualStatus = (await runIn(repositoryDirectory, [])).status;
+
+        assert.equal(actualStatus, expectedStatus);
+      } finally {
+        fileSystem.rmSync(repositoryDirectory, {
+          recursive: true,
+          force: true,
+        });
+      }
+    });
+
+    it("skips an unknown or missing --base ref, and fails on it under --strict", async () => {
+      const repositoryDirectory =
+        await makeManifestRepository('{ "name": "t" }');
+
+      try {
+        const expectedStatuses = [0, 1, 1];
+        const outcomes = await Promise.all([
+          runIn(repositoryDirectory, ["--base", "no-such-ref"]),
+          runIn(repositoryDirectory, ["--base", "no-such-ref", "--strict"]),
+          runIn(repositoryDirectory, ["--base", "--strict"]),
+        ]);
+
+        const actualStatuses = outcomes.map((outcome) => outcome.status);
+
+        assert.deepEqual(actualStatuses, expectedStatuses);
+      } finally {
+        fileSystem.rmSync(repositoryDirectory, {
+          recursive: true,
+          force: true,
+        });
+      }
+    });
+  },
+);
 
 describe("check-dependencies, every manifest of the change", () => {
   it("reads two manifests staged in one commit", () => {
@@ -476,25 +500,67 @@ describe("check-dependencies, every manifest of the change", () => {
   });
 });
 
-function makeRepository(committedFiles) {
+/**
+ * why: the async twin of spawnSync's outcome, so a test awaits its child
+ * instead of blocking the file's other tests. Standard input is closed, as
+ * spawnSync leaves it.
+ */
+function runProcess(command, processArguments, options) {
+  const outcome = new Promise((resolve, reject) => {
+    const child = spawn(command, processArguments, {
+      ...options,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+
+    const output = { stdout: "", stderr: "" };
+
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => (output.stdout += chunk));
+    child.stderr.on("data", (chunk) => (output.stderr += chunk));
+    child.on("error", reject);
+    child.on("close", (status) => resolve({ status, ...output }));
+  });
+
+  return outcome;
+}
+
+async function runGit(repositoryDirectory, gitArguments) {
+  const outcome = await runProcess("git", gitArguments, {
+    cwd: repositoryDirectory,
+  });
+
+  if (outcome.status !== 0) {
+    throw new Error(`git ${gitArguments.join(" ")}: ${outcome.stderr}`);
+  }
+}
+
+/**
+ * why: writeFiles stages what it writes, so the commit follows it with no
+ * second `git add`.
+ */
+async function makeRepository(committedFiles) {
   const repositoryDirectory = fileSystem.mkdtempSync(
     path.join(os.tmpdir(), "sdg-check-dependencies-"),
   );
 
-  const gitOptions = { cwd: repositoryDirectory, stdio: "ignore" };
-  execFileSync("git", ["init", "--quiet"], gitOptions);
-  writeFiles(repositoryDirectory, committedFiles);
-  execFileSync("git", ["add", "."], gitOptions);
-  execFileSync(
-    "git",
-    ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"],
-    gitOptions,
-  );
+  await runGit(repositoryDirectory, ["init", "--quiet"]);
+  await writeFiles(repositoryDirectory, committedFiles);
+  await runGit(repositoryDirectory, [
+    "-c",
+    "user.name=t",
+    "-c",
+    "user.email=t@t",
+    "commit",
+    "-qm",
+    "x",
+  ]);
 
-  return repositoryDirectory;
+  const committedDirectory = repositoryDirectory;
+  return committedDirectory;
 }
 
-function writeFiles(repositoryDirectory, files) {
+async function writeFiles(repositoryDirectory, files) {
   for (const [filePath, text] of Object.entries(files)) {
     fileSystem.mkdirSync(
       path.dirname(path.join(repositoryDirectory, filePath)),
@@ -506,14 +572,18 @@ function writeFiles(repositoryDirectory, files) {
     fileSystem.writeFileSync(path.join(repositoryDirectory, filePath), text);
   }
 
-  execFileSync("git", ["add", "."], { cwd: repositoryDirectory });
+  await runGit(repositoryDirectory, ["add", "."]);
 }
 
 const STAGED = { isStrict: false, isBaseMode: false, baseRef: null };
 
-describe("check-dependencies, Python manifests", () => {
+/**
+ * why: each test owns its repository and leaves the environment alone, so the
+ * git calls that build one overlap with the reads of another.
+ */
+describe("check-dependencies, Python manifests", { concurrency: true }, () => {
   it("refuses an unknown name with its file and line, read through an include once", async () => {
-    const repositoryDirectory = makeRepository({
+    const repositoryDirectory = await makeRepository({
       "requirements.txt":
         "-r requirements-dev.txt\n-r extra/dev.txt\nrequests\n",
       "requirements-dev.txt": "pytest\n",
@@ -523,7 +593,7 @@ describe("check-dependencies, Python manifests", () => {
     const asked = [];
 
     try {
-      writeFiles(repositoryDirectory, {
+      await writeFiles(repositoryDirectory, {
         "requirements.txt":
           "-r requirements-dev.txt\n-r extra/dev.txt\nrequests\nunknown-name\npkg @ https://example.com/pkg.zip\n",
         "requirements-dev.txt": "pytest\nother_Unknown\n",
@@ -575,7 +645,7 @@ describe("check-dependencies, Python manifests", () => {
   });
 
   it("skips a file staged alone when the parent that includes it names an index", async () => {
-    const repositoryDirectory = makeRepository({
+    const repositoryDirectory = await makeRepository({
       "requirements.txt":
         "--extra-index-url https://pypi.example\n-r requirements-dev.txt\n",
       "requirements-dev.txt": "pytest\n",
@@ -584,7 +654,7 @@ describe("check-dependencies, Python manifests", () => {
     const asked = [];
 
     try {
-      writeFiles(repositoryDirectory, {
+      await writeFiles(repositoryDirectory, {
         "requirements-dev.txt": "pytest\ninternal-lib\n",
       });
 
@@ -615,14 +685,14 @@ describe("check-dependencies, Python manifests", () => {
     }
   });
 
-  it("reads an include that names a folder as not there, before the change too", () => {
-    const repositoryDirectory = makeRepository({
+  it("reads an include that names a folder as not there, before the change too", async () => {
+    const repositoryDirectory = await makeRepository({
       "requirements.txt": "-r wheels\n",
       "wheels/ghost-name": "x\n",
     });
 
     try {
-      writeFiles(repositoryDirectory, {
+      await writeFiles(repositoryDirectory, {
         "requirements.txt": "-r wheels\nghost-name\n",
       });
 
@@ -642,8 +712,8 @@ describe("check-dependencies, Python manifests", () => {
     }
   });
 
-  it("does not read, in base mode, an include that links outside the repository", (testContext) => {
-    const repositoryDirectory = makeRepository({ "README.md": "x\n" });
+  it("does not read, in base mode, an include that links outside the repository", async (testContext) => {
+    const repositoryDirectory = await makeRepository({ "README.md": "x\n" });
     const outsideFile = path.join(
       fileSystem.mkdtempSync(path.join(os.tmpdir(), "sdg-outside-")),
       "secret.txt",
@@ -663,7 +733,7 @@ describe("check-dependencies, Python manifests", () => {
         return;
       }
 
-      writeFiles(repositoryDirectory, {
+      await writeFiles(repositoryDirectory, {
         "requirements.txt": "-r outside-link/secret.txt\n",
       });
 
@@ -692,14 +762,14 @@ describe("check-dependencies, Python manifests", () => {
   });
 
   it("skips a requirements file with an extra index, and asks nothing", async () => {
-    const repositoryDirectory = makeRepository({
+    const repositoryDirectory = await makeRepository({
       "pyproject.toml": '[project]\nname = "demo"\n',
     });
 
     const asked = [];
 
     try {
-      writeFiles(repositoryDirectory, {
+      await writeFiles(repositoryDirectory, {
         "requirements.txt":
           "--extra-index-url https://pypi.example\ninternal-tool\n",
       });
@@ -732,7 +802,7 @@ describe("check-dependencies, Python manifests", () => {
   });
 });
 
-describe("check-dependencies, Cargo manifests", () => {
+describe("check-dependencies, Cargo manifests", { concurrency: true }, () => {
   it("skips a Cargo.toml when a folder above the repository replaces crates.io", async () => {
     const parentDirectory = fileSystem.mkdtempSync(
       path.join(os.tmpdir(), "sdg-check-dependencies-parent-"),
@@ -749,8 +819,8 @@ describe("check-dependencies, Cargo manifests", () => {
       );
 
       fileSystem.mkdirSync(repositoryDirectory);
-      execFileSync("git", ["init", "--quiet"], { cwd: repositoryDirectory });
-      writeFiles(repositoryDirectory, {
+      await runGit(repositoryDirectory, ["init", "--quiet"]);
+      await writeFiles(repositoryDirectory, {
         "Cargo.toml": '[dependencies]\nacme-core = "1"\n',
       });
 
@@ -782,7 +852,7 @@ describe("check-dependencies, Cargo manifests", () => {
   });
 
   it("skips a Cargo.toml whose repository replaces crates.io, and asks nothing", async () => {
-    const repositoryDirectory = makeRepository({
+    const repositoryDirectory = await makeRepository({
       ".cargo/config.toml":
         '[source.crates-io]\nreplace-with = "company"\n[source.company]\nregistry = "sparse+https://crates.example/"\n',
     });
@@ -790,7 +860,7 @@ describe("check-dependencies, Cargo manifests", () => {
     const asked = [];
 
     try {
-      writeFiles(repositoryDirectory, {
+      await writeFiles(repositoryDirectory, {
         "crates/demo/Cargo.toml": '[dependencies]\nacme-core = "1"\n',
       });
 
@@ -822,7 +892,7 @@ describe("check-dependencies, Cargo manifests", () => {
   });
 
   it("refuses an unknown crate with its line, asks a renamed one by its real name, and leaves the rest alone", async () => {
-    const repositoryDirectory = makeRepository({
+    const repositoryDirectory = await makeRepository({
       "crates/demo/Cargo.toml":
         '[package]\nname = "demo"\n[dependencies]\nserde = "1"\n',
     });
@@ -830,7 +900,7 @@ describe("check-dependencies, Cargo manifests", () => {
     const asked = [];
 
     try {
-      writeFiles(repositoryDirectory, {
+      await writeFiles(repositoryDirectory, {
         "crates/demo/Cargo.toml": [
           "[package]",
           'name = "demo"',
@@ -897,7 +967,7 @@ describe("check-dependencies, Cargo manifests", () => {
 
 describe("check-dependencies, go.mod", () => {
   it("warns on a module the proxy does not know, never refuses, and skips a GOPRIVATE one", async () => {
-    const repositoryDirectory = makeRepository({
+    const repositoryDirectory = await makeRepository({
       "go.mod": "module example.com/demo\n\ngo 1.22\n",
     });
 
@@ -918,7 +988,7 @@ describe("check-dependencies, go.mod", () => {
     Object.assign(process.env, goSettings);
 
     try {
-      writeFiles(repositoryDirectory, {
+      await writeFiles(repositoryDirectory, {
         "go.mod": [
           "module example.com/demo",
           "",
@@ -995,7 +1065,7 @@ describe("check-dependencies, go.mod", () => {
 
 describe("check-dependencies, pom.xml and *.csproj", () => {
   it("refuses an unknown artifact and an unknown package with their lines, and skips what is routed or unresolved", async () => {
-    const repositoryDirectory = makeRepository({
+    const repositoryDirectory = await makeRepository({
       "README.md": "demo\n",
     });
 
@@ -1017,7 +1087,7 @@ describe("check-dependencies, pom.xml and *.csproj", () => {
     Object.assign(process.env, userSettings);
 
     try {
-      writeFiles(repositoryDirectory, {
+      await writeFiles(repositoryDirectory, {
         "app/pom.xml": [
           "<project>",
           "  <groupId>org.demo</groupId>",

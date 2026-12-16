@@ -1,6 +1,6 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fileSystem from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -71,16 +71,21 @@ const LINE_BREAK = /\r?\n/;
  */
 const isGitAvailable = spawnSync("git", ["--version"]).status === 0;
 
+/**
+ * why: every test clones its own project and runs the CLI in a child process,
+ * so the tests share nothing but the origin the before hook builds, and run
+ * at once instead of one clone and one audit after another.
+ */
 describe(
   "a consumer project committed to git",
-  { skip: isGitAvailable ? false : "git is not on PATH" },
+  { skip: isGitAvailable ? false : "git is not on PATH", concurrency: true },
   () => {
     let workspace;
     let originRoot;
     let legacyOriginRoot;
     let gitEnvironment;
 
-    before(() => {
+    before(async () => {
       workspace = fileSystem.mkdtempSync(
         path.join(os.tmpdir(), "sdg-consumer-"),
       );
@@ -89,22 +94,27 @@ describe(
       originRoot = path.join(workspace, "origin");
       fileSystem.mkdirSync(originRoot);
 
-      runGit(originRoot, ["init", "--quiet"]);
-      runCli(originRoot, ["init", "--quick"]);
+      await runGit(originRoot, ["init", "--quiet"]);
+      await runCli(originRoot, ["init", "--quick"]);
       fileSystem.writeFileSync(path.join(originRoot, "README.md"), "# Demo\n");
       fillProjectContext(originRoot);
-      runGit(originRoot, ["add", "--all"]);
-      runGit(originRoot, ["commit", "--quiet", "-m", "chore: install the kit"]);
+      await runGit(originRoot, ["add", "--all"]);
+      await runGit(originRoot, [
+        "commit",
+        "--quiet",
+        "-m",
+        "chore: install the kit",
+      ]);
 
-      legacyOriginRoot = cloneProject("legacy-origin");
-      runGit(legacyOriginRoot, [
+      legacyOriginRoot = await cloneProject("legacy-origin");
+      await runGit(legacyOriginRoot, [
         "rm",
         "--quiet",
         ".gitattributes",
         ".editorconfig",
       ]);
 
-      runGit(legacyOriginRoot, [
+      await runGit(legacyOriginRoot, [
         "commit",
         "--quiet",
         "-m",
@@ -116,21 +126,21 @@ describe(
       fileSystem.rmSync(workspace, { recursive: true, force: true });
     });
 
-    it("passes the committed project as it was installed", () => {
-      const projectRoot = cloneProject("clean");
+    it("passes the committed project as it was installed", async () => {
+      const projectRoot = await cloneProject("clean");
 
       const expectedStatus = AUDIT_PASSED;
-      const actualStatus = runAudit(projectRoot).status;
+      const actualStatus = (await runAudit(projectRoot)).status;
 
       assert.equal(actualStatus, expectedStatus);
     });
 
-    it("fails a kit file edited with its manifest hash rewritten, naming the file", () => {
-      const projectRoot = cloneProject("tampered");
+    it("fails a kit file edited with its manifest hash rewritten, naming the file", async () => {
+      const projectRoot = await cloneProject("tampered");
 
       tamperKitFile(projectRoot);
 
-      const outcome = runAudit(projectRoot);
+      const outcome = await runAudit(projectRoot);
       const expectedFile = TAMPERED_KEY;
       const actualFailed = outcome.status !== AUDIT_PASSED;
       const actualNamesFile = `${outcome.stdout}${outcome.stderr}`.includes(
@@ -151,13 +161,13 @@ describe(
      * release, so a project that names its package spec-driven-guide and copies
      * its tampered kit there must not be able to claim it.
      */
-    it("fails a tampered kit whose project poses as the CLI's own checkout", () => {
-      const projectRoot = cloneProject("impersonation");
+    it("fails a tampered kit whose project poses as the CLI's own checkout", async () => {
+      const projectRoot = await cloneProject("impersonation");
 
       tamperKitFile(projectRoot);
       poseAsCliCheckout(projectRoot);
 
-      const outcome = runAudit(projectRoot);
+      const outcome = await runAudit(projectRoot);
       const expectedFile = TAMPERED_KEY;
       const actualFailed = outcome.status !== AUDIT_PASSED;
       const actualNamesFile = `${outcome.stdout}${outcome.stderr}`.includes(
@@ -173,12 +183,12 @@ describe(
       assert.deepEqual(actualVerdict, expectedVerdict);
     });
 
-    it("fails a kit whose manifest was deleted", () => {
-      const projectRoot = cloneProject("no-manifest");
+    it("fails a kit whose manifest was deleted", async () => {
+      const projectRoot = await cloneProject("no-manifest");
 
       fileSystem.rmSync(path.join(projectRoot, MANIFEST_PATH));
 
-      const outcome = runAudit(projectRoot);
+      const outcome = await runAudit(projectRoot);
       const expectedReason = "MANIFEST_MISSING";
       const actualFailed = outcome.status !== AUDIT_PASSED;
       const actualNamesReason = `${outcome.stdout}${outcome.stderr}`.includes(
@@ -199,13 +209,13 @@ describe(
      * with a byte order mark, which `require` strips and `JSON.parse` did not,
      * so a tampered kit beside such a manifest passed as "no manifest".
      */
-    it("fails a tampered kit whose manifest starts with a byte order mark", () => {
-      const projectRoot = cloneProject("byte-order-mark");
+    it("fails a tampered kit whose manifest starts with a byte order mark", async () => {
+      const projectRoot = await cloneProject("byte-order-mark");
 
       tamperKitFile(projectRoot);
       prependByteOrderMark(projectRoot);
 
-      const outcome = runAudit(projectRoot);
+      const outcome = await runAudit(projectRoot);
       const expectedFile = TAMPERED_KEY;
       const actualFailed = outcome.status !== AUDIT_PASSED;
       const actualNamesFile = `${outcome.stdout}${outcome.stderr}`.includes(
@@ -226,8 +236,8 @@ describe(
      * with `core.autocrlf` checks the kit out in LF like Linux and macOS do,
      * and the audit says where the ending comes from.
      */
-    it("declares LF on install, so a clone made with core.autocrlf=true checks out LF", () => {
-      const projectRoot = cloneProject("declared", [
+    it("declares LF on install, so a clone made with core.autocrlf=true checks out LF", async () => {
+      const projectRoot = await cloneProject("declared", [
         "-c",
         "core.autocrlf=true",
       ]);
@@ -237,7 +247,7 @@ describe(
         "utf8",
       );
 
-      const outcome = runAudit(projectRoot);
+      const outcome = await runAudit(projectRoot);
 
       const expectedOutcome = {
         hasCrlf: false,
@@ -256,8 +266,8 @@ describe(
       assert.deepEqual(actualOutcome, expectedOutcome);
     });
 
-    it("passes a project installed before the declaration, cloned with core.autocrlf=true into a CRLF kit", () => {
-      const projectRoot = cloneProject(
+    it("passes a project installed before the declaration, cloned with core.autocrlf=true into a CRLF kit", async () => {
+      const projectRoot = await cloneProject(
         "crlf",
         ["-c", "core.autocrlf=true"],
         legacyOriginRoot,
@@ -271,7 +281,7 @@ describe(
       const expectedOutcome = { hasCrlf: true, status: AUDIT_PASSED };
       const actualOutcome = {
         hasCrlf: kitText.includes("\r\n"),
-        status: runAudit(projectRoot).status,
+        status: (await runAudit(projectRoot)).status,
       };
 
       assert.deepEqual(actualOutcome, expectedOutcome);
@@ -283,7 +293,7 @@ describe(
      * and a pending [Unreleased] passed the audit on Windows while the same
      * file in LF failed it. Both checkouts must give the same verdict.
      */
-    it("fails a pending [Unreleased] the same way whether the changelog is LF or CRLF", () => {
+    it("fails a pending [Unreleased] the same way whether the changelog is LF or CRLF", async () => {
       const lineEndings = { lf: "\n", crlf: "\r\n" };
 
       const expectedOutcomes = {
@@ -292,25 +302,27 @@ describe(
       };
 
       const actualOutcomes = Object.fromEntries(
-        Object.entries(lineEndings).map(([name, lineEnding]) => {
-          const projectRoot = cloneProject(`${name}-changelog`, [
-            "-c",
-            "core.autocrlf=true",
-          ]);
+        await Promise.all(
+          Object.entries(lineEndings).map(async ([name, lineEnding]) => {
+            const projectRoot = await cloneProject(`${name}-changelog`, [
+              "-c",
+              "core.autocrlf=true",
+            ]);
 
-          fileSystem.writeFileSync(
-            path.join(projectRoot, "CHANGELOG.md"),
-            PENDING_CHANGELOG_LINES.join(lineEnding),
-          );
+            fileSystem.writeFileSync(
+              path.join(projectRoot, "CHANGELOG.md"),
+              PENDING_CHANGELOG_LINES.join(lineEnding),
+            );
 
-          const outcome = runAudit(projectRoot);
-          const actualOutcome = {
-            status: outcome.status,
-            namesNarrative: outcome.stdout.includes(PENDING_NARRATIVE_REASON),
-          };
+            const outcome = await runAudit(projectRoot);
+            const actualOutcome = {
+              status: outcome.status,
+              namesNarrative: outcome.stdout.includes(PENDING_NARRATIVE_REASON),
+            };
 
-          return [name, actualOutcome];
-        }),
+            return [name, actualOutcome];
+          }),
+        ),
       );
 
       assert.deepEqual(actualOutcomes, expectedOutcomes);
@@ -323,8 +335,8 @@ describe(
      * than the kit's template here, so the line past the template's end
      * resolves only if the citation reached the project's file.
      */
-    it("resolves a citation of context.md to the project's file, not the kit's template", () => {
-      const projectRoot = cloneProject("citations");
+    it("resolves a citation of context.md to the project's file, not the kit's template", async () => {
+      const projectRoot = await cloneProject("citations");
       const projectLines = countLines(
         path.join(projectRoot, PROJECT_CONTEXT_PATH),
       );
@@ -337,10 +349,10 @@ describe(
         `docs: cite the brief\n\nSee \`context.md:1\` and \`context.md:${projectLines}\`.\n`,
       );
 
-      const outcome = spawnSync(
+      const outcome = await runProcess(
         process.execPath,
         [CITATIONS_SCRIPT, "--message", messagePath],
-        { cwd: projectRoot, encoding: "utf8", env: gitEnvironment },
+        { cwd: projectRoot, env: gitEnvironment },
       );
 
       const expectedOutcome = {
@@ -356,14 +368,14 @@ describe(
       assert.deepEqual(actualOutcome, expectedOutcome);
     });
 
-    function cloneProject(
+    async function cloneProject(
       cloneName,
       configArguments = [],
       sourceRoot = originRoot,
     ) {
       const projectRoot = path.join(workspace, cloneName);
 
-      runGit(workspace, [
+      await runGit(workspace, [
         ...configArguments,
         "clone",
         "--quiet",
@@ -381,19 +393,18 @@ describe(
     }
 
     function runCli(projectRoot, cliArguments) {
-      const outcome = spawnSync(
+      const outcome = runProcess(
         process.execPath,
         [ENTRY_POINT, ...cliArguments],
-        { cwd: projectRoot, encoding: "utf8", env: gitEnvironment },
+        { cwd: projectRoot, env: gitEnvironment },
       );
 
       return outcome;
     }
 
-    function runGit(workingDirectory, gitArguments) {
-      const outcome = spawnSync("git", gitArguments, {
+    async function runGit(workingDirectory, gitArguments) {
+      const outcome = await runProcess("git", gitArguments, {
         cwd: workingDirectory,
-        encoding: "utf8",
         env: gitEnvironment,
       });
 
@@ -405,6 +416,31 @@ describe(
     }
   },
 );
+
+/**
+ * why: the async twin of spawnSync's outcome, so a test awaits its child
+ * instead of blocking the file's other tests. Standard input is closed, as
+ * spawnSync leaves it, so a child that reads it meets its end at once.
+ */
+function runProcess(command, processArguments, options) {
+  const outcome = new Promise((resolve, reject) => {
+    const child = spawn(command, processArguments, {
+      ...options,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+
+    const output = { stdout: "", stderr: "" };
+
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => (output.stdout += chunk));
+    child.stderr.on("data", (chunk) => (output.stderr += chunk));
+    child.on("error", reject);
+    child.on("close", (status) => resolve({ status, ...output }));
+  });
+
+  return outcome;
+}
 
 /**
  * why: the developer's own git config (a system `core.autocrlf=true` on

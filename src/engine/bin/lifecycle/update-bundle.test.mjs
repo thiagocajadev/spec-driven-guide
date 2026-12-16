@@ -1,6 +1,6 @@
-import { describe, it } from "node:test";
+import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fileSystem from "node:fs";
 import { createRequire } from "node:module";
@@ -45,6 +45,31 @@ function runCli(projectDirectory, cliArguments) {
   return cliRun;
 }
 
+/**
+ * why: the async twin of runCli, so the end-to-end tests await their child
+ * processes at once instead of one after another. Standard input is closed,
+ * as spawnSync leaves it.
+ */
+function runCliAsync(projectDirectory, cliArguments) {
+  const cliRun = new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [CLI_ENTRY, ...cliArguments], {
+      cwd: projectDirectory,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+
+    const output = { stdout: "", stderr: "" };
+
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => (output.stdout += chunk));
+    child.stderr.on("data", (chunk) => (output.stderr += chunk));
+    child.on("error", reject);
+    child.on("close", (status) => resolve({ status, ...output }));
+  });
+
+  return cliRun;
+}
+
 function hashTree(directory) {
   const entries = fileSystem.readdirSync(directory, {
     recursive: true,
@@ -69,6 +94,41 @@ function hashTree(directory) {
 }
 
 /**
+ * why: every fixture starts from the same `init --quick`, so the CLI installs
+ * it once per file and each test copies the result, instead of one install
+ * process per test.
+ */
+let installedTemplate = null;
+
+after(() => {
+  if (installedTemplate !== null) {
+    fileSystem.rmSync(installedTemplate, { recursive: true, force: true });
+  }
+});
+
+function readInstalledTemplate() {
+  installedTemplate ??= installTemplate();
+
+  const templateDirectory = installedTemplate;
+  return templateDirectory;
+}
+
+function installTemplate() {
+  const templateDirectory = fileSystem.mkdtempSync(
+    path.join(os.tmpdir(), "sdg-update-template-"),
+  );
+
+  fileSystem.writeFileSync(
+    path.join(templateDirectory, "README.md"),
+    "# Fixture\n",
+  );
+
+  runCli(templateDirectory, ["init", "--quick"]);
+
+  return templateDirectory;
+}
+
+/**
  * why: the fixture is a project as a team leaves it between releases: an
  * install one version behind, a backlog with its own memory, a decision of
  * its own and a file somebody wrote inside the kit by hand.
@@ -78,12 +138,9 @@ function seedOutdatedProject() {
     path.join(os.tmpdir(), "sdg-update-"),
   );
 
-  fileSystem.writeFileSync(
-    path.join(projectDirectory, "README.md"),
-    "# Fixture\n",
-  );
-
-  runCli(projectDirectory, ["init", "--quick"]);
+  fileSystem.cpSync(readInstalledTemplate(), projectDirectory, {
+    recursive: true,
+  });
 
   const manifestPath = path.join(projectDirectory, ".ai", ".sdg-manifest.json");
   const manifest = JSON.parse(fileSystem.readFileSync(manifestPath, "utf8"));
@@ -247,122 +304,142 @@ describe("Updater, the plan", () => {
   });
 });
 
-describe("Updater, end to end on a fixture project", () => {
-  it("plans without writing, then applies, keeps the backlog and passes the audit", () => {
-    const projectDirectory = seedOutdatedProject();
-    const backlogDirectory = path.join(projectDirectory, ".ai", "backlog");
+/**
+ * why: each test owns its project folder and runs the CLI in a child
+ * process, so the three run at once.
+ */
+describe(
+  "Updater, end to end on a fixture project",
+  { concurrency: true },
+  () => {
+    it("plans without writing, then applies, keeps the backlog and passes the audit", async () => {
+      const projectDirectory = seedOutdatedProject();
+      const backlogDirectory = path.join(projectDirectory, ".ai", "backlog");
 
-    try {
-      const treeBeforePlan = hashTree(projectDirectory);
-      const planRun = runCli(projectDirectory, ["update"]);
-      const treeAfterPlan = hashTree(projectDirectory);
+      try {
+        const treeBeforePlan = hashTree(projectDirectory);
+        const planRun = await runCliAsync(projectDirectory, ["update"]);
+        const treeAfterPlan = hashTree(projectDirectory);
 
-      const backlogBeforeApply = hashTree(backlogDirectory);
-      const applyRun = runCli(projectDirectory, ["update", "--yes"]);
-      const backlogAfterApply = hashTree(backlogDirectory);
+        const backlogBeforeApply = hashTree(backlogDirectory);
+        const applyRun = await runCliAsync(projectDirectory, [
+          "update",
+          "--yes",
+        ]);
 
-      const manifestAfterApply = JSON.parse(
-        fileSystem.readFileSync(
-          path.join(projectDirectory, ".ai", ".sdg-manifest.json"),
-          "utf8",
-        ),
+        const backlogAfterApply = hashTree(backlogDirectory);
+
+        const manifestAfterApply = JSON.parse(
+          fileSystem.readFileSync(
+            path.join(projectDirectory, ".ai", ".sdg-manifest.json"),
+            "utf8",
+          ),
+        );
+
+        const expectedStatuses = { plan: 0, apply: 0 };
+        const actualStatuses = { plan: planRun.status, apply: applyRun.status };
+
+        const expectedPlanMentions = [
+          `v${OLDER_VERSION} → v${packageJson.version}`,
+          "obsolete-skill.md",
+          `Major version v${TARGET_MAJOR}`,
+          "Nothing was written.",
+        ];
+
+        const actualPlanMissing = expectedPlanMentions.filter(
+          (mention) => !planRun.stdout.includes(mention),
+        );
+
+        const expectedPlanMissing = [];
+
+        const expectedOffCanonGone = true;
+        const actualOffCanonGone = !fileSystem.existsSync(
+          path.join(projectDirectory, OFF_CANON_FILE),
+        );
+
+        const expectedVersion = packageJson.version;
+        const actualVersion = manifestAfterApply.sdgAgentVersion;
+
+        const applyOutput = applyRun.stdout;
+        const expectedAuditRan = true;
+        const actualAuditRan =
+          applyOutput.includes("AUDIT SUMMARY") &&
+          !applyOutput.includes("Run the audit in the updated project");
+
+        const expectedCommitReminder =
+          "Commit .ai/kit/ with the rest of the update";
+
+        const actualRemindsCommit = applyOutput.includes(
+          expectedCommitReminder,
+        );
+
+        assert.deepEqual(actualStatuses, expectedStatuses, applyOutput);
+        assert.equal(actualAuditRan, expectedAuditRan);
+        assert.ok(actualRemindsCommit);
+        assert.deepEqual(actualPlanMissing, expectedPlanMissing);
+        assert.deepEqual(treeAfterPlan, treeBeforePlan);
+        assert.deepEqual(backlogAfterApply, backlogBeforeApply);
+        assert.equal(actualOffCanonGone, expectedOffCanonGone);
+        assert.equal(actualVersion, expectedVersion);
+      } finally {
+        fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+      }
+    });
+
+    it("leaves out the commit-the-kit reminder when the project ignores the kit", async () => {
+      const projectDirectory = seedOutdatedProject();
+
+      try {
+        spawnSync("git", ["init", "--quiet"], { cwd: projectDirectory });
+        fileSystem.appendFileSync(
+          path.join(projectDirectory, ".gitignore"),
+          "\n.ai/kit/\n",
+        );
+
+        const applyRun = await runCliAsync(projectDirectory, [
+          "update",
+          "--yes",
+        ]);
+
+        const expectedStatus = 0;
+        const unexpectedOutput = "Commit .ai/kit/ with the rest of the update";
+        const actualStatus = applyRun.status;
+        const actualOutput = applyRun.stdout;
+
+        assert.equal(actualStatus, expectedStatus, actualOutput);
+        const expectedRemindsCommit = false;
+        const actualRemindsCommit = actualOutput.includes(unexpectedOutput);
+
+        assert.equal(actualRemindsCommit, expectedRemindsCommit);
+      } finally {
+        fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+      }
+    });
+
+    it("refuses without a manifest and writes nothing", async () => {
+      const projectDirectory = fileSystem.mkdtempSync(
+        path.join(os.tmpdir(), "sdg-update-"),
       );
 
-      const expectedStatuses = { plan: 0, apply: 0 };
-      const actualStatuses = { plan: planRun.status, apply: applyRun.status };
+      try {
+        const updateRun = await runCliAsync(projectDirectory, [
+          "update",
+          "--yes",
+        ]);
 
-      const expectedPlanMentions = [
-        `v${OLDER_VERSION} → v${packageJson.version}`,
-        "obsolete-skill.md",
-        `Major version v${TARGET_MAJOR}`,
-        "Nothing was written.",
-      ];
+        const expectedOutcome = { status: 1, entries: [] };
+        const actualOutcome = {
+          status: updateRun.status,
+          entries: fileSystem.readdirSync(projectDirectory),
+        };
 
-      const actualPlanMissing = expectedPlanMentions.filter(
-        (mention) => !planRun.stdout.includes(mention),
-      );
-
-      const expectedPlanMissing = [];
-
-      const expectedOffCanonGone = true;
-      const actualOffCanonGone = !fileSystem.existsSync(
-        path.join(projectDirectory, OFF_CANON_FILE),
-      );
-
-      const expectedVersion = packageJson.version;
-      const actualVersion = manifestAfterApply.sdgAgentVersion;
-
-      const applyOutput = applyRun.stdout;
-      const expectedAuditRan = true;
-      const actualAuditRan =
-        applyOutput.includes("AUDIT SUMMARY") &&
-        !applyOutput.includes("Run the audit in the updated project");
-
-      const expectedCommitReminder =
-        "Commit .ai/kit/ with the rest of the update";
-
-      const actualRemindsCommit = applyOutput.includes(expectedCommitReminder);
-
-      assert.deepEqual(actualStatuses, expectedStatuses, applyOutput);
-      assert.equal(actualAuditRan, expectedAuditRan);
-      assert.ok(actualRemindsCommit);
-      assert.deepEqual(actualPlanMissing, expectedPlanMissing);
-      assert.deepEqual(treeAfterPlan, treeBeforePlan);
-      assert.deepEqual(backlogAfterApply, backlogBeforeApply);
-      assert.equal(actualOffCanonGone, expectedOffCanonGone);
-      assert.equal(actualVersion, expectedVersion);
-    } finally {
-      fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
-    }
-  });
-
-  it("leaves out the commit-the-kit reminder when the project ignores the kit", () => {
-    const projectDirectory = seedOutdatedProject();
-
-    try {
-      spawnSync("git", ["init", "--quiet"], { cwd: projectDirectory });
-      fileSystem.appendFileSync(
-        path.join(projectDirectory, ".gitignore"),
-        "\n.ai/kit/\n",
-      );
-
-      const applyRun = runCli(projectDirectory, ["update", "--yes"]);
-
-      const expectedStatus = 0;
-      const unexpectedOutput = "Commit .ai/kit/ with the rest of the update";
-      const actualStatus = applyRun.status;
-      const actualOutput = applyRun.stdout;
-
-      assert.equal(actualStatus, expectedStatus, actualOutput);
-      const expectedRemindsCommit = false;
-      const actualRemindsCommit = actualOutput.includes(unexpectedOutput);
-
-      assert.equal(actualRemindsCommit, expectedRemindsCommit);
-    } finally {
-      fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
-    }
-  });
-
-  it("refuses without a manifest and writes nothing", () => {
-    const projectDirectory = fileSystem.mkdtempSync(
-      path.join(os.tmpdir(), "sdg-update-"),
-    );
-
-    try {
-      const updateRun = runCli(projectDirectory, ["update", "--yes"]);
-
-      const expectedOutcome = { status: 1, entries: [] };
-      const actualOutcome = {
-        status: updateRun.status,
-        entries: fileSystem.readdirSync(projectDirectory),
-      };
-
-      assert.deepEqual(actualOutcome, expectedOutcome);
-    } finally {
-      fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
-    }
-  });
-});
+        assert.deepEqual(actualOutcome, expectedOutcome);
+      } finally {
+        fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+      }
+    });
+  },
+);
 
 const [CURRENT_MAJOR, CURRENT_MINOR, CURRENT_PATCH] = packageJson.version
   .split(".")
