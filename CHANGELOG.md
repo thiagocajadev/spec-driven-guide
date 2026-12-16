@@ -9,11 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Fixed
+
+## [12.2.0] - 2026-12-16
+
+### Added
+
 - **Performance has a front in each cycle, aimed high and measured.** `performance.md` gains Ambitious Target, Measured Gain: assume a 10x headroom exists and search the algorithm and the structure before local tuning, measure every hypothesis, keep the tests green and the output the same, and report the measured gain with what blocks the rest. The premise stays true, since telling the model someone already found the gain pushes it toward a dropped edge case or a gamed benchmark. A `feat:` SPEC now names the hot path it adds, its complexity and its budget, or `none`, and a hot path loads the skill in Phase CODE. A `fix:` SPEC notes the slowness its root-cause analysis meets as findings for a cycle of their own, so the fix stays minimal. The README shows both under Start with a prefix.
 
 - **The test suite runs in two thirds of the time, measured against a target it did not reach.** Applied to this repository, the new section found the wall time set by the slowest file, whose tests waited one by one on git and on the CLI. Where tests share nothing they now run at once, a project every test installed the same way is installed once per file and copied, and the ceiling ratchet reads each file once per ref in one `git cat-file --batch` instead of two calls per ceiling. Median of three on the maintainer's machine: `npm test` 11.6 to 7.9 s, the slowest file 6.9 to 2.6 s, the ratchet 2.9 to 1.2 s, same tests and assertions, five green runs in a row. The 2.5 s target was not reached: the suite now waits on the machine's throughput, and the rest is child processes the module under test starts one at a time (`check-dependencies.mjs`) plus a startup floor near 1.3 s.
-
-### Fixed
 
 ## [12.1.1] - 2026-12-15
 
