@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fileSystem from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { Ceilings } from "./ceilings.mjs";
@@ -40,37 +40,55 @@ const FIXTURE_GIT_ENVIRONMENT = {
   GIT_CONFIG_VALUE_0: "false",
 };
 
+/**
+ * why: async, so one test builds its repository while another reads its own;
+ * a failing git call still fails the test, as execFileSync's throw did.
+ */
 function runGit(directory, gitArguments) {
-  execFileSync("git", gitArguments, {
-    cwd: directory,
-    stdio: "ignore",
-    env: FIXTURE_GIT_ENVIRONMENT,
+  const gitRun = new Promise((resolve, reject) => {
+    const child = spawn("git", gitArguments, {
+      cwd: directory,
+      stdio: "ignore",
+      env: FIXTURE_GIT_ENVIRONMENT,
+    });
+
+    child.on("error", reject);
+    child.on("close", (status) => {
+      if (status === 0) {
+        resolve();
+        return;
+      }
+
+      reject(new Error(`git ${gitArguments.join(" ")} exited ${status}`));
+    });
   });
+
+  return gitRun;
 }
 
-function commitSample(directory, { value, message }) {
+async function commitSample(directory, { value, message }) {
   fileSystem.writeFileSync(
     path.join(directory, SAMPLE_FILE),
     `const SAMPLE_BYTES = ${value};\n`,
   );
 
-  runGit(directory, ["add", SAMPLE_FILE]);
-  runGit(directory, ["commit", "--quiet", "--no-verify", "-m", message]);
+  await runGit(directory, ["add", SAMPLE_FILE]);
+  await runGit(directory, ["commit", "--quiet", "--no-verify", "-m", message]);
 }
 
 /**
  * why: a temp repository with `origin/main` as a remote-tracking ref holds the
  * baseline, so the test reads git the way the real check does.
  */
-function makeRepository({ raisedTo, message }) {
+async function makeRepository({ raisedTo, message }) {
   const directory = fileSystem.mkdtempSync(
     path.join(os.tmpdir(), "sdg-ratchet-"),
   );
 
-  runGit(directory, ["init", "--quiet", "--initial-branch=main"]);
-  commitSample(directory, { value: 100, message: "test: baseline" });
-  runGit(directory, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
-  commitSample(directory, { value: raisedTo, message });
+  await runGit(directory, ["init", "--quiet", "--initial-branch=main"]);
+  await commitSample(directory, { value: 100, message: "test: baseline" });
+  await runGit(directory, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
+  await commitSample(directory, { value: raisedTo, message });
 
   return directory;
 }
@@ -90,9 +108,13 @@ function judgeRepository(directory, ceilings) {
   return gaps;
 }
 
-describe("Ceiling ratchet against origin/main", () => {
-  it("refuses a raise committed without the trailer", () => {
-    const directory = makeRepository({
+/**
+ * why: each test builds its own repository and the last reads this one, so
+ * they run at once.
+ */
+describe("Ceiling ratchet against origin/main", { concurrency: true }, () => {
+  it("refuses a raise committed without the trailer", async () => {
+    const directory = await makeRepository({
       raisedTo: 120,
       message: "feat: grow the sample",
     });
@@ -105,8 +127,8 @@ describe("Ceiling ratchet against origin/main", () => {
     assert.equal(actualGapCount, expectedGapCount);
   });
 
-  it("accepts a raise committed with the trailer", () => {
-    const directory = makeRepository({
+  it("accepts a raise committed with the trailer", async () => {
+    const directory = await makeRepository({
       raisedTo: 120,
       message: "feat: grow the sample\n\nCeiling-Approved: SAMPLE_BYTES",
     });
@@ -119,8 +141,8 @@ describe("Ceiling ratchet against origin/main", () => {
     assert.deepEqual(actualGaps, expectedGaps);
   });
 
-  it("accepts a lowered ceiling and a file new on this branch", () => {
-    const directory = makeRepository({
+  it("accepts a lowered ceiling and a file new on this branch", async () => {
+    const directory = await makeRepository({
       raisedTo: 80,
       message: "feat: shrink the sample",
     });
@@ -136,8 +158,8 @@ describe("Ceiling ratchet against origin/main", () => {
     assert.deepEqual(actualGaps, expectedGaps);
   });
 
-  it("throws on a ref that does not resolve, instead of reading every file as absent", () => {
-    const directory = makeRepository({
+  it("throws on a ref that does not resolve, instead of reading every file as absent", async () => {
+    const directory = await makeRepository({
       raisedTo: 120,
       message: "feat: grow the sample",
     });
@@ -157,13 +179,17 @@ describe("Ceiling ratchet against origin/main", () => {
     assert.throws(actualThrow, expectedError);
   });
 
-  it("has no baseline in a shallow clone, whose history it cannot read", () => {
-    const source = makeRepository({ raisedTo: 120, message: "feat: grow" });
+  it("has no baseline in a shallow clone, whose history it cannot read", async () => {
+    const source = await makeRepository({
+      raisedTo: 120,
+      message: "feat: grow",
+    });
+
     const clone = fileSystem.mkdtempSync(
       path.join(os.tmpdir(), "sdg-shallow-"),
     );
 
-    runGit(clone, [
+    await runGit(clone, [
       "clone",
       "--quiet",
       "--depth",
