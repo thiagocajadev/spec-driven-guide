@@ -60,6 +60,7 @@ export default [
     },
   },
   {
-    ignores: ["**/node_modules/**", "**/dist/**", "**/docs/**"],
+    // why: byte copies of src/assets, held by check-sync; CI never has it.
+    ignores: ["**/node_modules/**", "**/dist/**", "**/docs/**", ".ai/kit/**"],
   },
 ];
