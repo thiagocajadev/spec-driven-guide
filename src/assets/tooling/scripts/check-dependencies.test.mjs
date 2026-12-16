@@ -1,4 +1,4 @@
-import { describe, it } from "node:test";
+import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fileSystem from "node:fs";
 import os from "node:os";
@@ -8,8 +8,19 @@ import { fileURLToPath } from "node:url";
 
 import { CheckDependencies } from "./check-dependencies.mjs";
 import { RunProcess } from "../../../../tests/support/run-process.mjs";
+import { GitFixture } from "../../../../tests/support/git-fixture.mjs";
 
 const { runProcess } = RunProcess;
+
+/**
+ * why: every repository of this file starts empty, so one `git init` serves
+ * them all and each test copies it.
+ */
+const EMPTY_REPOSITORY = await GitFixture.makeTemplate();
+
+after(() => {
+  fileSystem.rmSync(EMPTY_REPOSITORY, { recursive: true, force: true });
+});
 
 const SCRIPT_PATH = fileURLToPath(
   new URL("./check-dependencies.mjs", import.meta.url),
@@ -179,12 +190,9 @@ describe("check-dependencies, npm's answer", () => {
 
 describe("check-dependencies, in a repository", () => {
   it("says it skipped when package.json is not staged", () => {
-    const repositoryDirectory = fileSystem.mkdtempSync(
-      path.join(os.tmpdir(), "sdg-check-dependencies-"),
-    );
+    const repositoryDirectory = GitFixture.copyTemplate(EMPTY_REPOSITORY);
 
     try {
-      execFileSync("git", ["init", "--quiet"], { cwd: repositoryDirectory });
       const outcome = spawnSync(process.execPath, [SCRIPT_PATH], {
         cwd: repositoryDirectory,
         encoding: "utf8",
@@ -279,11 +287,8 @@ describe(
   { concurrency: true },
   () => {
     async function makeManifestRepository(manifestText) {
-      const repositoryDirectory = fileSystem.mkdtempSync(
-        path.join(os.tmpdir(), "sdg-check-dependencies-"),
-      );
+      const repositoryDirectory = GitFixture.copyTemplate(EMPTY_REPOSITORY);
 
-      await runGit(repositoryDirectory, ["init", "--quiet"]);
       fileSystem.writeFileSync(
         path.join(repositoryDirectory, "package.json"),
         manifestText,
@@ -377,14 +382,10 @@ describe(
 
 describe("check-dependencies, every manifest of the change", () => {
   it("reads two manifests staged in one commit", () => {
-    const repositoryDirectory = fileSystem.mkdtempSync(
-      path.join(os.tmpdir(), "sdg-check-dependencies-"),
-    );
-
+    const repositoryDirectory = GitFixture.copyTemplate(EMPTY_REPOSITORY);
     const gitOptions = { cwd: repositoryDirectory, stdio: "ignore" };
 
     try {
-      execFileSync("git", ["init", "--quiet"], gitOptions);
       for (const folder of ["app", "ação", "node_modules/installed"]) {
         fileSystem.mkdirSync(
           path.join(repositoryDirectory, "packages", folder),
@@ -504,9 +505,7 @@ describe("check-dependencies, every manifest of the change", () => {
 });
 
 async function runGit(repositoryDirectory, gitArguments) {
-  await RunProcess.runChecked("git", gitArguments, {
-    cwd: repositoryDirectory,
-  });
+  await GitFixture.runFixtureGit(repositoryDirectory, gitArguments);
 }
 
 /**
@@ -514,21 +513,10 @@ async function runGit(repositoryDirectory, gitArguments) {
  * second `git add`.
  */
 async function makeRepository(committedFiles) {
-  const repositoryDirectory = fileSystem.mkdtempSync(
-    path.join(os.tmpdir(), "sdg-check-dependencies-"),
-  );
+  const repositoryDirectory = GitFixture.copyTemplate(EMPTY_REPOSITORY);
 
-  await runGit(repositoryDirectory, ["init", "--quiet"]);
   await writeFiles(repositoryDirectory, committedFiles);
-  await runGit(repositoryDirectory, [
-    "-c",
-    "user.name=t",
-    "-c",
-    "user.email=t@t",
-    "commit",
-    "-qm",
-    "x",
-  ]);
+  await runGit(repositoryDirectory, ["commit", "-qm", "x"]);
 
   const committedDirectory = repositoryDirectory;
   return committedDirectory;
@@ -550,6 +538,207 @@ async function writeFiles(repositoryDirectory, files) {
 }
 
 const STAGED = { isStrict: false, isBaseMode: false, baseRef: null };
+
+/**
+ * why: the reader that records each git call and still runs it, so a test
+ * counts the processes a reading starts without changing what it reads.
+ */
+function recordGitCalls(calls, failingCommand = null) {
+  const recordingReader = (directory, gitArguments, batchInput) => {
+    const command = gitArguments.slice(0, 2).join(" ");
+
+    calls.push(command);
+
+    const output =
+      command === failingCommand
+        ? null
+        : CheckDependencies.readGit(directory, gitArguments, batchInput);
+
+    return output;
+  };
+
+  return recordingReader;
+}
+
+function listAddedNames(reading) {
+  const addedNames = reading.manifests.map((manifest) => [
+    manifest.path,
+    manifest.added.map(({ name }) => name),
+  ]);
+
+  return addedNames;
+}
+
+describe(
+  "check-dependencies, git read in one batch per side",
+  {
+    concurrency: true,
+  },
+  () => {
+    const CHANGED_FILES = {
+      "package.json": JSON.stringify({
+        dependencies: { kept: "^1.0.0", "root-added": "^1.0.0" },
+      }),
+      "my app/package.json": JSON.stringify({
+        dependencies: { "spaced-added": "^1.0.0" },
+      }),
+      "ação/package.json": JSON.stringify({
+        dependencies: { "accent-added": "^1.0.0" },
+      }),
+    };
+
+    // why: git lists paths in byte order.
+    const EXPECTED_NAMES = [
+      ["ação/package.json", ["accent-added"]],
+      ["my app/package.json", ["spaced-added"]],
+      ["package.json", ["root-added"]],
+    ];
+
+    async function stageChange() {
+      const repositoryDirectory = await makeRepository({
+        "package.json": JSON.stringify({ dependencies: { kept: "^1.0.0" } }),
+      });
+
+      await writeFiles(repositoryDirectory, CHANGED_FILES);
+
+      const stagedDirectory = repositoryDirectory;
+      return stagedDirectory;
+    }
+
+    it("reads three changed manifests with one rev-parse, one diff and one batch per side", async () => {
+      const repositoryDirectory = await stageChange();
+      const calls = [];
+
+      try {
+        const reading = CheckDependencies.readManifests(
+          repositoryDirectory,
+          STAGED,
+          recordGitCalls(calls),
+        );
+
+        const expectedResult = [
+          [
+            "rev-parse --git-dir",
+            "diff -z",
+            "cat-file --batch",
+            "cat-file --batch",
+          ],
+          EXPECTED_NAMES,
+        ];
+
+        const actualResult = [calls, listAddedNames(reading)];
+
+        assert.deepEqual(actualResult, expectedResult);
+      } finally {
+        fileSystem.rmSync(repositoryDirectory, {
+          recursive: true,
+          force: true,
+        });
+      }
+    });
+
+    it("reads every name of a manifest new in this change as added", async () => {
+      const repositoryDirectory = await makeRepository({ "README.md": "x\n" });
+
+      try {
+        await writeFiles(repositoryDirectory, {
+          "package.json": JSON.stringify({
+            dependencies: { first: "^1.0.0", second: "^2.0.0" },
+          }),
+        });
+
+        const reading = CheckDependencies.readManifests(
+          repositoryDirectory,
+          STAGED,
+        );
+
+        const expectedNames = [["package.json", ["first", "second"]]];
+        const actualNames = listAddedNames(reading);
+
+        assert.deepEqual(actualNames, expectedNames);
+      } finally {
+        fileSystem.rmSync(repositoryDirectory, {
+          recursive: true,
+          force: true,
+        });
+      }
+    });
+
+    it("reads a manifest that was a folder before the change as new, and the next one from the batch", async () => {
+      const repositoryDirectory = await makeRepository({
+        "package.json/readme.txt": "x\n",
+        "z/package.json": JSON.stringify({ dependencies: { kept: "^1.0.0" } }),
+      });
+
+      const calls = [];
+
+      try {
+        fileSystem.rmSync(path.join(repositoryDirectory, "package.json"), {
+          recursive: true,
+        });
+
+        await writeFiles(repositoryDirectory, {
+          "package.json": JSON.stringify({ dependencies: { first: "^1.0.0" } }),
+          "z/package.json": JSON.stringify({
+            dependencies: { kept: "^1.0.0", later: "^1.0.0" },
+          }),
+        });
+
+        const reading = CheckDependencies.readManifests(
+          repositoryDirectory,
+          STAGED,
+          recordGitCalls(calls),
+        );
+
+        const expectedResult = [
+          0,
+          [
+            ["package.json", ["first"]],
+            ["z/package.json", ["later"]],
+          ],
+        ];
+
+        const actualResult = [
+          calls.filter((command) => command === "cat-file blob").length,
+          listAddedNames(reading),
+        ];
+
+        assert.deepEqual(actualResult, expectedResult);
+      } finally {
+        fileSystem.rmSync(repositoryDirectory, {
+          recursive: true,
+          force: true,
+        });
+      }
+    });
+
+    it("reads each file alone, to the same verdict, when the batch fails", async () => {
+      const repositoryDirectory = await stageChange();
+      const calls = [];
+
+      try {
+        const reading = CheckDependencies.readManifests(
+          repositoryDirectory,
+          STAGED,
+          recordGitCalls(calls, "cat-file --batch"),
+        );
+
+        const expectedResult = [6, EXPECTED_NAMES];
+        const actualResult = [
+          calls.filter((command) => command === "cat-file blob").length,
+          listAddedNames(reading),
+        ];
+
+        assert.deepEqual(actualResult, expectedResult);
+      } finally {
+        fileSystem.rmSync(repositoryDirectory, {
+          recursive: true,
+          force: true,
+        });
+      }
+    });
+  },
+);
 
 /**
  * why: each test owns its repository and leaves the environment alone, so the
@@ -792,8 +981,10 @@ describe("check-dependencies, Cargo manifests", { concurrency: true }, () => {
         '[source.crates-io]\nreplace-with = "company"\n',
       );
 
-      fileSystem.mkdirSync(repositoryDirectory);
-      await runGit(repositoryDirectory, ["init", "--quiet"]);
+      fileSystem.cpSync(EMPTY_REPOSITORY, repositoryDirectory, {
+        recursive: true,
+      });
+
       await writeFiles(repositoryDirectory, {
         "Cargo.toml": '[dependencies]\nacme-core = "1"\n',
       });

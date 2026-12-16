@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The tests start their child processes through one helper.** Five test files carried their own copy of the same async process runner, and the ceiling ratchet a sixth variant that rejected on failure. They now import `tests/support/run-process.mjs`, and git fixtures get `tests/support/git-fixture.mjs`: an environment that keeps the developer's own git config out of a fixture, and a repository built once per file and copied per test. Both live outside `src/`, so neither npm nor the kit carries them.
 
+- **`check-dependencies` reads git in one batch per side of the change.** It started a `git cat-file` for each changed manifest on each side, so a commit touching N manifests cost 3 + 2N git processes; it now asks one `rev-parse` for the repository and its root, and reads every manifest of a side through one `git cat-file --batch -Z`, four processes whatever N is. A path with a space or an accent travels whole. A file a manifest includes is read alone, as before, and so is everything when git cannot run the batch, with the same verdict. The pre-commit hook and the CI step run it, and its test file went from 171 child processes to 150 while gaining three tests.
+
 ### Fixed
 
 ## [12.2.0] - 2026-12-16

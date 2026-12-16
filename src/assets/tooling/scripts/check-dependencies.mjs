@@ -52,6 +52,9 @@ const READ = "read";
 // why: a missing answer from a registry that cannot tell a private name from
 // an unknown one (the Go proxy) warns instead of refusing.
 const UNKNOWN = "unknown";
+// why: the batch answers for every changed manifest in one output, past the
+// 1 MB execFileSync allows by default; past this, it falls back to single reads.
+const BATCH_OUTPUT_BYTES = 64 * 1024 * 1024;
 
 async function run() {
   await orchestrateCheck();
@@ -121,10 +124,11 @@ async function reportDependencies(projectDirectory) {
  * why: staged mode compares the index with HEAD, so the pre-commit judges
  * what this commit adds; base mode compares the working tree with a ref, which
  * is what CI holds after checkout. A deleted manifest adds nothing, so the
- * diff leaves it out.
+ * diff leaves it out. `gitReader` is `readGit` unless a test counts the calls.
  */
-function readManifests(projectDirectory, options) {
-  const problem = findReadingProblem(projectDirectory, options);
+function readManifests(projectDirectory, options, gitReader = readGit) {
+  const location = locateRepository(projectDirectory, gitReader);
+  const problem = findReadingProblem(location, options, gitReader);
 
   if (problem !== null) {
     return problem;
@@ -134,7 +138,7 @@ function readManifests(projectDirectory, options) {
     ? ["diff", "-z", "--name-only", "--diff-filter=d", options.baseRef]
     : ["diff", "-z", "--cached", "--name-only", "--diff-filter=d"];
 
-  const changedText = readGit(projectDirectory, [
+  const changedText = gitReader(projectDirectory, [
     ...diffArguments,
     "--",
     ...DependencyManifests.listManifestPathspecs(),
@@ -159,14 +163,15 @@ function readManifests(projectDirectory, options) {
     return unchanged;
   }
 
-  // why: git names each path from the repository's root, not from the folder
-  // the check runs in.
-  const rootDirectory =
-    readGit(projectDirectory, ["rev-parse", "--show-toplevel"])?.trim() ||
-    projectDirectory;
+  const readers = buildSideReaders({
+    rootDirectory: location.rootDirectory,
+    options,
+    changedPaths,
+    gitReader,
+  });
 
   const manifests = changedPaths.map((manifestPath) =>
-    readManifestChange(rootDirectory, options, manifestPath),
+    readManifestChange(manifestPath, readers),
   );
 
   const unreadable = manifests.find((manifest) => manifest.after === null);
@@ -182,84 +187,32 @@ function readManifests(projectDirectory, options) {
 }
 
 /**
- * why: a manifest absent before the change reads as empty, so every name in
- * it counts as added; one that does not parse after the change reads as null,
- * which refuses.
+ * why: git names each path from the repository's root, not from the folder
+ * the check runs in, and one `rev-parse` answers both questions. A folder
+ * with a git dir but no work tree (a bare repository) fails the pair, so the
+ * git dir alone is asked again before calling it no repository.
  */
-function readManifestChange(projectDirectory, options, manifestPath) {
-  const kind = DependencyManifests.findManifestKind(manifestPath);
-  const beforeRef = options.isBaseMode ? options.baseRef : "HEAD";
+function locateRepository(projectDirectory, gitReader) {
+  const bothLines = gitReader(projectDirectory, [
+    "rev-parse",
+    "--git-dir",
+    "--show-toplevel",
+  ]);
 
-  // why: a file the manifest names (an include) is read on the same side of
-  // the change as the manifest, so what it adds counts as added.
-  // why: `cat-file blob` reads a file and refuses a folder, which `show` would list.
-  const readBefore = (filePath) =>
-    readGit(projectDirectory, ["cat-file", "blob", `${beforeRef}:${filePath}`]);
+  const topLevel = bothLines?.split("\n")[1]?.trim();
 
-  const readAfter = (filePath) =>
-    options.isBaseMode
-      ? readTreeFile(projectDirectory, filePath)
-      : readGit(projectDirectory, ["cat-file", "blob", `:${filePath}`]);
-
-  // why: the files on each side, listed only when a reader asks (a parent
-  // that includes the manifest).
-  const listBefore = () =>
-    splitPaths(
-      readGit(projectDirectory, [
-        "ls-tree",
-        "-r",
-        "-z",
-        "--name-only",
-        beforeRef,
-      ]),
-    );
-
-  const listAfter = () =>
-    splitPaths(readGit(projectDirectory, ["ls-files", "-z"]));
-
-  const makeContext = (readSibling, listFiles) => ({
-    manifestPath,
-    readSibling,
-    listFiles,
-    environment: process.env,
-    rootDirectory: projectDirectory,
-    readLocalFile,
-    platform: process.platform,
-  });
-
-  const beforeText = readBefore(manifestPath);
-  const afterText = readAfter(manifestPath);
-  const before = beforeText
-    ? kind.read(beforeText, makeContext(readBefore, listBefore))
-    : null;
-
-  const after =
-    afterText === null
-      ? null
-      : kind.read(afterText, makeContext(readAfter, listAfter));
-
-  const manifest = {
-    path: manifestPath,
-    ecosystem: kind.ecosystem,
-    after,
-    added:
-      after === null
-        ? []
-        : DependencyManifests.listAddedEntries(
-            before?.entries ?? [],
-            after.entries,
-          ),
-    privateSource: after?.privateSource ?? null,
+  const location = {
+    isRepository:
+      bothLines !== null ||
+      gitReader(projectDirectory, ["rev-parse", "--git-dir"]) !== null,
+    rootDirectory: topLevel || projectDirectory,
   };
 
-  return manifest;
+  return location;
 }
 
-function findReadingProblem(projectDirectory, options) {
-  const isRepository =
-    readGit(projectDirectory, ["rev-parse", "--git-dir"]) !== null;
-
-  if (!isRepository) {
+function findReadingProblem(location, options, gitReader) {
+  if (!location.isRepository) {
     const outsideGit = {
       kind: UNREADABLE,
       reason: "not a git repository, skipped.",
@@ -272,7 +225,7 @@ function findReadingProblem(projectDirectory, options) {
   const isBaseKnown =
     !options.isBaseMode ||
     (options.baseRef !== null &&
-      readGit(projectDirectory, [
+      gitReader(location.rootDirectory, [
         "rev-parse",
         "--verify",
         "--quiet",
@@ -291,12 +244,184 @@ function findReadingProblem(projectDirectory, options) {
   return problem;
 }
 
-function readGit(projectDirectory, gitArguments) {
+/**
+ * why: every changed manifest is read on each side in one `cat-file --batch`,
+ * where one `cat-file blob` each cost a process per manifest per side. A file
+ * the manifest names (an include) is read on the same side of the change, so
+ * what it adds counts as added; it was not in the batch, so it is read alone,
+ * and so is everything when the batch fails. `cat-file` reads a file and
+ * refuses a folder, which `show` would list.
+ */
+function buildSideReaders({ rootDirectory, options, changedPaths, gitReader }) {
+  const beforeRef = options.isBaseMode ? options.baseRef : "HEAD";
+  const readGitHere = (gitArguments, batchInput) =>
+    gitReader(rootDirectory, gitArguments, batchInput);
+
+  const beforeBlobs = readBlobBatch(
+    readGitHere,
+    changedPaths.map((filePath) => `${beforeRef}:${filePath}`),
+  );
+
+  const afterBlobs = options.isBaseMode
+    ? new Map()
+    : readBlobBatch(
+        readGitHere,
+        changedPaths.map((filePath) => `:${filePath}`),
+      );
+
+  const readBlob = (blobs, objectName) =>
+    blobs.has(objectName)
+      ? blobs.get(objectName)
+      : readGitHere(["cat-file", "blob", objectName]);
+
+  const readers = {
+    rootDirectory,
+    readBefore: (filePath) => readBlob(beforeBlobs, `${beforeRef}:${filePath}`),
+    readAfter: (filePath) =>
+      options.isBaseMode
+        ? readTreeFile(rootDirectory, filePath)
+        : readBlob(afterBlobs, `:${filePath}`),
+    // why: the files on each side, listed only when a reader asks (a parent
+    // that includes the manifest).
+    listBefore: () =>
+      splitPaths(
+        readGitHere(["ls-tree", "-r", "-z", "--name-only", beforeRef]),
+      ),
+    listAfter: () => splitPaths(readGitHere(["ls-files", "-z"])),
+  };
+
+  return readers;
+}
+
+/**
+ * why: `-Z` ends each name and each answer with NUL, so a path holding a
+ * space or a newline travels whole. A git without `-Z` fails the batch, and
+ * the empty map sends every read back to `cat-file blob`.
+ */
+function readBlobBatch(readGitHere, objectNames) {
+  const batchInput = Buffer.from(
+    objectNames.map((objectName) => `${objectName}\0`).join(""),
+    "utf8",
+  );
+
+  const batchOutput = readGitHere(["cat-file", "--batch", "-Z"], batchInput);
+
+  const blobs =
+    batchOutput === null ? new Map() : parseBlobBatch(batchOutput, objectNames);
+
+  return blobs;
+}
+
+/**
+ * why: git answers in the order it was asked: `<oid> <type> <size>`, NUL, the
+ * content, NUL; or `<name> missing`, NUL. The size counts bytes, so the output
+ * arrives one byte per character and each content is decoded as UTF-8 on its
+ * own, the header too, since a path may hold any character. An answer that
+ * parses as neither ends the reading, and the names left are read alone.
+ */
+function parseBlobBatch(batchOutput, objectNames) {
+  const blobs = new Map();
+  let offset = 0;
+
+  for (const objectName of objectNames) {
+    const headerEnd = batchOutput.indexOf("\0", offset);
+
+    if (headerEnd === -1) {
+      break;
+    }
+
+    const header = decodeBytes(batchOutput.slice(offset, headerEnd));
+    const [, type, sizeText] = header.split(" ");
+    const size = Number(sizeText);
+
+    if (header === `${objectName} missing`) {
+      blobs.set(objectName, null);
+      offset = headerEnd + 1;
+      continue;
+    }
+
+    if (!Number.isInteger(size)) {
+      break;
+    }
+
+    const contentStart = headerEnd + 1;
+    const content = batchOutput.slice(contentStart, contentStart + size);
+
+    blobs.set(objectName, type === "blob" ? decodeBytes(content) : null);
+
+    offset = contentStart + size + 1;
+  }
+
+  const parsedBlobs = blobs;
+  return parsedBlobs;
+}
+
+function decodeBytes(byteText) {
+  const decodedText = Buffer.from(byteText, "latin1").toString("utf8");
+  return decodedText;
+}
+
+/**
+ * why: a manifest absent before the change reads as empty, so every name in
+ * it counts as added; one that does not parse after the change reads as null,
+ * which refuses.
+ */
+function readManifestChange(manifestPath, readers) {
+  const kind = DependencyManifests.findManifestKind(manifestPath);
+
+  const makeContext = (readSibling, listFiles) => ({
+    manifestPath,
+    readSibling,
+    listFiles,
+    environment: process.env,
+    rootDirectory: readers.rootDirectory,
+    readLocalFile,
+    platform: process.platform,
+  });
+
+  const beforeText = readers.readBefore(manifestPath);
+  const afterText = readers.readAfter(manifestPath);
+  const before = beforeText
+    ? kind.read(beforeText, makeContext(readers.readBefore, readers.listBefore))
+    : null;
+
+  const after =
+    afterText === null
+      ? null
+      : kind.read(afterText, makeContext(readers.readAfter, readers.listAfter));
+
+  const manifest = {
+    path: manifestPath,
+    ecosystem: kind.ecosystem,
+    after,
+    added:
+      after === null
+        ? []
+        : DependencyManifests.listAddedEntries(
+            before?.entries ?? [],
+            after.entries,
+          ),
+    privateSource: after?.privateSource ?? null,
+  };
+
+  return manifest;
+}
+
+/**
+ * why: `batchInput` goes to git's standard input, and its answer is read one
+ * byte per character, since the batch counts its sizes in bytes; every other
+ * call reads UTF-8 with standard input closed.
+ */
+function readGit(projectDirectory, gitArguments, batchInput = null) {
+  const hasInput = batchInput !== null;
+
   try {
     const gitOutput = execFileSync("git", gitArguments, {
       cwd: projectDirectory,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
+      encoding: hasInput ? "latin1" : "utf8",
+      input: batchInput ?? undefined,
+      maxBuffer: hasInput ? BATCH_OUTPUT_BYTES : undefined,
+      stdio: [hasInput ? "pipe" : "ignore", "pipe", "ignore"],
     });
 
     return gitOutput;
@@ -535,6 +660,7 @@ export const CheckDependencies = {
   judgeDependencies,
   judgeManifests,
   readManifests,
+  readGit,
   listAddedDependencies,
   readRegistryName: DependencyManifests.readRegistryName,
   classifyNpmAnswer: DependencyRegistries.classifyNpmAnswer,
