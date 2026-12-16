@@ -136,6 +136,11 @@ function parseBatchOutput(batchOutput, files) {
 
   for (const file of files) {
     const headerEnd = batchOutput.indexOf(LINE_FEED, offset);
+
+    if (headerEnd === -1) {
+      throw new Error(`cat-file --batch stopped before answering for ${file}`);
+    }
+
     const header = batchOutput.toString("utf8", offset, headerEnd);
     offset = headerEnd + 1;
 

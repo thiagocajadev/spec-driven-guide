@@ -854,10 +854,8 @@ describe("AuditRunner.judgeRequired", () => {
  * why: findings 1 and 7 of the v12 audit, end to end through the CLI. A pull
  * request could switch the release comparison off by deleting the manifest,
  * and a consumer's CI had no flag that made "the comparison ran" a condition.
- */
-/**
- * why: each test copies its own installed project and runs the audit in a
- * child process, so the four run at once from one install.
+ * Each test copies its own installed project and runs the audit in a child
+ * process, so the four run at once from one install.
  */
 describe("the audit's --require option", { concurrency: true }, () => {
   const ENTRY_POINT = path.resolve(
