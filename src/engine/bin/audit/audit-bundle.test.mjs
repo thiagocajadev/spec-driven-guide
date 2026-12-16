@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import fileSystem from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { AuditRunner } from "./audit-bundle.mjs";
+import { RunProcess } from "../../../../tests/support/run-process.mjs";
 
 const {
   extractUnreleasedNarrative,
@@ -981,28 +982,12 @@ describe("the audit's --require option", { concurrency: true }, () => {
     return templateRoot;
   }
 
-  /**
-   * why: the async twin of spawnSync's outcome, so a test awaits its audit
-   * instead of blocking the others. Standard input is closed, as spawnSync
-   * leaves it.
-   */
   function runAudit(projectRoot, auditArguments) {
-    const outcome = new Promise((resolve, reject) => {
-      const child = spawn(
-        process.execPath,
-        [ENTRY_POINT, "audit", ...auditArguments],
-        { cwd: projectRoot, stdio: ["ignore", "pipe", "pipe"] },
-      );
-
-      const output = { stdout: "", stderr: "" };
-
-      child.stdout.setEncoding("utf8");
-      child.stderr.setEncoding("utf8");
-      child.stdout.on("data", (chunk) => (output.stdout += chunk));
-      child.stderr.on("data", (chunk) => (output.stderr += chunk));
-      child.on("error", reject);
-      child.on("close", (status) => resolve({ status, ...output }));
-    });
+    const outcome = RunProcess.runProcess(
+      process.execPath,
+      [ENTRY_POINT, "audit", ...auditArguments],
+      { cwd: projectRoot },
+    );
 
     return outcome;
   }

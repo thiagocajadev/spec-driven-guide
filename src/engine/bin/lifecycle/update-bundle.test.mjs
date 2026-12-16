@@ -1,6 +1,6 @@
 import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fileSystem from "node:fs";
 import { createRequire } from "node:module";
@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { Updater } from "./update-bundle.mjs";
+import { RunProcess } from "../../../../tests/support/run-process.mjs";
 
 const {
   buildPlan,
@@ -47,25 +48,14 @@ function runCli(projectDirectory, cliArguments) {
 
 /**
  * why: the async twin of runCli, so the end-to-end tests await their child
- * processes at once instead of one after another. Standard input is closed,
- * as spawnSync leaves it.
+ * processes at once instead of one after another.
  */
 function runCliAsync(projectDirectory, cliArguments) {
-  const cliRun = new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [CLI_ENTRY, ...cliArguments], {
-      cwd: projectDirectory,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-
-    const output = { stdout: "", stderr: "" };
-
-    child.stdout.setEncoding("utf8");
-    child.stderr.setEncoding("utf8");
-    child.stdout.on("data", (chunk) => (output.stdout += chunk));
-    child.stderr.on("data", (chunk) => (output.stderr += chunk));
-    child.on("error", reject);
-    child.on("close", (status) => resolve({ status, ...output }));
-  });
+  const cliRun = RunProcess.runProcess(
+    process.execPath,
+    [CLI_ENTRY, ...cliArguments],
+    { cwd: projectDirectory },
+  );
 
   return cliRun;
 }

@@ -1,12 +1,15 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import fileSystem from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { ManifestUtils } from "../../lib/domain/manifest-utils.mjs";
+import { RunProcess } from "../../../../tests/support/run-process.mjs";
+
+const { runProcess } = RunProcess;
 
 const { hashFile } = ManifestUtils;
 
@@ -402,45 +405,16 @@ describe(
       return outcome;
     }
 
-    async function runGit(workingDirectory, gitArguments) {
-      const outcome = await runProcess("git", gitArguments, {
+    function runGit(workingDirectory, gitArguments) {
+      const outcome = RunProcess.runChecked("git", gitArguments, {
         cwd: workingDirectory,
         env: gitEnvironment,
       });
-
-      if (outcome.status !== 0) {
-        throw new Error(`git ${gitArguments.join(" ")}: ${outcome.stderr}`);
-      }
 
       return outcome;
     }
   },
 );
-
-/**
- * why: the async twin of spawnSync's outcome, so a test awaits its child
- * instead of blocking the file's other tests. Standard input is closed, as
- * spawnSync leaves it, so a child that reads it meets its end at once.
- */
-function runProcess(command, processArguments, options) {
-  const outcome = new Promise((resolve, reject) => {
-    const child = spawn(command, processArguments, {
-      ...options,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-
-    const output = { stdout: "", stderr: "" };
-
-    child.stdout.setEncoding("utf8");
-    child.stderr.setEncoding("utf8");
-    child.stdout.on("data", (chunk) => (output.stdout += chunk));
-    child.stderr.on("data", (chunk) => (output.stderr += chunk));
-    child.on("error", reject);
-    child.on("close", (status) => resolve({ status, ...output }));
-  });
-
-  return outcome;
-}
 
 /**
  * why: the developer's own git config (a system `core.autocrlf=true` on

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The tests start their child processes through one helper.** Five test files carried their own copy of the same async process runner, and the ceiling ratchet a sixth variant that rejected on failure. They now import `tests/support/run-process.mjs`, and git fixtures get `tests/support/git-fixture.mjs`: an environment that keeps the developer's own git config out of a fixture, and a repository built once per file and copied per test. Both live outside `src/`, so neither npm nor the kit carries them.
+
 ### Fixed
 
 ## [12.2.0] - 2026-12-16

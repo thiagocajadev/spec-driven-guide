@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import fileSystem from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { Ceilings } from "./ceilings.mjs";
+import { GitFixture } from "../../../../tests/support/git-fixture.mjs";
 
 const {
   GUARDED_CEILINGS,
@@ -25,46 +25,7 @@ const REPOSITORY_ROOT = path.resolve(
 const SAMPLE_FILE = "budget.test.mjs";
 const SAMPLE_CEILINGS = [{ file: SAMPLE_FILE, constant: "SAMPLE_BYTES" }];
 
-/**
- * why: the identity and the signing switch travel in the environment, which
- * git reads on every call, instead of three `git config` processes per repository.
- */
-const FIXTURE_GIT_ENVIRONMENT = {
-  ...process.env,
-  GIT_AUTHOR_NAME: "Ratchet Test",
-  GIT_AUTHOR_EMAIL: "test@example.com",
-  GIT_COMMITTER_NAME: "Ratchet Test",
-  GIT_COMMITTER_EMAIL: "test@example.com",
-  GIT_CONFIG_COUNT: "1",
-  GIT_CONFIG_KEY_0: "commit.gpgsign",
-  GIT_CONFIG_VALUE_0: "false",
-};
-
-/**
- * why: async, so one test builds its repository while another reads its own;
- * a failing git call still fails the test, as execFileSync's throw did.
- */
-function runGit(directory, gitArguments) {
-  const gitRun = new Promise((resolve, reject) => {
-    const child = spawn("git", gitArguments, {
-      cwd: directory,
-      stdio: "ignore",
-      env: FIXTURE_GIT_ENVIRONMENT,
-    });
-
-    child.on("error", reject);
-    child.on("close", (status) => {
-      if (status === 0) {
-        resolve();
-        return;
-      }
-
-      reject(new Error(`git ${gitArguments.join(" ")} exited ${status}`));
-    });
-  });
-
-  return gitRun;
-}
+const { runFixtureGit: runGit } = GitFixture;
 
 async function commitSample(directory, { value, message }) {
   fileSystem.writeFileSync(
