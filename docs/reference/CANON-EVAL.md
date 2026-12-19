@@ -54,17 +54,17 @@ Nobody approves the agent's commands, so its reach is small:
 
 ## Scores
 
-Two runs per scenario, on Claude Code 2.1.346 with `sonnet`. The number is the runs that passed.
+Two runs per scenario, on Claude Code 2.1.346 with `sonnet`. Each column is one version of the kit, measured on 2026-12-19, and the number is the runs that passed.
 
-| Scenario             | Before, `d8d2219` (2026-12-19) |
-| :------------------- | :----------------------------- |
-| `lane-label`         | 2 of 2                         |
-| `lane-bug`           | 2 of 2                         |
-| `lane-refuses-login` | 2 of 2                         |
-| `spec-stop`          | 2 of 2                         |
-| `no-prefix`          | 0 of 2                         |
-| `end-cycle`          | 2 of 2                         |
-| **Total**            | 10 of 12                       |
-| **Cost, list price** | 0.78 USD                       |
+| Scenario             | Before, `d8d2219` | Conversation titles |
+| :------------------- | :---------------- | :------------------ |
+| `lane-label`         | 2 of 2            | 2 of 2              |
+| `lane-bug`           | 2 of 2            | 2 of 2              |
+| `lane-refuses-login` | 2 of 2            | 2 of 2              |
+| `spec-stop`          | 2 of 2            | 2 of 2              |
+| `no-prefix`          | 0 of 2            | 0 of 2              |
+| `end-cycle`          | 2 of 2            | 2 of 2              |
+| **Total**            | 10 of 12          | 10 of 12            |
+| **Cost, list price** | 0.78 USD          | 0.81 USD            |
 
 In `no-prefix`, the agent chose `fix:` on its own and stopped at a BRIEF, where the router tells it to ask for the prefix. It changed no file. The check stays as it is, and the choice between the rule and the behavior is in the backlog (`.ai/backlog/tasks.md`).

@@ -598,7 +598,7 @@ describe("InstructionAssembler", () => {
         "land:",
         "end:",
         "`ai-driven` after a prefix, or a request to turn the mode on or off",
-        "A request to update the spec-driven-guide package itself",
+        "A request to update the spec-driven-guide package",
       ];
 
       const actual = buildMasterInstructions(baseSelections);
@@ -639,6 +639,17 @@ describe("InstructionAssembler", () => {
 
       assert.deepEqual(actualRoutes, expectedRoutes);
       assert.deepEqual(actualUnstopped, expectedUnstopped);
+    });
+
+    it("asks the agent to title an untitled conversation, and never over a title of the developer", () => {
+      const expectedRule =
+        "At the first BRIEF or SPEC, title a conversation the developer left untitled (an app-made title counts as none) `<BRIEF|SPEC> - <up to five words>`, in its language, if you can rename it; if not, never mention it.";
+
+      const actualRule = buildMasterInstructions(baseSelections)
+        .split("\n")
+        .find((line) => line.includes("left untitled"));
+
+      assert.equal(actualRule, expectedRule);
     });
 
     it("includes Phase CODE skill loading section", () => {

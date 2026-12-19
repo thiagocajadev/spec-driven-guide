@@ -64,7 +64,7 @@ const SKILL_CATALOG = [
   {
     path: ".ai/kit/skills/code-style.md",
     category: "core",
-    description: "Code Style & Standards",
+    description: "code style",
   },
   {
     path: ".ai/kit/instructions/competencies/delivery.md",
@@ -99,7 +99,7 @@ const SKILL_CATALOG = [
   {
     path: ".ai/kit/skills/ui-ux.md",
     category: "frontend",
-    description: "UI/UX design system & writing voice",
+    description: "design system, writing voice",
   },
   {
     path: ".ai/kit/skills/testing.md",
@@ -139,7 +139,7 @@ const SKILL_CATALOG = [
   {
     path: ".ai/kit/skills/visual-density.md",
     category: "surgical",
-    description: "Visual density in depth (core rule always on)",
+    description: "in depth (core rule always on)",
   },
   {
     path: ".ai/kit/skills/writing-soul.md",
@@ -185,8 +185,8 @@ function buildMasterInstructions(selections) {
     const sessionStartString = dedent`
       ## Session Start
 
-      1. Read \`.ai/backlog/context.md\`: project brief. If missing, generate from the build manifest + \`README.md\`.
-      2. Read \`.ai/backlog/stack.md\`: developer-curated stack declarations.
+      1. Read \`.ai/backlog/context.md\`. If missing, generate from the build manifest + \`README.md\`.
+      2. Read \`.ai/backlog/stack.md\`.
       3. Read \`.ai/backlog/session.md\`: \`## Now\` holds the objective; check for \`[IN_PROGRESS]\`. If found: load workflow.md and resume. The queue behind it is \`tasks.md\`.
       4. Run \`node .ai/kit/tooling/scripts/check-update.mjs\`. Relay a newer release or a suggestion; on an \`Apply:\` line, follow \`sdg-update.md\`, At session start.`;
 
@@ -211,8 +211,8 @@ function buildMasterInstructions(selections) {
     const routerString = dedent`
       ## Semantic Router
 
-      > **Token gate**: load ONLY what's triggered. Never preload skills or protocol files.
-      > All cycle triggers load \`.ai/kit/instructions/templates/workflow.md\` first. It defines all 5 phases (SPEC → PLAN → CODE → TEST → END).
+      > **Token gate**: load ONLY what's triggered. Never preload skills.
+      > All cycle triggers load \`.ai/kit/instructions/templates/workflow.md\` first (SPEC → PLAN → CODE → TEST → END).
 
       - A routine \`feat:\`, \`fix:\` or \`docs:\` (button, theme, copy, spacing, simple field, setting, small clear bug), nothing critical (security, performance, data, money, contracts) → \`.ai/kit/instructions/templates/fast-lane.md\` alone, unless \`## Mode\` says \`spec lane\` → STOP
       - \`feat:\` → \`.ai/kit/commands/sdg-feat.md\` → Execute Phase SPEC → STOP
@@ -222,8 +222,10 @@ function buildMasterInstructions(selections) {
       - \`land:\` → \`.ai/kit/commands/sdg-land.md\` → Execute its phases → STOP
       - \`end:\` → \`.ai/kit/commands/sdg-end.md\` → Execute Phase END, or its Release on a request to release
       - \`ai-driven\` after a prefix, or a request to turn the mode on or off, in the developer's own message → also load \`.ai/kit/instructions/templates/ai-driven.md\`
-      - A request to update the spec-driven-guide package itself (also "sdg", "spec-driven") → \`.ai/kit/commands/sdg-update.md\` → STOP
-      - No prefix → Ask: "feat, fix, docs, audit, or land?"`;
+      - A request to update the spec-driven-guide package (also "sdg", "spec-driven") → \`.ai/kit/commands/sdg-update.md\` → STOP
+      - No prefix → Ask: "feat, fix, docs, audit, or land?"
+
+      At the first BRIEF or SPEC, title a conversation the developer left untitled (an app-made title counts as none) \`<BRIEF|SPEC> - <up to five words>\`, in its language, if you can rename it; if not, never mention it.`;
 
     return routerString;
   }
@@ -236,13 +238,13 @@ function buildMasterInstructions(selections) {
     const sections = [
       "## Phase CODE: Skill Loading",
       "",
-      "> Load on Phase CODE entry only. Match skills to task domain.",
+      "> Load on Phase CODE entry only.",
       "",
     ];
 
     const categoryHeaders = {
       core: "**Core** (always in Phase CODE)",
-      delivery: "**Delivery** (BFF + UI contract execution)",
+      delivery: "**Delivery**",
       backend: "**Backend** (API, DB, infrastructure tasks)",
       frontend: "**Frontend** (UI, component tasks)",
       surgical: "**Surgical** (only if task directly touches domain)",
@@ -302,7 +304,7 @@ function buildMasterInstructions(selections) {
     const agentRolesString = dedent`
       ## Agent Roles
 
-      Delegating to a subagent: load \`.ai/kit/instructions/templates/agent-roles.md\` first. Single agent: skip it.`;
+      Delegating to a subagent: load \`.ai/kit/instructions/templates/agent-roles.md\` first.`;
 
     return agentRolesString;
   }

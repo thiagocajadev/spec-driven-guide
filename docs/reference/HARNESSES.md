@@ -59,6 +59,16 @@ The cycle itself needs only `AGENTS.md`. Two optional pieces of the tooling cata
 - **`git-guard` and `writing-lint`** read Claude Code's hook input. The `pre-commit` and `commit-msg` hooks work in every harness, since git runs them.
 - **The fresh-context reviewer** ships one adapter per harness that defines subagents in a file. [`tooling/README.md`](../../src/assets/tooling/README.md#activate-reviewer-agent) lists them.
 
+## Who can name a conversation
+
+The router asks the agent to title an untitled conversation at its first BRIEF or SPEC, as `BRIEF - <up to five words>` or `SPEC - <up to five words>`. The rule takes effect only where the harness gives the agent a way to rename, and elsewhere the agent says nothing. Read on 2026-12-19:
+
+| Harness                  | Who names the conversation                                                                                       | Official page                                                                                        |
+| :----------------------- | :--------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
+| Claude Code, desktop app | The developer, or Claude when asked. The page does not say whether Claude may rename the conversation it runs in | [Desktop](https://code.claude.com/docs/en/desktop)                                                   |
+| Claude Code, terminal    | The developer, with `/rename` or `--name`, or a hook that returns `sessionTitle`                                 | [Sessions](https://code.claude.com/docs/en/sessions), [Hooks](https://code.claude.com/docs/en/hooks) |
+| Codex CLI                | The developer, with `/rename`                                                                                    | [Commands](https://learn.chatgpt.com/docs/developer-commands.md?surface=cli)                         |
+
 ## How this list is kept
 
 A row needs the vendor's own documentation page, read on the date at the top. A harness drops out when its vendor shuts it down or its documentation stops describing `AGENTS.md`, and a renamed harness keeps one row under its current name.

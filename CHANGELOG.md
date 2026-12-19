@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Billing**: it runs only on a Claude subscription and passes no API key on.
   - **Method and scores**: [Canon evaluation](docs/reference/CANON-EVAL.md).
 
+- **The agent titles a conversation you left without a name.** At the first BRIEF or SPEC it becomes `BRIEF - <up to five words>` or `SPEC - <up to five words>`, so a list of conversations says what each one holds.
+  - **Your titles**: a title you wrote stays.
+  - **Where it works**: only where the harness lets the agent rename. Elsewhere the agent says nothing. [Who can name a conversation](docs/reference/HARNESSES.md#who-can-name-a-conversation) lists each harness.
+  - **Cost**: the router shortened other sentences, so no load grew past its ceiling.
+
 ### Fixed
 
 - **The npm page shows the English README on every publish.** npm shows the first root file that matches `README.*`, which was the Portuguese one, so each release needed a package built by hand. The Portuguese README now lives in `docs/README.pt-BR.md`, and a plain `npm publish` shows the right page.
