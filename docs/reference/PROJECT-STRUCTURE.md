@@ -62,7 +62,7 @@ your-project/
 
 The CLI never overwrites it blindly. It recognises its own file by the canonical title line it always emits: without that line the file belongs to the developer, stays untouched, and the governance goes to `AGENTS.sdg.md` for the developer to merge.
 
-`CLAUDE.md` is never written. A pointer an earlier release left behind is removed, because Claude Code reads `AGENTS.md` only while no `CLAUDE.md` or `CLAUDE.local.md` sits in the project or above it. A `CLAUDE.md` the developer wrote stays, and `init` warns when it lacks an `@AGENTS.md` import.
+`CLAUDE.md` is never written. A pointer an earlier release left behind is removed, because Claude Code reads `AGENTS.md` only while no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` sits in the project or above it. One the developer wrote stays, and `init` warns when none of them imports `AGENTS.md`.
 
 `init` writes line endings too, when the project declares none: a managed block in `.gitattributes` with LF, and an `.editorconfig` where there is none. A project that declares its own ending keeps it.
 
