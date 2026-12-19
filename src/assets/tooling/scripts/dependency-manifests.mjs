@@ -718,7 +718,12 @@ function readPoetryDependency({ name, line, fields }) {
     : null;
 
   const entry = localKey
-    ? makeSkippedEntry(name, `a dependency with a ${localKey} key`)
+    ? {
+        ...makeSkippedEntry(name, `a dependency with a ${localKey} key`),
+        spec: tables
+          .map((table) => describeSource(table, POETRY_LOCAL_KEYS))
+          .join(", "),
+      }
     : {
         name,
         spec: fields.version?.value ?? "*",
@@ -728,6 +733,17 @@ function readPoetryDependency({ name, line, fields }) {
 
   const located = { ...entry, line, origin: null };
   return located;
+}
+
+// why: kept in `spec`, where a move to another address shows; never printed,
+// since an address can carry a credential.
+function describeSource(fields, sourceKeys) {
+  const source = sourceKeys
+    .filter((key) => key in fields)
+    .map((key) => `${key} = ${fields[key].value}`)
+    .join(", ");
+
+  return source;
 }
 
 /**
@@ -1082,8 +1098,8 @@ const CARGO_LOCAL_KEYS = {
   path: () => "a path dependency",
   git: () => "a git dependency",
   registry: (node) => `a dependency on the registry ${node.value ?? "named"}`,
-  "registry-index": (node) =>
-    `a dependency on the registry ${node.value ?? "named"}`,
+  // why: an address can carry a credential, so it is not printed.
+  "registry-index": () => "a dependency on a registry named by its address",
 };
 
 /**
@@ -1245,7 +1261,10 @@ function readCargoDependency({ name, line, fields }) {
   const localKey = Object.keys(CARGO_LOCAL_KEYS).find((key) => key in fields);
 
   const entry = localKey
-    ? makeSkippedEntry(name, CARGO_LOCAL_KEYS[localKey](fields[localKey]))
+    ? {
+        ...makeSkippedEntry(name, CARGO_LOCAL_KEYS[localKey](fields[localKey])),
+        spec: describeSource(fields, Object.keys(CARGO_LOCAL_KEYS)),
+      }
     : {
         name,
         spec: fields.version?.value ?? "*",
@@ -1513,8 +1532,9 @@ const POM_PROPERTY = /\$\{([^}]*)\}/g;
  * `groupId:artifactId`. A `${property}` is resolved from the same file; one
  * it does not define is named and not looked up. A `system` dependency is a
  * file on disk, and a module of this repository is built here, so neither is
- * asked. A file that declares its own `<repositories>`, or a Maven settings
- * file that mirrors Maven Central or adds a repository, routes every name.
+ * asked. A file that declares its own `<repositories>`, a parent in the
+ * repository that does, or a Maven settings file that mirrors Maven Central or
+ * adds a repository, routes every name.
  */
 function readPomManifest(manifestText, context = NO_CONTEXT) {
   const pomText = prepareXmlText(manifestText);
@@ -1541,20 +1561,113 @@ function readPomManifest(manifestText, context = NO_CONTEXT) {
     }),
   );
 
-  // why: a plugin's own dependencies come from its plugin repositories.
-  const repositoryIndex = pomText.search(
-    /<(?:repositories|pluginRepositories)[\s>]/,
-  );
+  const repositoryLine = findRepositoryLine(pomText);
+  const ownSource =
+    repositoryLine === null
+      ? null
+      : `it declares its own repositories (line ${repositoryLine})`;
 
   const reading = {
     entries,
     privateSource:
-      repositoryIndex === -1
-        ? findMavenSettingsSource(context)
-        : `it declares its own repositories (line ${countLines(pomText, repositoryIndex)})`,
+      ownSource ??
+      findParentRepositories(pomText, context) ??
+      findMavenSettingsSource(context),
   };
 
   return reading;
+}
+
+// why: a plugin's own dependencies come from its plugin repositories.
+function findRepositoryLine(pomText) {
+  const repositoryIndex = pomText.search(
+    /<(?:repositories|pluginRepositories)[\s>]/,
+  );
+
+  const line =
+    repositoryIndex === -1 ? null : countLines(pomText, repositoryIndex);
+
+  return line;
+}
+
+/**
+ * why: a child inherits the repositories of its parent, and of the parent's
+ * own. One outside the repository is never opened, and a pom that names
+ * itself above ends the walk.
+ */
+function findParentRepositories(pomText, context) {
+  const visitedPaths = new Set([context.manifestPath]);
+  let parent = readParentPom(pomText, context.manifestPath, context);
+
+  while (parent !== null && !visitedPaths.has(parent.pomPath)) {
+    const repositoryLine = findRepositoryLine(parent.pomText);
+
+    if (repositoryLine !== null) {
+      const source = `its parent ${parent.pomPath} declares its own repositories (line ${repositoryLine})`;
+      return source;
+    }
+
+    visitedPaths.add(parent.pomPath);
+    parent = readParentPom(parent.pomText, parent.pomPath, context);
+  }
+
+  const noSource = null;
+  return noSource;
+}
+
+/**
+ * why: Maven looks for the parent at `<relativePath>`, `../pom.xml` when it
+ * is absent, and nowhere on disk when it is empty; a folder stands for its
+ * `pom.xml`. A pom found there with other coordinates is not the parent, and
+ * Maven then fetches the real one.
+ */
+function readParentPom(pomText, pomPath, context) {
+  const parentText = findParentElement(pomText);
+  const isFetched = /<relativePath\s*(?:\/>|>\s*<\/)/.test(parentText);
+
+  if (parentText === "" || isFetched) {
+    const noParent = null;
+    return noParent;
+  }
+
+  const relativePath =
+    readXmlElement(parentText, "relativePath") ?? "../pom.xml";
+
+  const locatedPath = resolveIncludePath(pomPath, relativePath);
+  const candidatePaths =
+    locatedPath === null
+      ? []
+      : [locatedPath, path.posix.join(locatedPath, "pom.xml")];
+
+  const [parent = null] = candidatePaths
+    .map((candidatePath) => ({
+      pomPath: candidatePath,
+      fileText: context.readSibling(candidatePath),
+    }))
+    .filter(({ fileText }) => fileText !== null)
+    .map(({ pomPath: foundPath, fileText }) => ({
+      pomPath: foundPath,
+      pomText: prepareXmlText(fileText),
+    }))
+    .filter((candidate) => isPomNamed(candidate.pomText, parentText));
+
+  return parent;
+}
+
+function findParentElement(pomText) {
+  const parentText =
+    pomText.match(/<parent(?:\s[^>]*)?>([\s\S]*?)<\/parent\s*>/)?.[1] ?? "";
+
+  return parentText;
+}
+
+function isPomNamed(pomText, parentText) {
+  const { groupId, artifactId } = readPomProject(pomText);
+  const isNamed =
+    groupId === readXmlElement(parentText, "groupId") &&
+    artifactId === readXmlElement(parentText, "artifactId");
+
+  return isNamed;
 }
 
 // why: a comment keeps its newlines, so every line number still holds, and a
@@ -1586,8 +1699,7 @@ function readXmlElement(xmlText, name) {
  * element that holds another `<groupId>` removed first.
  */
 function readPomProject(pomText) {
-  const parentText =
-    pomText.match(/<parent(?:\s[^>]*)?>([\s\S]*?)<\/parent\s*>/)?.[1] ?? "";
+  const parentText = findParentElement(pomText);
 
   const ownText = POM_NESTED_ELEMENTS.reduce(
     (text, name) =>

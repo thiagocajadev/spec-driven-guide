@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Requirements files**: every option of a line counts, not only the first.
   - **What it still does not read**: the [tooling README](src/assets/tooling/README.md) lists each case.
 
+- **`check-dependencies` follows a Maven parent and a git address that moved.** A module whose parent `pom.xml` names the company repository had its private names asked of Maven Central. The parent is now read, and its own parent, as long as they are in the repository.
+  - **Cargo and Poetry**: a dependency moved from one git address, path or URL to another is reported as new, because the name is the same and the code is not. The address is not printed.
+
 ## [12.5.0] - 2026-12-19
 
 ### Added

@@ -846,16 +846,34 @@ describe("dependency-manifests, Cargo.toml", () => {
     const expectedEntries = [
       ["serde", "1", "serde", 4, null],
       ["json", "1", "serde_json", 5, null],
-      ["local", "", null, 6, "a path dependency"],
-      ["remote", "", null, 7, "a git dependency"],
-      ["internal", "", null, 8, "a dependency on the registry company"],
-      ["shared", "", null, 9, "a dependency the workspace declares"],
+      ["local", "path = ../local", null, 6, "a path dependency"],
+      [
+        "remote",
+        "git = https://example.com/remote",
+        null,
+        7,
+        "a git dependency",
+      ],
+      [
+        "internal",
+        "registry = company",
+        null,
+        8,
+        "a dependency on the registry company",
+      ],
+      [
+        "shared",
+        "workspace = true",
+        null,
+        9,
+        "a dependency the workspace declares",
+      ],
       [
         "mirrored",
-        "",
+        "registry-index = sparse+https://x",
         null,
         10,
-        "a dependency on the registry sparse+https://x",
+        "a dependency on a registry named by its address",
       ],
       ["proptest", "1", "proptest", 12, null],
       ["cc", "1", "cc", 14, null],
@@ -891,6 +909,74 @@ describe("dependency-manifests, Cargo.toml", () => {
     ];
 
     assert.deepEqual(actualResult, expectedResult);
+  });
+});
+
+describe("dependency-manifests, a dependency moved to another source", () => {
+  it("counts a Cargo or Poetry name as added when its address changes, and names no address", () => {
+    const readCargo = (source) =>
+      DependencyManifests.readCargoManifest(
+        `[dependencies]\nacme = { ${source} }\n`,
+      );
+
+    const readPoetry = (source) =>
+      DependencyManifests.readPyprojectManifest(
+        `[tool.poetry.dependencies]\nacme = { ${source} }\n`,
+      );
+
+    const gitA = 'git = "https://git.example/a"';
+    const gitB = 'git = "https://git.example/b"';
+    const inputMoves = [
+      [readCargo, gitA, gitB],
+      [readCargo, `path = "../acme", ${gitA}`, `path = "../acme", ${gitB}`],
+      [readCargo, 'path = "../acme"', 'path = "../other"'],
+      [readCargo, gitA, `${gitA}, features = ["full"]`],
+      [readPoetry, gitA, gitB],
+      [
+        readPoetry,
+        'url = "https://a.example/x.whl"',
+        'url = "https://b.example/x.whl"',
+      ],
+      [readPoetry, gitA, gitA],
+    ];
+
+    const git = ["a git dependency"];
+    const localPath = ["a path dependency"];
+    const expectedReasons = [
+      git,
+      localPath,
+      localPath,
+      [],
+      ["a dependency with a git key"],
+      ["a dependency with a url key"],
+      [],
+    ];
+
+    const actualReasons = inputMoves.map(([read, before, after]) =>
+      DependencyManifests.listAddedEntries(
+        read(before).entries,
+        read(after).entries,
+      ).map(({ skipReason }) => skipReason),
+    );
+
+    assert.deepEqual(actualReasons, expectedReasons);
+  });
+
+  it("counts a Poetry name as added when one of its constraints moves", () => {
+    const readPoetry = (address) =>
+      DependencyManifests.readPyprojectManifest(
+        `[tool.poetry.dependencies]\nacme = [{ path = "../acme" }, { git = "${address}" }]\n`,
+      ).entries;
+
+    const added = DependencyManifests.listAddedEntries(
+      readPoetry("https://git.example/a"),
+      readPoetry("https://git.example/b"),
+    );
+
+    const expectedNames = ["acme"];
+    const actualNames = added.map(({ name }) => name);
+
+    assert.deepEqual(actualNames, expectedNames);
   });
 });
 
@@ -1423,6 +1509,126 @@ describe("dependency-manifests, *.csproj", () => {
       (context) =>
         DependencyManifests.readProjectManifest(projectText, context)
           .privateSource,
+    );
+
+    assert.deepEqual(actualSources, expectedSources);
+  });
+});
+
+describe("dependency-manifests, a pom.xml under a parent in the repository", () => {
+  const REPOSITORIES =
+    "\n<repositories><repository><id>corp</id></repository></repositories>";
+
+  const makePom = ({ name, parent = "", body = "" }) =>
+    `<project>${parent}<groupId>com.acme</groupId><artifactId>${name}</artifactId>${body}</project>`;
+
+  const makeParent = (name, relativePath = "") =>
+    `<parent><groupId>com.acme</groupId><artifactId>${name}</artifactId><version>1</version>${relativePath}</parent>`;
+
+  const readSource = (siblings, manifestPath = "apps/web/pom.xml") => {
+    const source = DependencyManifests.readPomManifest(siblings[manifestPath], {
+      manifestPath,
+      readSibling: (filePath) => siblings[filePath] ?? null,
+      listFiles: () => [],
+      environment: {},
+      rootDirectory: "",
+      readLocalFile: () => null,
+      platform: "linux",
+    }).privateSource;
+
+    return source;
+  };
+
+  it("routes the child through its parent, found by default, by path or by folder, however far up", () => {
+    const company = makePom({ name: "company", body: REPOSITORIES });
+    const childOf = (relativePath) =>
+      makePom({ name: "web", parent: makeParent("company", relativePath) });
+
+    const inputRepositories = [
+      { "apps/web/pom.xml": childOf(""), "apps/pom.xml": company },
+      {
+        "apps/web/pom.xml": childOf(
+          "<relativePath>../../build/parent.xml</relativePath>",
+        ),
+        "build/parent.xml": company,
+      },
+      {
+        "apps/web/pom.xml": childOf("<relativePath>../..</relativePath>"),
+        "pom.xml": company,
+      },
+      {
+        "apps/web/pom.xml": makePom({
+          name: "web",
+          parent: makeParent("apps"),
+        }),
+        "apps/pom.xml": makePom({
+          name: "apps",
+          parent: makeParent("company"),
+        }),
+        "pom.xml": company,
+      },
+    ];
+
+    const expectedSources = [
+      "its parent apps/pom.xml declares its own repositories (line 2)",
+      "its parent build/parent.xml declares its own repositories (line 2)",
+      "its parent pom.xml declares its own repositories (line 2)",
+      "its parent pom.xml declares its own repositories (line 2)",
+    ];
+
+    const actualSources = inputRepositories.map((siblings) =>
+      readSource(siblings),
+    );
+
+    assert.deepEqual(actualSources, expectedSources);
+  });
+
+  it("stops at an empty relativePath, the repository's edge, a loop and a pom that is not the parent", () => {
+    const company = makePom({ name: "company", body: REPOSITORIES });
+    const childOf = (relativePath) =>
+      makePom({ name: "web", parent: makeParent("company", relativePath) });
+
+    const inputRepositories = [
+      {
+        "apps/web/pom.xml": childOf("<relativePath/>"),
+        "apps/pom.xml": company,
+      },
+      {
+        "apps/web/pom.xml": childOf("<relativePath></relativePath>"),
+        "apps/pom.xml": company,
+      },
+      {
+        "apps/web/pom.xml": childOf(
+          "<relativePath>../../../company/pom.xml</relativePath>",
+        ),
+        "company/pom.xml": company,
+      },
+      {
+        "apps/web/pom.xml": makePom({
+          name: "web",
+          parent: makeParent("apps"),
+        }),
+        "apps/pom.xml": makePom({
+          name: "apps",
+          parent: makeParent("web", "<relativePath>web</relativePath>"),
+        }),
+      },
+      {
+        "apps/web/pom.xml": makePom({
+          name: "web",
+          parent: makeParent("boot"),
+        }),
+        "apps/pom.xml": company,
+      },
+      {
+        "apps/web/pom.xml": makePom({ name: "web" }),
+        "apps/pom.xml": company,
+      },
+    ];
+
+    const expectedSources = inputRepositories.map(() => null);
+    const actualSources = inputRepositories.map((siblings) =>
+      readSource(siblings),
     );
 
     assert.deepEqual(actualSources, expectedSources);

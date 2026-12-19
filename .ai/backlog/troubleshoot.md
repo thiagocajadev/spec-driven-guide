@@ -4,6 +4,14 @@
 
 ## Failure Records (RCA)
 
+- **2026-12-19 `check-dependencies` missed a parent pom's repositories and a moved git address**:
+  - **Issue**: A module under a parent `pom.xml` with `<repositories>` had its names asked of Maven Central, and a Cargo or Poetry dependency moved from one git address to another passed with no line in the report.
+  - **Root Cause**: Only the manifest's own `<repositories>` were read, and a dependency that is not looked up kept an empty `spec`, which is what `listAddedEntries` compares when there is no target.
+  - **Fix**: `<relativePath>` is followed up inside the repository, and the source address stays in `spec`, which no report prints.
+  - **Gotcha**: Maven ignores a pom found at `<relativePath>` whose coordinates are not the parent's, and fetches the real one. Spring Boot projects rely on it, so the check compares them too.
+  - **Pinned by**: `src/assets/tooling/scripts/dependency-manifests.test.mjs`, the suites "a pom.xml under a parent in the repository" and "a dependency moved to another source".
+  - **Files**: `src/assets/tooling/scripts/dependency-manifests.mjs`
+
 - **2026-12-19 `check-dependencies` sent private Python names to PyPI**:
   - **Issue**: Names were asked of PyPI when the index came second on an option line, when it was set in `pip.conf`, `uv.toml` or a variable, and when `[tool.uv.sources]` took the package from a path, git or the workspace.
   - **Root Cause**: The reader knew only the manifest and the first option of each line, while pip and uv merge the environment, their own files and the projects above.

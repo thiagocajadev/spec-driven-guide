@@ -124,7 +124,8 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   block, or a `pom.xml` or `*.csproj` with no project element.
 - A name kept with a new target (`foo` moved to `npm:other@1` or to a git URL)
   counts as added: the name is old, the code is not. The alias is looked up,
-  and the git URL is named.
+  and the dependency on git is named. A Cargo or Poetry dependency moved from
+  one address to another counts the same way, and the address is not printed.
 - Each finding names its manifest, and its line where the format keeps one. A
   manifest the change deletes adds nothing. Once a registry does not
   answer, the run stops asking it; npm's is told apart by its `.npmrc`.
@@ -150,7 +151,9 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   under a `.cargo/config.toml` (or `.cargo/config`) that replaces crates.io,
   in its folder, any folder above it, or `CARGO_HOME`, a `go.mod` read while
   `GOPROXY` names another source first (its value is never printed), a
-  `pom.xml` that declares `<repositories>` or `<pluginRepositories>`, or sits
+  `pom.xml` that declares `<repositories>` or `<pluginRepositories>`, has a
+  parent in the repository that does (found through `<relativePath>`, and
+  followed up), or sits
   under a Maven settings file (`~/.m2/settings.xml`,
   `$MAVEN_HOME/conf/settings.xml`) that mirrors Maven Central or adds a
   repository, a `*.csproj` that names a source other than nuget.org in
@@ -205,7 +208,7 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
 - Settings it does not read, where a private name is asked of the public
   registry: Yarn's `.yarnrc.yml`, PDM's own config, a pip file in the Python
   installation folder or in a virtual environment that is not active, and a
-  parent `pom.xml`, inside the repository or out.
+  parent `pom.xml` outside the repository.
 - A new dependency in an ai-driven run stays an impediment whatever this
   says (`ai-driven.md`): the check informs, the developer decides.
 
