@@ -323,14 +323,14 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
   });
 
   it("does not touch a settings file whose PreToolUse is not a list", async () => {
-    const oddSettings = '{"hooks":{"PreToolUse":{}}}\n';
-    const projectDirectory = makeProject({ [SETTINGS_FILE]: oddSettings });
+    const expectedSettings = '{"hooks":{"PreToolUse":{}}}\n';
+    const projectDirectory = makeProject({ [SETTINGS_FILE]: expectedSettings });
 
     await wire(projectDirectory);
 
     const actualSettings = readText(projectDirectory, SETTINGS_FILE);
 
-    assert.equal(actualSettings, oddSettings);
+    assert.equal(actualSettings, expectedSettings);
   });
 
   it("sees a git-guard registered in the personal settings", async () => {
