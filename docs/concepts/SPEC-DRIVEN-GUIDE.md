@@ -19,7 +19,7 @@ The developer sets direction and approves decisions. The agent does the executio
 
 **Spec-Driven Guide (SDG)** keeps the core of spec-driven development: a specification agreed before code exists, and a verification checklist that says when the work is done. It leaves out the apparatus around it. There is no directory of specification files to maintain and no template to fill for a typo. The spec is written in the conversation, at the size the request deserves.
 
-**The spec scales with the demand. The gates do not.** A typo earns three lines of SPEC; a new domain earns a contract, its states and its failure modes. The approval before CODE, the approval before the commit and the verification checklist hold at every size, because a small change nobody approved is still unapproved work. A routine change answers both approvals in one stop, the [fast lane](#the-fast-lane-one-stop-for-routine-changes).
+**The spec scales with the demand. The gates do not.** A typo earns three lines of SPEC; a new domain earns a contract, its states and its failure modes. The approval before CODE, the approval before the commit and the verification checklist hold at every size, because a small change nobody approved is still unapproved work. A routine change answers both approvals in one stop, the [Fast Lane](#the-fast-lane-one-stop-for-routine-changes). The five phases below are the Spec Lane, for creating or changing something that matters.
 
 **SPEC and PLAN carry the most weight.** In SPEC the agent narrows the request down to what will become a feature, a system or a fix; in PLAN it turns that agreement into ordered tasks. You fix a wrong reading caught at either gate by editing a paragraph, before any code depends on it. The same two steps work outside code, in a business process or a production plan, and what changes is what comes after the plan.
 
@@ -154,7 +154,7 @@ graph TD
 
 `land:` and `audit:` run their own phases and stop before any code; [the quick reference](../reference/CHEATSHEET.md#governance-cycles) draws both.
 
-## The fast lane: one stop for routine changes
+## The Fast Lane: one stop for routine changes
 
 Most requests in a small project are routine, and four stops cost more than they protect there. The agent checks each `feat:`, `fix:` and `docs:` against the lane before it loads the full protocol. The five phases fold into three steps:
 
@@ -172,7 +172,7 @@ Most requests in a small project are routine, and four stops cost more than they
 - **MAKE, what still runs**: a look at the running app when the change is visual, the hooks, lint, tests, the project's gate and `check-scope`. The PLAN, the fresh-context review and the long commit body do not.
 - **END, the delivery**: one changelog line, the local commit and a report of three lines. The push and the release stay with the developer.
 - **The way out**: the change stops before its commit and opens the full SPEC when it needs a file nobody named, outgrows the size, touches something critical or fails its checks twice.
-- **Turned off**: a developer who wants the full cycle every time says so in chat. The choice sits under `## Mode` in the local `session.md`, so it binds that developer only.
+- **Turned off**: a developer who wants the Spec Lane every time says "always the spec lane" in chat, and replying `spec` to one BRIEF takes it once. The choice sits under `## Mode` in the local `session.md`, so it binds that developer only.
 
 The rules in full: [`fast-lane.md`](../../src/assets/instructions/templates/fast-lane.md).
 

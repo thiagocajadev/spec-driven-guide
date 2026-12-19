@@ -85,7 +85,7 @@ Each skill is a self-contained ruleset that opens with `name` and `description` 
 ## .ai/kit/instructions/
 
 - **`templates/workflow.md`**: the five-phase Working Protocol, the Guardrails table, Task Handoff and Token Discipline. Every cycle command loads it when the cycle opens.
-- **`templates/fast-lane.md`**: a routine change in one stop, on a three-line SPEC. Loaded in place of `workflow.md` and the command file, unless `## Mode` in `session.md` holds `full cycle`.
+- **`templates/fast-lane.md`**: a routine change in one stop, on a three-line SPEC. Loaded in place of `workflow.md` and the command file, unless `## Mode` in `session.md` holds `spec lane`.
 - **`templates/agent-roles.md`**: the handoff for a subagent that takes CODE and TEST. Loaded only when the agent delegates.
 - **`templates/ai-driven.md`**: the ai-driven mode, every approval moved to the front of the run. Loaded only when a developer message turns the mode on, or while `## Mode` in `session.md` holds it.
 - **`templates/backlog/`**: the seeds for the files in `.ai/backlog/`, written only when the file does not exist yet.

@@ -214,7 +214,7 @@ function buildMasterInstructions(selections) {
       > **Token gate**: load ONLY what's triggered. Never preload skills or protocol files.
       > All cycle triggers load \`.ai/kit/instructions/templates/workflow.md\` first. It defines all 5 phases (SPEC → PLAN → CODE → TEST → END).
 
-      - A routine \`feat:\`, \`fix:\` or \`docs:\` (button, theme, copy, spacing, simple field, setting, small clear bug), nothing critical (security, performance, data, money, contracts) → \`.ai/kit/instructions/templates/fast-lane.md\` alone, unless \`## Mode\` says \`full cycle\` → STOP
+      - A routine \`feat:\`, \`fix:\` or \`docs:\` (button, theme, copy, spacing, simple field, setting, small clear bug), nothing critical (security, performance, data, money, contracts) → \`.ai/kit/instructions/templates/fast-lane.md\` alone, unless \`## Mode\` says \`spec lane\` → STOP
       - \`feat:\` → \`.ai/kit/commands/sdg-feat.md\` → Execute Phase SPEC → STOP
       - \`fix:\` → \`.ai/kit/commands/sdg-fix.md\` → Execute Phase SPEC → STOP
       - \`docs:\` → \`.ai/kit/commands/sdg-docs.md\` → Execute Phase SPEC → STOP

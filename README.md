@@ -197,9 +197,18 @@ The agent **stops and waits for you** at each ⏸ below. After TEST it reports w
   END     the delivery        changelog, backlog, commit    ⏸  you approve the commit
 ```
 
-### Fast lane
+### Two lanes: Fast Lane and Spec Lane
 
-A routine request takes one stop instead of four: a button, a theme, a color, a text, spacing, a simple form field, a setting, a small bug with a clear cause. The five phases fold into three steps:
+The kind of work picks the lane. The agent proposes one, and you confirm it.
+
+| Lane          | For                                         | How it runs                                                                                                    |
+| :------------ | :------------------------------------------ | :------------------------------------------------------------------------------------------------------------- |
+| **Fast Lane** | Adjusting what exists                       | Three steps, one stop                                                                                          |
+| **Spec Lane** | Creating or changing something that matters | Five phases, the decisions settled before any code, and a second reader on a medium, large or sensitive change |
+
+Your approval, the hooks, lint and tests are the same in both. The diagram above is the Spec Lane.
+
+In the Fast Lane, a routine request takes one stop instead of four: a button, a theme, a color, a text, spacing, a simple form field, a setting, a small bug with a clear cause. The five phases fold into three steps:
 
 ```
   BRIEF   SPEC + PLAN      three lines: change, files, check  ⏸  you approve
@@ -211,7 +220,7 @@ A routine request takes one stop instead of four: a button, a theme, a color, a 
 
 The BRIEF carries the commit message, so your ok applies it and commits it locally. Hooks, lint, tests and the scope check still run.
 
-Anything critical takes the full cycle: security, performance, stored data, money, a new dependency or a public contract. So does a change that outgrows the lane halfway. Reply `full` to get the whole cycle once, or say "always the full cycle" to turn the lane off; the choice stays in your local `session.md` and changes nothing for your team. The rules in full: [`fast-lane.md`](src/assets/instructions/templates/fast-lane.md).
+Anything critical takes the Spec Lane: security, performance, stored data, money, a new dependency or a public contract. So does a change that outgrows the lane halfway. Reply `spec` to take the Spec Lane once, or say "always the spec lane" to keep it for every request; the choice stays in your local `session.md` and changes nothing for your team. The rules in full: [`fast-lane.md`](src/assets/instructions/templates/fast-lane.md).
 
 For each phase, its rules and a diagram of the gates and loops, see [Spec-Driven Guide](docs/concepts/SPEC-DRIVEN-GUIDE.md).
 

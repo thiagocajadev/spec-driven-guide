@@ -197,9 +197,18 @@ O agente **para e espera por você** em cada ⏸ abaixo. Depois do TEST ele rela
   END     a entrega        changelog, backlog, commit     ⏸  você aprova o commit
 ```
 
-### Via rápida
+### Dois caminhos: Fast Lane e Spec Lane
 
-Um pedido de rotina tem uma parada em vez de quatro: um botão, um tema, uma cor, um texto, espaçamento, um campo simples de formulário, uma configuração, um bug pequeno de causa clara. As cinco fases viram três etapas:
+O tipo de trabalho escolhe o caminho. O agente propõe um, e você confirma.
+
+| Caminho       | Para                           | Como roda                                                                                                |
+| :------------ | :----------------------------- | :------------------------------------------------------------------------------------------------------- |
+| **Fast Lane** | Ajustar o que já existe        | Três etapas, uma parada                                                                                  |
+| **Spec Lane** | Criar ou mudar algo importante | Cinco fases, decisões fechadas antes do código, e um segundo leitor em mudança média, grande ou sensível |
+
+A sua aprovação, os hooks, o lint e os testes são os mesmos nos dois. O diagrama acima é a Spec Lane.
+
+Na Fast Lane, um pedido de rotina tem uma parada em vez de quatro: um botão, um tema, uma cor, um texto, espaçamento, um campo simples de formulário, uma configuração, um bug pequeno de causa clara. As cinco fases viram três etapas:
 
 ```
   BRIEF   SPEC + PLAN      três linhas: mudança, arquivos, verificação  ⏸  você aprova
@@ -211,7 +220,7 @@ Um pedido de rotina tem uma parada em vez de quatro: um botão, um tema, uma cor
 
 O BRIEF traz a mensagem do commit, então o seu ok aplica a mudança e faz o commit local. Hooks, lint, testes e a checagem de escopo continuam rodando.
 
-O que é crítico segue o ciclo completo: segurança, performance, dados guardados, dinheiro, dependência nova ou contrato público. Uma mudança que cresce no meio do caminho também. Responda `full` para ter o ciclo completo uma vez, ou diga "sempre o ciclo completo" para desligar a via rápida; a escolha fica no seu `session.md` local e não muda nada para o time. As regras completas: [`fast-lane.md`](src/assets/instructions/templates/fast-lane.md).
+O que é crítico segue a Spec Lane: segurança, performance, dados guardados, dinheiro, dependência nova ou contrato público. Uma mudança que cresce no meio do caminho também. Responda `spec` para seguir a Spec Lane uma vez, ou diga "sempre a spec lane" para usá-la em todo pedido; a escolha fica no seu `session.md` local e não muda nada para o time. As regras completas: [`fast-lane.md`](src/assets/instructions/templates/fast-lane.md).
 
 Para cada fase, suas regras e o diagrama dos pontos de parada e dos loops, veja o [Spec-Driven Guide](docs/concepts/SPEC-DRIVEN-GUIDE.md).
 

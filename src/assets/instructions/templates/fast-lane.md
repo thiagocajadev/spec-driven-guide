@@ -1,6 +1,6 @@
 # Fast Lane: a routine change in one stop
 
-Most requests in a small project are routine. They take one approval and this file, in place of `workflow.md`, the command file and the END skills. Three steps: **BRIEF** (SPEC and PLAN), **MAKE** (CODE and TEST) and **END** (END and DELIVERY, the commit). The banner names the step: `SDG · <intent>: · Fast lane · MAKE`.
+A routine change takes one approval and this file, in place of `workflow.md`, the command file and the END skills. Three steps: **BRIEF** (SPEC and PLAN), **MAKE** (CODE and TEST) and **END** (END and DELIVERY, the commit). The banner names the step: `SDG · <intent>: · Fast lane · MAKE`.
 
 <ruleset name="FastLane">
 
@@ -8,14 +8,14 @@ Most requests in a small project are routine. They take one approval and this fi
 
 <rule name="FastLaneEntry">
 
-A `feat:`, `fix:` or `docs:` request enters when all four hold. In doubt, it takes the full cycle.
+A `feat:`, `fix:` or `docs:` request enters when all four hold. In doubt, it takes the Spec Lane, the five phases of `workflow.md`.
 
 - **Routine**: a button, theme, color, copy, spacing, icon, a simple form field, a setting, a small bug whose cause the code shows.
 - **Small**: up to 8 files and about 200 changed lines, tests and changelog aside.
 - **Nothing critical**: no security (auth, secrets, permissions, input validation), performance (a hot path, a query, a loop over user data), stored or personal data, money, new or upgraded dependency, or public contract (API, schema, exported function).
-- **One reading**: two readings that would build different things need a question, so they need the full SPEC.
+- **One reading**: two readings that would build different things take the Spec Lane.
 
-A file that defines a gate (a hook, CI, a lint config) enters only when the SPEC names it and says what it stops checking. `land:` and `audit:` never enter.
+A file that defines a gate (a hook, CI, a lint config) enters only when the BRIEF names it and says what it stops checking. `land:` and `audit:` never enter.
 
 </rule>
 
@@ -29,7 +29,7 @@ A file that defines a gate (a hook, CI, a lint config) enters only when the SPEC
 2. **Files**: every path the change touches.
 3. **Check**: how it is verified, and the commit subject.
 
-Close with: _"Reply ok to apply and commit it locally, or `full` for the whole cycle."_ Then stop. That ok approves this change and this commit message, never a push.
+Close with: _"Reply ok to apply and commit it locally, or `spec` for the Spec Lane."_ Then stop. That ok approves this change and this commit message, never a push.
 
 </rule>
 
@@ -57,15 +57,15 @@ Close with: _"Reply ok to apply and commit it locally, or `full` for the whole c
 
 <rule name="FastLaneExit">
 
-Stop before committing when the change needs a file the SPEC did not name, outgrows the size, touches something critical, or fails its checks twice. Say why in one line, load `.ai/kit/instructions/templates/workflow.md` and the command file, and open the full SPEC. The ok does not carry over.
+Stop before committing when the change needs a file the BRIEF did not name, outgrows the size, touches something critical, or fails its checks twice. Say why in one line, load `.ai/kit/instructions/templates/workflow.md` and the command file, and open its SPEC. The ok does not carry over.
 
 </rule>
 
-## Full cycle by choice
+## Spec Lane by choice
 
 <rule name="FastLaneOff">
 
-A developer who wants the full cycle every time says so in chat ("always the full cycle"). Write `full cycle, until turned off, <date>, "<their words>"` under `## Mode` in `session.md`, and offer no lane until they ask for it back, which removes the line. The file is local, so the choice binds this developer only. A `full` reply to one SPEC covers that change alone.
+A developer who wants the Spec Lane every time says so in chat ("always the spec lane"). Write `spec lane, until turned off, <date>, "<their words>"` under `## Mode` in `session.md`, and offer no lane until they ask for it back, which removes the line. The file is local, so the choice binds this developer only, and it leaves the ai-driven mode as it is. A `spec` reply covers that change alone.
 
 </rule>
 
