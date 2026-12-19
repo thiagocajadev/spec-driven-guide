@@ -874,7 +874,7 @@ describe("InstructionAssembler", () => {
      * skill. The line and the review entry's longer label cost 155 bytes over
      * the old ceiling; the budget took exactly that, rounded to the next ten.
      *
-     * why: raised again from 3360 when the ai-driven mode landed. The mode's
+     * why: raised again from 3360 when the AI-Driven mode landed. The mode's
      * rules live in their own template, loaded only on activation, so the
      * router carries the one line that says when to load it: 127 bytes,
      * rounded to the next ten. The developer asked for the mode first and the
@@ -890,7 +890,7 @@ describe("InstructionAssembler", () => {
      * Session Start, which already reads `stack.md`: 68 bytes, 3450 in the
      * largest flavor.
      *
-     * why: raised from 3450 by the ai-driven improvements run of 2026-12-12,
+     * why: raised from 3450 by the AI-Driven improvements run of 2026-12-12,
      * with the developer's approval by name. A request to update
      * spec-driven-guide arrives with no prefix, like the mode's, so the router
      * names it once, above the no-prefix fallback, and loads `sdg-update.md`

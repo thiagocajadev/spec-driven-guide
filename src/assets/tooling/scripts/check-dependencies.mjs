@@ -25,7 +25,7 @@
  *
  * why: OWASP LLM05 and LLM09 both describe a hallucinated package name an
  * attacker registers (docs/research/ANTI-SLOP-SURVEY.md). A new dependency in
- * an ai-driven run stays an impediment whatever this says; it informs.
+ * an AI-Driven run stays an impediment whatever this says; it informs.
  */
 
 import fileSystem from "node:fs";

@@ -69,12 +69,12 @@ The canon is `src/assets/instructions/**` and `src/assets/skills/**`. The tests 
 Answer two questions:
 
 - A. Contradictions inside the canon: two canon files that state the same rule differently, or one that omits a later change the other carries. Compare these pairs:
-  - agent-roles against workflow against ai-driven.
+  - `agent-roles.md` against `workflow.md` against `ai-driven.md`.
   - review.md trigger against workflow TEST.
   - sdg-end against workflow END.
   - Each command against the phases.
   - The backlog templates against the sections the agent must write.
-  - The ai-driven governance impediment.
+  - The AI-Driven governance impediment.
   - The Guardrails "Enforced by" claims against the tooling that exists.
 - B. Rules that exist only as prose, with no test or audit check pinning them. Name the cheap checks that are feasible, and check that every `.ai/kit/...` path resolves (use `kit-emission.mjs` for the mapping).
 

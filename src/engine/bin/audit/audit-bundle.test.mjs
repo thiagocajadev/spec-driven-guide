@@ -27,7 +27,7 @@ const PENDING_NARRATIVE =
 /**
  * why: a commit records a change and a version is a decision to ship, so an
  * entry may wait under [Unreleased] on any branch. The audit used to fail on
- * it outside an ai-driven branch, which forced a release out of every cycle.
+ * it outside an AI-Driven branch, which forced a release out of every cycle.
  */
 describe("AuditRunner.judgePendingNarrative", () => {
   it("reports entries that wait for a release as pending, never as a failure", () => {

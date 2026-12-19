@@ -65,7 +65,7 @@ Stop before committing when the change needs a file the BRIEF did not name, outg
 
 <rule name="FastLaneOff">
 
-A developer can ask for it every time ("always the spec lane"). Write `spec lane, until turned off, <date>, "<their words>"` under `## Mode` in `session.md`, and offer no lane until they ask for it back, which removes the line. The file is local, so this binds one developer, and the ai-driven mode stays as it is. A `spec` reply covers that change alone.
+A developer can ask for it every time ("always the spec lane"). Write `spec lane, until turned off, <date>, "<their words>"` under `## Mode` in `session.md`, and offer no lane until they ask for it back, which removes the line. The file is local, so this binds one developer, and the AI-Driven mode stays as it is. A `spec` reply covers that change alone.
 
 </rule>
 

@@ -15,7 +15,7 @@ The default on every harness:
 - **Planning mindset** during SPEC/PLAN (MODE: PLANNING, stop for approval). Focus on analysis/constraints.
 - **Fast mindset** during CODE/TEST (MODE: FAST, no strategic detours). Execute the contract only.
 - Mode annotations = behavioral discipline markers, not execution boundaries. Do not deviate from approved PLAN during CODE.
-- **Commit gate**: no `git commit` until the developer approves that specific message. The one exception is `workflow.md`, Phase END: the local commits of an active ai-driven run, which its approved package signs off. A commit is where the work leaves the agent's hands; the `git-guard` recipe in `tooling/README.md` holds pushes, and its `ask` permission holds commits, where the harness runs them.
+- **Commit gate**: no `git commit` until the developer approves that specific message. The one exception is `workflow.md`, Phase END: the local commits of an active AI-Driven run, which its approved package signs off. A commit is where the work leaves the agent's hands; the `git-guard` recipe in `tooling/README.md` holds pushes, and its `ask` permission holds commits, where the harness runs them.
 
 ## Extension: Multi-Agent Mode (Native Orchestration)
 
@@ -53,4 +53,4 @@ Otherwise Planning executes directly. A sequential change, whatever its size, is
 - Tests pass (no regressions)
 - Linter clean
 
-If Fast fails any item → Planning fixes inline or sends back one targeted correction. Each failed round counts toward the three attempts of the Circuit Breaker (`workflow.md`, Phase TEST); the third stops the cycle with a Failure Report to the Dev, or, in an ai-driven run, parks the epic (`ai-driven.md`, Obstacle or impediment). Planning then checkpoints `session.md`.
+If Fast fails any item → Planning fixes inline or sends back one targeted correction. Each failed round counts toward the three attempts of the Circuit Breaker (`workflow.md`, Phase TEST); the third stops the cycle with a Failure Report to the Dev, or, in an AI-Driven run, parks the epic (`ai-driven.md`, Obstacle or impediment). Planning then checkpoints `session.md`.

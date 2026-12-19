@@ -31,7 +31,7 @@ Every turn inside an active cycle opens with one line, before anything else:
 
 `SDG · <intent>: · Phase <NAME> · task <N/total>`
 
-For example: `SDG · fix: · Phase CODE · task 2/5`. A cycle planned in waves names the wave too: `SDG · feat: · Phase CODE · wave B · task 1/2`. While `## Mode` holds the ai-driven mode, the banner names it after `SDG`: `SDG · ai-driven · fix: · Phase CODE`.
+For example: `SDG · fix: · Phase CODE · task 2/5`. A cycle planned in waves names the wave too: `SDG · feat: · Phase CODE · wave B · task 1/2`. While `## Mode` holds the AI-Driven mode, the banner names it after `SDG`: `SDG · ai-driven · fix: · Phase CODE`.
 
 It reads its state from `.ai/backlog/session.md`, not from the conversation, which is what lets it survive a new session. One line is the whole cost, and it is what makes a skipped phase visible while it is happening instead of at the review.
 
@@ -105,7 +105,7 @@ Prefixes route through `AGENTS.md`. Inside an active cycle, a message is Q&A (an
 3. **Backlog Sync**: Remove the cycle's `## Backlog` item from `tasks.md` if it came from the queue. END writes no entry of its own there: a closed cycle is recorded by its CHANGELOG entry and its commit, and a list every branch adds to at the same line conflicts on every merge. A lesson worth keeping goes to `learned.md`, a failure with its cause to `troubleshoot.md`, and neither goes to the harness memory store: `AGENTS.md`, Persistence Policy. Each entry follows its file's header (its shape, its pruning, the paths it names), as `sdg-end.md`, Memory hygiene, says.
 4. **Session Reset**: Clear `## Active` in `session.md`. Set `## Now` to the next objective, or leave it empty.
 5. **Map Reset**: Overwrite `impact-map.md` with idle state. Missing → skip.
-6. **Commit**: Propose `<type>: <description>`. No cycle bumps the version: on `derived` CI computes it, and on `manual` the entries wait under `## [Unreleased]` until the developer asks for a release (`sdg-end.md`, Release). Stage only the files this cycle changed (impact map `## Changed`, plus CHANGELOG and backlog), not `git add .`, which sweeps in whatever else sits in the tree. `versioning.md`, `VersionControl`, owns the shape. Then stop until the developer approves that message. This holds in every mode but one, unattended runs included: a commit is where the work leaves the agent's hands, and one nobody read becomes history anyway. A fast-lane SPEC carries the message its ok approves. The exception is an ai-driven run a developer message activated: while it is active, its approved package signs off local commits on its own branch, and never a push.
+6. **Commit**: Propose `<type>: <description>`. No cycle bumps the version: on `derived` CI computes it, and on `manual` the entries wait under `## [Unreleased]` until the developer asks for a release (`sdg-end.md`, Release). Stage only the files this cycle changed (impact map `## Changed`, plus CHANGELOG and backlog), not `git add .`, which sweeps in whatever else sits in the tree. `versioning.md`, `VersionControl`, owns the shape. Then stop until the developer approves that message. This holds in every mode but one, unattended runs included: a commit is where the work leaves the agent's hands, and one nobody read becomes history anyway. A fast-lane SPEC carries the message its ok approves. The exception is an AI-Driven run a developer message activated: while it is active, its approved package signs off local commits on its own branch, and never a push.
 7. **Session Gate**: Stop: _"Cycle complete. Open a new session. Next: [objective]."_
 
 </rule>
@@ -123,7 +123,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 | **Assumptions stated**       | An unstated reading shipped as the request. Two readings that diverge materially: ask | advisory                                                            |
 | **SPEC and PLAN gates**      | Code written before the contract is agreed                                            | advisory                                                            |
 | **Form check**               | Code that drifts from the standards reaching review                                   | `audit` Code Style (`.mjs`) and the ESLint rules                    |
-| **Scope lock**               | The refactor nobody asked for, riding along with the fix                              | `check-scope`: refuses in an ai-driven run, warns in a guided cycle |
+| **Scope lock**               | The refactor nobody asked for, riding along with the fix                              | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle |
 | **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                 | advisory                                                            |
 | **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop  | advisory; a Stop hook can cap continuations                         |
 | **Commit gate**              | A commit the developer never approved, or a push nobody reviewed                      | `git-guard` hook and an `ask` permission, if set                    |
@@ -133,7 +133,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 
 **Unattended runs.** A run with no developer between turns (a `/goal`, a loop, a scheduled agent) starts only with four things written down: a done condition a command can verify, the scope it may touch, a cap on turns or spend, and who signs off the result. The harness enforces them (`/goal`, a Stop hook that runs the done check, the permission mode); the protocol does not reimplement them.
 
-**ai-driven mode.** Every approval moves to the front: one package of SPEC and PLAN, approved once, audited in a final report. Only a developer message in chat activates it; while `## Mode` in `session.md` holds it, load `.ai/kit/instructions/templates/ai-driven.md`.
+**AI-Driven mode.** Every approval moves to the front: one package of SPEC and PLAN, approved once, audited in a final report. Only a developer message in chat activates it; while `## Mode` in `session.md` holds it, load `.ai/kit/instructions/templates/ai-driven.md`.
 
 **Evidence, in full.** A statement about this repository is grounded in a file read this session and carries its `file:line`, or it ships marked unverified. Absent means unverified: not read is not the same as not there, and "I did not check" is a cheap and valid answer. This binds the research behind a SPEC, the report that closes TEST, and the summary at END. Outside the repository, only the `land:` allow-list is fetchable, and a source is never invented.
 
@@ -147,7 +147,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 
 `.ai/backlog/session.md` is the SSOT for where the cycle stopped, and `.ai/backlog/tasks.md` for the queue behind it. Any agent, any session can continue.
 
-**Checkpoint** (after each atomic task): In `## Active` of `session.md`, mark the finished task done and the next one `- [IN_PROGRESS]` with its phase, which the banner reads, and a context note. The end of a wave is the natural point to hand over to a new session, since the suite is green there. END removes the cycle's item from `tasks.md`, and an ai-driven epic parks there.
+**Checkpoint** (after each atomic task): In `## Active` of `session.md`, mark the finished task done and the next one `- [IN_PROGRESS]` with its phase, which the banner reads, and a context note. The end of a wave is the natural point to hand over to a new session, since the suite is green there. END removes the cycle's item from `tasks.md`, and an AI-Driven epic parks there.
 
 **Proactive Handoff** (near the context limit, or on a `context-guard` warning): Write the checkpoint in 60 lines at most, with the exact files and lines to read next. The new session reads those first and nothing else until a task needs it. Announce: _"Saved checkpoint. Start new session."_
 

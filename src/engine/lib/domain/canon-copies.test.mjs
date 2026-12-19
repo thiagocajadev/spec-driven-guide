@@ -54,7 +54,7 @@ const CODE_STYLE_LINTER_TABLE = "## Linter-enforced";
 const TOOLING_LINTER_TABLE = "  sdgTestConfig,\n];";
 const FORMATTER_ROW = "prettier";
 const COMMIT_EXCEPTION =
-  "The one exception is `workflow.md`, Phase END: the local commits of an active ai-driven run, which its approved package signs off.";
+  "The one exception is `workflow.md`, Phase END: the local commits of an active AI-Driven run, which its approved package signs off.";
 
 const NUMBER_WORDS = {
   one: 1,
@@ -100,7 +100,7 @@ const REPOSITORY_DOCS = [
  */
 const CANON_COPIES = [
   {
-    rule: "the commit gate and its one ai-driven exception",
+    rule: "the commit gate and its one AI-Driven exception",
     contains: [
       [WORKFLOW, "Then stop until the developer approves that message."],
       [
@@ -112,7 +112,7 @@ const CANON_COPIES = [
       [VERSIONING, COMMIT_EXCEPTION],
       [
         SDG_DOCS,
-        "except for the one exception Phase END grants an active ai-driven run's local commits",
+        "except for the one exception Phase END grants an active AI-Driven run's local commits",
       ],
     ],
     plant: [VERSIONING, "The one exception is", "There is no exception, not"],
@@ -250,17 +250,17 @@ const CANON_COPIES = [
     ],
   },
   {
-    rule: "the one write to tasks.md before END, a parked ai-driven epic",
+    rule: "the one write to tasks.md before END, a parked AI-Driven epic",
     contains: [
       [
         WORKFLOW,
-        "END removes the cycle's item from `tasks.md`, and an ai-driven epic parks there.",
+        "END removes the cycle's item from `tasks.md`, and an AI-Driven epic parks there.",
       ],
       [AI_DRIVEN, "The epic moves to `## Backlog` in `tasks.md`."],
     ],
     plant: [
       WORKFLOW,
-      "END removes the cycle's item from `tasks.md`, and an ai-driven epic parks there.",
+      "END removes the cycle's item from `tasks.md`, and an AI-Driven epic parks there.",
       "`tasks.md` is written once, at END.",
     ],
   },
@@ -357,7 +357,7 @@ const CANON_COPIES = [
     plant: [ROUTER, "never widen it.", "and widen it."],
   },
   {
-    rule: "the ai-driven safety rules",
+    rule: "the AI-Driven safety rules",
     contains: [
       [AI_DRIVEN, "Without one, that epic runs guided."],
       [
@@ -426,7 +426,7 @@ const CANON_COPIES = [
         SESSION_TEMPLATE,
         "removed on one or with the final report of a `this run` line",
       ],
-      [AGENT_ROLES, "or, in an ai-driven run, parks the epic"],
+      [AGENT_ROLES, "or, in an AI-Driven run, parks the epic"],
     ],
     plant: [
       AI_DRIVEN,
@@ -584,7 +584,7 @@ const CANON_COPIES = [
     ],
   },
   {
-    rule: "the final report of an ai-driven run, read from its commits",
+    rule: "the final report of an AI-Driven run, read from its commits",
     contains: [
       [
         AI_DRIVEN,
@@ -671,7 +671,7 @@ const CANON_COPIES = [
     ],
   },
   {
-    rule: "the words that turn the ai-driven mode on and off",
+    rule: "the words that turn the AI-Driven mode on and off",
     contains: [
       [AI_DRIVEN, "such as `ai-driven on`"],
       [

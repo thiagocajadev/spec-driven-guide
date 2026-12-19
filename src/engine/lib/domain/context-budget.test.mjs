@@ -18,7 +18,7 @@ import { LoadMeasure } from "./load-measure.mjs";
  * in. The last of them arrived after this test, which caught it at 687 bytes
  * over the first ceiling; the developer kept the feature and the ceiling rose.
  *
- * Raised to 33600 when the ai-driven mode landed: the router line that loads
+ * Raised to 33600 when the AI-Driven mode landed: the router line that loads
  * its template, a pointer paragraph in `workflow.md`, the commit gate's one
  * exception, and Phase PLAN's tasks naming what they produce and consume. The
  * load grew 838 bytes, from 32762 to 33600; the ceiling rose 800, since the
@@ -26,7 +26,7 @@ import { LoadMeasure } from "./load-measure.mjs";
  * developer asked for the mode first and the trimming after, so a backlog item
  * tracks bringing this back down.
  *
- * Raised to 33830 when the ai-driven mode became persistent: the Phase Banner
+ * Raised to 33830 when the AI-Driven mode became persistent: the Phase Banner
  * names the mode, and the Guardrails paragraph loads the template from
  * `## Mode` in `session.md`. The load grew 221 bytes, from 33600 to 33821,
  * rounded to the next ten. The developer put performance and the solution
@@ -41,7 +41,7 @@ import { LoadMeasure } from "./load-measure.mjs";
  * Lowered to 33134 by the same audit, which removed text restated verbatim in
  * the same load: the checklist descriptions that repeated the Form tables, a
  * third statement of braced guards, a second of section banners, the
- * ai-driven paragraph down to its load pointer, the Task Handoff sentence
+ * AI-Driven paragraph down to its load pointer, the Task Handoff sentence
  * that restated the Phase Banner's reason, and the router's note on
  * `stack.md`. The load fell 786 bytes, from 33919 to 33133. The ceiling is
  * that measurement plus the one spare byte the old ceiling had, not rounded
@@ -63,7 +63,7 @@ import { LoadMeasure } from "./load-measure.mjs";
  * to the next ten; what it saves is every entry on other files, which grows
  * with each cycle.
  *
- * why: raised from 32760 by the ai-driven improvements run of 2026-12-12,
+ * why: raised from 32760 by the AI-Driven improvements run of 2026-12-12,
  * with the developer's approval by name. The router gained the update route
  * (133 bytes), which every load carries: 32892 in the largest flavor, rounded
  * to the next ten.

@@ -107,7 +107,7 @@ O agente transforma a SPEC aprovada em tarefas que o desenvolvedor consegue acom
   - Uma ligação que o plano não consegue nomear é uma lacuna na SPEC, fechada antes da aprovação.
 - **Marcas de esforço**: `[S]` pequena, `[M]` média, `[L]` grande. Toda `[L]` se divide em passos numerados (1.1, 1.2).
 - **Ondas**, só em pedidos amplos: as tarefas que mexem nos mesmos arquivos ficam juntas, então cada arquivo é editado uma vez, e não uma vez por item. As ondas levam letras (A1, A2, B1), rodam na ordem das dependências, e cada uma termina com o comando de teste passando.
-- **Registro na sessão**: o plano vai para `.ai/backlog/session.md`, que é local de cada desenvolvedor. O `tasks.md`, que a equipe compartilha, só muda no END, quando o item do ciclo sai de `## Backlog`, e quando um épico do modo ai-driven fica parado e vai para lá.
+- **Registro na sessão**: o plano vai para `.ai/backlog/session.md`, que é local de cada desenvolvedor. O `tasks.md`, que a equipe compartilha, só muda no END, quando o item do ciclo sai de `## Backlog`, e quando um épico do modo AI-Driven fica parado e vai para lá.
 - **Mapa de impacto**: `impact-map.md` lista os arquivos que as tarefas vão mudar, depois o que importa cada um, os testes em risco e o que está seguro.
 - **Parada para aprovação**: o agente para até o desenvolvedor aprovar.
 
@@ -261,7 +261,7 @@ As regras completas: [`fast-lane.md`](../../src/assets/instructions/templates/fa
 
 No Claude Code a lane também se instala sozinha, [como plugin](../README.pt-BR.md). Quando uma mudança não cabe na lane, o agente para e indica `npx spec-driven-guide init`, que instala a Spec Lane.
 
-## O modo ai-driven: aprovações no começo
+## O modo AI-Driven: aprovações no começo
 
 O ciclo guiado para quatro vezes. Com `ai-driven` logo depois do prefixo, o desenvolvedor responde a essas paradas antes da execução, num pacote só, e confere o resultado depois dela.
 
@@ -293,7 +293,7 @@ O protocolo protege estes pontos do ciclo, para que não seja o desenvolvedor a 
 | **Suposições declaradas**     | Uma leitura não declarada entregue como se fosse o pedido. Quando duas leituras divergem, ele pergunta               | orientação                                                            |
 | **Paradas na SPEC e no PLAN** | Código escrito antes de você concordar com o contrato                                                                | orientação                                                            |
 | **Checagem de Form**          | Código fora dos padrões que chega à revisão                                                                          | o Code Style do `audit` (`.mjs`) e as regras do ESLint                |
-| **Trava de escopo**           | O refactor que ninguém pediu, de carona na correção                                                                  | `check-scope`: recusa numa execução ai-driven, avisa num ciclo guiado |
+| **Trava de escopo**           | O refactor que ninguém pediu, de carona na correção                                                                  | `check-scope`: recusa numa execução AI-Driven, avisa num ciclo guiado |
 | **Bloqueio avisado**          | Um contorno inventado em silêncio, no lugar de uma pergunta em voz alta                                              | orientação                                                            |
 | **Circuit Breaker**           | A repetição sem fim: 3 TESTs que falham, 3 erros idênticos ou 3 turnos sem progresso, e o agente para                | orientação; um hook Stop pode limitar as continuações                 |
 | **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                                       | o hook `git-guard` e uma permissão `ask`, se configurada              |

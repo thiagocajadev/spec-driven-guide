@@ -22,4 +22,4 @@
 
 ## Decision Log
 
-<!-- ai-driven only: a choice inside the plan that is not obvious. What was chosen, the alternatives, why, how to revert. Cleared with ## Active after the final report. -->
+<!-- AI-Driven only: a choice inside the plan that is not obvious. What was chosen, the alternatives, why, how to revert. Cleared with ## Active after the final report. -->

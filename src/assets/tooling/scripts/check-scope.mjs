@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * check-scope: holds an ai-driven run's commits to its impact map.
+ * check-scope: holds an AI-Driven run's commits to its impact map.
  *
  * Usage, from a git pre-commit hook at the project root:
  *   node .ai/kit/tooling/scripts/check-scope.mjs
  *
- * During an ai-driven run (`session-mode.mjs`), every staged path, deletions
+ * During an AI-Driven run (`session-mode.mjs`), every staged path, deletions
  * included, must match `## Changed` of `.ai/backlog/impact-map.md`, or be
  * `CHANGELOG.md` or under `.ai/backlog/`, which Phase END stages with every
  * cycle. A file outside the map is an impediment of the run
@@ -67,7 +67,7 @@ const STAGED_ARGUMENTS = [
 // tree, which is no scope at all.
 const MATCH_ALL_SPAN = /^[*./]+$/;
 const SKIPPED_MESSAGE =
-  "check-scope: no ai-driven run in progress, skipped (no guided cycle with an impact map either).\n";
+  "check-scope: no AI-Driven run in progress, skipped (no guided cycle with an impact map either).\n";
 const UNREAD_STAGED_MESSAGE =
   "check-scope: could not read the staged paths from git; the guided warning is skipped.\n";
 const MESSAGE_FLAG = "--message";
@@ -237,7 +237,7 @@ function judgeScope({ mapText, stagedPaths }) {
     const noMapVerdict = {
       exitCode: 1,
       message:
-        "check-scope: refused. An ai-driven run needs `## Changed` in .ai/backlog/impact-map.md, and it names no path. Write the map from the approved package first.\n",
+        "check-scope: refused. An AI-Driven run needs `## Changed` in .ai/backlog/impact-map.md, and it names no path. Write the map from the approved package first.\n",
     };
 
     return noMapVerdict;

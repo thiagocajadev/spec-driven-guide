@@ -1,5 +1,5 @@
 /**
- * session-mode: tells a check whether an ai-driven run is in progress.
+ * session-mode: tells a check whether an AI-Driven run is in progress.
  *
  * A run is in progress when `.ai/backlog/session.md` holds a line starting
  * with `ai-driven` under `## Mode` and an `[IN_PROGRESS]` task under

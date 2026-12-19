@@ -137,7 +137,7 @@ In Claude Code, the lane also works without the kit, as a plugin: `claude plugin
 
 **Learn more:** [What enters the Fast Lane](docs/concepts/SPEC-DRIVEN-GUIDE.md#the-fast-lane-one-stop-for-routine-changes)
 
-## ai-driven mode
+## AI-Driven mode
 
 You approve **one package** at the start, and the agent delivers the epics without stopping in between. Write `ai-driven` after the prefix.
 
@@ -152,7 +152,7 @@ Cadija   epic 1 ✔   epic 2 ✔   epic 3 parked: it needs a decision from you
 Cadija   final report                                  ⏸  you audit
 ```
 
-**Learn more:** [The ai-driven mode](docs/concepts/SPEC-DRIVEN-GUIDE.md#the-ai-driven-mode-approvals-up-front)
+**Learn more:** [The AI-Driven mode](docs/concepts/SPEC-DRIVEN-GUIDE.md#the-ai-driven-mode-approvals-up-front)
 
 ## Guardrails
 

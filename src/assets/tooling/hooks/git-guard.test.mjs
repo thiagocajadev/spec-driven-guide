@@ -254,7 +254,7 @@ describe("git-guard.findBlockedCommand", () => {
     assert.deepEqual(actualRefusals, expectedRefusals);
   });
 
-  it("refuses the history rewrites only during an ai-driven run", () => {
+  it("refuses the history rewrites only during an AI-Driven run", () => {
     const inputCommands = [
       "git rebase main",
       "git rebase -i HEAD~3",
@@ -474,7 +474,7 @@ describe("git-guard, the gaps wave 1 named", () => {
   });
 });
 
-describe("git-guard, the merge that closes an ai-driven run", () => {
+describe("git-guard, the merge that closes an AI-Driven run", () => {
   it("lets a run fast-forward its own branch, and nothing else", () => {
     const inputCommands = [
       ["git merge --ff-only ai-driven/run-followups", false],
@@ -1287,7 +1287,7 @@ describe("git-guard as a hook", () => {
     assert.equal(actualStatus, expectedStatus);
   });
 
-  it("reads the ai-driven run from the session of the payload's cwd", () => {
+  it("reads the AI-Driven run from the session of the payload's cwd", () => {
     const runProject = makeSessionProject("- [IN_PROGRESS] phase: CODE. E1");
     const idleProject = makeSessionProject("");
     const command = "git rebase main";

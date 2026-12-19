@@ -35,14 +35,14 @@ node .ai/kit/tooling/scripts/recall-backlog.mjs <path> [<path>...]
 
 ### `scripts/check-scope.mjs`
 
-Holds an ai-driven run's commits to its impact map, and warns on a guided
+Holds an AI-Driven run's commits to its impact map, and warns on a guided
 cycle's. Run from a git `pre-commit` hook at the project root:
 
 ```
 node .ai/kit/tooling/scripts/check-scope.mjs
 ```
 
-- During an ai-driven run, every staged path, deletions included, must match
+- During an AI-Driven run, every staged path, deletions included, must match
   `## Changed` of `.ai/backlog/impact-map.md`, or be `CHANGELOG.md` or under
   `.ai/backlog/`. Any other path is named and the commit refused, since a file
   outside the impact map is an impediment of the run (`ai-driven.md`, Obstacle or impediment).
@@ -209,7 +209,7 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   registry: Yarn's `.yarnrc.yml`, PDM's own config, a pip file in the Python
   installation folder or in a virtual environment that is not active, and a
   parent `pom.xml` outside the repository.
-- A new dependency in an ai-driven run stays an impediment whatever this
+- A new dependency in an AI-Driven run stays an impediment whatever this
   says (`ai-driven.md`): the check informs, the developer decides.
 
 ### `scripts/check-citations.mjs`
@@ -285,7 +285,7 @@ node .ai/kit/tooling/scripts/capture-ui.mjs <url>... [--out <folder>]
 
 ### `scripts/session-mode.mjs`
 
-Tells a check whether an ai-driven run is in progress: `.ai/backlog/session.md`,
+Tells a check whether an AI-Driven run is in progress: `.ai/backlog/session.md`,
 found from the start directory upward, holds a line starting with `ai-driven`
 under `## Mode` and an `[IN_PROGRESS]` task under `## Active`. Both are needed,
 because a mode turned on until turned off stays in `## Mode` after the run, and
@@ -374,7 +374,7 @@ machine, where `npx` runs the package's code, and the commit gate.
 | E      | Command injection through a registry string                                                                                                               | A version is checked before it becomes a command; the agent runs the printed command as is                                                                                                                                                       | None                                                                                                                                                                                                                                                                                                                                                                                |
 | E      | Prompt injection through the CHANGELOG or a deprecation message                                                                                           | A deprecation message is never printed; `sdg-update.md` treats the output and the plan as data; the decision comes from the verdict, not the text                                                                                                | The agent still reads the CHANGELOG of a release past its cooldown                                                                                                                                                                                                                                                                                                                  |
 | E      | A pull request edits `scripts/check-update.mjs` in the committed kit, the script Session Start runs and whose `Apply:` line the agent executes as printed | The audit compares every kit file with the pinned release, and `kit-audit.yml` reads the pin from the pull request's base branch and requires the check. A `CODEOWNERS` entry for `.ai/kit/` and the manifest puts the diff in front of an owner | A pull request that moves the pin forward to a real release from v12 on, with that release's kit, passes, as an update must; the owner's review of the manifest diff is what stops an unwanted one. A pull request that edits `.github/workflows/kit-audit.yml` runs its own copy, so the workflow needs the same `CODEOWNERS` entry. A repository that has not copied the workflow |
-| E      | An auto-update inside an ai-driven run or a CI job                                                                                                        | Blocked by `[IN_PROGRESS]` and by `CI`, in the check and again in `update --auto`                                                                                                                                                                | A CI runner that does not set `CI`                                                                                                                                                                                                                                                                                                                                                  |
+| E      | An auto-update inside an AI-Driven run or a CI job                                                                                                        | Blocked by `[IN_PROGRESS]` and by `CI`, in the check and again in `update --auto`                                                                                                                                                                | A CI runner that does not set `CI`                                                                                                                                                                                                                                                                                                                                                  |
 
 ### `scripts/context-guard-suggestion.mjs`
 
@@ -437,7 +437,7 @@ Validates conventional-commit prefix:
 `feat|fix|docs|audit|land|chore|refactor|test|perf`. Where the kit holds
 `scripts/check-citations.mjs`, it refuses a message that cites a `file:line`
 that does not exist; where it holds `scripts/check-scope.mjs`, it then runs it
-with `--message`, which stamps an ai-driven run's commits with the impact map
+with `--message`, which stamps an AI-Driven run's commits with the impact map
 they were checked against.
 
 Sources no shim. The `. "$(dirname -- "$0")/_/husky.sh"` line that husky 8 hooks
@@ -532,21 +532,21 @@ sets of commands.
 
 | Refused                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | When                    |
 | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------- |
-| `git push`, `git merge` (but an ai-driven run's closing `git merge --ff-only ai-driven/<slug>`), `npm`/`pnpm`/`yarn` `publish` and `unpublish`, `gh pr merge`, `gh release create\|edit\|delete\|upload`                                                                                                                                                                                                                                                                     | always                  |
+| `git push`, `git merge` (but an AI-Driven run's closing `git merge --ff-only ai-driven/<slug>`), `npm`/`pnpm`/`yarn` `publish` and `unpublish`, `gh pr merge`, `gh release create\|edit\|delete\|upload`                                                                                                                                                                                                                                                                     | always                  |
 | `git reset --hard`, `git clean -f`: no undo                                                                                                                                                                                                                                                                                                                                                                                                                                  | always                  |
 | `git commit --no-verify` or `-n`, `git -c core.hooksPath=...`, `HUSKY=0` or `GIT_CONFIG_*` set in the environment: they skip the commit hooks                                                                                                                                                                                                                                                                                                                                | always                  |
 | `git checkout` or `git restore` of the whole tree (`.`, `:/`, `*`), `git checkout -f`, `git switch --discard-changes`, `git stash drop` and `clear`: no undo                                                                                                                                                                                                                                                                                                                 | always                  |
 | `gh api` with a method other than `GET`, or a field or input that makes it write; an `npm run` script whose body, or its `pre` or `post` script, read from `package.json`, runs a refused command                                                                                                                                                                                                                                                                            | always                  |
 | A recursive delete (`rm -r`, `Remove-Item -Recurse`, `rd /s`) whose target is outside the project's git top-level, the project itself, its `.git`, the root, the home folder, or a path the guard cannot resolve (a variable, a substitution, a folder an earlier `cd` left unknown); every recursive delete when the project's root (or, outside git, the folder the agent stands in) is the home folder or a file system root, which leaves no boundary to measure against | always                  |
 | A download (`curl`, `wget`, `Invoke-WebRequest`, `iwr`, `irm`) piped into an interpreter (`sh`, `bash`, `iex`, `python`, `node`), also through `sudo`, or handed to one as an argument (`sh -c "$(curl ...)"`, `bash <(curl ...)`, `iex (iwr ...)`): it runs code nobody read                                                                                                                                                                                                | always                  |
-| `git rebase`, `git commit --amend`, a `git reset` that moves the branch (to a revision `git rev-parse` resolves, or `~N`, `^`, a hash), `git branch -D`, `git filter-branch` and `filter-repo`: history rewrites; `git pull`, which a run never needs                                                                                                                                                                                                                        | during an ai-driven run |
+| `git rebase`, `git commit --amend`, a `git reset` that moves the branch (to a revision `git rev-parse` resolves, or `~N`, `^`, a hash), `git branch -D`, `git filter-branch` and `filter-repo`: history rewrites; `git pull`, which a run never needs                                                                                                                                                                                                                        | during an AI-Driven run |
 
 Push, publish and release belong to the developer in every mode, and so does
-a merge outside an ai-driven run; a run ends with its own fast-forward
+a merge outside an AI-Driven run; a run ends with its own fast-forward
 (`ai-driven.md`, Obstacle or impediment), and the hook refuses any other merge.
 Work with no undo needs the developer's word in every mode. A history rewrite
 can still be restored from the reflog, so a guided session may do it at the
-developer's request; during an ai-driven run it is an impediment, and the hook
+developer's request; during an AI-Driven run it is an impediment, and the hook
 reads the run from `session.md` through `scripts/session-mode.mjs`. The
 neighbours stay allowed: `git merge-base`, `git merge --abort`,
 `git rebase --abort`, `git branch -d`, `git clean -n`, `gh release view`,
@@ -968,7 +968,7 @@ Or ask your agent: "merge learned.md by union."
 `.claude/settings.json`, beside what the file already holds. The `ask`
 permission and the steps after it stay yours to add.
 
-The commit gate in `workflow.md` and the limits of an ai-driven run in
+The commit gate in `workflow.md` and the limits of an AI-Driven run in
 `ai-driven.md` are advisory until a check outside the model holds them. These
 pieces make them enforced on Claude Code; take any of them.
 
@@ -1000,13 +1000,13 @@ pieces make them enforced on Claude Code; take any of them.
 ```
 
 - The `PreToolUse` hook refuses the commands in the table under
-  `hooks/git-guard.mjs` above, the history rewrites only during an ai-driven
+  `hooks/git-guard.mjs` above, the history rewrites only during an AI-Driven
   run. A harness or MCP server with another shell tool adds its name to the
   matcher; the hook reads the `command` of whatever tool it is given.
 - The `ask` permission makes the harness ask you before every `git commit`,
   whatever the agent decided.
 
-The `ask` permission also prompts on each local commit of an ai-driven run,
+The `ask` permission also prompts on each local commit of an AI-Driven run,
 which the run's approved package already signs off, so the run stops once per
 epic until you answer. Either answer each prompt, or keep the `ask` rule in
 `.claude/settings.local.json` (yours, unversioned) instead of the shared file
@@ -1030,7 +1030,7 @@ closing fast-forward.
 }
 ```
 
-3. Optional, for ai-driven runs: `check-scope` in the git `pre-commit` hook,
+3. Optional, for AI-Driven runs: `check-scope` in the git `pre-commit` hook,
    so a run's commit stages only what its impact map names. With husky, add
    the line to `.husky/pre-commit`:
 

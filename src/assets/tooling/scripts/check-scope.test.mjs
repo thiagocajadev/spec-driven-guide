@@ -276,7 +276,7 @@ describe("check-scope as a pre-commit script", () => {
     const outcome = runScript(repositoryDirectory);
 
     const expectedStatus = 0;
-    const expectedStdout = /no ai-driven run in progress, skipped/;
+    const expectedStdout = /no AI-Driven run in progress, skipped/;
     const actualStatus = outcome.status;
     const actualStdout = outcome.stdout;
 

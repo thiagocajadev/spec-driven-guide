@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The third mode is written AI-Driven, like Spec Lane and Fast Lane.** The docs, the instructions and the messages of `git-guard` and `check-scope` wrote it in lowercase, which read as a typo. What you type stays the same: `ai-driven` after a prefix, or `ai-driven on`.
+
 ## [13.0.1] - 2026-12-19
 
 ### Fixed

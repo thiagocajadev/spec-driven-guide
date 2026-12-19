@@ -34,7 +34,7 @@ if [ -f .ai/kit/tooling/scripts/check-citations.mjs ]; then
   node .ai/kit/tooling/scripts/check-citations.mjs --message "$1" || exit 1
 fi
 
-# why: during an ai-driven run each commit records a digest of the impact map
+# why: during an AI-Driven run each commit records a digest of the impact map
 # it was checked against (check-scope.mjs, --message), so a map edited mid-run
 # shows in the history. A project without the kit skips the line.
 if [ -f .ai/kit/tooling/scripts/check-scope.mjs ]; then

@@ -4,14 +4,14 @@
  *
  * Reads Claude Code's hook JSON from stdin and refuses the commands that move
  * work past the developer's review. Always: `git push`, `git merge` (but the
- * closing `git merge --ff-only ai-driven/<slug>` of an ai-driven run), the ones
+ * closing `git merge --ff-only ai-driven/<slug>` of an AI-Driven run), the ones
  * with no undo (`git reset --hard`, `git clean -f`), a commit that skips the
  * hooks (`--no-verify`, `core.hooksPath`, `HUSKY=0` or git configuration set
  * through the environment), a checkout or restore of the whole tree, a forced
  * checkout or switch, `git stash drop` and `clear`, `npm publish` and its
  * kin, also when an `npm run` script reaches it, `gh pr merge`, the
  * `gh release` commands that write and a `gh api` call that writes. During an
- * ai-driven run, also the history rewrites the run's package never covers:
+ * AI-Driven run, also the history rewrites the run's package never covers:
  * `git rebase`, `git commit --amend`, a `git reset` that moves the branch
  * (to a revision, read with `git rev-parse` in the payload's `cwd`),
  * `git branch -D`, `git filter-branch`, and `git pull`, which a run never
@@ -87,7 +87,7 @@ const VARIABLE_CALL = /^\$/;
 const HOOK_SKIP_ASSIGNMENT =
   /(?:^|[\s;&|(])(?:export\s+|set\s+|env\s+)?(?:\$env:)?(?:HUSKY\s*=\s*["']?0\b|GIT_CONFIG_(?:PARAMETERS|COUNT|KEY_\d+|VALUE_\d+)\s*=)/i;
 const HOOK_SKIP_REASON =
-  "Setting HUSKY=0 or git configuration through the environment skips the hooks the project runs on every commit, the scope check of an ai-driven run among them. Commit with the hooks on.";
+  "Setting HUSKY=0 or git configuration through the environment skips the hooks the project runs on every commit, the scope check of an AI-Driven run among them. Commit with the hooks on.";
 // why: a commit message may say `-n` or `--no-verify` as text; its quoted
 // value is blanked before the flags are read.
 const QUOTED_MESSAGE =
@@ -107,7 +107,7 @@ const PACKAGE_MANAGER = "package manager";
 const GITHUB_CLI = "gh";
 
 const ALWAYS = "always";
-const AI_DRIVEN_RUN = "ai-driven run";
+const AI_DRIVEN_RUN = "AI-Driven run";
 
 const TOOL_EXECUTABLES = new Map([
   [GIT, new Set(["git"])],
@@ -277,7 +277,7 @@ const UNPARSED_FORM_NOTE = [
 ].join(" ");
 
 const RUN_LIMIT_NOTE =
-  " During an ai-driven run a history rewrite is an impediment (ai-driven.md, Obstacle or impediment): park the epic and ask the developer.";
+  " During an AI-Driven run a history rewrite is an impediment (ai-driven.md, Obstacle or impediment): park the epic and ask the developer.";
 
 // why: a short-flag cluster such as `-fdx` carries `f` anywhere in it, and a
 // double dash starts a long option, never a cluster.
@@ -320,7 +320,7 @@ const BLOCKED_COMMANDS = [
     mention: /\bmerge(?![\w-])/i,
     isAllowedInRun: (subcommand) => RUN_MERGE.test(subcommand),
     reason:
-      "git merge belongs to the developer outside an ai-driven run. A run ends with one merge, its own branch fast-forwarded after the final report: git merge --ff-only ai-driven/<slug> (ai-driven.md, Obstacle or impediment). Any other merge is the developer's.",
+      "git merge belongs to the developer outside an AI-Driven run. A run ends with one merge, its own branch fast-forwarded after the final report: git merge --ff-only ai-driven/<slug> (ai-driven.md, Obstacle or impediment). Any other merge is the developer's.",
   },
   {
     tool: GIT,
@@ -385,7 +385,7 @@ const BLOCKED_COMMANDS = [
       "is",
     ),
     reason:
-      "A commit that skips the hooks skips the checks the project runs on every commit, the scope check of an ai-driven run among them. Commit without --no-verify, -n or core.hooksPath, and leave core.hooksPath unset.",
+      "A commit that skips the hooks skips the checks the project runs on every commit, the scope check of an AI-Driven run among them. Commit without --no-verify, -n or core.hooksPath, and leave core.hooksPath unset.",
   },
   {
     tool: GIT,
@@ -541,7 +541,7 @@ async function readAiDrivenRun(startDirectory) {
     return isAiDrivenRun;
   } catch {
     process.stderr.write(
-      "git-guard: session-mode.mjs not found, the ai-driven run rows are off.\n",
+      "git-guard: session-mode.mjs not found, the AI-Driven run rows are off.\n",
     );
 
     const noRunFlag = false;

@@ -33,6 +33,8 @@ const SESSION_TEMPLATE_PATH = path.join(
   "session.md",
 );
 const AI_DRIVEN_BANNER = "`SDG · ai-driven · fix: · Phase CODE`";
+const CODE_OR_COMMENT = /```[\s\S]*?```|`[^`]*`|<!--[\s\S]*?-->/g;
+const LOWERCASE_MODE_NAME = /(?<![\w/#.-])ai-driven(?![\w/-]|\.(?:md|gif))/;
 const COMMANDS_DIRECTORY = path.join(ASSETS, "instructions", "commands");
 const VERSIONING_PATH = path.join(ASSETS, "skills", "versioning.md");
 const COMMIT_MSG_PATH = path.join(ASSETS, "tooling", "husky", "commit-msg");
@@ -310,7 +312,7 @@ describe("canon agreement", () => {
     assert.equal(actualPlaceholderPasses, expectedTrue);
   });
 
-  it("routes the ai-driven mode to a template that exists", () => {
+  it("routes the AI-Driven mode to a template that exists", () => {
     const routerText = InstructionAssembler.buildMasterInstructions({
       flavor: "lite",
     });
@@ -334,7 +336,7 @@ describe("canon agreement", () => {
    * developer's own message may turn it on. A file that claimed it would let
    * whoever writes that file widen the agent, against the Persistence Policy.
    */
-  it("activates the ai-driven mode only from the developer's message", () => {
+  it("activates the AI-Driven mode only from the developer's message", () => {
     const routerText = InstructionAssembler.buildMasterInstructions({
       flavor: "lite",
     });
@@ -371,7 +373,7 @@ describe("canon agreement", () => {
    * the banner names it on every turn, which is what makes a line nobody asked
    * for visible at once.
    */
-  it("keeps the ai-driven mode outside the reset and in the banner", () => {
+  it("keeps the AI-Driven mode outside the reset and in the banner", () => {
     const sessionLines = readText(SESSION_TEMPLATE_PATH).split("\n");
 
     const expectedOrder = ["## Now", "## Mode", "## Active"];
@@ -384,7 +386,42 @@ describe("canon agreement", () => {
     assert.deepEqual(actualOrder, expectedOrder);
     assert.ok(hasBannerMode, "the Phase Banner no longer names the mode");
   });
+
+  /**
+   * why: lowercase beside "Spec Lane" and "Fast Lane" reads as a typo. The
+   * mode is AI-Driven; lowercase is what the developer types or the session
+   * file stores, so in prose it only appears as code, in a path or in a link.
+   */
+  it("writes the name of the AI-Driven mode capitalized in prose", () => {
+    const documentPaths = [
+      ...listMarkdown(path.join(ASSETS, "instructions")),
+      ...listMarkdown(path.join(ASSETS, "skills")),
+      ...listMarkdown(path.join(ASSETS, "tooling")),
+      ...listMarkdown(path.join(REPOSITORY_ROOT, "docs", "concepts")),
+      ...listMarkdown(path.join(REPOSITORY_ROOT, "docs", "reference")),
+      README_PATH,
+      TRANSLATED_README_PATH,
+    ];
+
+    const expectedLowercase = [];
+    const actualLowercase = documentPaths.filter((documentPath) =>
+      LOWERCASE_MODE_NAME.test(
+        readText(documentPath).replace(CODE_OR_COMMENT, ""),
+      ),
+    );
+
+    assert.deepEqual(actualLowercase, expectedLowercase);
+  });
 });
+
+function listMarkdown(directory) {
+  const markdownPaths = fileSystem
+    .readdirSync(directory, { recursive: true })
+    .filter((entry) => entry.endsWith(".md"))
+    .map((entry) => path.join(directory, entry));
+
+  return markdownPaths;
+}
 
 function readText(targetPath) {
   const content = fileSystem.readFileSync(targetPath, "utf8");

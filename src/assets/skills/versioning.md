@@ -64,7 +64,7 @@ It reads git and never writes to it. Staging, committing and tagging stay where 
 
 **One cycle, one commit.** Adjustments found along the way ship as a separate `chore:` before it. The release commit holds the version files and the changelog, and nothing else.
 
-**Sovereign gate**: never `git commit` without explicit approval of that specific message. Deriving the version never derives the approval. The one exception is `workflow.md`, Phase END: the local commits of an active ai-driven run, which its approved package signs off.
+**Sovereign gate**: never `git commit` without explicit approval of that specific message. Deriving the version never derives the approval. The one exception is `workflow.md`, Phase END: the local commits of an active AI-Driven run, which its approved package signs off.
 
 </rule>
 
