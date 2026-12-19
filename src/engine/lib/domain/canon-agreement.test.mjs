@@ -56,7 +56,11 @@ const GUARDRAIL_COPIES = [
   CONCEPT_GUIDE_PATH,
   path.join(REPOSITORY_ROOT, "docs", "reference", "CHEATSHEET.md"),
 ];
-const TRANSLATED_README_PATH = path.join(REPOSITORY_ROOT, "README.pt-BR.md");
+const TRANSLATED_README_PATH = path.join(
+  REPOSITORY_ROOT,
+  "docs",
+  "README.pt-BR.md",
+);
 
 /**
  * why: each rule below is written once in its canon file and restated in
@@ -210,6 +214,20 @@ describe("canon agreement", () => {
     assert.deepEqual(actualSections, expectedSections);
   });
 
+  /**
+   * why: npm shows on the package page the first root file that matches
+   * `README.*`, and `README.pt-BR.md` comes before `README.md`. `files` in
+   * `package.json` cannot leave a root README out of the package.
+   */
+  it("keeps README.md as the only README at the root, the one npm shows", () => {
+    const rootFiles = fileSystem.readdirSync(REPOSITORY_ROOT);
+
+    const expectedReadmes = ["README.md"];
+    const actualReadmes = rootFiles.filter((name) => /^readme/i.test(name));
+
+    assert.deepEqual(actualReadmes, expectedReadmes);
+  });
+
   it("reports a command renamed in one README only", () => {
     const translatedText = readText(TRANSLATED_README_PATH);
     const plantedText = translatedText.replace("`.ai/kit/`", "`.ai/outro/`");
@@ -226,7 +244,7 @@ describe("canon agreement", () => {
     assert.equal(
       actualHasPlant,
       expectedTrue,
-      "the plant text is gone from README.pt-BR.md",
+      "the plant text is gone from docs/README.pt-BR.md",
     );
 
     assert.equal(

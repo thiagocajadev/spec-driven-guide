@@ -4,7 +4,7 @@
   <h1 align="center">Spec-Driven Guide</h1>
   <p align="center">
     Seu guia de especificação para desenvolvedores e agentes.<br>
-    <a href="README.md">Read in English</a>
+    <a href="../README.md">Read in English</a>
   </p>
   <p align="center">
     Leia ao vivo em <a href="https://specdrivenguide.org">specdrivenguide.org</a>
@@ -13,9 +13,9 @@
   <a href="https://www.npmjs.com/package/spec-driven-guide"><img src="https://img.shields.io/npm/dm/spec-driven-guide?style=flat-square&logo=npm&color=cb3837" alt="downloads npm" /></a>
   <a href="https://github.com/thiagocajadev/spec-driven-guide/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/thiagocajadev/spec-driven-guide/ci.yml?style=flat-square&logo=githubactions&logoColor=white&label=CI" alt="status do CI" /></a>
   <a href="https://nodejs.org"><img src="https://img.shields.io/node/v/spec-driven-guide?style=flat-square&logo=nodedotjs&color=brightgreen" alt="Versão do Node.js" /></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-ISC-blue?style=flat-square&logo=opensourceinitiative&logoColor=white" alt="License: ISC" /></a>
+  <a href="../LICENSE"><img src="https://img.shields.io/badge/license-ISC-blue?style=flat-square&logo=opensourceinitiative&logoColor=white" alt="License: ISC" /></a>
   <a href="https://agents.md"><img src="https://img.shields.io/badge/AGENTS.md-compat%C3%ADvel-6e56cf?style=flat-square&logo=markdown&logoColor=white" alt="compatível com AGENTS.md" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-keep%20a%20changelog-f5a623?style=flat-square&logo=keepachangelog&logoColor=white" alt="Changelog" /></a>
+  <a href="../CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-keep%20a%20changelog-f5a623?style=flat-square&logo=keepachangelog&logoColor=white" alt="Changelog" /></a>
 </div>
 <!-- prettier-ignore-end -->
 
@@ -33,9 +33,9 @@ Um bug urgente no login segue pela Spec Lane, porque a correção mexe com auten
 npx spec-driven-guide
 ```
 
-Você precisa de um **Node.js LTS** atual. Um agente pode rodar `npx spec-driven-guide init --quick`, que não faz perguntas. [Quick Setup](docs/reference/CHEATSHEET.md#quick-setup) lista todas as flags.
+Você precisa de um **Node.js LTS** atual. Um agente pode rodar `npx spec-driven-guide init --quick`, que não faz perguntas. [Quick Setup](reference/CHEATSHEET.md#quick-setup) lista todas as flags.
 
-Depois, abra o chat do agente e escreva `land: <sua visão>`. Funciona com qualquer harness que leia o `AGENTS.md`, como Claude Code, Codex e Antigravity. [Harnesses](docs/reference/HARNESSES.md) lista os confirmados.
+Depois, abra o chat do agente e escreva `land: <sua visão>`. Funciona com qualquer harness que leia o `AGENTS.md`, como Claude Code, Codex e Antigravity. [Harnesses](reference/HARNESSES.md) lista os confirmados.
 
 Se é a sua primeira vez aqui, leia de cima para baixo: cada tópico traz um exemplo curto e um link para o documento completo, em inglês. Se veio alterar o conjunto de instruções, comece em [O que é instalado](#o-que-é-instalado).
 
@@ -89,7 +89,7 @@ Você     fix: o login aceita senha vazia
 Cadija   SPEC: a causa, o contrato e o checklist           ⏸  você aprova
 ```
 
-**Saiba mais:** [Como abrir um ciclo](docs/concepts/SPEC-DRIVEN-GUIDE.md#starting-a-cycle) · [Todos os gatilhos](docs/reference/CHEATSHEET.md#instruction-triggers-ai-agent)
+**Saiba mais:** [Como abrir um ciclo](concepts/SPEC-DRIVEN-GUIDE.md#starting-a-cycle) · [Todos os gatilhos](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
 ## Spec Lane
 
@@ -111,7 +111,7 @@ Cadija   END    changelog, backlog e commit            ⏸  você aprova
 > [!IMPORTANT]
 > O agente commita o que você aprovou e nunca faz push. O push e a release são seus.
 
-**Saiba mais:** [Cada fase e suas regras](docs/concepts/SPEC-DRIVEN-GUIDE.md#phase-spec-the-contract) · [O ciclo animado](https://specdrivenguide.org)
+**Saiba mais:** [Cada fase e suas regras](concepts/SPEC-DRIVEN-GUIDE.md#phase-spec-the-contract) · [O ciclo animado](https://specdrivenguide.org)
 
 ## Fast Lane
 
@@ -133,7 +133,7 @@ Cabem até 8 arquivos e cerca de 200 linhas. Quando a mudança passa disso, ou m
 > [!TIP]
 > Responda `spec` a um BRIEF para seguir pela Spec Lane daquela vez, ou diga "sempre a spec lane" para ficar nela.
 
-**Saiba mais:** [O que entra na Fast Lane](docs/concepts/SPEC-DRIVEN-GUIDE.md#the-fast-lane-one-stop-for-routine-changes)
+**Saiba mais:** [O que entra na Fast Lane](concepts/SPEC-DRIVEN-GUIDE.md#the-fast-lane-one-stop-for-routine-changes)
 
 ## Modo ai-driven
 
@@ -150,7 +150,7 @@ Cadija   épico 1 ✔   épico 2 ✔   épico 3 parado: falta uma decisão sua
 Cadija   relatório final                               ⏸  você confere
 ```
 
-**Saiba mais:** [O modo ai-driven](docs/concepts/SPEC-DRIVEN-GUIDE.md#the-ai-driven-mode-approvals-up-front)
+**Saiba mais:** [O modo ai-driven](concepts/SPEC-DRIVEN-GUIDE.md#the-ai-driven-mode-approvals-up-front)
 
 ## Guardrails
 
@@ -167,7 +167,7 @@ Cadija   Refresh token: não conferi, então vai como não verificado
 
 Alguns guardrails são texto que o agente segue. Outros são checagens que recusam, como o `audit` e os hooks de git que você decide ligar.
 
-**Saiba mais:** [Os dez guardrails, e o que garante cada um](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
+**Saiba mais:** [Os dez guardrails, e o que garante cada um](concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
 
 ## O que é instalado
 
@@ -184,7 +184,7 @@ O agente lê o `AGENTS.md` e o resumo do projeto em toda sessão, e carrega o re
 > [!WARNING]
 > Uma edição dentro de `.ai/kit/` se perde na próxima instalação. Escreva as suas regras em `## Decisions`, no `.ai/backlog/context.md`.
 
-**Saiba mais:** [Cada arquivo e quando ele carrega](docs/reference/PROJECT-STRUCTURE.md)
+**Saiba mais:** [Cada arquivo e quando ele carrega](reference/PROJECT-STRUCTURE.md)
 
 ## Manutenção
 
@@ -202,25 +202,25 @@ Por padrão, versões **patch** e **minor** entram sozinhas entre ciclos, alguns
 npx spec-driven-guide audit
 ```
 
-**Saiba mais:** [Comandos de manutenção e atualização automática](docs/reference/CHEATSHEET.md#maintenance-commands)
+**Saiba mais:** [Comandos de manutenção e atualização automática](reference/CHEATSHEET.md#maintenance-commands)
 
 ## Referência
 
-Comece pela [Referência Rápida](docs/reference/CHEATSHEET.md), com todas as flags e gatilhos numa página só.
+Comece pela [Referência Rápida](reference/CHEATSHEET.md), com todas as flags e gatilhos numa página só.
 
 <details>
 <summary><strong>Índice completo da documentação</strong></summary>
 
-- [Estrutura do Projeto](docs/reference/PROJECT-STRUCTURE.md): cada arquivo gerado, quando o agente o lê e quanto custa carregá-lo
-- [Harnesses](docs/reference/HARNESSES.md): os harnesses que leem o `AGENTS.md`, cada um com a sua condição e a sua página oficial
-- [Spec-Driven Guide](docs/concepts/SPEC-DRIVEN-GUIDE.md): cada fase, suas regras e o diagrama dos pontos de parada e dos loops
-- [Roadmap](docs/ROADMAP.md): os marcos entregues, uma major por vez
-- [Changelog](CHANGELOG.md): as releases da major atual, com [o arquivo histórico](docs/CHANGELOG-archive.md) guardando todas as anteriores desde a v0.x
-- [Guias de migração](docs/guides/): um por release com breaking change que pede passos manuais
-- [Avaliação do revisor](docs/reference/REVIEWER-EVAL.md): como o revisor de contexto limpo foi testado contra defeitos plantados, e quanto custa uma revisão
-- [Avaliação da auditoria](docs/reference/AUDIT-EVAL.md): os briefs que auditam o canon contra as cópias, como uma rodada é pontuada, e quando ela vale o custo
-- [Pesquisa anti-slop](docs/research/ANTI-SLOP-SURVEY.md): o que existe de orientação e ferramenta publicada contra o slop de IA, o que o kit já aplica disso, e as lacunas que foram para o backlog
-- [Créditos e Filosofias](docs/reference/REFERENCES.md): influências do projeto e créditos de pesquisa
+- [Estrutura do Projeto](reference/PROJECT-STRUCTURE.md): cada arquivo gerado, quando o agente o lê e quanto custa carregá-lo
+- [Harnesses](reference/HARNESSES.md): os harnesses que leem o `AGENTS.md`, cada um com a sua condição e a sua página oficial
+- [Spec-Driven Guide](concepts/SPEC-DRIVEN-GUIDE.md): cada fase, suas regras e o diagrama dos pontos de parada e dos loops
+- [Roadmap](ROADMAP.md): os marcos entregues, uma major por vez
+- [Changelog](../CHANGELOG.md): as releases da major atual, com [o arquivo histórico](CHANGELOG-archive.md) guardando todas as anteriores desde a v0.x
+- [Guias de migração](guides/): um por release com breaking change que pede passos manuais
+- [Avaliação do revisor](reference/REVIEWER-EVAL.md): como o revisor de contexto limpo foi testado contra defeitos plantados, e quanto custa uma revisão
+- [Avaliação da auditoria](reference/AUDIT-EVAL.md): os briefs que auditam o canon contra as cópias, como uma rodada é pontuada, e quando ela vale o custo
+- [Pesquisa anti-slop](research/ANTI-SLOP-SURVEY.md): o que existe de orientação e ferramenta publicada contra o slop de IA, o que o kit já aplica disso, e as lacunas que foram para o backlog
+- [Créditos e Filosofias](reference/REFERENCES.md): influências do projeto e créditos de pesquisa
 
 </details>
 

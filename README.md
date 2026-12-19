@@ -4,7 +4,7 @@
   <h1 align="center">Spec-Driven Guide</h1>
   <p align="center">
     Your spec guide for developers and agents.<br>
-    <a href="README.pt-BR.md">Versão em Português (Brasil)</a>
+    <a href="docs/README.pt-BR.md">Versão em Português (Brasil)</a>
   </p>
   <p align="center">
     Read it live at <a href="https://specdrivenguide.org">specdrivenguide.org</a>

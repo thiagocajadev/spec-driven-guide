@@ -487,8 +487,12 @@ function poseAsCliCheckout(projectRoot) {
     JSON.stringify({ name: "spec-driven-guide", version: "0.0.0" }, null, 2),
   );
 
-  fileSystem.writeFileSync(path.join(projectRoot, "README.pt-BR.md"), "# x\n");
   fileSystem.mkdirSync(path.join(projectRoot, "docs"), { recursive: true });
+  fileSystem.writeFileSync(
+    path.join(projectRoot, "docs", "README.pt-BR.md"),
+    "# x\n",
+  );
+
   fileSystem.writeFileSync(
     path.join(projectRoot, "docs", "ROADMAP.md"),
     "# x\n",

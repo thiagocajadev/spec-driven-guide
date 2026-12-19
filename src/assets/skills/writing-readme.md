@@ -102,6 +102,8 @@ The banner keeps the logo, the title and the tagline. Only the badge row moves i
 
 `README.<language-tag>.md` at the repository root, with an IETF tag: `README.pt-BR.md`, `README.es.md`. The root listing puts it next to `README.md`, where a reader finds it without following the banner link.
 
+A project published on npm keeps the translation in `docs/` instead, with the banner links adjusted. npm shows the first root file that matches `README.*`, so `README.pt-BR.md` would take the package page from `README.md`, and `files` in `package.json` cannot leave it out.
+
 A translation carries the same banner with the tagline written in its language, and links back to `README.md` on the same line. The rules in `writing-soul.md` § Delivery in a language other than English apply to everything under the banner.
 
 ## Part 2: the content below the banner

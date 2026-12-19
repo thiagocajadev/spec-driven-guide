@@ -65,12 +65,7 @@ const MANIFEST_REPAIR =
 
 const LEGACY_PATH_PATTERN = /\.ai\/(skills|instructions|commands|tooling)\//;
 
-const REFERENCE_SCAN_ROOTS = [
-  "src/assets",
-  "docs",
-  "README.md",
-  "README.pt-BR.md",
-];
+const REFERENCE_SCAN_ROOTS = ["src/assets", "docs", "README.md"];
 
 /**
  * why: these documents have to name the old layout. Three describe what earlier

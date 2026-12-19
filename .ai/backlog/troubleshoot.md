@@ -75,7 +75,7 @@
     2. **Parity**: Over-specified the PT-BR README by including internal tooling files that are not part of the standard CLI installation.
   - **Fix**: RESOLVED. Reverted PT-BR README to match EN mirror; logged the breach to enforce stricter Command/Control loops.
   - **Pinned by**: `src/assets/tooling/hooks/git-guard.test.mjs`, "refuses git push in every form the harness may send" (v11.1.0), where the hook recipe is installed.
-  - **Files**: `src/assets/tooling/hooks/git-guard.mjs`, `README.pt-BR.md`
+  - **Files**: `src/assets/tooling/hooks/git-guard.mjs`, `docs/README.pt-BR.md`
 
 - **2026-04-10 Changelog Version Mismatch**:
   - **Issue**: Cycle terminators (\`end:\`) were defaulting to \`## [Unreleased]\` headers, causing a disconnect in projects with automated versioning (\`auto-bump\`).

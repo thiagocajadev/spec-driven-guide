@@ -45,7 +45,7 @@ const TOOLING_README = "tooling/README.md";
 const SDG_UPDATE = "instructions/commands/sdg-update.md";
 const CONTEXT_TEMPLATE = "instructions/templates/backlog/context.md";
 const README = "../../README.md";
-const README_PT = "../../README.pt-BR.md";
+const README_PT = "../../docs/README.pt-BR.md";
 const CHEATSHEET = "../../docs/reference/CHEATSHEET.md";
 const CONCEPT_GUIDE = "../../docs/concepts/SPEC-DRIVEN-GUIDE.md";
 const PROJECT_STRUCTURE = "../../docs/reference/PROJECT-STRUCTURE.md";
@@ -86,7 +86,6 @@ const KIT_TARGET_ROW = /^\|[^|]*\|\s*`?\.ai\/kit\//;
 const ASSET_TEXT_FILES = listTextFiles(ASSETS, "");
 const REPOSITORY_DOCS = [
   "../../README.md",
-  "../../README.pt-BR.md",
   ...listTextFiles(path.join(REPOSITORY_ROOT, "docs"), "../../docs/"),
 ];
 

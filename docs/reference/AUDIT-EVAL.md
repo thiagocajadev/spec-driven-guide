@@ -35,7 +35,7 @@ Canon lives in `src/assets/instructions/{commands,templates,flavors,competencies
 
 The router is assembled in `src/engine/lib/domain/instruction-assembler.mjs`.
 
-Goal: find every place in `README.md` and `README.pt-BR.md` where a rule, number, command, file name, phase name, mode behavior, list or workflow step is restated, and check that it still agrees with its canon. The Guardrails row names are already pinned by tests.
+Goal: find every place in `README.md` and `docs/README.pt-BR.md` where a rule, number, command, file name, phase name, mode behavior, list or workflow step is restated, and check that it still agrees with its canon. The Guardrails row names are already pinned by tests.
 
 Check four things:
 

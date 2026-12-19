@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The npm page shows the English README on every publish.** npm shows the first root file that matches `README.*`, which was the Portuguese one, so each release needed a package built by hand. The Portuguese README now lives in `docs/README.pt-BR.md`, and a plain `npm publish` shows the right page.
+  - **Old links**: a link to `README.pt-BR.md` at the root of the repository no longer opens.
+  - **Your projects**: `writing-readme.md` tells the agent to keep translations in `docs/` when the project publishes on npm.
+
 ## [12.4.0] - 2026-12-19
 
 ### Added

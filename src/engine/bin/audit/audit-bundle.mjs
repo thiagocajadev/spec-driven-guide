@@ -57,7 +57,7 @@ const RESULT_ICON = {
 };
 const HYGIENE_LABEL = "Code Hygiene";
 const RELEASED_HEADING = /^## \[\d+\.\d+\.\d+\]/m;
-const VOICE_ROOT_FILES = ["README.md", "README.pt-BR.md", "CHANGELOG.md"];
+const VOICE_ROOT_FILES = ["README.md", "CHANGELOG.md"];
 const VOICE_DIRECTORIES = [
   path.join("docs"),
   path.join("src", "assets", "skills"),
@@ -832,7 +832,7 @@ function listVoiceFiles() {
 function checkDocsPresent() {
   const requiredFiles = ["README.md"];
   const maintainerOnlyFiles = isMaintainerMode()
-    ? ["README.pt-BR.md", "docs/ROADMAP.md"]
+    ? ["docs/README.pt-BR.md", "docs/ROADMAP.md"]
     : [];
 
   const files = [...requiredFiles, ...maintainerOnlyFiles];
