@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Fixed
+
+## [13.1.0] - 2026-12-19
+
+### Added
+
 - **The TEST report shows the evidence for each checklist item.** A guided cycle could report an item as passed with nothing behind it. Each item now carries the command run and what it printed, or the screenshot, and an item without either is reported as not verified.
 
 - **`context.md` declares how to run a single test file.** The new `test one:` line saves the agent from running the whole suite, or searching for the command, on every attempt, and the project structure reference lists it. An existing `context.md` is never rewritten, so add the line yourself.
