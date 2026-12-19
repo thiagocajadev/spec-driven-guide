@@ -192,14 +192,10 @@ async function dispatchSubcommand(args) {
       const narrativeResult = await NarrativeChecker.check();
       return narrativeResult;
     }
-    case "gate": {
-      const { GateRunner } = await import("./maintenance/gate-bundle.mjs");
-      const gateResult = await GateRunner.dispatch(args);
-      return gateResult;
-    }
     default: {
       const unknownMsg = `\n  Unknown command: "${args.subcommand}". Run with --help for usage.\n`;
-      console.log(unknownMsg);
+      console.error(unknownMsg);
+      process.exitCode = 1;
       return;
     }
   }

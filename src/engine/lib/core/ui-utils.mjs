@@ -318,7 +318,6 @@ function printHelp(version) {
     clear        Remove the .ai/ folder
     audit        Detect drift and law violations
     review       Compare local rules vs source
-    gate         Review a staged diff with an LLM (used by the pre-commit hook)
     narrative    Check the changelog narrative on its own
 
   Global Options:
@@ -345,11 +344,6 @@ function printHelp(version) {
     --skip-hygiene       Skip lint and tests (when the caller already ran them)
     --strict             Fail every check that skipped (the hygiene --skip-hygiene asked to skip aside)
     --require <names>    Fail when a named check skips; comma-separated: kit (Kit Sync), router (Router Sync)
-
-  Gate Options:
-    --prompt             Read a diff on stdin, print the review prompt
-    --check              Read the LLM reply on stdin, exit 1 on BLOCK
-    --strict             Exit 1 when the reply cannot be verified
 
   Examples:
     npx spec-driven-guide

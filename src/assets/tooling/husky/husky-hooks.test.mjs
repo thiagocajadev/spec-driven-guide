@@ -12,8 +12,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PRE_COMMIT_PATH = path.join(__dirname, "pre-commit");
 const COMMIT_MSG_PATH = path.join(__dirname, "commit-msg");
-const ABSENT_LLM_COMMAND = "sdg-absent-llm-command";
-const SHIM_LLM_COMMAND = "sdg-shim-llm";
 
 /**
  * why: every hook run here starts from the same staged file, so the
@@ -49,32 +47,13 @@ function makeTempDir() {
   return tempDir;
 }
 
-// why: a shim keeps the hook off the network and off the developer's toolchain.
-// The contract under test is errexit resilience, not prompt construction, which
-// gate-bundle.test.mjs already covers.
-function makeCommandShim(targetDir, commandName, bodyLines) {
-  const binDir = path.join(targetDir, "shim-bin");
-  fileSystem.mkdirSync(binDir, { recursive: true });
-
-  const shimLines = ["#!/usr/bin/env sh", ...bodyLines, ""];
-  const shimBody = shimLines.join("\n");
-  const shimPath = path.join(binDir, commandName);
-  fileSystem.writeFileSync(shimPath, shimBody, { mode: 0o755 });
-  return binDir;
-}
-
-function makeShimmedPath(binDir) {
-  const shimmedPath = `${binDir}${path.delimiter}${process.env.PATH}`;
-  return shimmedPath;
-}
-
 // why: `sh -e` is how husky invokes hooks (.husky/_/h). Running them without it
 // passes on a shell that carries no errexit, which is how the defect survived.
 function runHook(hookPath, options) {
-  const { cwd, environment = {}, args = [] } = options;
+  const { cwd, args = [] } = options;
 
-  const hookEnvironment = { ...process.env, SDG_GATE_LLM: "", ...environment };
-  const spawnOptions = { cwd, encoding: "utf8", env: hookEnvironment };
+  const spawnOptions = { cwd, encoding: "utf8" };
+
   const outcome = spawnSync("sh", ["-e", hookPath, ...args], spawnOptions);
   return outcome;
 }
@@ -91,7 +70,7 @@ function cleanup(targetDir) {
 }
 
 describe("husky pre-commit", () => {
-  it("exits 0 and review nothing when SDG_GATE_LLM is empty", () => {
+  it("exits 0 in silence in a project without the kit", () => {
     const repositoryDir = makeStagedRepository();
 
     try {
@@ -109,96 +88,10 @@ describe("husky pre-commit", () => {
       cleanup(repositoryDir);
     }
   });
-
-  it("warns and exit 0 when the prompt stage fails", () => {
-    const repositoryDir = makeStagedRepository();
-
-    try {
-      const failingNpxLines = ["exit 1"];
-      const binDir = makeCommandShim(repositoryDir, "npx", failingNpxLines);
-      const shimmedPath = makeShimmedPath(binDir);
-      const environment = {
-        PATH: shimmedPath,
-        SDG_GATE_LLM: ABSENT_LLM_COMMAND,
-      };
-
-      const hookOptions = { cwd: repositoryDir, environment };
-
-      const expectedExitCode = 0;
-      const expectedWarning = "could not build the review prompt";
-      const outcome = runHook(PRE_COMMIT_PATH, hookOptions);
-      const actualExitCode = outcome.status;
-      const actualHasWarning = outcome.stderr.includes(expectedWarning);
-
-      assert.equal(actualExitCode, expectedExitCode);
-      assert.ok(actualHasWarning);
-    } finally {
-      cleanup(repositoryDir);
-    }
-  });
-
-  it("warns and exit 0 when the review command is absent", () => {
-    const repositoryDir = makeStagedRepository();
-
-    try {
-      const promptNpxLines = ["printf '%s' 'review the staged diff'"];
-      const binDir = makeCommandShim(repositoryDir, "npx", promptNpxLines);
-      const shimmedPath = makeShimmedPath(binDir);
-      const environment = {
-        PATH: shimmedPath,
-        SDG_GATE_LLM: ABSENT_LLM_COMMAND,
-      };
-
-      const hookOptions = { cwd: repositoryDir, environment };
-
-      const expectedExitCode = 0;
-      const expectedWarning = "LLM unavailable";
-      const outcome = runHook(PRE_COMMIT_PATH, hookOptions);
-      const actualExitCode = outcome.status;
-      const actualHasWarning = outcome.stderr.includes(expectedWarning);
-
-      assert.equal(actualExitCode, expectedExitCode);
-      assert.ok(actualHasWarning);
-    } finally {
-      cleanup(repositoryDir);
-    }
-  });
-
-  it("exits 1 when the verdict stage blocks the commit", () => {
-    const repositoryDir = makeStagedRepository();
-
-    try {
-      const blockingNpxLines = [
-        'case "$*" in',
-        "  *--check*) exit 1 ;;",
-        "esac",
-        "printf '%s' 'review the staged diff'",
-      ];
-
-      const reviewLines = ["printf '%s' '{\"verdict\":\"BLOCK\"}'"];
-      const binDir = makeCommandShim(repositoryDir, "npx", blockingNpxLines);
-      makeCommandShim(repositoryDir, SHIM_LLM_COMMAND, reviewLines);
-      const shimmedPath = makeShimmedPath(binDir);
-      const environment = {
-        PATH: shimmedPath,
-        SDG_GATE_LLM: SHIM_LLM_COMMAND,
-      };
-
-      const hookOptions = { cwd: repositoryDir, environment };
-
-      const expectedExitCode = 1;
-      const outcome = runHook(PRE_COMMIT_PATH, hookOptions);
-      const actualExitCode = outcome.status;
-
-      assert.equal(actualExitCode, expectedExitCode);
-    } finally {
-      cleanup(repositoryDir);
-    }
-  });
 });
 
 describe("husky pre-commit, the secret scan", () => {
-  it("runs check-secrets before the opt-in review, only where the kit holds it", () => {
+  it("runs check-secrets only where the kit holds it", () => {
     const hookLines = fileSystem
       .readFileSync(PRE_COMMIT_PATH, "utf8")
       .split("\n");
@@ -206,7 +99,6 @@ describe("husky pre-commit, the secret scan", () => {
     const scanLine =
       "  node .ai/kit/tooling/scripts/check-secrets.mjs || exit 1";
 
-    const reviewLine = 'if [ -z "$SDG_GATE_LLM" ]; then';
     const expectedOrder = [
       "if [ -f .ai/kit/tooling/scripts/check-secrets.mjs ]; then",
       scanLine,
@@ -216,13 +108,7 @@ describe("husky pre-commit, the secret scan", () => {
       hookLines.includes(line),
     );
 
-    const actualScanBeforeReview =
-      hookLines.indexOf(scanLine) < hookLines.indexOf(reviewLine);
-
-    const expectedScanBeforeReview = true;
-
     assert.deepEqual(actualOrder, expectedOrder);
-    assert.equal(actualScanBeforeReview, expectedScanBeforeReview);
   });
 });
 

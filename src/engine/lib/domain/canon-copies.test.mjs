@@ -38,7 +38,6 @@ const REVIEW = "skills/review.md";
 const REVIEWER_ADAPTER = "tooling/agents/reviewer.claude-code.md";
 const VERSIONING = "skills/versioning.md";
 const CODE_STYLE = "skills/code-style.md";
-const SDG_RULES = "rules/sdg-rules.json";
 const NARRATIVE_HEURISTICS =
   "../engine/config/heuristics/narrative-heuristics.mjs";
 const LITE_PRINCIPLES = "instructions/flavors/lite/principles.md";
@@ -566,28 +565,13 @@ const CANON_COPIES = [
     ],
   },
   {
-    rule: "one banned-name list, the one in code-style.md, in the heuristic and the gate rules",
+    rule: "one banned-name list, the one in code-style.md, in the heuristic",
     sameNames: [
       [
         [CODE_STYLE, (text) => readBannedNames(text, "Banned abbreviations")],
         [NARRATIVE_HEURISTICS, readHeuristicAbbreviations],
       ],
-      [
-        [CODE_STYLE, (text) => readBannedNames(text, "Banned verbs")],
-        [SDG_RULES, (text) => readRuleBanned(text, "taboo-verbs")],
-      ],
-      [
-        [
-          CODE_STYLE,
-          (text) => [
-            ...readBannedNames(text, "Banned nouns"),
-            ...readBannedNames(text, "Banned abbreviations"),
-          ],
-        ],
-        [SDG_RULES, (text) => readRuleBanned(text, "taboo-nouns")],
-      ],
     ],
-    lacks: [[SDG_RULES, "allowed only for DOM event handlers"]],
     plant: [NARRATIVE_HEURISTICS, '  "fn",\n', ""],
   },
   {
@@ -1211,10 +1195,9 @@ function readTableNames(text, marker) {
 }
 
 /**
- * why: `code-style.md` is the one banned-name list. The heuristic, the gate
- * rules and the skill had drifted into three lists, so each copy is read and
- * compared to it. A name after "→" is the replacement, and a verb after ";"
- * is banned only in one use, so neither is part of the list.
+ * why: `code-style.md` is the one banned-name list, and the heuristic's copy had
+ * drifted from it, so the copy is read and compared. A name after "→" is the
+ * replacement, not a banned name.
  */
 function readBannedNames(text, label) {
   const line = text
@@ -1225,11 +1208,7 @@ function readBannedNames(text, label) {
     throw new Error(`code-style.md has no "${label}" line to read`);
   }
 
-  const listPart = line.split(";")[0];
-  const names = [...listPart.matchAll(/(?<!→ )`(\w+)`/g)].map(
-    (match) => match[1],
-  );
-
+  const names = [...line.matchAll(/(?<!→ )`(\w+)`/g)].map((match) => match[1]);
   return names;
 }
 
@@ -1238,13 +1217,6 @@ function readHeuristicAbbreviations(text) {
     text.match(/const BANNED_ABBREVIATIONS = \[([\s\S]*?)\]/)?.[1] ?? "";
 
   const names = [...listText.matchAll(/"(\w+)"/g)].map((match) => match[1]);
-  return names;
-}
-
-function readRuleBanned(text, ruleId) {
-  const rule = JSON.parse(text).rules.find((entry) => entry.id === ruleId);
-
-  const names = rule?.banned ?? [];
   return names;
 }
 

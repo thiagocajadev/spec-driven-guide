@@ -1,20 +1,13 @@
 #!/usr/bin/env sh
-# SDG Gate: pre-commit code review.
+# Checks what is being committed, before it enters the history.
 #
-# Stages: staged diff -> review prompt -> LLM CLI -> verdict.
-#
-# The review is opt-in. With SDG_GATE_LLM empty the hook stops after the secret
-# and dependency checks below, and no LLM reads the diff.
-#
-# why: husky runs every hook through `sh -e`, where a command substitution that
-# exits non-zero aborts the script before the fallback written below it can run.
-# Every external call here carries `|| VAR=$?` to keep its fallback reachable.
+# why: husky runs every hook through `sh -e`, which stops at the first failure.
+# `|| exit 1` makes each check refuse the commit under a plain `sh` too.
 #
 # Skip a single commit with: git commit --no-verify
 
 # why: a credential that reaches a commit stays in the history after it is
-# removed. The scan runs before the opt-in review, so it holds even while the
-# review is off. A project without the kit skips the line.
+# removed. A project without the kit skips the line.
 if [ -f .ai/kit/tooling/scripts/check-secrets.mjs ]; then
   node .ai/kit/tooling/scripts/check-secrets.mjs || exit 1
 fi
@@ -25,40 +18,3 @@ fi
 if [ -f .ai/kit/tooling/scripts/check-dependencies.mjs ]; then
   node .ai/kit/tooling/scripts/check-dependencies.mjs || exit 1
 fi
-
-# Review command. Uncomment one line, or export SDG_GATE_LLM in the environment.
-# Any CLI works: the gate only cares that stdout carries the JSON it asked for.
-# SDG_GATE_LLM="claude --output-format json"
-# SDG_GATE_LLM="codex exec"
-# SDG_GATE_LLM="ollama run qwen2.5-coder"
-SDG_GATE_LLM="${SDG_GATE_LLM:-}"
-
-if [ -z "$SDG_GATE_LLM" ]; then
-  exit 0
-fi
-
-DIFF=$(git diff --staged --diff-filter=AM)
-
-if [ -z "$DIFF" ]; then
-  exit 0
-fi
-
-PROMPT_EXIT=0
-PROMPT=$(printf '%s' "$DIFF" | npx --no-install spec-driven-guide gate --prompt) || PROMPT_EXIT=$?
-
-if [ "$PROMPT_EXIT" -ne 0 ] || [ -z "$PROMPT" ]; then
-  echo "  ⚠️  SDG Gate: could not build the review prompt (exit $PROMPT_EXIT). Skipping review." >&2
-  exit 0
-fi
-
-# why: unquoted on purpose. The value carries its own flags and has to word-split.
-LLM_EXIT=0
-REVIEW=$(printf '%s' "$PROMPT" | $SDG_GATE_LLM) || LLM_EXIT=$?
-
-# LLM unavailable is not a verdict, so never block a commit on infrastructure.
-if [ "$LLM_EXIT" -ne 0 ] || [ -z "$REVIEW" ]; then
-  echo "  ⚠️  SDG Gate: LLM unavailable (exit $LLM_EXIT). Skipping review." >&2
-  exit 0
-fi
-
-printf '%s' "$REVIEW" | npx --no-install spec-driven-guide gate --check

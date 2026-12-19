@@ -16,8 +16,6 @@ function parseCliArgs(argv) {
     bump: !argv.includes("--no-bump"),
     // why: null means unstated, so a re-install keeps what the manifest recorded.
     autoUpdate: argv.includes("--no-auto-update") ? false : null,
-    prompt: argv.includes("--prompt"),
-    check: argv.includes("--check"),
     isStrict: argv.includes("--strict"),
     isHygieneSkipped: argv.includes("--skip-hygiene"),
     requiredChecks: parseListArg(argv, "--require"),

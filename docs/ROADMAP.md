@@ -26,8 +26,9 @@ This document traces the evolution of **spec-driven-guide** from its foundation 
 | **v11.4**          | **ai-driven, Kept On**: `ai-driven on` keeps the mode until `guided` or `spec-driven`, remembered only in the local `session.md`, and the Phase Banner names it.                                                                                                                                                                                  | ✅ Shipped |
 | **v11.5 to v11.8** | **Limits a Hook Holds**: the limits of an ai-driven run are enforced by hooks, and a commit is refused when it stages a credential, an unknown dependency or a citation that leads nowhere.                                                                                                                                                       | ✅ Shipped |
 | **v12.x**          | **A Committed Kit and Two Lanes**: the kit is versioned with the project and audited against the release it pins, patches and minors can apply on their own, and a routine change takes one approval in the Fast Lane.                                                                                                                            | ✅ Shipped |
+| **v13.0**          | **No LLM in the Commit Hook**: the review of the staged diff and the CLI command `gate` left the package, and the CLI exits 1 on a command it does not know.                                                                                                                                                                                      | ✅ Shipped |
 
-> **Core is closed.** The CLI, the 5-phase protocol, the narrative heuristics, the gate and audit suite, and the `land:`-driven stack context together are the finished product.
+> **Core is closed.** The CLI, the 5-phase protocol, the narrative heuristics, the audit suite, and the `land:`-driven stack context together are the finished product.
 
 ---
 
@@ -140,6 +141,13 @@ The release came out of the 2026-11-18 `audit:` of the agent-skills ecosystem an
 - **Text measured by its result.** The [canon evaluation](reference/CANON-EVAL.md) scores what an agent delivers under each version of the kit.
 
 See [Migration to v12](guides/MIGRATION-v12.md).
+
+### v13.0: No LLM in the Commit Hook
+
+- **The review of the staged diff left the package**, with the CLI command `gate` that built its prompt and read its verdict. It was off by default. The review that stays is the fresh-context one, which reads the approved SPEC beside the diff.
+- **An unknown command fails.** The CLI used to exit 0 on a name it did not know, so a script with a typo passed.
+
+See [Migration to v13](guides/MIGRATION-v13.md).
 
 ---
 

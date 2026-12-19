@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+- **BREAKING: the CLI exits 1 on a command it does not know.** It exited 0, so a script with a typo passed, and `spec-driven-guide gate` would now have passed without reading anything. The message goes to stderr.
+
+### Removed
+
+- **BREAKING: the LLM review of the commit hook leaves the package, with the CLI command `gate`.** The shipped `pre-commit` keeps the secret and dependency checks and starts no LLM. The review was off by default; a project that never set `SDG_GATE_LLM` sees no change.
+  - **A hook copied before v13** keeps working. With the review turned on, it warns that it could not build the prompt and lets the commit through.
+  - **What to remove by hand**: [Migration to v13](docs/guides/MIGRATION-v13.md) names the lines.
+
 ### Fixed
 
 ## [12.5.1] - 2026-12-19

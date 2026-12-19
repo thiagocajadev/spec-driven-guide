@@ -101,10 +101,6 @@ The agent may only fetch enrichment from the official sources listed in `.ai/kit
 `npx spec-driven-guide` opens a menu. Its **Settings** entry offers the governance audit, an update that re-applies the saved choices, and a clear of the generated files. The same actions from the command line:
 
 ```bash
-npx spec-driven-guide gate       # Print how to run the gate (language-agnostic pre-commit)
-git diff --staged | npx spec-driven-guide gate --prompt | <llm-cli> | npx spec-driven-guide gate --check
-                                 # --prompt prints the review prompt; --check reads the verdict, exit 1 blocks;
-                                 # --strict, with --check, also fails when the verdict cannot be read
 npx spec-driven-guide review     # Detect drift between local rules and source engine
 npx spec-driven-guide@<pin> restore   # Repair .ai/kit/ to the release the manifest pins
 npx spec-driven-guide audit      # Run the governance audit; exits non-zero on any gap, never on a warning (⚠️)

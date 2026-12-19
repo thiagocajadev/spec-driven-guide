@@ -24,7 +24,7 @@ eol: `lf`, declared by `.gitattributes` (`* text=auto eol=lf`), `.editorconfig` 
 - Extracted from private monorepo (sdg-agents)
 - **Rename**: package, binary and repository are `spec-driven-guide`.
   `sdg-agents` is deprecated on npm and stays installable. `SDG` remains the
-  internal acronym: `sdg-*` commands, `sdg-rules.json`, `AGENTS.sdg.md` sidecar,
+  internal acronym: `sdg-*` commands, `AGENTS.sdg.md` sidecar,
   phase banner. GitHub topics, description and homepage are applied on the
   repository settings, not in a tracked file.
 - **SSOT**: `src/assets/skills/*` (skill units) + `src/assets/instructions/{commands,templates,flavors,competencies}` (non-skill rulesets). `.ai/kit/` is their installed copy, written by `init` and `update` and repaired by `restore`; a consumer commits it, while this repository, its source, keeps it out of git with its own `.gitignore` line and rebuilds it with `npm run dev -- init --quick`. Never edit it. `.ai/backlog/` is this project's own memory and is versioned.

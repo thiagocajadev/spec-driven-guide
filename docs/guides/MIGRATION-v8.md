@@ -2,7 +2,7 @@
 
 v8.0.0 changed the published name and nothing else. This page is for a project still installed under `sdg-agents`, the name the CLI carried through v7.0.1. The deprecation notice npm prints for `sdg-agents` points here.
 
-Installing today brings the latest release, not v8, so the later majors apply on the same run. Read [MIGRATION-v10.md](MIGRATION-v10.md), [MIGRATION-v11.md](MIGRATION-v11.md) and [MIGRATION-v12.md](MIGRATION-v12.md) after this page: v10 moved the installed files under `.ai/kit/`, v11 stopped writing `CLAUDE.md`, and v12 commits the kit with the project. The structural changes of v3 through v6 are recorded in [the changelog archive](../CHANGELOG-archive.md).
+Installing today brings the latest release, not v8, so the later majors apply on the same run. Read [MIGRATION-v10.md](MIGRATION-v10.md), [MIGRATION-v11.md](MIGRATION-v11.md), [MIGRATION-v12.md](MIGRATION-v12.md) and [MIGRATION-v13.md](MIGRATION-v13.md) after this page: v10 moved the installed files under `.ai/kit/`, v11 stopped writing `CLAUDE.md`, v12 commits the kit with the project, and v13 took the LLM review out of the commit hook. The structural changes of v3 through v6 are recorded in [the changelog archive](../CHANGELOG-archive.md).
 
 ## TL;DR
 

@@ -1,6 +1,6 @@
 # Migration v9 → v10
 
-> This page describes v10, and its command installs the latest release. Since v12 the kit is committed with the project, so skip the restore steps for clones and CI, and follow [MIGRATION-v12.md](MIGRATION-v12.md) next.
+> This page describes v10, and its command installs the latest release. Since v12 the kit is committed with the project, so skip the restore steps for clones and CI, and follow [MIGRATION-v12.md](MIGRATION-v12.md) and [MIGRATION-v13.md](MIGRATION-v13.md) next.
 
 `.ai/` used to hold two things that belong to different owners. v10 separates them, and the
 separation is what lets the copy the CLI writes leave version control.

@@ -68,7 +68,7 @@ node .ai/kit/tooling/scripts/check-scope.mjs
 ### `scripts/check-secrets.mjs`
 
 Refuses a commit whose staged added lines hold a credential. The shipped
-`husky/pre-commit` runs it first, before the opt-in review:
+`husky/pre-commit` runs it first:
 
 ```
 node .ai/kit/tooling/scripts/check-secrets.mjs
@@ -426,40 +426,10 @@ own the file and stop the refresh, edit that comment away.
 
 ### `husky/pre-commit`
 
-Runs `check-secrets.mjs` and `check-dependencies.mjs` first (above), then the
-SDG gate against staged changes, blocking commit on BLOCK violations. The gate chains the stages
-below, each feeding the next:
-
-```
-git diff --staged  →  spec-driven-guide gate --prompt  →  <llm-cli>  →  spec-driven-guide gate --check
-```
-
-**The review is opt-in.** `SDG_GATE_LLM` ships empty, and with an empty value
-the hook stops after the secret and dependency checks, and no LLM reviews the
-diff. Two ways to turn it on:
-
-- uncomment one of the example lines at the top of the hook, where `claude`,
-  `codex` and `ollama` sit as examples
-- export `SDG_GATE_LLM` in the environment, which enables the review in CI
-  without editing a copied file
-
-An uncommented line in the file wins over the environment. Any CLI works: the
-gate only requires that the review JSON reaches stdout. An agent CLI that wraps
-its output in an envelope (`{"type":"result","result":"…"}`) is unwrapped
-automatically.
-
-**Written for `sh -e`.** Husky runs every hook through `sh -e`, where a command
-substitution that exits non-zero aborts the script on the spot. Both external
-calls carry `|| VAR=$?` for that reason: without it, the fallback written three
-lines below each call is unreachable, and a missing CLI ends the commit with
-exit 127 and no message. Running a hook by hand with plain `sh` hides this,
-because an interactive shell rarely carries errexit.
-
-Failure modes are deliberately split. An unavailable LLM is infrastructure, not
-a verdict: the hook warns and lets the commit through. A verdict the gate cannot
-read is reported loudly and still exits 0 by default; add `--strict` to the
-`--check` stage to turn that into a hard failure, recommended in CI, where a
-silent pass is worse than a false alarm.
+Runs `check-secrets.mjs`, then `check-dependencies.mjs` (above), each only where
+the kit holds it, and refuses the commit when one of them does. It starts no LLM:
+a review of the diff belongs to the fresh-context reviewer of `skills/review.md`,
+before the commit.
 
 ### `husky/commit-msg`
 
@@ -484,10 +454,8 @@ Stays in the spec-driven-guide repository, not in the kit. Characterization test
 the way husky invokes them, inside a throwaway git repository with one staged
 file, and asserts the exit code.
 
-A `PATH` shim stands in for `npx` and for the review command, so the suite needs
-no network, no API key, and no LLM CLI installed. What it locks down is errexit
-resilience: review disabled exits 0 in silence, a failing prompt stage or an
-absent review command exits 0 with a warning, and a BLOCK verdict still exits 1.
+It needs no network and no API key. For `pre-commit` it holds the silent exit 0
+in a project without the kit, and the order of the two checks.
 
 ### `github-actions/release-please.yml`
 
@@ -757,8 +725,7 @@ Copy the two hooks. Their test, `husky-hooks.test.mjs`, stays in the
 spec-driven-guide repository, whose `npm test` runs it against these files.
 
 Both hooks run unchanged on husky 9 and on v10. From the first commit, `pre-commit`
-refuses a staged credential or an unknown dependency. The LLM review waits until
-`SDG_GATE_LLM` carries a command.
+refuses a staged credential or an unknown dependency.
 
 ### Activate derived versioning (GitHub Actions)
 
