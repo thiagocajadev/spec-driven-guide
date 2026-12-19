@@ -630,7 +630,7 @@ describe("InstructionAssembler", () => {
         .sort();
 
       const expectedUnstopped = [
-        "- `end:` → `.ai/kit/commands/sdg-end.md` → Execute Phase END",
+        "- `end:` → `.ai/kit/commands/sdg-end.md` → Execute Phase END, or its Release on a request to release",
       ];
 
       const actualUnstopped = routeLines.filter(
@@ -790,8 +790,13 @@ describe("InstructionAssembler", () => {
      * why: raised from 3840 by the E12 fix run (2026-12-13), under the same
      * standing approval. The router's first line covers a kit that is
      * committed or kept out: 3849, rounded to the next ten.
+     *
+     * why: raised from 3850 by the fast-lane run (2026-12-18), with the
+     * developer's approval by name. The router decides the lane, because a
+     * file loaded to decide it would cost what the lane saves, and it sends a
+     * request to release to `sdg-end.md`: 4166, rounded to the next ten.
      */
-    const TOKEN_BUDGET_BYTES = 3850;
+    const TOKEN_BUDGET_BYTES = 4170;
 
     it(`should stay under ${TOKEN_BUDGET_BYTES} bytes`, () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);

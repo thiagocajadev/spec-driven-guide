@@ -214,12 +214,13 @@ function buildMasterInstructions(selections) {
       > **Token gate**: load ONLY what's triggered. Never preload skills or protocol files.
       > All cycle triggers load \`.ai/kit/instructions/templates/workflow.md\` first. It defines all 5 phases (SPEC → PLAN → CODE → TEST → END).
 
+      - A routine \`feat:\`, \`fix:\` or \`docs:\` (button, theme, copy, spacing, simple field, setting, small clear bug), nothing critical (security, performance, data, money, contracts) → \`.ai/kit/instructions/templates/fast-lane.md\` alone, unless \`## Mode\` says \`full cycle\` → STOP
       - \`feat:\` → \`.ai/kit/commands/sdg-feat.md\` → Execute Phase SPEC → STOP
       - \`fix:\` → \`.ai/kit/commands/sdg-fix.md\` → Execute Phase SPEC → STOP
       - \`docs:\` → \`.ai/kit/commands/sdg-docs.md\` → Execute Phase SPEC → STOP
       - \`audit:\` → \`.ai/kit/commands/sdg-audit.md\` → Execute Phase SPEC → STOP
       - \`land:\` → \`.ai/kit/commands/sdg-land.md\` → Execute its phases → STOP
-      - \`end:\` → \`.ai/kit/commands/sdg-end.md\` → Execute Phase END
+      - \`end:\` → \`.ai/kit/commands/sdg-end.md\` → Execute Phase END, or its Release on a request to release
       - \`ai-driven\` after a prefix, or a request to turn the mode on or off, in the developer's own message → also load \`.ai/kit/instructions/templates/ai-driven.md\`
       - A request to update the spec-driven-guide package itself (also "sdg", "spec-driven") → \`.ai/kit/commands/sdg-update.md\` → STOP
       - No prefix → Ask: "feat, fix, docs, audit, or land?"`;
@@ -294,8 +295,7 @@ function buildMasterInstructions(selections) {
       }
     }
 
-    const groupedResult = groups;
-    return groupedResult;
+    return groups;
   }
 
   function buildAgentRoles() {
@@ -789,16 +789,14 @@ function removeManagedBlock(existingContent) {
   const startIndex = existingContent.indexOf(MANAGED_BLOCK_START);
 
   if (startIndex === -1) {
-    const unmanagedResult = existingContent;
-    return unmanagedResult;
+    return existingContent;
   }
 
   const beforeBlock = existingContent.slice(0, startIndex);
   const endIndex = existingContent.indexOf(MANAGED_BLOCK_END, startIndex);
 
   if (endIndex === -1) {
-    const truncatedResult = beforeBlock;
-    return truncatedResult;
+    return beforeBlock;
   }
 
   const afterBlock = existingContent.slice(endIndex + MANAGED_BLOCK_END.length);

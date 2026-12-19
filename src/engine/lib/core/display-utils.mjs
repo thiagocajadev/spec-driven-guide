@@ -13,9 +13,7 @@ function displayName(flavorKey) {
 
   const key = flavorKey || "none";
   const resolvedName = PRESET_DISPLAY_NAMES[key] ?? key;
-
-  const displayNameResult = resolvedName;
-  return displayNameResult;
+  return resolvedName;
 }
 
 /**

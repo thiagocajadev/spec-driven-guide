@@ -134,24 +134,6 @@ const CLI_PACKAGE_ROOT = path.resolve(
   "..",
 );
 
-function resolveRealPath(targetPath) {
-  try {
-    const realPath = fileSystem.realpathSync.native(targetPath);
-    return realPath;
-  } catch {
-    const resolvedPath = path.resolve(targetPath);
-    return resolvedPath;
-  }
-}
-
-// why: Windows paths compare without case; elsewhere case is part of the name.
-function normalizeForComparison(realPath) {
-  const comparablePath =
-    process.platform === "win32" ? realPath.toLowerCase() : realPath;
-
-  return comparablePath;
-}
-
 function isMaintainerMode() {
   const projectRoot = process.cwd();
   const isCliCheckout =
@@ -164,6 +146,24 @@ function isMaintainerMode() {
   const hasAssets = fileSystem.existsSync(assetsPath);
   const maintainerMode = isCliCheckout && isFrameworkPackage && hasAssets;
   return maintainerMode;
+}
+
+// why: Windows paths compare without case; elsewhere case is part of the name.
+function normalizeForComparison(realPath) {
+  const comparablePath =
+    process.platform === "win32" ? realPath.toLowerCase() : realPath;
+
+  return comparablePath;
+}
+
+function resolveRealPath(targetPath) {
+  try {
+    const realPath = fileSystem.realpathSync.native(targetPath);
+    return realPath;
+  } catch {
+    const resolvedPath = path.resolve(targetPath);
+    return resolvedPath;
+  }
 }
 
 export const FsUtils = {

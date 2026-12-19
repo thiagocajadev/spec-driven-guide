@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A routine change takes one stop.** The protocol asked for four approvals whatever the size, so a button or a one-line setting paid for a package, a review and an END of its own. A `feat:`, `fix:` or `docs:` that is routine, small and touches nothing critical now loads `fast-lane.md` alone: a three-line SPEC with the change, the files, and the check with its commit subject, and the developer's ok covers the change and its local commit. Hooks, lint, tests, the gate and `check-scope` still run. Security, performance, stored data, money, a new dependency or a public contract keep the full cycle, and a change that outgrows the lane stops and opens it. A developer who wants the full cycle every time says so, and `## Mode` in the local `session.md` holds it for that developer only. The lane loads under 8 KB of instructions, 20 KB when the change adds logic, where a full cycle loads about 67 KB; a test caps it.
+
+### Changed
+
+- **Two Form checks read the syntax tree instead of the text.** `Narrative Siblings` counted functions per file and `Explaining Returns` asked for a const above every return, so code split into files to pass a count and grew consts that only renamed a variable. `local/stepdown` now asks that a helper with one caller sit below it, and `local/explaining-return` refuses logic in a `return` and also the const that only renames what it returns; a name, a property path or a literal returns as it is. Both reach a project that uses the ESLint recipe as warnings, so an update breaks no lint, and `audit` says only that recipe checks those two items. In this repository they simplified 38 returns and moved 10 functions.
+
+- **A version ships when the maintainer asks for it, and a release is whole.** On `release: manual` every cycle that wrote a changelog entry ended in a bump, so a version counted cycles instead of marking a decision to ship. Cycles now end in a plain commit, entries gather under `[Unreleased]`, and `audit` reports how many wait instead of failing on them. `end: release` runs the bump over the commits since the last tag, proposes one release commit, tags it, and closes with the push and publish commands to run together. A breaking change waits in the backlog for a batch worth one migration; a security fix with no compatible form ships at once. On `derived` nothing changes: CI still computes the version.
+
 ### Fixed
 
 ## [12.3.1] - 2026-12-16

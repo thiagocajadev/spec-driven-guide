@@ -36,8 +36,7 @@ function checkHygiene(projectRoot, { isHygieneSkipped = false } = {}) {
 
   results.isFailure = results.lint === "FAIL" || results.test === "FAIL";
 
-  const finalHygieneResults = results;
-  return finalHygieneResults;
+  return results;
 }
 
 /**

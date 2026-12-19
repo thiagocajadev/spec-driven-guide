@@ -26,7 +26,7 @@ const GUARDED_CEILINGS = [
     file: "src/assets/tooling/scripts/recall-backlog.mjs",
     constant: "OUTPUT_BUDGET_BYTES",
   },
-  ...["AUDIT", "DOCS", "END", "FEAT", "FIX", "LAND", "UPDATE"].map(
+  ...["AUDIT", "DOCS", "END", "FAST_LANE", "FEAT", "FIX", "LAND", "UPDATE"].map(
     (prefix) => ({
       file: "src/engine/lib/domain/routed-load-budget.test.mjs",
       constant: `${prefix}_LOAD_BUDGET_BYTES`,

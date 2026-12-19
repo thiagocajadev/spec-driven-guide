@@ -97,8 +97,13 @@ import { LoadMeasure } from "./load-measure.mjs";
  * standing approval. The router's first line covers a kit that is committed
  * or kept out, and `workflow.md` maps `refactor:` to `### Changed` and
  * states where END writes `tasks.md`: 34686, rounded to the next ten.
+ *
+ * why: raised from 34690 by the fast-lane run (2026-12-18), with the
+ * developer's approval by name. The router routes a routine change,
+ * `workflow.md` says the lane exists, and `code-style.md` lists the two lint
+ * rules that replaced text heuristics: 35942, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 34690;
+const PHASE_CODE_BUDGET_BYTES = 35950;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

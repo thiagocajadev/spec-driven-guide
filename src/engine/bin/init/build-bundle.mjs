@@ -116,8 +116,7 @@ async function buildInteractive(targetDirectory, options) {
         process.stdout.write(errorNotice);
       }
 
-      const interactionResult = result;
-      return interactionResult;
+      return result;
     }
   }
 }
@@ -151,8 +150,7 @@ async function processExecutionStep(state, targetDirectory, options) {
 async function processSelectionPhase(state, targetDirectory) {
   const selectionResult = await gatherUserSelections(targetDirectory);
   if (selectionResult.isFailure) {
-    const selectionFailure = selectionResult;
-    return selectionFailure;
+    return selectionResult;
   }
 
   state.userSelections = selectionResult.value;

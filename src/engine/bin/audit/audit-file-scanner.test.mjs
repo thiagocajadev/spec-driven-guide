@@ -94,7 +94,7 @@ describe("AuditFileScanner.MAINTAINER_SCAN_EXEMPTIONS", () => {
   it("reports an exemption whose reason is empty", () => {
     const unexplained = {
       file: "src/assets/tooling/hooks/git-guard.mjs",
-      heuristic: "Explaining Returns",
+      heuristic: "Vertical Density",
       reason: "  ",
     };
 
@@ -131,7 +131,7 @@ describe("AuditFileScanner.MAINTAINER_SCAN_EXEMPTIONS", () => {
     const expectedVerdicts = [true, false, false];
     const actualVerdicts = [
       AuditFileScanner.isExempt(exemptPath, exemption.heuristic),
-      AuditFileScanner.isExempt(exemptPath, "Explaining Returns"),
+      AuditFileScanner.isExempt(exemptPath, "Vertical Density"),
       AuditFileScanner.isExempt(otherPath, exemption.heuristic),
     ];
 

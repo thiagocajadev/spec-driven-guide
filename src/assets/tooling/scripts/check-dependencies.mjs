@@ -352,8 +352,7 @@ function parseBlobBatch(batchOutput, objectNames) {
     offset = contentStart + size + 1;
   }
 
-  const parsedBlobs = blobs;
-  return parsedBlobs;
+  return blobs;
 }
 
 function decodeBytes(byteText) {

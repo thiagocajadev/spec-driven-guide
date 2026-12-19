@@ -148,8 +148,7 @@ function readEditorconfigEol(editorconfigText) {
     }
   }
 
-  const declaredEol = editorconfigEol;
-  return declaredEol;
+  return editorconfigEol;
 }
 
 function renderManagedBlock(eol) {

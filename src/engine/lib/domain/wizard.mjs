@@ -58,8 +58,7 @@ async function gatherUserSelections(targetDirectory = process.cwd()) {
     const stepResult = await dispatchWizardStep(step, context);
 
     if (stepResult.isFailure) {
-      const stepFailure = stepResult;
-      return stepFailure;
+      return stepResult;
     }
 
     if (stepResult.value.mode === "quick") {
@@ -176,8 +175,7 @@ function buildQuickSetup() {
     },
   });
 
-  const quickResult = quickSetupResult;
-  return quickResult;
+  return quickSetupResult;
 }
 
 async function promptArchitectureFlavor(context) {

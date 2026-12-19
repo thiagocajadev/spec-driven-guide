@@ -1,5 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import eslintConfig from "../../../eslint.config.mjs";
+import { sdgEslintConfig } from "../../assets/tooling/eslint-config/snippet.mjs";
 import { NARRATIVE_CHECKLIST, parseWorkChecklist } from "./governance.mjs";
 
 const EXPECT_PASS = true;
@@ -20,15 +22,15 @@ describe("governance.NARRATIVE_CHECKLIST", () => {
     assert.equal(actualChecklistSize, expectedChecklistSize, failureMessage);
   });
 
-  it("maps every label to a strategy or explicit placeholder (no orphan rules)", () => {
+  it("maps every label to a heuristic or to a lint rule (no orphan rules)", () => {
     const orphanRules = NARRATIVE_CHECKLIST.filter(
-      (rule) => rule.heuristic === null,
+      (rule) => rule.heuristic === null && rule.lintRule === null,
     );
 
     const orphanLabels = orphanRules.map((rule) => rule.label);
     const actualOrphanCount = orphanRules.length;
     const expectedOrphanCount = 0;
-    const failureMessage = `every checklist label must have a strategy mapping (Bug Y/Z regression). Orphans: ${orphanLabels.join(", ")}`;
+    const failureMessage = `every checklist label must name what checks it. Orphans: ${orphanLabels.join(", ")}`;
 
     assert.equal(actualOrphanCount, expectedOrphanCount, failureMessage);
   });
@@ -40,6 +42,32 @@ describe("governance.NARRATIVE_CHECKLIST", () => {
     ).map((rule) => rule.label);
 
     assert.deepEqual(actualUnscoped, expectedUnscoped);
+  });
+
+  it("leaves to ESLint only labels whose rule this repository and the snippet turn on", () => {
+    const lintedRules = NARRATIVE_CHECKLIST.filter((rule) => rule.lintRule).map(
+      (rule) => rule.lintRule,
+    );
+
+    const repositoryRules = Object.assign(
+      {},
+      ...eslintConfig.filter((entry) => !entry.files).map(({ rules }) => rules),
+    );
+
+    const expectedRules = ["local/stepdown", "local/explaining-return"];
+    const actualRules = lintedRules;
+
+    const expectedSeverities = ["error", "error"];
+    const actualSeverities = lintedRules.map((name) => repositoryRules[name]);
+
+    const expectedShipped = ["warn", "warn"];
+    const actualShipped = lintedRules.map(
+      (name) => sdgEslintConfig.rules[name],
+    );
+
+    assert.deepEqual(actualRules, expectedRules);
+    assert.deepEqual(actualSeverities, expectedSeverities);
+    assert.deepEqual(actualShipped, expectedShipped);
   });
 
   it("exposes Pure entry point, Explaining Returns, and Boolean prefix as enforced rules", () => {
@@ -162,111 +190,6 @@ describe("governance.validateNamingDiscipline (No framework abbreviations)", () 
     const source = [
       "// req is fine here",
       "const payload = request.body;",
-    ].join("\n");
-
-    const expectedPass = EXPECT_PASS;
-
-    const actualPass = rule.heuristic(source).pass;
-
-    assert.equal(actualPass, expectedPass);
-  });
-});
-
-describe("governance.validateExplainingReturns (No Logic in Return)", () => {
-  const rule = findRule("Explaining Returns");
-
-  it("classifies ternary in return", () => {
-    const source = [
-      "// header",
-      "// header",
-      "function pick(flag) {",
-      '  return flag ? "yes" : "no";',
-      "}",
-    ].join("\n");
-
-    const result = rule.heuristic(source);
-    const actualPass = result.pass;
-    const actualReason = result.reason;
-    const expectedReasonPattern = /Ternary in return/;
-
-    assert.equal(actualPass, EXPECT_FAIL);
-    assert.match(actualReason, expectedReasonPattern);
-  });
-
-  it("classifies template literal in return", () => {
-    const source = [
-      "// header",
-      "// header",
-      "function greet(user) {",
-      "  return `Hello ${user.name}`;",
-      "}",
-    ].join("\n");
-
-    const result = rule.heuristic(source);
-    const actualPass = result.pass;
-    const actualReason = result.reason;
-    const expectedReasonPattern = /Template literal in return/;
-
-    assert.equal(actualPass, EXPECT_FAIL);
-    assert.match(actualReason, expectedReasonPattern);
-  });
-
-  it("classifies arithmetic in return", () => {
-    const source = [
-      "// header",
-      "// header",
-      "function sum(a, b) {",
-      "  return a + b;",
-      "}",
-    ].join("\n");
-
-    const result = rule.heuristic(source);
-    const actualPass = result.pass;
-    const actualReason = result.reason;
-    const expectedReasonPattern = /Arithmetic in return/;
-
-    assert.equal(actualPass, EXPECT_FAIL);
-    assert.match(actualReason, expectedReasonPattern);
-  });
-
-  it("classifies constructor in return", () => {
-    const source = [
-      "// header",
-      "// header",
-      "function build(name) {",
-      "  return new User(name);",
-      "}",
-    ].join("\n");
-
-    const result = rule.heuristic(source);
-    const actualPass = result.pass;
-    const actualReason = result.reason;
-    const expectedReasonPattern = /Constructor in return/;
-
-    assert.equal(actualPass, EXPECT_FAIL);
-    assert.match(actualReason, expectedReasonPattern);
-  });
-
-  it("accepts named const before return", () => {
-    const source = [
-      "function sum(a, b) {",
-      "  const total = a + b;",
-      "  return total;",
-      "}",
-    ].join("\n");
-
-    const expectedPass = EXPECT_PASS;
-
-    const actualPass = rule.heuristic(source).pass;
-
-    assert.equal(actualPass, expectedPass);
-  });
-
-  it("accepts void-terminator (bare side-effect call)", () => {
-    const source = [
-      "function log(message) {",
-      "  console.log(message);",
-      "}",
     ].join("\n");
 
     const expectedPass = EXPECT_PASS;

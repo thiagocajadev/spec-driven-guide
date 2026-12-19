@@ -646,19 +646,21 @@ export default [
 
 **Rules included:**
 
-| Rule                                    | Coverage                                                                   |
-| :-------------------------------------- | :------------------------------------------------------------------------- |
-| `curly: all`                            | Every `if`/`else`/`for`/`while` body must use `{ }`                        |
-| `local/semantic-spacing`                | Blank line required after multiline statement in non-trivial functions     |
-| `local/no-boolean-comparison`           | `value === true/false` → `value` / `!value`                                |
-| `local/no-inline-assert`                | Named `actual*` / `expected*` identifiers on both sides of every assertion |
-| `local/blank-before-assertion`          | Blank line before the first assertion in a block (test files only)         |
-| `local/duplicate-consecutive-statement` | Two adjacent statements with identical source text                         |
-| `no-nested-ternary`                     | A ternary inside a ternary                                                 |
-| `multiline-ternary`                     | A ternary that spans lines puts each branch on its own line                |
-| `operator-linebreak`                    | Operators end the line, except `?` and `:`, which start it                 |
-| `padding-line-between-statements`       | Blank line required before/after function declarations                     |
-| `prettier`                              | Formatting, through `eslint-plugin-prettier` and the `.prettierrc`         |
+| Rule                                    | Coverage                                                                       |
+| :-------------------------------------- | :----------------------------------------------------------------------------- |
+| `curly: all`                            | Every `if`/`else`/`for`/`while` body must use `{ }`                            |
+| `local/semantic-spacing`                | Blank line required after multiline statement in non-trivial functions         |
+| `local/no-boolean-comparison`           | `value === true/false` → `value` / `!value`                                    |
+| `local/no-inline-assert`                | Named `actual*` / `expected*` identifiers on both sides of every assertion     |
+| `local/blank-before-assertion`          | Blank line before the first assertion in a block (test files only)             |
+| `local/duplicate-consecutive-statement` | Two adjacent statements with identical source text                             |
+| `local/explaining-return`               | Logic in a `return`, and a `const` that only renames what it returns (warning) |
+| `local/stepdown`                        | A top-level function with one caller, declared above that caller (warning)     |
+| `no-nested-ternary`                     | A ternary inside a ternary                                                     |
+| `multiline-ternary`                     | A ternary that spans lines puts each branch on its own line                    |
+| `operator-linebreak`                    | Operators end the line, except `?` and `:`, which start it                     |
+| `padding-line-between-statements`       | Blank line required before/after function declarations                         |
+| `prettier`                              | Formatting, through `eslint-plugin-prettier` and the `.prettierrc`             |
 
 Or ask your agent: "wire the SDG ESLint rules into my eslint.config.mjs."
 

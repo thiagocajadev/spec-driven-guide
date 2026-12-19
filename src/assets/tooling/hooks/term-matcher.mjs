@@ -1,7 +1,6 @@
 /**
  * Matches one lexicon term inside a line on Unicode word boundaries, for
- * `writing-lint.mjs`. A module of its own because the lint's matcher grew
- * past what one file holds under the audit's Narrative Siblings check.
+ * `writing-lint.mjs`.
  */
 
 /**

@@ -197,6 +197,12 @@ The agent **stops and waits for you** at each ⏸ below. After TEST it reports w
   END     the delivery        changelog, backlog, commit    ⏸  you approve the commit
 ```
 
+### Fast lane
+
+A routine request takes one stop instead of four: a button, a theme, a color, a text, spacing, a simple form field, a setting, a small bug with a clear cause. The agent answers with a three-line SPEC (the change, the files, the check with its commit message), and your ok applies it and commits it locally. Hooks, lint, tests and the scope check still run.
+
+Anything critical takes the full cycle: security, performance, stored data, money, a new dependency or a public contract. So does a change that outgrows the lane halfway. Reply `full` to get the whole cycle once, or say "always the full cycle" to turn the lane off; the choice stays in your local `session.md` and changes nothing for your team. The rules in full: [`fast-lane.md`](src/assets/instructions/templates/fast-lane.md).
+
 For each phase, its rules and a diagram of the gates and loops, see [Spec-Driven Guide](docs/concepts/SPEC-DRIVEN-GUIDE.md).
 
 ### ai-driven mode

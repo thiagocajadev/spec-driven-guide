@@ -100,8 +100,7 @@ function getFilesRecursive(baseDir, filterFn) {
 
   walk(baseDir);
 
-  const collectedFiles = files;
-  return collectedFiles;
+  return files;
 }
 
 export const AuditFileScanner = {

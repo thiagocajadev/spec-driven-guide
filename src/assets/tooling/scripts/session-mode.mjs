@@ -123,8 +123,7 @@ function readSections(text) {
     }
   }
 
-  const sectionsByHeading = sections;
-  return sectionsByHeading;
+  return sections;
 }
 
 export const SessionMode = {

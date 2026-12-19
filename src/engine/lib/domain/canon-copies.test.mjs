@@ -19,6 +19,8 @@ const ROUTER_TEXT = InstructionAssembler.buildMasterInstructions({
 
 const WORKFLOW = "instructions/templates/workflow.md";
 const AI_DRIVEN = "instructions/templates/ai-driven.md";
+const FAST_LANE = "instructions/templates/fast-lane.md";
+const SDG_END = "instructions/commands/sdg-end.md";
 const AGENT_ROLES = "instructions/templates/agent-roles.md";
 const SESSION_TEMPLATE = "instructions/templates/backlog/session.md";
 const TASKS_TEMPLATE = "instructions/templates/backlog/tasks.md";
@@ -113,6 +115,66 @@ const CANON_COPIES = [
       ],
     ],
     plant: [VERSIONING, "The one exception is", "There is no exception, not"],
+  },
+  {
+    rule: "the fast lane's one stop, which approves the change and its commit message",
+    contains: [
+      [
+        FAST_LANE,
+        "That ok approves this change and this commit message, never a push.",
+      ],
+      [WORKFLOW, "A fast-lane SPEC carries the message its ok approves."],
+      [AI_DRIVEN, "A routine change still takes the fast lane"],
+      [README, "your ok applies it and commits it locally"],
+    ],
+    plant: [FAST_LANE, "never a push", "and its push"],
+  },
+  {
+    rule: "what keeps a change out of the fast lane",
+    contains: [
+      [
+        ROUTER,
+        "nothing critical (security, performance, data, money, contracts)",
+      ],
+      [FAST_LANE, "**Nothing critical**: no security"],
+      [FAST_LANE, "performance (a hot path, a query, a loop over user data)"],
+      [FAST_LANE, "`land:` and `audit:` never enter."],
+      [FAST_LANE, "The ok does not carry over."],
+      [README, "Anything critical takes the full cycle"],
+    ],
+    plant: [ROUTER, "security, performance, data", "security, data"],
+  },
+  {
+    rule: "the developer's choice of the full cycle",
+    contains: [
+      [ROUTER, "unless `## Mode` says `full cycle`"],
+      [FAST_LANE, "Write `full cycle, until turned off, <date>,"],
+      [SESSION_TEMPLATE, "A `full cycle, until turned off, <date>,"],
+    ],
+    plant: [SESSION_TEMPLATE, "full cycle, until", "no lane, until"],
+  },
+  {
+    rule: "the release the developer asks for, with its subject, tag and publish",
+    contains: [
+      [VERSIONING, "`<type>: release v<major.minor.patch> - <description>`"],
+      [SDG_END, "`<type>: release v<version> - <description>`"],
+      [WORKFLOW, "No cycle bumps the version"],
+      [FAST_LANE, "The version waits for a release the developer asks for."],
+      [SDG_END, "**A cycle ends in a commit, never in a version.**"],
+      [SDG_END, "Run the `bump` command from `context.md` with `auto`"],
+      [VERSIONING, '`git tag -a v<version> -m "<subject>"`'],
+      [
+        VERSIONING,
+        "**A release is whole: its tag and its publish, in one step.**",
+      ],
+      [SDG_END, "Close with the push and publish commands"],
+      [VERSIONING, "**A MAJOR waits for a batch.**"],
+    ],
+    plant: [
+      WORKFLOW,
+      "No cycle bumps the version",
+      "Each cycle bumps the version",
+    ],
   },
   {
     rule: "the review trigger",
@@ -1201,7 +1263,7 @@ function isWordPrefixPair(sectionWords, referenceWords) {
 
 function readConfiguredRules(text) {
   const configuredRules = [
-    ...text.matchAll(/^\s+'?([\w/-]+)'?: \[?\s*'error'/gm),
+    ...text.matchAll(/^\s+'?([\w/-]+)'?: \[?\s*'(?:error|warn)'/gm),
   ].map((match) => match[1]);
 
   return configuredRules;

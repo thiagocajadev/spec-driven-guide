@@ -70,14 +70,23 @@ import { LoadMeasure } from "./load-measure.mjs";
  * 19578. `sdg-fix.md` notes the slowness the root-cause analysis meets as
  * findings for a cycle of their own: fix 19990. Each is rounded up to the
  * next ten.
+ *
+ * why: every route re-measured by the fast-lane run (2026-12-18), with the
+ * developer's approval by name. The router and `workflow.md` route a routine
+ * change to `fast-lane.md`, and `sdg-end.md` gains the release the developer
+ * asks for, with the batch of breaking changes in `versioning.md`: audit
+ * 21196, docs 45630, end 51937, feat 20266, fix 20665, land 53593, update
+ * 7890, each rounded up to the next ten. The lane itself loads 7701, the
+ * router and one file.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 20510;
-const DOCS_LOAD_BUDGET_BYTES = 44950;
-const END_LOAD_BUDGET_BYTES = 49500;
-const FEAT_LOAD_BUDGET_BYTES = 19580;
-const FIX_LOAD_BUDGET_BYTES = 19990;
-const LAND_LOAD_BUDGET_BYTES = 52870;
-const UPDATE_LOAD_BUDGET_BYTES = 7580;
+const AUDIT_LOAD_BUDGET_BYTES = 21200;
+const DOCS_LOAD_BUDGET_BYTES = 45630;
+const END_LOAD_BUDGET_BYTES = 51940;
+const FAST_LANE_LOAD_BUDGET_BYTES = 7710;
+const FEAT_LOAD_BUDGET_BYTES = 20270;
+const FIX_LOAD_BUDGET_BYTES = 20670;
+const LAND_LOAD_BUDGET_BYTES = 53600;
+const UPDATE_LOAD_BUDGET_BYTES = 7890;
 
 const CYCLE_LOAD_BUDGETS = {
   audit: AUDIT_LOAD_BUDGET_BYTES,
@@ -92,6 +101,29 @@ const ROUTED_LOAD_BUDGETS = {
   ...CYCLE_LOAD_BUDGETS,
   update: UPDATE_LOAD_BUDGET_BYTES,
 };
+
+describe("Fast lane load budget", () => {
+  it(`loads at most ${FAST_LANE_LOAD_BUDGET_BYTES} bytes for a routine change`, () => {
+    const expectedMaxBytes = FAST_LANE_LOAD_BUDGET_BYTES;
+    const actualBytes = LoadMeasure.measureFastLaneLoad();
+
+    const isWithinBudget = actualBytes <= expectedMaxBytes;
+    const budgetMessage = `The fast lane loads ${actualBytes} bytes (budget: ${expectedMaxBytes}).`;
+
+    assert.ok(isWithinBudget, budgetMessage);
+  });
+
+  it("costs less than half of any full cycle's opening", () => {
+    const laneBytes = LoadMeasure.measureFastLaneLoad();
+
+    const expectedHeavier = ["feat", "fix", "docs"];
+    const actualHeavier = expectedHeavier.filter(
+      (prefix) => LoadMeasure.measureRoutedLoad(prefix) > laneBytes * 2,
+    );
+
+    assert.deepEqual(actualHeavier, expectedHeavier);
+  });
+});
 
 describe("Routed load budgets", () => {
   for (const [prefix, budgetBytes] of Object.entries(ROUTED_LOAD_BUDGETS)) {

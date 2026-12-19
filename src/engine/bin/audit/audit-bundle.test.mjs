@@ -24,28 +24,17 @@ const PASSED_ICON = "✅";
 const PENDING_NARRATIVE =
   "- **`npm run gate` passes `npm audit` again.** The lockfile moved.";
 
+/**
+ * why: a commit records a change and a version is a decision to ship, so an
+ * entry may wait under [Unreleased] on any branch. The audit used to fail on
+ * it outside an ai-driven branch, which forced a release out of every cycle.
+ */
 describe("AuditRunner.judgePendingNarrative", () => {
-  it("fails a pending narrative on the default branch, where the bump belongs", () => {
-    const branchName = "main";
-
-    const expectedIsFailure = true;
-    const actual = judgePendingNarrative(PENDING_NARRATIVE, branchName);
-    const actualIsFailure = actual.isFailure;
-
-    assert.equal(actualIsFailure, expectedIsFailure);
-  });
-
-  /**
-   * why: the ai-driven mode holds the bump for the developer until the final
-   * report, so every commit on its branch carries a pending [Unreleased]. A
-   * failure there turned the gate red on every ai-driven commit.
-   */
-  it("reports a pending narrative on an ai-driven branch as pending, not as a failure", () => {
-    const branchName = "ai-driven/npm-audit-dev-deps";
-
+  it("reports entries that wait for a release as pending, never as a failure", () => {
     const expectedIsFailure = false;
     const expectedIsPending = true;
-    const actual = judgePendingNarrative(PENDING_NARRATIVE, branchName);
+
+    const actual = judgePendingNarrative(PENDING_NARRATIVE);
     const actualIsFailure = actual.isFailure;
     const actualIsPending = actual.isPending;
 
@@ -53,42 +42,30 @@ describe("AuditRunner.judgePendingNarrative", () => {
     assert.equal(actualIsPending, expectedIsPending);
   });
 
-  it("does not exempt a branch that only contains the ai-driven name", () => {
-    const branchName = "feature/ai-driven/npm-audit";
+  it("counts the entries, so a batch that grows is visible", () => {
+    const entryWithSecondParagraph = `${PENDING_NARRATIVE}\n\n  A second paragraph.`;
+    const twoEntries = `${entryWithSecondParagraph}\n\n${PENDING_NARRATIVE}`;
 
-    const expectedIsFailure = true;
-    const actual = judgePendingNarrative(PENDING_NARRATIVE, branchName);
-    const actualIsFailure = actual.isFailure;
+    const expectedReason = /pending: 2 changelog/;
+    const actualReason = judgePendingNarrative(twoEntries).reason;
 
-    assert.equal(actualIsFailure, expectedIsFailure);
+    assert.match(actualReason, expectedReason);
   });
 
-  it("does not exempt a bare ai-driven branch, which is not the mode's namespace", () => {
-    const branchName = "ai-driven";
+  it("counts a changelog written in paragraphs as one entry, never zero", () => {
+    const paragraph = "The export keeps its accents.";
 
-    const expectedIsFailure = true;
-    const actual = judgePendingNarrative(PENDING_NARRATIVE, branchName);
-    const actualIsFailure = actual.isFailure;
+    const expectedReason = /pending: 1 changelog/;
+    const actualReason = judgePendingNarrative(paragraph).reason;
 
-    assert.equal(actualIsFailure, expectedIsFailure);
-  });
-
-  it("still fails when git cannot name the branch", () => {
-    const unknownBranchName = "";
-
-    const expectedIsFailure = true;
-    const actual = judgePendingNarrative(PENDING_NARRATIVE, unknownBranchName);
-    const actualIsFailure = actual.isFailure;
-
-    assert.equal(actualIsFailure, expectedIsFailure);
+    assert.match(actualReason, expectedReason);
   });
 
   it("finds nothing pending when [Unreleased] holds only its headings", () => {
     const emptyNarrative = "";
-    const branchName = "main";
 
     const expected = null;
-    const actual = judgePendingNarrative(emptyNarrative, branchName);
+    const actual = judgePendingNarrative(emptyNarrative);
 
     assert.equal(actual, expected);
   });

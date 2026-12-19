@@ -33,8 +33,7 @@ function findParentRouters(projectDirectory) {
     currentDirectory = parentDirectory;
   }
 
-  const foundRouters = parentRouters;
-  return foundRouters;
+  return parentRouters;
 }
 
 /**

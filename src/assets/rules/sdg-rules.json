@@ -11,7 +11,7 @@
     {
       "id": "explaining-returns",
       "tier": "BLOCK",
-      "description": "Named const before every meaningful return. No call expression, ternary, or anonymous object on the return line itself. Exemption: void-terminator form, a function whose last statement is a side-effect call returning void/undefined (console.log, process.stdout.write, etc.) MAY end with that bare statement and an implicit return. Wrapping void calls into `const X = sideEffect(); return X;` is a ceremonial violation (see ceremonial-void-return).",
+      "description": "Named const for any logic before its return. No call expression, ternary, or anonymous object on the return line itself. A name, a property path or a literal returns as is, and a const that only renames a variable (`const found = order; return found;`) is itself a violation. Exemption: void-terminator form, a function whose last statement is a side-effect call returning void/undefined (console.log, process.stdout.write, etc.) MAY end with that bare statement and an implicit return. Wrapping void calls into `const X = sideEffect(); return X;` is a ceremonial violation (see ceremonial-void-return).",
       "exampleViolation": "return Result.Ok(order);",
       "exampleFix": "const createdOrder = Result.Ok(order);\nreturn createdOrder;"
     },

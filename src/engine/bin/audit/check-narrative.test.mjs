@@ -20,7 +20,8 @@ export const Sample = { computeTotal };
 `;
 
 const VIOLATING_SOURCE = `function computeTotal(items) {
-  return items.reduce((sum, entry) => sum + entry.price, 0);
+  const loading = items.length;
+  return loading;
 }
 `;
 

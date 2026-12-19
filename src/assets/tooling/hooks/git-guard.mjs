@@ -624,8 +624,7 @@ function readProjectRoot(workingDirectory) {
     const projectRoot = readRealPath(topLevel);
     return projectRoot;
   } catch {
-    const projectRoot = workingDirectory;
-    return projectRoot;
+    return workingDirectory;
   }
 }
 
@@ -639,8 +638,7 @@ function readRealPath(folder) {
     const realPath = fileSystem.realpathSync.native(folder);
     return realPath;
   } catch {
-    const givenPath = folder;
-    return givenPath;
+    return folder;
   }
 }
 
@@ -1015,8 +1013,7 @@ function findDeletionRefusal(deletion, directory, guard) {
     path.relative(guard.homeDirectory, projectRoot) === "";
 
   if (isUnbounded) {
-    const unboundedRefusal = UNBOUNDED_PROJECT_REASON;
-    return unboundedRefusal;
+    return UNBOUNDED_PROJECT_REASON;
   }
 
   const refusal = areTargetsInside(deletion, directory, guard)
@@ -1244,8 +1241,7 @@ function resolveLiteralPath(literal, directory, guard) {
  */
 function readRawPath(expandedPath, directory) {
   if (path.isAbsolute(expandedPath)) {
-    const absolutePath = expandedPath;
-    return absolutePath;
+    return expandedPath;
   }
 
   const isRootRelative = path.parse(expandedPath).root !== "";

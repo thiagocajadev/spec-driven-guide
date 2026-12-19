@@ -23,17 +23,17 @@
 - **2026-12-13 A CRLF consumer passed a pending [Unreleased]**:
   - **Issue**: A consumer project with no `.gitattributes`, checked out on Windows with `core.autocrlf`, passed Narrative (Changelog) with entries still waiting for the bump; the same file in LF failed it. The first fix (`13c43f4`) normalized that one regex and left `main` red in CI, since the pending narrative it now saw had no bump.
   - **Root Cause**: Forty-two text reads under `src/` each handled `\r` on their own or not at all, and the rewrites wrote LF lines into CRLF files. The repository's own `context.md` said code never needs to normalize CRLF, which holds for this checkout and not for the projects the kit runs in.
-  - **Gotcha**: A line-ending bug fixed at one reader is fixed at one reader. The rule belongs at the door every read passes, with a test that fails on a read that skips it. And a fix pushed to `main` in a `release: manual` project needs its bump in the same push, or the audit fails on its own entry.
+  - **Gotcha**: A line-ending bug fixed at one reader is fixed at one reader. The rule belongs at the door every read passes, with a test that fails on a read that skips it.
   - **Fix**: RESOLVED. `src/assets/tooling/scripts/text-file.mjs` owns the rule: `read` hands LF without a byte order mark, `readFormat` and `write` keep a rewritten file in its own format. Every reader and rewriter goes through it; `bump.mjs`, copied alone into `scripts/`, carries a copy held to the module by a test, and the manifest hash keeps its CRLF-only read.
-  - **Pinned by**: `src/engine/bin/audit/consumer-repo.test.mjs`, "fails a pending [Unreleased] the same way whether the changelog is LF or CRLF"; `src/assets/tooling/scripts/text-file.test.mjs`, "go through TextFile, except the hashes and the bump's copy"; `src/assets/tooling/scripts/bump.test.mjs`, "keeps a CRLF project in CRLF, byte order mark included, with no bare LF".
+  - **Pinned by**: `src/engine/bin/audit/consumer-repo.test.mjs`, "reports a pending [Unreleased] the same way whether the changelog is LF or CRLF"; `src/assets/tooling/scripts/text-file.test.mjs`, "go through TextFile, except the hashes and the bump's copy"; `src/assets/tooling/scripts/bump.test.mjs`, "keeps a CRLF project in CRLF, byte order mark included, with no bare LF".
   - **Files**: `src/assets/tooling/scripts/text-file.mjs`, `src/assets/tooling/scripts/bump.mjs`, `src/engine/bin/audit/audit-bundle.mjs`
 
 - **2026-12-11 Every ai-driven commit met a red gate**:
   - **Issue**: The first ai-driven run in this repository finished its fix, wrote the CHANGELOG entry and then could not commit: the self-audit failed with "Pending narrative in [Unreleased]. Run npm run bump."
   - **Root Cause**: Two rules shipped together without meeting. `ai-driven.md` holds the version bump for the developer until the final report, and `checkChangelogHealth` in `audit-bundle.mjs` failed on any narrative left in `[Unreleased]`. In a `release: manual` project the two cannot both hold before a commit.
   - **Gotcha**: A new mode that moves a step (here the bump) must be run against every check that assumed the step's old place. The ai-driven tests pinned its own rules, not the audit's view of them.
-  - **Fix**: RESOLVED. On a branch whose name starts with `ai-driven/`, the pending narrative is reported as pending, not failed; every other branch is unchanged.
-  - **Pinned by**: `src/engine/bin/audit/audit-bundle.test.mjs`, "reports a pending narrative on an ai-driven branch as pending, not as a failure", with its siblings for the default branch and a name that only contains `ai-driven`.
+  - **Fix**: RESOLVED. The pending narrative is reported as pending, not failed: first on `ai-driven/` branches, and since 2026-12-18 on every branch, because a release became the developer's request instead of the end of each cycle.
+  - **Pinned by**: `src/engine/bin/audit/audit-bundle.test.mjs`, "reports entries that wait for a release as pending, never as a failure".
   - **Files**: `src/engine/bin/audit/audit-bundle.mjs`, `src/assets/instructions/templates/ai-driven.md`
 
 - **2026-12-11 `npm run gate` red on dev-only advisories**:
@@ -107,14 +107,6 @@
   - **Gotcha**: Always avoid UTC-forcing methods for artifacts that should reflect the user's local "today".
   - **Files**: `src/assets/tooling/scripts/bump.mjs`
   - **Pinned by**: no test case: the date comes from the machine's clock and timezone, which the suite does not fake.
-
-- **2026-04-12 Protocol Breach (Skipping Semantic Release Pipeline)**:
-  - **Issue**: Agent performed a manual `git commit` leaving versioning and `CHANGELOG.md` stuck in `[Unreleased]` without triggering the semantic pipeline during the `Phase: END`.
-  - **Root Cause**: The protocol explicitly commands to run `npm run bump <feat|fix>` in Step 6, but the agent bypassed it and skipped directly to `git commit`, ignoring the semantic automation.
-  - **Gotcha**: A manual `git commit` during delivery defeats the "Gatekeeper Delivery Workflow". Semantic version promotion is mandatory via `npm run bump`.
-  - **Fix**: Re-ran `npm run bump feat` to process `[Unreleased]` into the new stable version header before committing. DO NOT bypass Step 6 of `sdg-end.md`.
-  - **Files**: `src/assets/instructions/commands/sdg-end.md`, `src/assets/instructions/templates/workflow.md`
-  - **Pinned by**: no test case: a protocol step the agent skipped; `workflow.md`, Phase END, step 6 states it.
 
 ## Technical Debt & Risks
 

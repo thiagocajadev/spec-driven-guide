@@ -12,6 +12,13 @@ const ASSETS = path.resolve(
 
 const FLAVORS_DIRECTORY = path.join(ASSETS, "instructions", "flavors");
 const COMMANDS_DIRECTORY = path.join(ASSETS, "instructions", "commands");
+const FAST_LANE_FILE = path.join(
+  ASSETS,
+  "instructions",
+  "templates",
+  "fast-lane.md",
+);
+
 const SHARED_PHASE_CODE_FILES = [
   path.join(ASSETS, "instructions", "templates", "workflow.md"),
   path.join(ASSETS, "skills", "code-style.md"),
@@ -45,6 +52,17 @@ function measureRoutedLoad(prefix) {
   const routerBytes = Math.max(...listFlavors().map(measureRouter));
 
   const loadBytes = routerBytes + sumFileBytes(readRoutedFiles(prefix));
+  return loadBytes;
+}
+
+/**
+ * why: the lane replaces `workflow.md`, the command file and the END skills,
+ * so what it loads is what a routine change costs before a line of code.
+ */
+function measureFastLaneLoad() {
+  const routerBytes = Math.max(...listFlavors().map(measureRouter));
+
+  const loadBytes = routerBytes + sumFileBytes([FAST_LANE_FILE]);
   return loadBytes;
 }
 
@@ -110,6 +128,7 @@ function mapKitToSource(kitRelativePath) {
 export const LoadMeasure = {
   measurePhaseCodeLoad,
   measureRoutedLoad,
+  measureFastLaneLoad,
   readRoutedFiles,
   listFlavors,
   readLoadNowFiles,

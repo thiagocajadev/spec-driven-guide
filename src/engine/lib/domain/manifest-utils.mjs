@@ -95,8 +95,7 @@ function computeHashes(
     scanDir(target.directory, target.prefix, hashes);
   }
 
-  const resultHashes = hashes;
-  return resultHashes;
+  return hashes;
 }
 
 /**

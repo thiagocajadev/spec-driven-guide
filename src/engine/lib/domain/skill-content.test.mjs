@@ -99,7 +99,7 @@ describe("Skill Content: Governance Layer", () => {
       assert.deepEqual(actualInstructions, expectedInstructions);
     });
 
-    it("enumerates the eight Form items wired to heuristics", () => {
+    it("enumerates the eight Form items, each wired to a check", () => {
       const input = readAsset(CODE_STYLE);
 
       const expectedFragments = [
@@ -122,7 +122,7 @@ describe("Skill Content: Governance Layer", () => {
       assert.deepEqual(
         actualMissing,
         expectedEmpty,
-        "Form section must match heuristic strategy keys",
+        "Form section must match the labels governance.mjs wires",
       );
     });
 

@@ -5,7 +5,8 @@ import { TextFile } from "../../assets/tooling/scripts/text-file.mjs";
 
 /**
  * Governance SSOT: extracts the Form section of the Work Checklist from
- * code-style.md and wires each labeled item to its narrative-heuristic validator.
+ * code-style.md and wires each labeled item to what checks it: a narrative
+ * heuristic the audit runs, or a lint rule.
  */
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -15,8 +16,6 @@ const STANDARDS_PATH = path.resolve(
 );
 
 const NARRATIVE_VALIDATION_STRATEGIES = {
-  "Narrative Siblings": NarrativeHeuristics.validateNarrativeSiblings,
-  "Explaining Returns": NarrativeHeuristics.validateExplainingReturns,
   "No framework abbreviations": NarrativeHeuristics.validateNamingDiscipline,
   "Vertical Density": NarrativeHeuristics.validateVerticalDensity,
   "Revealing Module Pattern":
@@ -27,6 +26,17 @@ const NARRATIVE_VALIDATION_STRATEGIES = {
 };
 
 /**
+ * why: these two judge the structure of the code, which its text does not
+ * show. As text heuristics they pushed code into a new file to pass a count
+ * and into consts that only renamed a variable, so ESLint reads the syntax
+ * tree instead, and the audit says only the ESLint recipe checks them.
+ */
+const LINT_RULES = {
+  "Narrative Siblings": "local/stepdown",
+  "Explaining Returns": "local/explaining-return",
+};
+
+/**
  * why: a label names a principle and its heuristic checks a narrower shape,
  * so "Boolean prefix" passing said more than it inspected. Each label carries
  * what its heuristic reads, and the audit prints it beside a failure.
@@ -34,10 +44,6 @@ const NARRATIVE_VALIDATION_STRATEGIES = {
 const HEURISTIC_SCOPES = {
   "Pure entry point":
     "the bodies of run, start and init: one statement, or const x = call(); return x;, with no console.log, path.resolve or process.argv",
-  "Narrative Siblings":
-    "function density only: more than 12 top-level functions, with fewer than half named in an export object",
-  "Explaining Returns":
-    "every return of an expression, or of a name with no const above it",
   "Revealing Module Pattern":
     "an export const X = { ... }; object, and no default export",
   "Vertical Density":
@@ -96,13 +102,13 @@ export function parseWorkChecklist(content) {
       description: description || "",
       heuristic: NARRATIVE_VALIDATION_STRATEGIES[label] || null,
       checks: HEURISTIC_SCOPES[label] ?? null,
+      lintRule: LINT_RULES[label] ?? null,
     };
 
     return ruleEntry;
   });
 
-  const finalDynamicRules = dynamicRules;
-  return finalDynamicRules;
+  return dynamicRules;
 }
 
 export const NARRATIVE_CHECKLIST = loadDynamicRules();

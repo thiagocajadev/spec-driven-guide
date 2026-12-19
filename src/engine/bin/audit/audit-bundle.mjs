@@ -21,7 +21,6 @@ const packageJson = require("../../../../package.json");
 
 const PROJECT_ROOT = process.cwd();
 const SKIPPED_SCAN_REASON = "skipped: no files to scan";
-const AI_DRIVEN_BRANCH_PREFIX = "ai-driven/";
 const NARRATIVE_NOISE_LENGTH = 5;
 const HYGIENE_SKIPPED = "SKIPPED";
 const PINNED_BY_LABEL = /\bPinned by\**:\**\s*(.*)$/m;
@@ -152,8 +151,7 @@ function orchestrateGovernanceAudit(options) {
     lineEndings: LineEndings.checkLineEndings(PROJECT_ROOT),
   };
 
-  const auditResults = results;
-  return auditResults;
+  return results;
 }
 
 function printHeader() {
@@ -163,22 +161,6 @@ function printHeader() {
   );
 
   console.log(`${"─".repeat(50)}\n`);
-}
-
-/**
- * why: on `release: derived` the release tooling writes CHANGELOG.md from the
- * commit messages, and `workflow.md` tells the agent not to touch it, so an
- * empty or pending `[Unreleased]` is the expected state, not a gap. An
- * absent or unreadable key reads as `manual`, as `workflow.md` says.
- */
-function readReleaseMode(projectRoot) {
-  const contextPath = path.join(projectRoot, ".ai", "backlog", "context.md");
-  const contextText = fileSystem.existsSync(contextPath)
-    ? TextFile.read(contextPath)
-    : "";
-
-  const releaseMode = contextText.match(RELEASE_LINE)?.[1] ?? "manual";
-  return releaseMode;
 }
 
 function checkChangelogHealth(projectRoot = PROJECT_ROOT) {
@@ -206,22 +188,12 @@ function checkChangelogHealth(projectRoot = PROJECT_ROOT) {
   }
 
   const content = TextFile.read(changelogPath);
-  const hasUnreleased = /##\s*\[Unreleased\]/i.test(content);
   const narrative = extractUnreleasedNarrative(content);
 
-  // 1. Block if narrative exists but wasn't promoted
-  if (hasUnreleased) {
-    const branchName =
-      spawnSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
-        cwd: projectRoot,
-        encoding: "utf8",
-      }).stdout?.trim() ?? "";
-
-    const pendingNarrativeResult = judgePendingNarrative(narrative, branchName);
-
-    if (pendingNarrativeResult) {
-      return pendingNarrativeResult;
-    }
+  // 1. Entries waiting for a release are reported, never refused
+  const pendingNarrativeResult = judgePendingNarrative(narrative);
+  if (pendingNarrativeResult) {
+    return pendingNarrativeResult;
   }
 
   // 2. Block if changes are staged but [Unreleased] is empty (The "Thiago" Gate)
@@ -261,6 +233,22 @@ function checkChangelogHealth(projectRoot = PROJECT_ROOT) {
 }
 
 /**
+ * why: on `release: derived` the release tooling writes CHANGELOG.md from the
+ * commit messages, and `workflow.md` tells the agent not to touch it, so an
+ * empty or pending `[Unreleased]` is the expected state, not a gap. An
+ * absent or unreadable key reads as `manual`, as `workflow.md` says.
+ */
+function readReleaseMode(projectRoot) {
+  const contextPath = path.join(projectRoot, ".ai", "backlog", "context.md");
+  const contextText = fileSystem.existsSync(contextPath)
+    ? TextFile.read(contextPath)
+    : "";
+
+  const releaseMode = contextText.match(RELEASE_LINE)?.[1] ?? "manual";
+  return releaseMode;
+}
+
+/**
  * why: the changelog belongs to the project, and a Windows checkout with
  * `core.autocrlf` and no `.gitattributes` reads it in CRLF. A regex `.` stops
  * at `\r`, so the section matched nothing and a pending narrative passed the
@@ -280,29 +268,31 @@ function extractUnreleasedNarrative(changelogContent) {
   return narrative;
 }
 
-function judgePendingNarrative(narrative, branchName) {
+/**
+ * why: an entry under `[Unreleased]` is work done and not yet shipped, and
+ * the developer decides when to ship it (`versioning.md`, `VersionControl`).
+ * Failing on it forced a version out of every cycle, so the audit counts what
+ * waits and leaves the decision where it belongs.
+ */
+function judgePendingNarrative(narrative) {
   if (narrative.length <= NARRATIVE_NOISE_LENGTH) {
     const noPendingNarrative = null;
     return noPendingNarrative;
   }
 
-  // why: ai-driven.md holds the bump for the developer until the final report.
-  if (branchName.startsWith(AI_DRIVEN_BRANCH_PREFIX)) {
-    const awaitingBump = {
-      isFailure: false,
-      isPending: true,
-      reason: `pending: [Unreleased] waits for the bump after the ai-driven report (${branchName})`,
-    };
+  // why: a changelog written in paragraphs has no bullet to count, and it
+  // still holds one thing that waits.
+  const bulletCount = (narrative.match(/^[-*] /gm) ?? []).length;
+  const entryCount = Math.max(1, bulletCount);
+  const waitingText = entryCount === 1 ? "entry waits" : "entries wait";
 
-    return awaitingBump;
-  }
-
-  const pendingNarrativeIssue = {
-    isFailure: true,
-    reason: "Pending narrative in [Unreleased]. Run npm run bump.",
+  const awaitingRelease = {
+    isFailure: false,
+    isPending: true,
+    reason: `pending: ${entryCount} changelog ${waitingText} for a release (end: release)`,
   };
 
-  return pendingNarrativeIssue;
+  return awaitingRelease;
 }
 
 function checkCodeStyleCompliance() {
@@ -352,8 +342,7 @@ function checkCodeStyleCompliance() {
         : `${Math.max(0, 100 - violations.length * 10)}%`,
   };
 
-  const finalCodeStyleResult = codeStyleResult;
-  return finalCodeStyleResult;
+  return codeStyleResult;
 }
 
 function checkTestNamedExpectations() {
@@ -381,8 +370,7 @@ function checkTestNamedExpectations() {
         : `${Math.max(0, 100 - violations.length * 10)}%`,
   };
 
-  const finalExpectationsResult = expectationsResult;
-  return finalExpectationsResult;
+  return expectationsResult;
 }
 
 function judgeTestFile(testFile) {
@@ -427,8 +415,7 @@ function judgeTestFile(testFile) {
     );
   }
 
-  const fileViolations = violations;
-  return fileViolations;
+  return violations;
 }
 
 /**
@@ -1080,10 +1067,10 @@ function describeCodeStyle(codeStyle) {
   }
 
   if (!codeStyle.isFailure) {
-    const scanReason = isMaintainerMode()
-      ? describeScan(codeStyle)
-      : `${describeScan(codeStyle)} (src/**/*.mjs only)`;
+    const scanScope = isMaintainerMode() ? "" : " (src/**/*.mjs only)";
+    const lintedItems = NARRATIVE_CHECKLIST.filter((rule) => rule.lintRule);
 
+    const scanReason = `${describeScan(codeStyle)}${scanScope}, ${lintedItems.length} items only the ESLint recipe checks`;
     return scanReason;
   }
 

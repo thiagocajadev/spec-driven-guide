@@ -213,8 +213,7 @@ function parseLexiconMarkdown(content, language) {
     }
   }
 
-  const parsedEntries = entries;
-  return parsedEntries;
+  return entries;
 }
 
 function readInstance(line, isInsideFence, currentClassName) {

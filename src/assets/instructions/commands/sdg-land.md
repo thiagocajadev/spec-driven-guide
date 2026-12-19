@@ -131,7 +131,7 @@ Ask once, and write the answer as `release` in `context.md`:
 
 > "Who cuts releases here: a single maintainer on their own machine, or a team through pull requests?"
 
-- **Single maintainer** → `manual`. Record the command that bumps the version as `bump` in `context.md`. The bump runs locally, the release commit carries the version, and `CHANGELOG.md` is maintained by hand under `## [Unreleased]`. Nothing to configure and no CI minutes spent.
+- **Single maintainer** → `manual`. Record the command that bumps the version as `bump` in `context.md`. The bump runs locally when the maintainer asks for a release, the release commit carries the version, and `CHANGELOG.md` is maintained by hand under `## [Unreleased]`. Nothing to configure and no CI minutes spent.
 - **Team** → `derived`. Offer to wire `.ai/kit/tooling/github-actions/`, following the recipe in `.ai/kit/tooling/README.md`. From then on the agent writes neither the version nor the changelog, because the commits already carry both.
 
 Both modes compute the same bump from the same commit types, and they differ only in where that happens. `versioning.md`, `VersionControl`, holds the table.

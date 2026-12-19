@@ -43,7 +43,7 @@ your-project/
 │   │   │   ├── writing-readme.md ← The banner above a README's first paragraph
 │   │   │   └── lexicon/         ← Defect instances, one file per language
 │   │   ├── instructions/
-│   │   │   ├── templates/       ← workflow.md, agent-roles.md, ai-driven.md, backlog seeds
+│   │   │   ├── templates/       ← workflow.md, fast-lane.md, agent-roles.md, ai-driven.md, backlog seeds
 │   │   │   ├── flavors/         ← principles.md of every flavor; the router names the one chosen
 │   │   │   └── competencies/    ← delivery.md: BFF envelope and UI contract
 │   │   ├── commands/            ← One file per cycle (feat, fix, docs, audit, land, end), and update
@@ -85,6 +85,7 @@ Each skill is a self-contained ruleset that opens with `name` and `description` 
 ## .ai/kit/instructions/
 
 - **`templates/workflow.md`**: the five-phase Working Protocol, the Guardrails table, Task Handoff and Token Discipline. Every cycle command loads it when the cycle opens.
+- **`templates/fast-lane.md`**: a routine change in one stop, on a three-line SPEC. Loaded in place of `workflow.md` and the command file, unless `## Mode` in `session.md` holds `full cycle`.
 - **`templates/agent-roles.md`**: the handoff for a subagent that takes CODE and TEST. Loaded only when the agent delegates.
 - **`templates/ai-driven.md`**: the ai-driven mode, every approval moved to the front of the run. Loaded only when a developer message turns the mode on, or while `## Mode` in `session.md` holds it.
 - **`templates/backlog/`**: the seeds for the files in `.ai/backlog/`, written only when the file does not exist yet.
@@ -123,7 +124,7 @@ The developer and the agent write this directory. It carries state across sessio
 - **`context.md`**: the project brief. Vision, the project's commands and declarations (`test`, `lint`, `build`, `gate`, `release`, `bump`, `eol`), decisions and their reasons, and the developer's details under `## Partner`.
 - **`stack.md`**: languages, runtimes, frameworks and versions grouped by role (Backend, Frontend, Data, Scripts). A placeholder until `land:` fills it; edit it directly when versions change.
 - **`tasks.md`**: the team's queue. `## Backlog` holds work not yet taken, with the reasoning behind each item; `### Decided against` keeps the proposals turned down, so nobody proposes them again. A closed cycle is recorded in `CHANGELOG.md` and git log, not here: a list every branch adds to at the same line conflicts on every merge. A `## Done` left by an older release trims with `prune-backlog.mjs`, or goes by hand.
-- **`session.md`**: where this cycle stopped, for this developer. `## Now` holds the objective and `## Active` the plan, with the task in flight marked `[IN_PROGRESS]` and the phase the banner reads. `## Mode` records the developer's message that keeps the ai-driven mode on, and `## Decision Log` the choices an ai-driven run took inside its plan. It stays local because two developers in two tasks would collide on the one line that matters.
+- **`session.md`**: where this cycle stopped, for this developer. `## Now` holds the objective and `## Active` the plan, with the task in flight marked `[IN_PROGRESS]` and the phase the banner reads. `## Mode` records the developer's message that keeps the ai-driven mode on or the fast lane off, and `## Decision Log` the choices an ai-driven run took inside its plan. It stays local because two developers in two tasks would collide on the one line that matters.
 - **`learned.md`**: patterns and findings worth reusing, one lesson per entry with its origin, pruned when it stops being true.
 - **`troubleshoot.md`**: failures with their root cause, each naming the regression test that pins it.
 - **`impact-map.md`**: written at Phase PLAN and reset at Phase END. `## Changed` lists the files the tasks will touch, `## Blast Radius` what imports them, then `## Tests at Risk` and `## Safe`.

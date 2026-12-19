@@ -19,7 +19,7 @@ The developer sets direction and approves decisions. The agent does the executio
 
 **Spec-Driven Guide (SDG)** keeps the core of spec-driven development: a specification agreed before code exists, and a verification checklist that says when the work is done. It leaves out the apparatus around it. There is no directory of specification files to maintain and no template to fill for a typo. The spec is written in the conversation, at the size the request deserves.
 
-**The spec scales with the demand. The gates do not.** A typo earns three lines of SPEC; a new domain earns a contract, its states and its failure modes. The stop before CODE, the stop before the commit and the verification checklist hold at every size, because a small change nobody approved is still unapproved work.
+**The spec scales with the demand. The gates do not.** A typo earns three lines of SPEC; a new domain earns a contract, its states and its failure modes. The approval before CODE, the approval before the commit and the verification checklist hold at every size, because a small change nobody approved is still unapproved work. A routine change answers both approvals in one stop, the [fast lane](#the-fast-lane-one-stop-for-routine-changes).
 
 **SPEC and PLAN carry the most weight.** In SPEC the agent narrows the request down to what will become a feature, a system or a fix; in PLAN it turns that agreement into ordered tasks. You fix a wrong reading caught at either gate by editing a paragraph, before any code depends on it. The same two steps work outside code, in a business process or a production plan, and what changes is what comes after the plan.
 
@@ -73,7 +73,9 @@ END runs only on `end:` or an explicit go-ahead.
 - **Summary**: one sentence per completed task.
 - **Changelog**: depends on the `release` mode in `context.md`. On `manual`, one entry per task under `## [Unreleased]` in `CHANGELOG.md`, following [Keep a Changelog](https://keepachangelog.com/). On `derived`, `CHANGELOG.md` is left alone, because CI generates it from the commit bodies.
 - **Backlog sync**: the cycle's item leaves `## Backlog` in `tasks.md` if it came from the queue. END writes no record there, since the CHANGELOG entry and the commit already are one, and a list every branch adds to conflicts on every merge. A lesson worth keeping goes to `learned.md`, a failure with its cause to `troubleshoot.md`. `session.md` and `impact-map.md` are reset.
-- **Commit**: on `manual`, the `bump` command runs first and the subject carries the version. The agent stages only the files the cycle changed, proposes the message and stops. It never pushes.
+- **Commit**: a cycle ends in a commit, never in a version. The agent stages only the files the cycle changed, proposes the message and stops. It never pushes.
+
+**A release is a separate decision.** A commit records a change; a version ships what gathered since the last one. On `manual`, the developer asks for it with `end: release`: the bump derives the version from the commits since the last tag, the developer approves the release commit, the agent tags it, and the developer pushes and publishes in one step. On `derived`, CI does it. A breaking change waits in the backlog for a batch, since each major costs its users a migration.
 
 ---
 
@@ -133,8 +135,7 @@ graph TD
     subgraph END [5. END: the delivery]
         E1[Summary] --> E2[Changelog by release mode]
         E2 --> E3[Backlog sync]
-        E3 --> E4[Version bump, manual mode]
-        E4 --> E5[Commit proposal]
+        E3 --> E5[Commit proposal]
         E5 --> E6{Commit gate}
     end
 
@@ -153,6 +154,19 @@ graph TD
 
 `land:` and `audit:` run their own phases and stop before any code; [the quick reference](../reference/CHEATSHEET.md#governance-cycles) draws both.
 
+## The fast lane: one stop for routine changes
+
+Most requests in a small project are routine, and four stops cost more than they protect there. The agent checks each `feat:`, `fix:` and `docs:` against the lane before it loads the full protocol.
+
+- **What enters**: a button, theme, color, copy, spacing, icon, simple form field, setting or small bug whose cause the code shows, up to 5 files and about 100 changed lines, tests and changelog aside.
+- **What never enters**: security, performance, stored or personal data, money, a new dependency, a public contract, a request with two readings, `land:` and `audit:`.
+- **The one stop**: a SPEC of three lines, the change, the files and the check with its commit subject. The developer's ok approves the change and that message, never a push.
+- **What still runs**: the hooks, lint, tests, the project's gate and `check-scope`. The PLAN, the fresh-context review and the long commit body do not.
+- **The way out**: the change stops before its commit and opens the full SPEC when it needs a file nobody named, outgrows the size, touches something critical or fails its checks twice.
+- **Turned off**: a developer who wants the full cycle every time says so in chat. The choice sits under `## Mode` in the local `session.md`, so it binds that developer only.
+
+The rules in full: [`fast-lane.md`](../../src/assets/instructions/templates/fast-lane.md).
+
 ## The ai-driven mode: approvals up front
 
 The guided cycle stops four times. With `ai-driven` right after the prefix, the developer answers those stops before the run, in one package, and audits the result after it.
@@ -160,7 +174,7 @@ The guided cycle stops four times. With `ai-driven` right after the prefix, the 
 - **Before the run**: SPEC and PLAN go deeper. Each epic closes every question it can foresee, names what it produces and consumes, and carries an impact map as its scope and a done condition a command checks. The epics run in the order those links set; a piece several epics share becomes a foundation epic that runs first, and a cycle between two epics is resolved in the package. One approval covers it all.
 - **During the run**: CODE, TEST and END for each epic, with no stop. The fresh-context review runs on every epic, the checks run green before each local commit on the `ai-driven/<slug>` branch, and a choice that is not obvious goes into a Decision Log.
 - **When something was not foreseen**: an ordinary obstacle goes through the Circuit Breaker. A step that needs a decision the package did not take parks the epic at once, with no alternative tried, and the epics that do not consume its output carry on. Sensitive areas the SPEC did not foresee, new dependencies, destructive operations and changes to governance the developer did not approve by name always park.
-- **After the run**: one report with each epic's commit, evidence, review findings, the Decision Log and what parked. Push, publish and the version bump stay with the developer; the one merge the agent makes is the run's closing fast-forward of the default branch, after the report.
+- **After the run**: one report with each epic's commit, evidence, review findings, the Decision Log and what parked. The push and the release stay with the developer; the one merge the agent makes is the run's closing fast-forward of the default branch, after the report.
 - **Kept on**: a developer message such as `ai-driven on` keeps the mode for every cycle until `guided` or `spec-driven` turns it off; a message sent inside a cycle takes effect at the next one. Only `## Mode` in the local, unversioned `session.md` remembers it, each cycle still opens with its own package to approve, and the Phase Banner names the mode on every turn.
 
 The rules in full: [`ai-driven.md`](../../src/assets/instructions/templates/ai-driven.md).

@@ -6,31 +6,19 @@ const REGISTRY_URL = "https://registry.npmjs.org/spec-driven-guide/latest";
 const CHECK_TIMEOUT_MS = 2000;
 
 /**
- * Fetches the latest version from npm registry.
- * Returns null if fetch fails or times out.
+ * High-level update check.
+ * Returns { hasUpdate: boolean, latest: string | null }
  */
-async function getLatestVersion() {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
+async function checkForUpdates(currentVersion) {
+  const latest = await getLatestVersion();
+  const hasUpdate = isNewer(currentVersion, latest);
 
-  try {
-    const response = await fetch(REGISTRY_URL, { signal: controller.signal });
-    clearTimeout(timeoutId);
+  const result = {
+    hasUpdate,
+    latest,
+  };
 
-    if (!response.ok) {
-      const failureResult = null;
-      return failureResult;
-    }
-
-    const registryPayload = await response.json();
-    const latestVersion = registryPayload.version || null;
-    return latestVersion;
-  } catch {
-    clearTimeout(timeoutId);
-
-    const errorResult = null;
-    return errorResult;
-  }
+  return result;
 }
 
 /**
@@ -72,19 +60,31 @@ function isNewer(current, latest) {
 }
 
 /**
- * High-level update check.
- * Returns { hasUpdate: boolean, latest: string | null }
+ * Fetches the latest version from npm registry.
+ * Returns null if fetch fails or times out.
  */
-async function checkForUpdates(currentVersion) {
-  const latest = await getLatestVersion();
-  const hasUpdate = isNewer(currentVersion, latest);
+async function getLatestVersion() {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
 
-  const result = {
-    hasUpdate,
-    latest,
-  };
+  try {
+    const response = await fetch(REGISTRY_URL, { signal: controller.signal });
+    clearTimeout(timeoutId);
 
-  return result;
+    if (!response.ok) {
+      const failureResult = null;
+      return failureResult;
+    }
+
+    const registryPayload = await response.json();
+    const latestVersion = registryPayload.version || null;
+    return latestVersion;
+  } catch {
+    clearTimeout(timeoutId);
+
+    const errorResult = null;
+    return errorResult;
+  }
 }
 
 export const VersionUtils = {

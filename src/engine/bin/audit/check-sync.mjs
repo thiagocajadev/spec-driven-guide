@@ -375,8 +375,7 @@ function collectMissingFiles(sourceDirectory, liveDirectory, relativePrefix) {
     }
   }
 
-  const missingFiles = gaps;
-  return missingFiles;
+  return gaps;
 }
 
 /**
@@ -393,8 +392,7 @@ function collectLegacyReferences() {
     scanForLegacyReferences(absoluteRoot, scanRoot, offenders);
   }
 
-  const legacyReferences = offenders;
-  return legacyReferences;
+  return offenders;
 }
 
 function scanForLegacyReferences(absolutePath, relativePath, offenders) {
@@ -485,8 +483,7 @@ function collectDriftedFiles(liveDirectory, sourceDirectory, relativePrefix) {
     }
   }
 
-  const foundDrifts = localDrifts;
-  return foundDrifts;
+  return localDrifts;
 }
 
 function checkFileDrift(livePath, sourcePath, relativePath) {
@@ -510,27 +507,6 @@ function hashFile(filePath) {
   const content = fileSystem.readFileSync(filePath);
   const fileHash = crypto.createHash("sha256").update(content).digest("hex");
   return fileHash;
-}
-
-function reportLegacyReferences(legacyReferences) {
-  console.error(
-    `\n  ❌ ${legacyReferences.length} reference(s) still point outside .ai/kit/:\n`,
-  );
-
-  for (const offender of legacyReferences) {
-    console.error(`     ${offender}`);
-  }
-
-  console.error(
-    "\n  Fix: rewrite them under `.ai/kit/`. An agent follows a stale path into nothing, silently.\n",
-  );
-
-  const legacyFailure = fail({
-    message: "LEGACY_PATH_REFERENCE",
-    count: legacyReferences.length,
-  });
-
-  return legacyFailure;
 }
 
 function reportResult(drifts, legacyReferences, repairCommand = null) {
@@ -562,6 +538,27 @@ function reportResult(drifts, legacyReferences, repairCommand = null) {
 
   const driftFailure = fail({ message: "SYNC_DRIFT", count: drifts.length });
   return driftFailure;
+}
+
+function reportLegacyReferences(legacyReferences) {
+  console.error(
+    `\n  ❌ ${legacyReferences.length} reference(s) still point outside .ai/kit/:\n`,
+  );
+
+  for (const offender of legacyReferences) {
+    console.error(`     ${offender}`);
+  }
+
+  console.error(
+    "\n  Fix: rewrite them under `.ai/kit/`. An agent follows a stale path into nothing, silently.\n",
+  );
+
+  const legacyFailure = fail({
+    message: "LEGACY_PATH_REFERENCE",
+    count: legacyReferences.length,
+  });
+
+  return legacyFailure;
 }
 
 /**

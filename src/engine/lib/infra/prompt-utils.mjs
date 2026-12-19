@@ -99,8 +99,7 @@ async function safeInput(options) {
         continue;
       }
 
-      const validSanitizedResponse = sanitized;
-      return validSanitizedResponse;
+      return sanitized;
     }
   } catch (error) {
     if (isExitError(error)) {

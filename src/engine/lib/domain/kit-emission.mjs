@@ -128,8 +128,7 @@ function listFilesRecursively(directory, relativePrefix) {
     }
   }
 
-  const collectedFiles = files;
-  return collectedFiles;
+  return files;
 }
 
 function collectOffCanonFiles(previousFiles, canonKeys) {
@@ -236,8 +235,7 @@ function verifyAgainstManifest(targetDirectory, contentHashes) {
     }
   }
 
-  const driftedKeys = mismatchedFiles;
-  return driftedKeys;
+  return mismatchedFiles;
 }
 
 function toEmittedRelativePath(manifestKey) {

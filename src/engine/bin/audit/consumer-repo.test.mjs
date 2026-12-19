@@ -44,8 +44,7 @@ const KIT_CONTEXT_PATH = path.join(
 );
 
 const AUDIT_PASSED = 0;
-const AUDIT_FAILED = 1;
-const PENDING_NARRATIVE_REASON = "Pending narrative in [Unreleased]";
+const PENDING_NARRATIVE_REASON = "for a release (end: release)";
 const PENDING_CHANGELOG_LINES = [
   "# Changelog",
   "",
@@ -293,15 +292,15 @@ describe(
     /**
      * why: the incident behind 12.0.1. A consumer with no `.gitattributes`
      * read its own CHANGELOG.md in CRLF, the section regex matched nothing,
-     * and a pending [Unreleased] passed the audit on Windows while the same
-     * file in LF failed it. Both checkouts must give the same verdict.
+     * and a pending [Unreleased] went unseen on Windows while the same file
+     * in LF was named. Both checkouts must give the same verdict.
      */
-    it("fails a pending [Unreleased] the same way whether the changelog is LF or CRLF", async () => {
+    it("reports a pending [Unreleased] the same way whether the changelog is LF or CRLF", async () => {
       const lineEndings = { lf: "\n", crlf: "\r\n" };
 
       const expectedOutcomes = {
-        lf: { status: AUDIT_FAILED, namesNarrative: true },
-        crlf: { status: AUDIT_FAILED, namesNarrative: true },
+        lf: { status: AUDIT_PASSED, namesNarrative: true },
+        crlf: { status: AUDIT_PASSED, namesNarrative: true },
       };
 
       const actualOutcomes = Object.fromEntries(

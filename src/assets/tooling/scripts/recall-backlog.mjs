@@ -252,8 +252,7 @@ function countWholeEntries(matches, entryBudget) {
     wholeCount += 1;
   }
 
-  const wholeEntryCount = wholeCount;
-  return wholeEntryCount;
+  return wholeCount;
 }
 
 function formatWholeEntries(matches) {

@@ -25,8 +25,7 @@ function parseCliArgs(argv) {
     isAuto: argv.includes("--auto"),
   };
 
-  const finalArgs = parsedArgs;
-  return finalArgs;
+  return parsedArgs;
 }
 
 function isPositionalArg(arg, index, tokens) {

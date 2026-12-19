@@ -16,7 +16,12 @@
 domain earns a contract, its states and its failure modes. Writing a full specification for a
 one-line change is ceremony, and ceremony is what makes a protocol get skipped.
 
-What never scales down is the stop before CODE, the stop before commit, and the verification
+**A routine change takes the fast lane.** `.ai/kit/instructions/templates/fast-lane.md` says what enters: a
+three-line SPEC that carries its commit subject, so one approval answers the stop before CODE and
+the stop before commit. When a SPEC or a PLAN opened here turns out to fit, say so and offer the
+lane; a routine piece of a larger request can leave for a lane of its own.
+
+What never scales down is the approval before CODE, the approval before commit, and the verification
 checklist. A small change nobody approved is still unapproved work, and a change too small to
 verify is too small to have been worth making.
 
@@ -100,7 +105,7 @@ Prefixes route through `AGENTS.md`. Inside an active cycle, a message is Q&A (an
 3. **Backlog Sync**: Remove the cycle's `## Backlog` item from `tasks.md` if it came from the queue. END writes no entry of its own there: a closed cycle is recorded by its CHANGELOG entry and its commit, and a list every branch adds to at the same line conflicts on every merge. A lesson worth keeping goes to `learned.md`, a failure with its cause to `troubleshoot.md`, and neither goes to the harness memory store: `AGENTS.md`, Persistence Policy. Each entry follows its file's header (its shape, its pruning, the paths it names), as `sdg-end.md`, Memory hygiene, says.
 4. **Session Reset**: Clear `## Active` in `session.md`. Set `## Now` to the next objective, or leave it empty.
 5. **Map Reset**: Overwrite `impact-map.md` with idle state. Missing → skip.
-6. **Commit**: Read `release` in `context.md`. On `derived`, skip the bump, since CI computes the version, and propose `<type>: <description>`. On `manual`, run the `bump` command from `context.md` first (absent: `npm run bump <type>`), then propose `<type>: release v<version> - <description>`. Stage only the files this cycle changed (impact map `## Changed`, plus CHANGELOG and backlog), not `git add .`, which sweeps in whatever else sits in the tree. `versioning.md`, `VersionControl`, owns the shape. Then stop until the developer approves that message. This holds in every mode but one, unattended runs included: a commit is where the work leaves the agent's hands, and one nobody read becomes history anyway. The exception is an ai-driven run a developer message activated: while it is active, its approved package signs off local commits on its own branch, and never a push.
+6. **Commit**: Propose `<type>: <description>`. No cycle bumps the version: on `derived` CI computes it, and on `manual` the entries wait under `## [Unreleased]` until the developer asks for a release (`sdg-end.md`, Release). Stage only the files this cycle changed (impact map `## Changed`, plus CHANGELOG and backlog), not `git add .`, which sweeps in whatever else sits in the tree. `versioning.md`, `VersionControl`, owns the shape. Then stop until the developer approves that message. This holds in every mode but one, unattended runs included: a commit is where the work leaves the agent's hands, and one nobody read becomes history anyway. A fast-lane SPEC carries the message its ok approves. The exception is an ai-driven run a developer message activated: while it is active, its approved package signs off local commits on its own branch, and never a push.
 7. **Session Gate**: Stop: _"Cycle complete. Open a new session. Next: [objective]."_
 
 </rule>

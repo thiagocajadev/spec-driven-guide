@@ -97,8 +97,7 @@ function readProjectRoot(workingDirectory) {
     const projectRoot = path.resolve(topLevel);
     return projectRoot;
   } catch {
-    const projectRoot = workingDirectory;
-    return projectRoot;
+    return workingDirectory;
   }
 }
 

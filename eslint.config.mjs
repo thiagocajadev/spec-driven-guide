@@ -6,6 +6,8 @@ import { noBooleanComparison } from "./src/assets/tooling/eslint-rules/no-boolea
 import { noInlineAssert } from "./src/assets/tooling/eslint-rules/no-inline-assert.mjs";
 import { blankBeforeAssertion } from "./src/assets/tooling/eslint-rules/blank-before-assertion.mjs";
 import { duplicateConsecutiveStatement } from "./src/assets/tooling/eslint-rules/duplicate-consecutive-statement.mjs";
+import { explainingReturn } from "./src/assets/tooling/eslint-rules/explaining-return.mjs";
+import { stepdown } from "./src/assets/tooling/eslint-rules/stepdown.mjs";
 
 export default [
   js.configs.recommended,
@@ -19,6 +21,8 @@ export default [
           "no-inline-assert": noInlineAssert,
           "blank-before-assertion": blankBeforeAssertion,
           "duplicate-consecutive-statement": duplicateConsecutiveStatement,
+          "explaining-return": explainingReturn,
+          stepdown,
         },
       },
     },
@@ -46,6 +50,8 @@ export default [
       "local/no-boolean-comparison": "error",
       "local/no-inline-assert": "error",
       "local/duplicate-consecutive-statement": "error",
+      "local/explaining-return": "error",
+      "local/stepdown": "error",
       "padding-line-between-statements": [
         "error",
         { blankLine: "always", prev: "function", next: "*" },
@@ -60,7 +66,22 @@ export default [
     },
   },
   {
-    // why: byte copies of src/assets, held by check-sync; CI never has it.
-    ignores: ["**/node_modules/**", "**/dist/**", "**/docs/**", ".ai/kit/**"],
+    // why: a test file keeps its fixtures above the tests that read them.
+    files: ["**/*.test.mjs", "**/*.spec.mjs", "tests/**"],
+    rules: {
+      "local/explaining-return": "off",
+      "local/stepdown": "off",
+    },
+  },
+  {
+    // why: git ignores .ai/kit/ (byte copies of src/assets, held by check-sync)
+    // and tmp/ (scratch files), so CI never has either.
+    ignores: [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/docs/**",
+      ".ai/kit/**",
+      "tmp/**",
+    ],
   },
 ];

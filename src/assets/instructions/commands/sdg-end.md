@@ -4,14 +4,25 @@
 
 ## Explicit `end:`, Additional Context
 
-Two purposes:
+Three purposes:
 
 1. **Cycle Closure**: Closes active `feat:`, `fix:`, `docs:`, `audit:` or `land:` cycle through standard END checklist.
 2. **Mid-Conversation Recovery**: If agent lost cycle state, re-read `.ai/backlog/session.md` and reconstruct before running checklist.
+3. **Release**: `end: release`, or any request to release, runs the section below and no cycle.
 
-**Every cycle that writes a changelog entry ends in a version**, and which mechanism produces it is declared as `release` in `context.md`. On `manual`, the `bump` command from `context.md` runs before the release commit, because a release commit without it describes a version that does not exist, and the approved release commit gets its tag `v<version>`; an ai-driven run holds the bump for the developer after its final report (`ai-driven.md`, Execution). On `derived`, the commit type is what CI reads to pick the bump, so a mistyped prefix silently ships the wrong version. See `versioning.md`, `VersionControl`.
+**A cycle ends in a commit, never in a version.** On `manual`, its changelog entry waits under `## [Unreleased]`. On `derived`, the commit type is what CI reads to pick the bump, so a mistyped prefix silently ships the wrong version. See `versioning.md`, `VersionControl`.
 
 The cycle is incomplete until every END step is checked. New work waits until every step is done and this cycle's changes are committed, because a half-closed cycle leaves its changes in the tree for the next one to sweep up.
+
+## Release
+
+On `manual`, and only when the developer asks. On `derived`, CI releases: say so and stop.
+
+1. Read what waits under `## [Unreleased]`. Nothing there: say so and stop.
+2. Run the `bump` command from `context.md` with `auto` as its type (absent: `npm run bump auto`). It takes the strongest commit type since the last tag, whatever their number, so you judge nothing. Pass a level instead only when the developer names one.
+3. Propose `<type>: release v<version> - <description>`, with the strongest type of the batch, staging only the version files and `CHANGELOG.md`. Stop until the developer approves that message.
+4. Commit, and tag it as `versioning.md`, `VersionControl`, says.
+5. Close with the push and publish commands, for the developer to run together.
 
 ## Memory hygiene
 

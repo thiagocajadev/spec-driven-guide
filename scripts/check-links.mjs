@@ -96,8 +96,7 @@ function extractReferences(content) {
     references.push(...collectKitPaths(line, lineNumber));
   }
 
-  const collectedReferences = references;
-  return collectedReferences;
+  return references;
 }
 
 function collectLinks(line, lineNumber) {
@@ -151,8 +150,7 @@ function collectAnchors(content) {
     anchors.add(seenCount === 0 ? baseSlug : `${baseSlug}-${seenCount}`);
   }
 
-  const headingAnchors = anchors;
-  return headingAnchors;
+  return anchors;
 }
 
 function slugify(headingText) {
@@ -169,20 +167,28 @@ function slugify(headingText) {
   return slug;
 }
 
-function resolveKitSource(kitPath, repositoryRoot) {
-  const relativeKitPath = kitPath.slice(".ai/kit/".length);
-  const family = KIT_SOURCE_FAMILIES.find(({ kit }) =>
-    relativeKitPath.startsWith(kit),
-  );
+function findBrokenReferences(repositoryRoot = REPOSITORY_ROOT) {
+  const brokenReferences = [];
 
-  if (!family) {
-    const unknownFamily = null;
-    return unknownFamily;
+  for (const documentPath of listDocumentFiles(repositoryRoot)) {
+    const content = fileSystem.readFileSync(
+      path.join(repositoryRoot, documentPath),
+      "utf8",
+    );
+
+    for (const reference of extractReferences(content)) {
+      if (reference.kind === "external") {
+        continue;
+      }
+
+      const reason = checkReference(reference, documentPath, repositoryRoot);
+      if (reason) {
+        brokenReferences.push({ documentPath, ...reference, reason });
+      }
+    }
   }
 
-  const remainder = relativeKitPath.slice(family.kit.length);
-  const sourcePath = path.join(repositoryRoot, family.source[0], remainder);
-  return sourcePath;
+  return brokenReferences;
 }
 
 /**
@@ -223,59 +229,20 @@ function checkReference(reference, documentPath, repositoryRoot) {
   return anchorReason;
 }
 
-function findBrokenReferences(repositoryRoot = REPOSITORY_ROOT) {
-  const brokenReferences = [];
+function resolveKitSource(kitPath, repositoryRoot) {
+  const relativeKitPath = kitPath.slice(".ai/kit/".length);
+  const family = KIT_SOURCE_FAMILIES.find(({ kit }) =>
+    relativeKitPath.startsWith(kit),
+  );
 
-  for (const documentPath of listDocumentFiles(repositoryRoot)) {
-    const content = fileSystem.readFileSync(
-      path.join(repositoryRoot, documentPath),
-      "utf8",
-    );
-
-    for (const reference of extractReferences(content)) {
-      if (reference.kind === "external") {
-        continue;
-      }
-
-      const reason = checkReference(reference, documentPath, repositoryRoot);
-      if (reason) {
-        brokenReferences.push({ documentPath, ...reference, reason });
-      }
-    }
+  if (!family) {
+    const unknownFamily = null;
+    return unknownFamily;
   }
 
-  const foundBroken = brokenReferences;
-  return foundBroken;
-}
-
-/**
- * why: a 2xx or 3xx is all this proves. A page can answer 200 and no longer say
- * what the citing text claims, which only reading it catches.
- */
-async function findBrokenExternalLinks(repositoryRoot = REPOSITORY_ROOT) {
-  const externalTargets = new Map();
-
-  for (const documentPath of listDocumentFiles(repositoryRoot)) {
-    const content = fileSystem.readFileSync(
-      path.join(repositoryRoot, documentPath),
-      "utf8",
-    );
-
-    for (const reference of extractReferences(content)) {
-      const isWebLink =
-        reference.kind === "external" && /^https?:/.test(reference.target);
-
-      if (isWebLink && !externalTargets.has(reference.target)) {
-        externalTargets.set(reference.target, { documentPath, ...reference });
-      }
-    }
-  }
-
-  const checks = [...externalTargets.values()].map(probeExternalLink);
-  const results = await Promise.all(checks);
-
-  const brokenLinks = results.filter(Boolean);
-  return brokenLinks;
+  const remainder = relativeKitPath.slice(family.kit.length);
+  const sourcePath = path.join(repositoryRoot, family.source[0], remainder);
+  return sourcePath;
 }
 
 /**
@@ -284,37 +251,6 @@ async function findBrokenExternalLinks(repositoryRoot = REPOSITORY_ROOT) {
  * a broken link, and calling it one teaches the reader to ignore the report.
  */
 const BLOCKED_STATUSES = new Set([401, 403, 429]);
-
-async function probeExternalLink(reference) {
-  try {
-    const response = await fetch(reference.target, {
-      method: "GET",
-      redirect: "follow",
-      signal: AbortSignal.timeout(15000),
-    });
-
-    if (response.ok) {
-      return null;
-    }
-
-    const isBlocked = BLOCKED_STATUSES.has(response.status);
-    const brokenLink = {
-      ...reference,
-      reason: `HTTP ${response.status}`,
-      isBlocked,
-    };
-
-    return brokenLink;
-  } catch (error) {
-    const unreachableLink = { ...reference, reason: error.message };
-    return unreachableLink;
-  }
-}
-
-function formatReference(broken) {
-  const formattedLine = `  ${broken.documentPath}:${broken.line}  ${broken.target}  (${broken.reason})`;
-  return formattedLine;
-}
 
 async function run() {
   await checkLinksFromCommandLine();
@@ -349,6 +285,67 @@ async function checkLinksFromCommandLine() {
   brokenReferences.forEach((broken) => console.error(formatReference(broken)));
 
   process.exitCode = 1;
+}
+
+function formatReference(broken) {
+  const formattedLine = `  ${broken.documentPath}:${broken.line}  ${broken.target}  (${broken.reason})`;
+  return formattedLine;
+}
+
+/**
+ * why: a 2xx or 3xx is all this proves. A page can answer 200 and no longer say
+ * what the citing text claims, which only reading it catches.
+ */
+async function findBrokenExternalLinks(repositoryRoot = REPOSITORY_ROOT) {
+  const externalTargets = new Map();
+
+  for (const documentPath of listDocumentFiles(repositoryRoot)) {
+    const content = fileSystem.readFileSync(
+      path.join(repositoryRoot, documentPath),
+      "utf8",
+    );
+
+    for (const reference of extractReferences(content)) {
+      const isWebLink =
+        reference.kind === "external" && /^https?:/.test(reference.target);
+
+      if (isWebLink && !externalTargets.has(reference.target)) {
+        externalTargets.set(reference.target, { documentPath, ...reference });
+      }
+    }
+  }
+
+  const checks = [...externalTargets.values()].map(probeExternalLink);
+  const results = await Promise.all(checks);
+
+  const brokenLinks = results.filter(Boolean);
+  return brokenLinks;
+}
+
+async function probeExternalLink(reference) {
+  try {
+    const response = await fetch(reference.target, {
+      method: "GET",
+      redirect: "follow",
+      signal: AbortSignal.timeout(15000),
+    });
+
+    if (response.ok) {
+      return null;
+    }
+
+    const isBlocked = BLOCKED_STATUSES.has(response.status);
+    const brokenLink = {
+      ...reference,
+      reason: `HTTP ${response.status}`,
+      isBlocked,
+    };
+
+    return brokenLink;
+  } catch (error) {
+    const unreachableLink = { ...reference, reason: error.message };
+    return unreachableLink;
+  }
 }
 
 export const LinkChecker = {

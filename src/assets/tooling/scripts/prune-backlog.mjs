@@ -74,8 +74,7 @@ function parseKeepArg(args) {
     process.exit(1);
   }
 
-  const validatedKeep = parsedKeep;
-  return validatedKeep;
+  return parsedKeep;
 }
 
 function resolveTasksPath() {

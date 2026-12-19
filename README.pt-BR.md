@@ -197,6 +197,12 @@ O agente **para e espera por você** em cada ⏸ abaixo. Depois do TEST ele rela
   END     a entrega        changelog, backlog, commit     ⏸  você aprova o commit
 ```
 
+### Via rápida
+
+Um pedido de rotina tem uma parada em vez de quatro: um botão, um tema, uma cor, um texto, espaçamento, um campo simples de formulário, uma configuração, um bug pequeno de causa clara. O agente responde com um SPEC de três linhas (a mudança, os arquivos, a verificação com a mensagem do commit), e o seu ok aplica a mudança e faz o commit local. Hooks, lint, testes e a checagem de escopo continuam rodando.
+
+O que é crítico segue o ciclo completo: segurança, performance, dados guardados, dinheiro, dependência nova ou contrato público. Uma mudança que cresce no meio do caminho também. Responda `full` para ter o ciclo completo uma vez, ou diga "sempre o ciclo completo" para desligar a via rápida; a escolha fica no seu `session.md` local e não muda nada para o time. As regras completas: [`fast-lane.md`](src/assets/instructions/templates/fast-lane.md).
+
 Para cada fase, suas regras e o diagrama dos pontos de parada e dos loops, veja o [Spec-Driven Guide](docs/concepts/SPEC-DRIVEN-GUIDE.md).
 
 ### Modo ai-driven

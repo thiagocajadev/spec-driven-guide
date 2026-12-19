@@ -50,11 +50,11 @@ Climb it in order and stop at the first rung that answers:
 | Vertical signature  | ≤3 params per line; 4+ → object. Destructure in body, not in signature                               |
 | Orchestrator on top | Caller visible before details (top-down)                                                             |
 | Narrative Siblings  | One-use helpers directly below their caller (Stepdown Rule)                                          |
-| Explaining Returns  | Named `const` before every meaningful `return`; void-terminator (`console.log(msg);`) exempt         |
+| Explaining Returns  | Named `const` for any logic before its `return`; a name, a property path or a literal returns as is  |
 
 **Anchors**
 
-- **Forbidden in `return`**: ternary, arithmetic, template literal, anonymous object, constructor, logic of any kind. Lift to a named `const`.
+- **Forbidden in `return`**: call, ternary, arithmetic, template literal, anonymous object, constructor, logic of any kind. Lift to a named `const`. A `const` that only renames a variable (`const found = order; return found;`) explains nothing: return the variable.
 - **Void-terminator**: a side-effect call (`console.log(message);`) ends the function with an implicit return. Never ceremonialize into `const X = sideEffect(); return X;`.
 
 ---
@@ -115,8 +115,8 @@ Climb it in order and stop at the first rung that answers:
 ### Form (verified at Phase TEST)
 
 - [ ] **Pure entry point**: the `Clean entry point` row above.
-- [ ] **Narrative Siblings**
-- [ ] **Explaining Returns**
+- [ ] **Narrative Siblings** (`local/stepdown`)
+- [ ] **Explaining Returns** (`local/explaining-return`)
 - [ ] **Revealing Module Pattern**: named export at footer.
 - [ ] **Vertical Density**
 - [ ] **Boolean prefix**
@@ -137,6 +137,8 @@ Climb it in order and stop at the first rung that answers:
 | `local/no-inline-assert`                | Named `actual*` / `expected*` identifiers on both sides of every assertion (test files)                                                                  |
 | `local/blank-before-assertion`          | Blank line before first `assert.*` / `expect()` in a block; no blank between consecutive assertions (test files)                                         |
 | `local/duplicate-consecutive-statement` | Two adjacent statements with identical source text; deliberate repetition carries an `eslint-disable-next-line` plus a WHY comment                       |
+| `local/explaining-return`               | Logic in a `return`, and a `const` that only renames what it returns (a warning in the recipe)                                                           |
+| `local/stepdown`                        | A top-level function with one caller declared above that caller (a warning in the recipe)                                                                |
 | `padding-line-between-statements`       | Blank line before/after top-level function declarations                                                                                                  |
 | `prettier`                              | Formatting, indentation, quotes, semicolons, dot-chain wrapping (width from `.prettierrc`)                                                               |
 
