@@ -7,7 +7,7 @@
 
 ## Backlog
 
-- **`feat:` behavioral evals of the canon** (proposed 2026-12-16, Thiago; reopens the deferred entry below): a small fixed set of scenarios, each run headless by an agent before and after a canon change, scoring what the agent delivers (the SPEC asked first, the gate held, the diff in scope), not how many rules exist. The byte ceilings only rise (`end:` load 49500 bytes after v12.3.0) and nothing measures whether more text improves the output. Settle the cost per run and the harness first; done when a canon change ships with its before and after score. The fast lane (2026-12-18) gives it a first question: what share of real requests the lane takes, against the 80% Thiago expects in smaller projects, and whether what it delivers holds up.
+- **`feat:` behavioral evals of the canon** (proposed 2026-12-16, Thiago; reopens the deferred entry below): a small fixed set of scenarios, each run headless by an agent before and after a canon change, scoring what the agent delivers (the SPEC asked first, the gate held, the diff in scope), not how many rules exist. The byte ceilings only rise (`end:` load 49500 bytes after v12.3.0) and nothing measures whether more text improves the output. Settle the cost per run and the harness first; done when a canon change ships with its before and after score. The fast lane (2026-12-18) gives it a first question, whether what the lane delivers holds up. Its reach was measured on git history: 52% of 636 `feat:`, `fix:` and `docs:` commits in seven small projects fit 8 files and 200 lines (73% of `fix:`, 30% of `feat:`), below the 80% Thiago expects; a commit often bundles several requests, so real requests may fit more.
 
 ### Decided against
 

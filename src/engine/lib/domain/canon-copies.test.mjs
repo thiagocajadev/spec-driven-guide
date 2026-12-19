@@ -46,6 +46,7 @@ const SDG_UPDATE = "instructions/commands/sdg-update.md";
 const CONTEXT_TEMPLATE = "instructions/templates/backlog/context.md";
 const README = "../../README.md";
 const CHEATSHEET = "../../docs/reference/CHEATSHEET.md";
+const CONCEPT_GUIDE = "../../docs/concepts/SPEC-DRIVEN-GUIDE.md";
 const PROJECT_STRUCTURE = "../../docs/reference/PROJECT-STRUCTURE.md";
 const ESLINT_SNIPPET = "tooling/eslint-config/snippet.mjs";
 const CODE_STYLE_LINTER_TABLE = "## Linter-enforced";
@@ -128,6 +129,25 @@ const CANON_COPIES = [
       [README, "your ok applies it and commits it locally"],
     ],
     plant: [FAST_LANE, "never a push", "and its push"],
+  },
+  {
+    rule: "the fast lane's three steps and its size",
+    sameNumber: [
+      [FAST_LANE, /up to (\d+) files and about 200 changed lines/],
+      [CONCEPT_GUIDE, /up to (\d+) files and about 200 changed lines/],
+      [CHEATSHEET, /up to (\d+) files and about 200 lines/],
+    ],
+    contains: [
+      [FAST_LANE, "## BRIEF: three lines, one stop"],
+      [FAST_LANE, "## MAKE: the change and its checks"],
+      [FAST_LANE, "## END: close and deliver"],
+      [README, "BRIEF   SPEC + PLAN"],
+      [README, "MAKE    CODE + TEST"],
+      [README, "END     END + DELIVERY"],
+      [CONCEPT_GUIDE, "END     END + DELIVERY"],
+      [CHEATSHEET, "BRIEF, the one stop, then MAKE and END"],
+    ],
+    plant: [CHEATSHEET, "up to 8 files", "up to 5 files"],
   },
   {
     rule: "what keeps a change out of the fast lane",

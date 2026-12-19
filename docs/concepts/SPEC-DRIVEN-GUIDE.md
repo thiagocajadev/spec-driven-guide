@@ -156,12 +156,21 @@ graph TD
 
 ## The fast lane: one stop for routine changes
 
-Most requests in a small project are routine, and four stops cost more than they protect there. The agent checks each `feat:`, `fix:` and `docs:` against the lane before it loads the full protocol.
+Most requests in a small project are routine, and four stops cost more than they protect there. The agent checks each `feat:`, `fix:` and `docs:` against the lane before it loads the full protocol. The five phases fold into three steps:
 
-- **What enters**: a button, theme, color, copy, spacing, icon, simple form field, setting or small bug whose cause the code shows, up to 5 files and about 100 changed lines, tests and changelog aside.
+```
+  BRIEF   SPEC + PLAN      three lines: change, files, check  ⏸  you approve
+   │
+  MAKE    CODE + TEST      the change, its checks, a look at the screen
+   │
+  END     END + DELIVERY   changelog, local commit, short report
+```
+
+- **What enters**: a button, theme, color, copy, spacing, icon, simple form field, setting or small bug whose cause the code shows, up to 8 files and about 200 changed lines, tests and changelog aside.
 - **What never enters**: security, performance, stored or personal data, money, a new dependency, a public contract, a request with two readings, `land:` and `audit:`.
-- **The one stop**: a SPEC of three lines, the change, the files and the check with its commit subject. The developer's ok approves the change and that message, never a push.
-- **What still runs**: the hooks, lint, tests, the project's gate and `check-scope`. The PLAN, the fresh-context review and the long commit body do not.
+- **BRIEF, the one stop**: three lines, the change, the files and the check with its commit subject. The developer's ok approves the change and that message, never a push.
+- **MAKE, what still runs**: a look at the running app when the change is visual, the hooks, lint, tests, the project's gate and `check-scope`. The PLAN, the fresh-context review and the long commit body do not.
+- **END, the delivery**: one changelog line, the local commit and a report of three lines. The push and the release stay with the developer.
 - **The way out**: the change stops before its commit and opens the full SPEC when it needs a file nobody named, outgrows the size, touches something critical or fails its checks twice.
 - **Turned off**: a developer who wants the full cycle every time says so in chat. The choice sits under `## Mode` in the local `session.md`, so it binds that developer only.
 
