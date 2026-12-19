@@ -4,6 +4,14 @@
 
 ## Failure Records (RCA)
 
+- **2026-12-19 `check-dependencies` sent private Python names to PyPI**:
+  - **Issue**: Names were asked of PyPI when the index came second on an option line, when it was set in `pip.conf`, `uv.toml` or a variable, and when `[tool.uv.sources]` took the package from a path, git or the workspace.
+  - **Root Cause**: The reader knew only the manifest and the first option of each line, while pip and uv merge the environment, their own files and the projects above.
+  - **Fix**: Each option is read on its own; the uv sources and indexes of the file and of each `pyproject.toml` above it count; then the variables and files of pip and uv. A setting that names only PyPI does not count, and one that does not parse does.
+  - **Gotcha**: `pip.conf` follows Python's configparser: an indented line under a section header is a setting, under a setting it is the rest of its value, and Windows writes CRLF.
+  - **Pinned by**: `src/assets/tooling/scripts/dependency-manifests.test.mjs`, the suites "a Python source named out of the first option", "a Python name with a source of its own" and "a Python index set outside the manifest".
+  - **Files**: `src/assets/tooling/scripts/dependency-manifests.mjs`
+
 - **2026-12-19 `check-dependencies` sent private npm names to the public registry**:
   - **Issue**: A workspace sibling written as a version range, and the names of a subfolder with its own `.npmrc`, were asked of the public registry and then refused as unknown. `JSONStream` was refused unasked.
   - **Root Cause**: Only the `workspace:` protocol counted as local, which npm itself does not use; `npm view` started with no `cwd`; and the naming rule was the one for new packages.

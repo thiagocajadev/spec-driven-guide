@@ -128,19 +128,25 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
 - Each finding names its manifest, and its line where the format keeps one. A
   manifest the change deletes adds nothing. Once a registry does not
   answer, the run stops asking it; npm's is told apart by its `.npmrc`.
-- Python: a requirements line is read as one option or one name, an `-r` include
+- Python: a requirements line is read as one name, or as options, each of which
+  counts. An `-r` include
   inside the repository is followed and its lines named by their own file, and
   a URL, VCS, path or editable requirement is named and not looked up.
   `pyproject.toml` is read in `[project]`, `[dependency-groups]` and
   Poetry's dependency tables, and uv's `dev-dependencies`. Each name is asked
-  in the form PEP 503 gives it. An include with another name is read when the file that
+  in the form PEP 503 gives it. A name that `[tool.uv.sources]` takes from a
+  path, git, the workspace or an index, there or in a `pyproject.toml` above
+  it in the repository, is named and not looked up; so is a `[project]` name
+  that Poetry takes from a path, git, a URL or a source. An include with another name is read when the file that
   names it changes, not on its own.
 - A manifest that routes its names to a private source is skipped with its
   reason, and none of its names leaves the machine: a requirements file with
-  a line that starts with `--index-url`, `--extra-index-url`, `--find-links` or
-  `--no-index` (its
+  an `--index-url` (or `--pypi-url`), `--extra-index-url`, `--find-links` or
+  `--no-index` option (its
   includes too, and a file staged alone that such a file includes), a
-  `pyproject.toml` that declares a Poetry, uv or PDM index, a `Cargo.toml`
+  `pyproject.toml` that declares a Poetry, uv or PDM index, either of them
+  under a `pyproject.toml` with a uv index, or while pip or uv is set to
+  another source (next item), a `Cargo.toml`
   under a `.cargo/config.toml` (or `.cargo/config`) that replaces crates.io,
   in its folder, any folder above it, or `CARGO_HOME`, a `go.mod` read while
   `GOPROXY` names another source first (its value is never printed), a
@@ -155,6 +161,18 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   matches is skipped on its own; each Go setting is read as `go` reads it,
   the environment first, then the file `go env -w` writes.
   npm is never skipped: it answers through the `.npmrc` above.
+- pip and uv are often set outside the manifest, so the check reads their
+  settings before it asks PyPI, and either tool's count for either kind of file.
+  A setting that names only PyPI's own address changes nothing. The report names
+  the variable or the kind of file, never the value, which can hold a password:
+  - The variables `PIP_INDEX_URL`, `PIP_PYPI_URL`, `PIP_EXTRA_INDEX_URL`,
+    `PIP_FIND_LINKS`, `PIP_NO_INDEX`, `UV_INDEX`, `UV_DEFAULT_INDEX`,
+    `UV_INDEX_URL`, `UV_EXTRA_INDEX_URL` and `UV_FIND_LINKS`.
+  - pip's files: `pip.conf`, or `pip.ini` on Windows, of the system, of the
+    user and of the active virtual environment, and the one `PIP_CONFIG_FILE`
+    names.
+  - `uv.toml` in the manifest's folder, in any folder above it, of the user
+    and of the system, or the one `UV_CONFIG_FILE` names.
 - Rust: `Cargo.toml` is read in `[dependencies]`, `[dev-dependencies]`,
   `[build-dependencies]`, their `[target.<cfg>.*]` forms and
   `[workspace.dependencies]`. A crate renamed with `package` is asked by its
@@ -184,10 +202,10 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   verified.
 - The pages the check asks of Maven Central and NuGet give no first-publish
   time, so neither warns on age.
-- Three cases it does not see yet, where a private name is asked of the public
-  registry: a pip index option that is not first on its line, an index set
-  outside the manifest (`pip.conf`, `PIP_INDEX_URL`, `uv.toml`), and a package
-  that `[tool.uv.sources]` takes from a path, git or the workspace.
+- Settings it does not read, where a private name is asked of the public
+  registry: Yarn's `.yarnrc.yml`, PDM's own config, a pip file in the Python
+  installation folder or in a virtual environment that is not active, and a
+  parent `pom.xml`, inside the repository or out.
 - A new dependency in an ai-driven run stays an impediment whatever this
   says (`ai-driven.md`): the check informs, the developer decides.
 

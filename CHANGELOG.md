@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **`.npmrc`**: the one nearest to the `package.json` applies. Before, only the root's did, so a subfolder with a private registry had its names sent to the public one.
   - **Old names**: a package with capitals, such as `JSONStream`, is asked about instead of refused.
 
+- **`check-dependencies` sees a private Python index wherever pip or uv keeps it.** It read only the manifest, so a company index set in `pip.conf`, `uv.toml` or `PIP_INDEX_URL` went unseen, and the private names were asked of PyPI. The file is now skipped with the reason, and the address is never printed.
+  - **uv**: a package that `[tool.uv.sources]` takes from a path, git or the workspace is named and left alone, and the settings of a `pyproject.toml` above the file count too.
+  - **Requirements files**: every option of a line counts, not only the first.
+  - **What it still does not read**: the [tooling README](src/assets/tooling/README.md) lists each case.
+
 ## [12.5.0] - 2026-12-19
 
 ### Added

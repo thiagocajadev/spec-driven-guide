@@ -335,6 +335,400 @@ describe("dependency-manifests, a file routed by its parent", () => {
   });
 });
 
+describe("dependency-manifests, a Python source named out of the first option", () => {
+  it("routes a requirements file whose index option follows another on its line", () => {
+    const inputTexts = [
+      "--trusted-host corp --index-url https://corp.example\nacme==1\n",
+      "--pypi-url=https://corp.example\nacme==1\n",
+      "--trusted-host corp\nacme==1\n",
+    ];
+
+    const expectedSources = [
+      "it names a package source (--index-url at requirements.txt:1)",
+      "it names a package source (--pypi-url at requirements.txt:1)",
+      null,
+    ];
+
+    const actualSources = inputTexts.map(
+      (text) =>
+        DependencyManifests.readRequirementsManifest(text, {
+          manifestPath: "requirements.txt",
+          readSibling: () => null,
+          listFiles: () => [],
+          environment: {},
+        }).privateSource,
+    );
+
+    assert.deepEqual(actualSources, expectedSources);
+  });
+});
+
+describe("dependency-manifests, a Python name with a source of its own", () => {
+  const listTargets = (reading) => {
+    const targets = reading.entries.map(({ name, target, spec }) => [
+      name,
+      target,
+      spec,
+    ]);
+
+    return targets;
+  };
+
+  const MEMBER_TEXT =
+    '[project]\ndependencies = ["Acme_Core>=1", "acme-git", "httpx"]\n';
+
+  const makeContext = (files) => ({
+    manifestPath: "packages/app/pyproject.toml",
+    readSibling: (filePath) => files[filePath] ?? null,
+    listFiles: () => Object.keys(files),
+    environment: {},
+  });
+
+  it("leaves a [tool.uv.sources] name alone, declared here or above", () => {
+    const inputSources = [
+      '[tool.uv.sources]\nacme-core = { workspace = true }\nacme-git = { git = "https://git.example/a" }\n',
+      '[tool.uv.sources.acme-core]\npath = "../core"\n[tool.uv.sources]\nacme-git = [{ git = "https://git.example/a", marker = "x" }]\n',
+    ];
+
+    const expectedTargets = [
+      [
+        ["Acme_Core", null, "workspace = true"],
+        ["acme-git", null, "git = https://git.example/a"],
+        ["httpx", "httpx", ""],
+      ],
+      [
+        ["Acme_Core", null, "path = ../core"],
+        ["acme-git", null, "git = https://git.example/a, marker = x"],
+        ["httpx", "httpx", ""],
+      ],
+    ];
+
+    const actualHere = inputSources.map((sources) =>
+      listTargets(
+        DependencyManifests.readPyprojectManifest(
+          MEMBER_TEXT + sources,
+          makeContext({}),
+        ),
+      ),
+    );
+
+    const actualAbove = inputSources.map((sources) =>
+      listTargets(
+        DependencyManifests.readPyprojectManifest(
+          MEMBER_TEXT,
+          makeContext({ "pyproject.toml": sources }),
+        ),
+      ),
+    );
+
+    assert.deepEqual(actualHere, expectedTargets);
+    assert.deepEqual(actualAbove, expectedTargets);
+  });
+
+  it("routes a file under a pyproject.toml that declares a uv index", () => {
+    const reading = DependencyManifests.readPyprojectManifest(
+      MEMBER_TEXT,
+      makeContext({
+        "pyproject.toml": '[[tool.uv.index]]\nurl = "https://corp.example"\n',
+      }),
+    );
+
+    const expectedSource =
+      "pyproject.toml declares a package index (tool.uv.index, line 1)";
+
+    const actualSource = reading.privateSource;
+
+    assert.equal(actualSource, expectedSource);
+  });
+
+  it("keeps the source nearest to the file, so a move there counts as added", () => {
+    const reading = DependencyManifests.readPyprojectManifest(
+      '[project]\ndependencies = ["acme-core"]\n',
+      makeContext({
+        "packages/pyproject.toml":
+          '[tool.uv.sources]\nacme-core = { path = "../near" }\n',
+        "pyproject.toml":
+          '[tool.uv.sources]\nacme-core = { path = "../far" }\n',
+      }),
+    );
+
+    const expectedSpec = "path = ../near";
+    const actualSpec = reading.entries[0].spec;
+
+    assert.equal(actualSpec, expectedSpec);
+  });
+
+  it("routes a file under a pyproject.toml that does not parse", () => {
+    const reading = DependencyManifests.readPyprojectManifest(
+      MEMBER_TEXT,
+      makeContext({ "pyproject.toml": "[tool.uv.sources\n" }),
+    );
+
+    const expectedSource =
+      "pyproject.toml does not parse, so where uv fetches from is unknown";
+
+    const actualSource = reading.privateSource;
+
+    assert.equal(actualSource, expectedSource);
+  });
+
+  it("routes a requirements file beside or under a pyproject.toml with a uv index", () => {
+    const indexText = '[[tool.uv.index]]\nurl = "https://corp.example"\n';
+    const inputPaths = ["pyproject.toml", "packages/app/pyproject.toml"];
+
+    const expectedSources = inputPaths.map(
+      (projectPath) =>
+        `${projectPath} declares a package index (tool.uv.index, line 1)`,
+    );
+
+    const actualSources = inputPaths.map(
+      (projectPath) =>
+        DependencyManifests.readRequirementsManifest("acme==1\n", {
+          ...makeContext({ [projectPath]: indexText }),
+          manifestPath: "packages/app/requirements.txt",
+        }).privateSource,
+    );
+
+    assert.deepEqual(actualSources, expectedSources);
+  });
+
+  it("leaves a [project] name alone when Poetry takes it from a path", () => {
+    const reading = DependencyManifests.readPyprojectManifest(
+      '[project]\ndependencies = ["acme-core"]\n[tool.poetry.dependencies]\nacme-core = { path = "../core" }\n',
+      makeContext({}),
+    );
+
+    const expectedTargets = [null, null];
+    const actualTargets = reading.entries.map(({ target }) => target);
+
+    assert.deepEqual(actualTargets, expectedTargets);
+  });
+});
+
+describe("dependency-manifests, a Python index set outside the manifest", () => {
+  const ROOT = path.resolve("/work/repo");
+
+  // why: both Python kinds are read, so neither can miss a source the other
+  // sees.
+  const readSources = ({
+    environment = {},
+    localFiles = {},
+    platform = "linux",
+    files = {},
+  }) => {
+    const context = {
+      readSibling: (filePath) => files[filePath] ?? null,
+      listFiles: () => Object.keys(files),
+      environment,
+      rootDirectory: ROOT,
+      readLocalFile: (filePath) => localFiles[filePath] ?? null,
+      platform,
+    };
+
+    const sources = [
+      DependencyManifests.readRequirementsManifest("acme==1\n", {
+        ...context,
+        manifestPath: "app/requirements.txt",
+      }).privateSource,
+      DependencyManifests.readPyprojectManifest(
+        '[project]\ndependencies = ["acme"]\n',
+        { ...context, manifestPath: "app/pyproject.toml" },
+      ).privateSource,
+    ];
+
+    return sources;
+  };
+
+  it("routes both kinds on a pip or uv variable, never printing its value", () => {
+    const inputEnvironments = [
+      { PIP_INDEX_URL: "https://user:secret@corp.example" },
+      { PIP_PYPI_URL: "https://corp.example" },
+      { PIP_EXTRA_INDEX_URL: "https://pypi.org/simple https://corp.example" },
+      { PIP_FIND_LINKS: "/wheels" },
+      { PIP_NO_INDEX: "1" },
+      { UV_INDEX: "corp=https://corp.example" },
+      { UV_DEFAULT_INDEX: "https://corp.example" },
+      { UV_INDEX_URL: "https://corp.example" },
+      { UV_EXTRA_INDEX_URL: "https://corp.example" },
+      { UV_FIND_LINKS: "/wheels" },
+    ];
+
+    const expectedSources = inputEnvironments.map((environment) => {
+      const [variable] = Object.keys(environment);
+      const reason = `${variable} names a package source other than PyPI`;
+      return [reason, reason];
+    });
+
+    const actualSources = inputEnvironments.map((environment) =>
+      readSources({ environment }),
+    );
+
+    assert.deepEqual(actualSources, expectedSources);
+  });
+
+  it("asks PyPI when a setting names PyPI itself or says no", () => {
+    const inputSettings = [
+      { environment: { PIP_INDEX_URL: "https://pypi.org/simple/" } },
+      { environment: { PIP_NO_INDEX: "false", UV_INDEX: "" } },
+      { environment: { UV_INDEX: "pypi=https://pypi.org/simple" } },
+      {
+        localFiles: {
+          [path.join(ROOT, "uv.toml")]:
+            '[[index]]\nurl = "https://pypi.org/simple"\n',
+        },
+      },
+      {
+        localFiles: {
+          "/etc/pip.conf":
+            "[global]\nindex-url = https://pypi.org/simple\ntimeout = 60\n",
+        },
+      },
+      {
+        environment: { HOME: "/home/me", PIP_CONFIG_FILE: "/dev/null" },
+        localFiles: {
+          [path.join("/home/me", ".pip", "pip.conf")]:
+            "[global]\nindex-url = https://corp.example\n",
+        },
+      },
+    ];
+
+    const expectedSources = inputSettings.map(() => [null, null]);
+    const actualSources = inputSettings.map(readSources);
+
+    assert.deepEqual(actualSources, expectedSources);
+  });
+
+  it("routes both kinds on a pip configuration file, where each platform keeps it", () => {
+    const corpConfig = "[global]\nindex-url = https://corp.example\n";
+    const inputSettings = [
+      ["linux", {}, "/etc/pip.conf"],
+      ["linux", {}, path.join("/etc/xdg", "pip", "pip.conf")],
+      ["linux", { HOME: "/h" }, path.join("/h", ".config", "pip", "pip.conf")],
+      ["linux", { HOME: "/h" }, path.join("/h", ".pip", "pip.conf")],
+      ["linux", { XDG_CONFIG_HOME: "/x" }, path.join("/x", "pip", "pip.conf")],
+      ["linux", { VIRTUAL_ENV: "/venv" }, path.join("/venv", "pip.conf")],
+      ["linux", { PIP_CONFIG_FILE: "/my/pip.conf" }, "/my/pip.conf"],
+      [
+        "darwin",
+        { HOME: "/h" },
+        path.join("/h", "Library", "Application Support", "pip", "pip.conf"),
+      ],
+      ["win32", { APPDATA: "/roam" }, path.join("/roam", "pip", "pip.ini")],
+      ["win32", { PROGRAMDATA: "/pd" }, path.join("/pd", "pip", "pip.ini")],
+    ];
+
+    const reason =
+      "a pip configuration file outside the repository names a package source other than PyPI";
+
+    const expectedSources = inputSettings.map(() => [reason, reason]);
+    const actualSources = inputSettings.map(
+      ([platform, environment, configPath]) =>
+        readSources({
+          platform,
+          environment,
+          localFiles: { [configPath]: corpConfig },
+        }),
+    );
+
+    assert.deepEqual(actualSources, expectedSources);
+  });
+
+  it("reads a pip file as pip does: continued, indented, CRLF, each key spelling", () => {
+    const inputConfigs = [
+      "[install]\nfind-links =\n    /wheels\n",
+      "[global]\nextra_index_url =\n    https://pypi.org/simple\n    https://corp.example\n",
+      "[global]\nno-index = yes\n",
+      "[global]\r\nindex-url = https://corp.example\r\n",
+      "[global]\n  index-url = https://corp.example\n",
+      "[global]\ntimeout = 60\n[install]\n  --pypi-url: https://corp.example\n",
+      "[global]\n# index-url = https://corp.example\nno-index = false\n",
+      "[global]\nconstructor = x\n",
+      "[global]\r\nindex-url = https://pypi.org/simple\r\n",
+    ];
+
+    const expectedRouted = [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+    ];
+
+    const actualRouted = inputConfigs.map(
+      (config) =>
+        readSources({ localFiles: { "/etc/pip.conf": config } })[0] !== null,
+    );
+
+    assert.deepEqual(actualRouted, expectedRouted);
+  });
+
+  it("routes both kinds on a uv.toml of the project, above it, of the user or of the system", () => {
+    const corpConfig = 'index-url = "https://corp.example"\n';
+    const tracked = { files: { "app/uv.toml": corpConfig } };
+    const makeLocal = (filePath, settings = {}) => {
+      const local = { ...settings, localFiles: { [filePath]: corpConfig } };
+      return local;
+    };
+
+    const inputSettings = [
+      tracked,
+      makeLocal(path.join(ROOT, "uv.toml")),
+      makeLocal(path.join(path.dirname(ROOT), "uv.toml")),
+      makeLocal(path.join("/h", ".config", "uv", "uv.toml"), {
+        environment: { HOME: "/h" },
+      }),
+      makeLocal(path.join("/etc", "uv", "uv.toml")),
+      makeLocal(path.join("/roam", "uv", "uv.toml"), {
+        platform: "win32",
+        environment: { APPDATA: "/roam" },
+      }),
+      makeLocal("/my/uv.toml", {
+        environment: { UV_CONFIG_FILE: "/my/uv.toml" },
+      }),
+    ];
+
+    const outside = "a uv configuration file outside the repository";
+    const expectedLabels = [
+      "app/uv.toml",
+      "uv.toml",
+      ...Array.from({ length: 5 }, () => outside),
+    ];
+
+    const expectedSources = expectedLabels.map((label) => {
+      const reason = `${label} names a package source other than PyPI`;
+      return [reason, reason];
+    });
+
+    const actualSources = inputSettings.map(readSources);
+
+    assert.deepEqual(actualSources, expectedSources);
+  });
+
+  it("reads each way uv.toml names a source, and routes a file that does not parse", () => {
+    const inputConfigs = [
+      '[[index]]\nname = "corp"\nurl = "https://corp.example"\n',
+      'index = [{ url = "https://corp.example" }]\n',
+      'extra-index-url = ["https://pypi.org/simple", "https://corp.example"]\n',
+      'find-links = ["/wheels"]\n',
+      '[pip]\nindex-url = "https://corp.example"\n',
+      "no-index = true\n",
+      "index-url = \n",
+      "no-index = false\nlink-mode = 'copy'\n",
+    ];
+
+    const expectedRouted = [true, true, true, true, true, true, true, false];
+    const actualRouted = inputConfigs.map(
+      (config) => readSources({ files: { "uv.toml": config } })[0] !== null,
+    );
+
+    assert.deepEqual(actualRouted, expectedRouted);
+  });
+});
+
 describe("dependency-manifests, pyproject.toml written inline", () => {
   it("reads inline tables and a quoted group name with a dot", () => {
     const reading = DependencyManifests.readPyprojectManifest(

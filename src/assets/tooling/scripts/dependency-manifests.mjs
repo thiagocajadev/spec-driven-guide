@@ -210,7 +210,9 @@ function readRegistryName({ name, spec }) {
 // why: pip reads these as a source of names other than PyPI, so a file that
 // carries one routes its names elsewhere (an index, a folder of archives).
 const PYTHON_INDEX_OPTION =
-  /^(--index-url|--extra-index-url|--find-links|--no-index|-i|-f)(?=[\s=]|$|(?<=-[if])\S)/;
+  /^(--index-url|--pypi-url|--extra-index-url|--find-links|--no-index|-i|-f)(?=[\s=]|$|(?<=-[if])\S)/;
+// why: pip takes several options on one line, each with its own value.
+const PYTHON_OPTION_START = /\s+(?=-)/;
 const PYTHON_INCLUDE_OPTION = /^(?:-r|--requirement)[\s=]*(\S+)/;
 const PYTHON_EDITABLE_OPTION = /^(?:-e|--editable)[\s=]*(\S+)/;
 const PYTHON_NAME =
@@ -236,13 +238,15 @@ function readRequirementsManifest(manifestText, context = NO_CONTEXT) {
     visitedPaths: new Set([context.manifestPath]),
   });
 
-  const parentSource =
-    reading.privateSource === null ? findRoutingParent(context) : null;
+  const privateSource =
+    reading.privateSource ??
+    findRoutingParent(context) ??
+    findProjectIndex(
+      readProjects(context, listInsideFolders(context.manifestPath)),
+    ) ??
+    findPythonConfigSource(context);
 
-  const routedReading = parentSource
-    ? { ...reading, privateSource: parentSource }
-    : reading;
-
+  const routedReading = { ...reading, privateSource };
   return routedReading;
 }
 
@@ -295,7 +299,7 @@ function readRequirementsFile({ filePath, fileText, context, visitedPaths }) {
   const entries = [];
   let privateSource = null;
 
-  for (const { text, line } of readLogicalLines(fileText)) {
+  for (const { text, line } of readRequirementLines(fileText)) {
     const indexMatch = text.match(PYTHON_INDEX_OPTION);
     const includeMatch = text.match(PYTHON_INCLUDE_OPTION);
     const editableMatch = text.match(PYTHON_EDITABLE_OPTION);
@@ -325,6 +329,22 @@ function readRequirementsFile({ filePath, fileText, context, visitedPaths }) {
 
   const reading = { entries, privateSource };
   return reading;
+}
+
+// why: an option line is read one option at a time, so none hides another.
+function readRequirementLines(fileText) {
+  const requirementLines = readLogicalLines(fileText).flatMap(
+    ({ text, line }) => {
+      const pieces = text.startsWith("-")
+        ? text.split(PYTHON_OPTION_START)
+        : [text];
+
+      const pieceLines = pieces.map((piece) => ({ text: piece, line }));
+      return pieceLines;
+    },
+  );
+
+  return requirementLines;
 }
 
 /**
@@ -487,26 +507,28 @@ const PYTHON_INDEX_PATHS = [
   "tool.pdm.source",
 ];
 
+const UV_INDEX_PATHS = PYTHON_INDEX_PATHS.filter((indexPath) =>
+  indexPath.startsWith("tool.uv."),
+);
+
 const POETRY_LOCAL_KEYS = ["path", "git", "url", "file", "source"];
 
 /**
  * why: PEP 621 and PEP 735 list PEP 508 strings; Poetry keys a table by
  * name. A declared index routes the whole file, as an index line does in
- * `requirements.txt`.
+ * `requirements.txt`. uv shares the sources and the indexes of a
+ * `pyproject.toml` with the members below it, so each one above is read too.
  */
-function readPyprojectManifest(manifestText) {
+function readPyprojectManifest(manifestText, context = NO_CONTEXT) {
   const document = readToml(manifestText);
 
   if (document === null) {
     return document;
   }
 
-  const indexDeclaration = [...document.tables, ...document.statements].find(
-    ({ path: keyPath }) =>
-      PYTHON_INDEX_PATHS.some((indexPath) =>
-        `${keyPath.join(".")}.`.startsWith(`${indexPath}.`),
-      ),
-  );
+  const indexDeclaration = findIndexDeclaration(document, PYTHON_INDEX_PATHS);
+  const parentFolders = listInsideFolders(context.manifestPath).slice(1);
+  const parents = readProjects(context, parentFolders);
 
   const listedEntries = document.statements
     .filter(({ path: keyPath }) => isPythonListPath(keyPath))
@@ -522,14 +544,130 @@ function readPyprojectManifest(manifestText) {
     .filter(({ name }) => name.toLowerCase() !== "python")
     .map(readPoetryDependency);
 
+  const entries = [...listedEntries, ...poetryEntries];
+  const ownSources = new Map([
+    ...poetryEntries
+      .filter(({ target }) => target === null)
+      .map(({ name, spec }) => [normalizePythonName(name), spec]),
+    // why: the farthest first, so the nearest to the file wins.
+    ...[...parents]
+      .reverse()
+      .flatMap(({ document: parent }) => (parent ? listUvSources(parent) : [])),
+    ...listUvSources(document),
+  ]);
+
   const reading = {
-    entries: [...listedEntries, ...poetryEntries],
+    entries: entries.map((entry) => skipOwnSource(entry, ownSources)),
     privateSource: indexDeclaration
       ? `it declares its own package index (${indexDeclaration.path.join(".")}, line ${indexDeclaration.line})`
-      : null,
+      : (findProjectIndex(parents) ?? findPythonConfigSource(context)),
   };
 
   return reading;
+}
+
+function findIndexDeclaration(document, indexPaths) {
+  const declaration = [...document.tables, ...document.statements].find(
+    ({ path: keyPath }) =>
+      indexPaths.some((indexPath) =>
+        `${keyPath.join(".")}.`.startsWith(`${indexPath}.`),
+      ),
+  );
+
+  return declaration;
+}
+
+function readProjects(context, folders) {
+  const projects = folders
+    .map((folder) => path.posix.join(folder, "pyproject.toml"))
+    .map((projectPath) => ({
+      projectPath,
+      projectText: context.readSibling(projectPath),
+    }))
+    .filter(({ projectText }) => projectText !== null)
+    .map(({ projectPath, projectText }) => ({
+      projectPath,
+      document: readToml(projectText),
+    }));
+
+  return projects;
+}
+
+// why: uv takes its index from any of them; one that does not parse may name
+// any source, so it routes too.
+function findProjectIndex(projects) {
+  for (const { projectPath, document } of projects) {
+    if (document === null) {
+      const unreadable = `${projectPath} does not parse, so where uv fetches from is unknown`;
+      return unreadable;
+    }
+
+    const declaration = findIndexDeclaration(document, UV_INDEX_PATHS);
+
+    if (declaration) {
+      const declared = `${projectPath} declares a package index (${declaration.path.join(".")}, line ${declaration.line})`;
+      return declared;
+    }
+  }
+
+  const noIndex = null;
+  return noIndex;
+}
+
+/**
+ * why: uv takes a name of `[tool.uv.sources]` from a path, a git remote, a
+ * URL, the workspace or a named index, never from PyPI by default. The source
+ * is kept as text, so a name moved to another one still counts as added.
+ */
+function listUvSources({ statements }) {
+  const sourceStatements = statements.filter(
+    ({ path: keyPath, node }) =>
+      keyPath.slice(0, 3).join(".") === "tool.uv.sources" &&
+      (keyPath.length > 4 || (keyPath.length === 4 && node.kind === "array")),
+  );
+
+  const sources = new Map();
+
+  for (const { path: keyPath, node } of sourceStatements) {
+    const name = normalizePythonName(keyPath[3]);
+    const text = describeUvSource(keyPath.slice(4), node);
+
+    sources.set(name, [sources.get(name), text].filter(Boolean).join(", "));
+  }
+
+  const sourceEntries = [...sources];
+  return sourceEntries;
+}
+
+function describeUvSource(keys, node) {
+  const text =
+    node.kind === "array"
+      ? node.items.map(describeUvTable).join(", ")
+      : `${keys.join(".")} = ${node.value}`;
+
+  return text;
+}
+
+function describeUvTable(table) {
+  const text = Object.entries(table.entries ?? {})
+    .map(([key, { value }]) => `${key} = ${value}`)
+    .join(", ");
+
+  return text;
+}
+
+function skipOwnSource(entry, ownSources) {
+  const isOwn = entry.target !== null && ownSources.has(entry.target);
+  const readEntry = isOwn
+    ? {
+        ...entry,
+        spec: ownSources.get(entry.target),
+        target: null,
+        skipReason: "a dependency the project takes from a source of its own",
+      }
+    : entry;
+
+  return readEntry;
 }
 
 // why: compared as key paths, so a quoted group name with a dot still reads.
@@ -652,6 +790,281 @@ function collectDependencyTables({ statements, tables }, isDependencySection) {
   );
 
   return collected;
+}
+
+// why: a setting that names an index counts unless it is PyPI's own; one
+// that names a folder of archives, or turns the index off, always counts.
+const PYPI_ADDRESS = /^https:\/\/(?:pypi\.org|pypi\.python\.org)\/simple\/?$/i;
+const PYTHON_INDEX_KEYS = new Set([
+  "index",
+  "index-url",
+  "pypi-url",
+  "extra-index-url",
+  "default-index",
+]);
+
+const PYTHON_SOURCE_VARIABLES = [
+  ["PIP_INDEX_URL", "index-url"],
+  ["PIP_PYPI_URL", "pypi-url"],
+  ["PIP_EXTRA_INDEX_URL", "extra-index-url"],
+  ["PIP_FIND_LINKS", "find-links"],
+  ["PIP_NO_INDEX", "no-index"],
+  ["UV_DEFAULT_INDEX", "default-index"],
+  ["UV_INDEX", "index"],
+  ["UV_INDEX_URL", "index-url"],
+  ["UV_EXTRA_INDEX_URL", "extra-index-url"],
+  ["UV_FIND_LINKS", "find-links"],
+];
+
+/**
+ * why: pip and uv also take their index from the environment and from files
+ * of their own, which can serve the project's private names. Either tool
+ * reads either manifest, so both are looked at. A value is never printed: an
+ * index URL can carry credentials.
+ */
+function findPythonConfigSource(partialContext) {
+  const context = { ...NO_CONTEXT, ...partialContext };
+  const variable = PYTHON_SOURCE_VARIABLES.find(([name, key]) =>
+    isOtherPythonSource(key, context.environment[name] ?? ""),
+  );
+
+  const sourceName =
+    variable?.[0] ?? findPipConfigFile(context) ?? findUvConfigFile(context);
+
+  const source = sourceName
+    ? `${sourceName} names a package source other than PyPI`
+    : null;
+
+  return source;
+}
+
+// why: a list is split on spaces and commas, and uv writes `name=url`.
+function isOtherPythonSource(key, value) {
+  const addresses = value
+    .split(/[\s,]+/)
+    .map((address) => address.replace(/^[\w.-]+=/, ""))
+    .filter(Boolean);
+
+  const isOtherIndex =
+    PYTHON_INDEX_KEYS.has(key) &&
+    addresses.some((address) => !PYPI_ADDRESS.test(address));
+
+  const isArchiveFolder = key === "find-links" && addresses.length > 0;
+  const isIndexOff =
+    key === "no-index" &&
+    addresses.length > 0 &&
+    !/^(?:0|false|no|off|n|f)$/i.test(value.trim());
+
+  const isOther = isOtherIndex || isArchiveFolder || isIndexOff;
+  return isOther;
+}
+
+function findPipConfigFile(context) {
+  const configPath = listPipConfigPaths(context).find((filePath) => {
+    const configText = context.readLocalFile(filePath);
+    const isRouted =
+      configText !== null &&
+      readPipSettings(configText).some(([key, value]) =>
+        isOtherPythonSource(key, value),
+      );
+
+    return isRouted;
+  });
+
+  const label = configPath
+    ? labelLocalConfig(
+        context,
+        configPath,
+        "a pip configuration file outside the repository",
+      )
+    : null;
+
+  return label;
+}
+
+/**
+ * why: pip's own list: global, user (the old place too), the virtual
+ * environment's, then `PIP_CONFIG_FILE`; the null device there turns every
+ * file off.
+ */
+function listPipConfigPaths({ environment, platform }) {
+  const home = environment.HOME || environment.USERPROFILE || "";
+  const isWindows = platform === "win32";
+  const fileName = isWindows ? "pip.ini" : "pip.conf";
+  const chosenFile = environment.PIP_CONFIG_FILE || "";
+
+  if (["/dev/null", "nul"].includes(chosenFile.toLowerCase())) {
+    const noFiles = [];
+    return noFiles;
+  }
+
+  const sharedFolders = {
+    win32: [environment.PROGRAMDATA || String.raw`C:\ProgramData`],
+    darwin: splitFolders(
+      environment.XDG_DATA_DIRS,
+      "/Library/Application Support",
+    ),
+  };
+
+  const userFolders = {
+    win32: [environment.APPDATA],
+    darwin: [
+      environment.XDG_DATA_HOME,
+      home && path.join(home, "Library", "Application Support"),
+      home && path.join(home, ".config"),
+    ],
+  };
+
+  const pipFolders = [
+    ...(sharedFolders[platform] ??
+      splitFolders(environment.XDG_CONFIG_DIRS, "/etc/xdg")),
+    ...(userFolders[platform] ?? [
+      environment.XDG_CONFIG_HOME || (home && path.join(home, ".config")),
+    ]),
+  ];
+
+  const configPaths = [
+    ...(isWindows ? [] : ["/etc/pip.conf"]),
+    ...pipFolders
+      .filter(Boolean)
+      .map((folder) => path.join(folder, "pip", fileName)),
+    home && path.join(home, isWindows ? "pip" : ".pip", fileName),
+    environment.VIRTUAL_ENV && path.join(environment.VIRTUAL_ENV, fileName),
+    chosenFile,
+  ].filter(Boolean);
+
+  return configPaths;
+}
+
+function splitFolders(folderList, fallbackFolder) {
+  const folders = (folderList || fallbackFolder).split(":");
+  return folders;
+}
+
+/**
+ * why: an ini file, read as Python's configparser does: a line indented past
+ * the setting above it goes on with its value, and a section header closes
+ * that setting. pip takes `index_url` and `--index-url` as `index-url`.
+ */
+function readPipSettings(configText) {
+  const settings = [];
+  let settingIndent = Infinity;
+
+  const filledLines = configText
+    .split(/\r?\n/)
+    .filter((line) => /^\s*[^\s#;]/.test(line));
+
+  for (const line of filledLines) {
+    const indent = line.search(/\S/);
+    const settingMatch = line.trim().match(/^([^\s=:[]+)\s*[=:]\s*(.*)$/);
+
+    if (indent > settingIndent) {
+      settings.at(-1)[1] += ` ${line.trim()}`;
+    } else if (settingMatch) {
+      const [, key, value] = settingMatch;
+      settings.push([normalizePipKey(key), value]);
+      settingIndent = indent;
+    } else {
+      settingIndent = Infinity;
+    }
+  }
+
+  return settings;
+}
+
+function normalizePipKey(key) {
+  const pipKey = key.toLowerCase().replaceAll("_", "-").replace(/^--/, "");
+  return pipKey;
+}
+
+/**
+ * why: uv reads the nearest `uv.toml` from the project up, then the user's
+ * and the system's; `UV_CONFIG_FILE` takes the place of them all. One that
+ * does not parse may name any source, so it routes too.
+ */
+function findUvConfigFile(context) {
+  const outsideLabel = "a uv configuration file outside the repository";
+  const chosenFile = context.environment.UV_CONFIG_FILE;
+  const insideFolders = listInsideFolders(context.manifestPath);
+
+  const projectConfigs = insideFolders.map((folder) => {
+    const label = path.posix.join(folder, "uv.toml");
+    const config = { label, read: () => context.readSibling(label) };
+    return config;
+  });
+
+  const localPaths = chosenFile
+    ? [chosenFile]
+    : [
+        ...listWorkingFolders(context, insideFolders).map((folder) =>
+          path.join(folder, "uv.toml"),
+        ),
+        ...listUvUserPaths(context),
+      ];
+
+  const localConfigs = localPaths.map((filePath) => ({
+    label: labelLocalConfig(context, filePath, outsideLabel),
+    read: () => context.readLocalFile(filePath),
+  }));
+
+  const routing = [...(chosenFile ? [] : projectConfigs), ...localConfigs].find(
+    ({ read }) => {
+      const configText = read();
+      const isRouted = configText !== null && isUvRouted(readToml(configText));
+      return isRouted;
+    },
+  );
+
+  const label = routing?.label ?? null;
+  return label;
+}
+
+function listUvUserPaths({ environment, platform }) {
+  const home = environment.HOME || environment.USERPROFILE || "";
+  const folders =
+    platform === "win32"
+      ? [
+          environment.APPDATA,
+          environment.PROGRAMDATA || String.raw`C:\ProgramData`,
+        ]
+      : [
+          environment.XDG_CONFIG_HOME || (home && path.join(home, ".config")),
+          ...splitFolders(environment.XDG_CONFIG_DIRS, "/etc/xdg"),
+          "/etc",
+        ];
+
+  const configPaths = folders
+    .filter(Boolean)
+    .map((folder) => path.join(folder, "uv", "uv.toml"));
+
+  return configPaths;
+}
+
+function isUvRouted(document) {
+  const isRouted =
+    document === null ||
+    document.statements.some(({ path: keyPath, node }) => {
+      const [key, field] = keyPath[0] === "pip" ? keyPath.slice(1) : keyPath;
+      const isRead = field === undefined || field === "url";
+      const isOther =
+        isRead &&
+        listTomlTexts(node).some((text) => isOtherPythonSource(key, text));
+
+      return isOther;
+    });
+
+  return isRouted;
+}
+
+// why: an index is a string, a list of strings or a list of tables.
+function listTomlTexts(node) {
+  const texts = {
+    array: () => node.items.flatMap(listTomlTexts),
+    table: () => (node.entries.url ? listTomlTexts(node.entries.url) : []),
+  };
+
+  const listed = texts[node.kind]?.() ?? [node.value];
+  return listed;
 }
 
 const CARGO_SECTIONS = new Set([
