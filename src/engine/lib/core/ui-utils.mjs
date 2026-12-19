@@ -315,10 +315,10 @@ function printHelp(version) {
     restore      Repair .ai/kit/ to the release the manifest pins
     update       Plan the move to this release; --yes applies it
     hooks        Plan the wiring of git-guard and the commit hooks; --yes applies it
-    clear        Remove the .ai/ folder
-    audit        Detect drift and law violations
-    review       Compare local rules vs source
-    narrative    Check the changelog narrative on its own
+    clear        Remove .ai/, your backlog included, and the router
+    audit        Detect drift and governance gaps
+    review       List the instruction files this release changes
+    narrative    Check the code style of this package's own .mjs files
 
   Global Options:
     -h, --help       Show this help

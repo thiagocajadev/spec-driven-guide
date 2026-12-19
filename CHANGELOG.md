@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The migration guide to v13 covers a hook copied before v6.2.2.** That hook has no `SDG_GATE_LLM` line, so the guide's search missed it. Once it calls `spec-driven-guide gate`, it refuses every commit that adds or changes a file, and the guide now says to replace it.
+
+- **The docs and `--help` say what each command does today.** `narrative` checks the package's own code, not the changelog; `review` lists the instruction files a release changes; `clear` removes the router too. The README no longer calls the project early development.
+
 ## [13.0.0] - 2026-12-19
 
 ### Changed

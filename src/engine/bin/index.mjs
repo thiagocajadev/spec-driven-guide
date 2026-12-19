@@ -317,7 +317,7 @@ async function openSettingsMenu(targetDirectory) {
     message: "Settings:",
     choices: [
       {
-        name: "1. 🔍 Governance Audit: Detect drift and law violations",
+        name: "1. 🔍 Governance Audit: Detect drift and governance gaps",
         value: "audit",
       },
       {

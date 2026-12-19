@@ -27,7 +27,7 @@ npx spec-driven-guide@latest init    # installs the latest release under the new
 
 `SDG` reads as the UN Sustainable Development Goals to every search engine, and the field this project works in is spelled out as _spec-driven_. The old name carried neither the brand nor a term anyone searches. `spec-driven-guide` matches the site at [specdrivenguide.org](https://specdrivenguide.org), and its hyphens let a search for `spec driven` find it: search engines split on hyphens, never inside a compound word.
 
-`SDG` stays as the internal acronym. The cycle commands are still `sdg-feat.md`, `sdg-fix.md` and their siblings, the phase banner still opens with `SDG ·`, and the rules file is still `sdg-rules.json`. Agents read those names inside your repository; no search index does.
+`SDG` stays as the internal acronym. The cycle commands are still `sdg-feat.md`, `sdg-fix.md` and their siblings, and the phase banner still opens with `SDG ·`. Agents read those names inside your repository; no search index does.
 
 ## Two things to check by hand
 
@@ -38,7 +38,7 @@ npx spec-driven-guide@latest init    # installs the latest release under the new
    +"governance": "spec-driven-guide audit"
    ```
 
-2. **The husky pre-commit hook**, if you wired the optional gate. It calls `npx --no-install sdg-agents gate`, which still resolves to the deprecated package. Copy it again from `.ai/kit/tooling/husky/pre-commit` after running `init`, or edit the two lines in place.
+2. **The husky pre-commit hook**, if you wired the optional gate. It calls `npx --no-install sdg-agents gate`, which still resolves to the deprecated package. Copy it again from `.ai/kit/tooling/husky/pre-commit` after running `init`. The LLM review that gate ran left the package in [v13](MIGRATION-v13.md).
 
 ## Pinning, if you are not ready
 

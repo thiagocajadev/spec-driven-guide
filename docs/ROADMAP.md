@@ -151,4 +151,4 @@ See [Migration to v13](guides/MIGRATION-v13.md).
 
 ---
 
-> For the full technical history, see [CHANGELOG.md](../CHANGELOG.md).
+> For the full technical history, see [CHANGELOG.md](../CHANGELOG.md) and [its archive](CHANGELOG-archive.md).

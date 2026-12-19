@@ -1,4 +1,4 @@
-# Changelog archive (v0.x through v11.x)
+# Changelog archive
 
 > Historical entries retired from the main `CHANGELOG.md`, newest first. The entries of a major move here once the next major ships.
 > Wording is kept as originally written, including legacy paths (`.ai-backlog/`, `.ai/skill/`) and retired vocabulary ("Engineering Laws", "DNA-GATE", "PreStartGate", "EnforcementChecklist"). A claim here describes the release that shipped it, not the CLI as it stands today.

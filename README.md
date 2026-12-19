@@ -236,7 +236,7 @@ Start with the [Quick Reference](docs/reference/CHEATSHEET.md), with every flag 
 Adjust the guide: clone it, fork it and change it to fit your team. Contributions are welcome.
 
 > [!NOTE]
-> This project is in early development. Review and adjust the installed rules to fit your team's standards before relying on them.
+> The guide is maturing and keeps improving with each release. Review and adjust the installed rules to fit your team's standards before relying on them.
 
 <p align="center">
   <em>“Avoid the complex; prefer the simple and sophisticated.”</em><br>

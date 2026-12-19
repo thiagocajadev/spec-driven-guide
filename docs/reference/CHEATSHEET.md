@@ -101,7 +101,7 @@ The agent may only fetch enrichment from the official sources listed in `.ai/kit
 `npx spec-driven-guide` opens a menu. Its **Settings** entry offers the governance audit, an update that re-applies the saved choices, and a clear of the generated files. The same actions from the command line:
 
 ```bash
-npx spec-driven-guide review     # Detect drift between local rules and source engine
+npx spec-driven-guide review     # List the instruction files this release changes, against the installed manifest
 npx spec-driven-guide@<pin> restore   # Repair .ai/kit/ to the release the manifest pins
 npx spec-driven-guide audit      # Run the governance audit; exits non-zero on any gap, never on a warning (⚠️)
 npx spec-driven-guide audit --skip-hygiene  # Same, without lint and tests (when the caller already ran them)
@@ -115,7 +115,7 @@ npx spec-driven-guide@<version> update --auto  # Apply a patch or minor on its o
                                  # audits before and after, and puts the old kit back if the audit gets worse
 npx spec-driven-guide hooks      # Print the plan to wire git-guard and the commit hooks, and write nothing
 npx spec-driven-guide hooks --yes  # Write it; what the project already has stays
-npx spec-driven-guide narrative  # Check the changelog narrative on its own
+npx spec-driven-guide narrative  # Check the code style of this package's own .mjs files
 npx spec-driven-guide clear      # Remove .ai/, your backlog included, and the router (AGENTS.md or AGENTS.sdg.md)
 ```
 

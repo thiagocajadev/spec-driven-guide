@@ -236,7 +236,7 @@ Comece pela [Referência Rápida](reference/CHEATSHEET.md), com todas as flags e
 Ajuste o guia: clone, faça um fork e altere para atender a sua equipe. Contribuições são bem-vindas.
 
 > [!NOTE]
-> Este projeto está em desenvolvimento inicial. Revise e ajuste as regras instaladas aos padrões da sua equipe antes de depender delas.
+> O guia está amadurecendo e segue em melhoria contínua. Revise e ajuste as regras instaladas aos padrões da sua equipe antes de depender delas.
 
 <p align="center">
   <em>“Evite o complexo, prefira o simples e sofisticado.”</em><br>
