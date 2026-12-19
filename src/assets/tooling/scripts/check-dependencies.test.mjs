@@ -605,7 +605,7 @@ describe(
       return stagedDirectory;
     }
 
-    it("reads three changed manifests with one rev-parse, one diff and one batch per side", async () => {
+    it("reads three changed manifests with one rev-parse, one diff, one batch per side and one listing", async () => {
       const repositoryDirectory = await stageChange();
       const calls = [];
 
@@ -622,6 +622,7 @@ describe(
             "diff -z",
             "cat-file --batch",
             "cat-file --batch",
+            "ls-files -z",
           ],
           EXPECTED_NAMES,
         ];
@@ -723,7 +724,9 @@ describe(
           recordGitCalls(calls, "cat-file --batch"),
         );
 
-        const expectedResult = [6, EXPECTED_NAMES];
+        // why: two sides of three manifests, then each one read as a package
+        // of this repository.
+        const expectedResult = [9, EXPECTED_NAMES];
         const actualResult = [
           calls.filter((command) => command === "cat-file blob").length,
           listAddedNames(reading),
@@ -736,6 +739,252 @@ describe(
           force: true,
         });
       }
+    });
+  },
+);
+
+describe(
+  "check-dependencies, the npm packages of this repository",
+  { concurrency: true },
+  () => {
+    const COMMITTED_FILES = {
+      "package.json": JSON.stringify({ dependencies: { kept: "^1.0.0" } }),
+      "packages/lib/package.json": JSON.stringify({ name: "@acme/lib" }),
+      "pacotes/ação/package.json": JSON.stringify({ name: "acme-tool" }),
+      "pacotes/own/package.json": JSON.stringify({ name: "own-alias" }),
+      "packages/broken/package.json": "{",
+    };
+
+    const CHANGED_FILES = {
+      "package.json": JSON.stringify({
+        dependencies: {
+          kept: "^1.0.0",
+          "@acme/lib": "^1.0.0",
+          "acme-tool": "*",
+          aliased: "npm:@acme/lib@1",
+          "own-alias": "npm:own-alias@1",
+          "public-name": "^1.0.0",
+        },
+      }),
+    };
+
+    const EXPECTED_ENTRIES = [
+      ["@acme/lib", null, "a package of this repository"],
+      ["acme-tool", null, "a package of this repository"],
+      ["aliased", "@acme/lib", null],
+      ["own-alias", "own-alias", null],
+      ["public-name", "public-name", null],
+    ];
+
+    const listEntries = (reading) => {
+      const entries = reading.manifests.flatMap(({ added }) =>
+        added.map(({ name, target, skipReason }) => [name, target, skipReason]),
+      );
+
+      return entries;
+    };
+
+    it("names a sibling written as a version range, and reads the siblings in one batch", async () => {
+      const repositoryDirectory = await makeRepository(COMMITTED_FILES);
+      const calls = [];
+
+      try {
+        await writeFiles(repositoryDirectory, CHANGED_FILES);
+
+        const reading = CheckDependencies.readManifests(
+          repositoryDirectory,
+          STAGED,
+          recordGitCalls(calls),
+        );
+
+        const expectedResult = [
+          EXPECTED_ENTRIES,
+          [
+            "rev-parse --git-dir",
+            "diff -z",
+            "cat-file --batch",
+            "cat-file --batch",
+            "ls-files -z",
+            "cat-file --batch",
+          ],
+        ];
+
+        const actualResult = [listEntries(reading), calls];
+
+        assert.deepEqual(actualResult, expectedResult);
+      } finally {
+        fileSystem.rmSync(repositoryDirectory, {
+          recursive: true,
+          force: true,
+        });
+      }
+    });
+
+    it("names a sibling in base mode too", async () => {
+      const repositoryDirectory = await makeRepository(COMMITTED_FILES);
+
+      try {
+        await writeFiles(repositoryDirectory, CHANGED_FILES);
+
+        const reading = CheckDependencies.readManifests(repositoryDirectory, {
+          isStrict: false,
+          isBaseMode: true,
+          baseRef: "HEAD",
+        });
+
+        const expectedEntries = EXPECTED_ENTRIES;
+        const actualEntries = listEntries(reading);
+
+        assert.deepEqual(actualEntries, expectedEntries);
+      } finally {
+        fileSystem.rmSync(repositoryDirectory, {
+          recursive: true,
+          force: true,
+        });
+      }
+    });
+
+    it("asks nothing when git cannot list the packages", async () => {
+      const repositoryDirectory = await makeRepository(COMMITTED_FILES);
+
+      try {
+        await writeFiles(repositoryDirectory, CHANGED_FILES);
+
+        const reading = CheckDependencies.readManifests(
+          repositoryDirectory,
+          STAGED,
+          recordGitCalls([], "ls-files -z"),
+        );
+
+        const expectedReading = {
+          kind: "unreadable",
+          reason:
+            "git could not list this repository's packages; not verified.",
+          isFatal: false,
+        };
+
+        const actualReading = reading;
+
+        assert.deepEqual(actualReading, expectedReading);
+      } finally {
+        fileSystem.rmSync(repositoryDirectory, {
+          recursive: true,
+          force: true,
+        });
+      }
+    });
+
+    it("lists no sibling when the change adds no npm name", async () => {
+      const repositoryDirectory = await makeRepository(COMMITTED_FILES);
+      const calls = [];
+
+      try {
+        await writeFiles(repositoryDirectory, {
+          "package.json": JSON.stringify({ dependencies: {} }),
+        });
+
+        CheckDependencies.readManifests(
+          repositoryDirectory,
+          STAGED,
+          recordGitCalls(calls),
+        );
+
+        const expectedListings = [];
+        const actualListings = calls.filter((command) =>
+          command.startsWith("ls-files"),
+        );
+
+        assert.deepEqual(actualListings, expectedListings);
+      } finally {
+        fileSystem.rmSync(repositoryDirectory, {
+          recursive: true,
+          force: true,
+        });
+      }
+    });
+
+    it("asks each manifest's names where its own .npmrc applies", async () => {
+      const manifestText = JSON.stringify({ dependencies: { fresh: "1" } });
+      const repositoryDirectory = await makeRepository({ "README.md": "x\n" });
+
+      try {
+        await writeFiles(repositoryDirectory, {
+          "package.json": manifestText,
+          "apps/web/package.json": manifestText,
+          "apps/web/.npmrc": "registry=https://corp.invalid/\n",
+          "apps/web/inner/package.json": manifestText,
+        });
+
+        const reading = CheckDependencies.readManifests(
+          repositoryDirectory,
+          STAGED,
+        );
+
+        const expectedFolders = [
+          ["apps/web/inner/package.json", "apps/web"],
+          ["apps/web/package.json", "apps/web"],
+          ["package.json", ""],
+        ];
+
+        const realRoot = fileSystem.realpathSync.native(repositoryDirectory);
+        const actualFolders = reading.manifests.map((manifest) => [
+          manifest.path,
+          path
+            .relative(
+              realRoot,
+              fileSystem.realpathSync.native(manifest.registryFolder),
+            )
+            .replaceAll("\\", "/"),
+        ]);
+
+        assert.deepEqual(actualFolders, expectedFolders);
+      } finally {
+        fileSystem.rmSync(repositoryDirectory, {
+          recursive: true,
+          force: true,
+        });
+      }
+    });
+
+    it("stops asking only the registry that did not answer, and passes its folder on", async () => {
+      const asked = [];
+      const makeManifest = (manifestPath, registryFolder, names) => {
+        const manifest = {
+          path: manifestPath,
+          ecosystem: "npm",
+          added: names.map((name) => ({ name, spec: "1", target: name })),
+          privateSource: null,
+          registryFolder,
+        };
+
+        return manifest;
+      };
+
+      await CheckDependencies.judgeManifests({
+        manifests: [
+          makeManifest("a/package.json", "/a", ["one", "two"]),
+          makeManifest("package.json", "/", ["three"]),
+        ],
+        lookUps: {
+          npm: (name, { registryFolder }) => {
+            asked.push([name, registryFolder]);
+
+            const answer = { outcome: "unreachable" };
+            return answer;
+          },
+        },
+        now: NOW,
+        isStrict: false,
+      });
+
+      const expectedAsked = [
+        ["one", "/a"],
+        ["three", "/"],
+      ];
+
+      const actualAsked = asked;
+
+      assert.deepEqual(actualAsked, expectedAsked);
     });
   },
 );

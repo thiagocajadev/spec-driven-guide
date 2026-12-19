@@ -52,9 +52,9 @@ const READ = "read";
 // why: a missing answer from a registry that cannot tell a private name from
 // an unknown one (the Go proxy) warns instead of refusing.
 const UNKNOWN = "unknown";
-// why: the batch answers for every changed manifest in one output, past the
-// 1 MB execFileSync allows by default; past this, it falls back to single reads.
-const BATCH_OUTPUT_BYTES = 64 * 1024 * 1024;
+// why: one output holds every changed manifest, or every file of a large
+// repository, past the 1 MB execFileSync allows by default.
+const GIT_OUTPUT_BYTES = 64 * 1024 * 1024;
 
 async function run() {
   await orchestrateCheck();
@@ -175,15 +175,74 @@ function readManifests(projectDirectory, options, gitReader = readGit) {
   );
 
   const unreadable = manifests.find((manifest) => manifest.after === null);
-  const reading = unreadable
-    ? {
-        kind: UNREADABLE,
-        reason: `refused. ${unreadable.path} is missing or does not parse.`,
-        isFatal: true,
-      }
-    : { kind: READ, manifests };
+
+  if (unreadable) {
+    const brokenManifest = {
+      kind: UNREADABLE,
+      reason: `refused. ${unreadable.path} is missing or does not parse.`,
+      isFatal: true,
+    };
+
+    return brokenManifest;
+  }
+
+  const namedManifests = nameOwnPackages(manifests, readers);
+  const reading =
+    namedManifests === null
+      ? {
+          kind: UNREADABLE,
+          reason:
+            "git could not list this repository's packages; not verified.",
+          isFatal: false,
+        }
+      : { kind: READ, manifests: namedManifests };
 
   return reading;
+}
+
+/**
+ * why: the packages this repository declares are listed only when the change
+ * adds an npm name to ask about, so any other commit pays nothing for it. A
+ * list git could not give reads as null, never as a repository with none.
+ */
+function nameOwnPackages(manifests, readers) {
+  const isAsked = ({ ecosystem, added }) =>
+    ecosystem === DependencyManifests.NPM &&
+    added.some(({ target }) => target !== null);
+
+  if (!manifests.some(isAsked)) {
+    return manifests;
+  }
+
+  const packagePaths = readers.listPackagesAfter();
+
+  if (packagePaths === null) {
+    return packagePaths;
+  }
+
+  const ownNames = new Set(
+    readers
+      .readEachAfter(packagePaths)
+      .map((packageText) =>
+        packageText === null
+          ? null
+          : DependencyManifests.readPackageName(packageText),
+      )
+      .filter(Boolean),
+  );
+
+  const namedManifests = manifests.map((manifest) => {
+    const namedManifest = isAsked(manifest)
+      ? {
+          ...manifest,
+          added: DependencyManifests.skipOwnPackages(manifest.added, ownNames),
+        }
+      : manifest;
+
+    return namedManifest;
+  });
+
+  return namedManifests;
 }
 
 /**
@@ -274,13 +333,39 @@ function buildSideReaders({ rootDirectory, options, changedPaths, gitReader }) {
       ? blobs.get(objectName)
       : readGitHere(["cat-file", "blob", objectName]);
 
+  const readAfter = (filePath) =>
+    options.isBaseMode
+      ? readTreeFile(rootDirectory, filePath)
+      : readBlob(afterBlobs, `:${filePath}`);
+
   const readers = {
     rootDirectory,
     readBefore: (filePath) => readBlob(beforeBlobs, `${beforeRef}:${filePath}`),
-    readAfter: (filePath) =>
-      options.isBaseMode
-        ? readTreeFile(rootDirectory, filePath)
-        : readBlob(afterBlobs, `:${filePath}`),
+    readAfter,
+    // why: the files outside the first batch, in one more.
+    readEachAfter: (filePaths) => {
+      const isRead = (filePath) => afterBlobs.has(`:${filePath}`);
+      const laterBlobs =
+        options.isBaseMode || filePaths.every(isRead)
+          ? new Map()
+          : readBlobBatch(
+              readGitHere,
+              filePaths
+                .filter((filePath) => !isRead(filePath))
+                .map((filePath) => `:${filePath}`),
+            );
+
+      const texts = filePaths.map((filePath) => {
+        const objectName = `:${filePath}`;
+        const text = laterBlobs.has(objectName)
+          ? laterBlobs.get(objectName)
+          : readAfter(filePath);
+
+        return text;
+      });
+
+      return texts;
+    },
     // why: the files on each side, listed only when a reader asks (a parent
     // that includes the manifest).
     listBefore: () =>
@@ -288,6 +373,17 @@ function buildSideReaders({ rootDirectory, options, changedPaths, gitReader }) {
         readGitHere(["ls-tree", "-r", "-z", "--name-only", beforeRef]),
       ),
     listAfter: () => splitPaths(readGitHere(["ls-files", "-z"])),
+    listPackagesAfter: () => {
+      const listedText = readGitHere([
+        "ls-files",
+        "-z",
+        "--",
+        ...DependencyManifests.OWN_PACKAGE_PATHSPECS,
+      ]);
+
+      const packagePaths = listedText === null ? null : splitPaths(listedText);
+      return packagePaths;
+    },
   };
 
   return readers;
@@ -401,9 +497,32 @@ function readManifestChange(manifestPath, readers) {
             after.entries,
           ),
     privateSource: after?.privateSource ?? null,
+    registryFolder:
+      kind.ecosystem === DependencyManifests.NPM
+        ? findRegistryFolder(readers.rootDirectory, manifestPath)
+        : null,
   };
 
   return manifest;
+}
+
+/**
+ * why: npm answers through the `.npmrc` of the folder it starts in, so the
+ * nearest one from the manifest up to the repository's root says which
+ * registry is asked; with none, every manifest shares the root's answer.
+ */
+function findRegistryFolder(rootDirectory, manifestPath) {
+  const segments = path.posix.dirname(manifestPath).split("/");
+  const folders = segments.map((_, index) =>
+    path.join(rootDirectory, ...segments.slice(0, segments.length - index)),
+  );
+
+  const registryFolder =
+    folders.find((folder) =>
+      fileSystem.existsSync(path.join(folder, ".npmrc")),
+    ) ?? rootDirectory;
+
+  return registryFolder;
 }
 
 /**
@@ -419,7 +538,7 @@ function readGit(projectDirectory, gitArguments, batchInput = null) {
       cwd: projectDirectory,
       encoding: hasInput ? "latin1" : "utf8",
       input: batchInput ?? undefined,
-      maxBuffer: hasInput ? BATCH_OUTPUT_BYTES : undefined,
+      maxBuffer: GIT_OUTPUT_BYTES,
       stdio: [hasInput ? "pipe" : "ignore", "pipe", "ignore"],
     });
 
@@ -520,8 +639,8 @@ function listAddedDependencies(before, after) {
 /**
  * why: pure over the manifests' added entries and injected lookups, so the
  * suite judges every outcome without the network. Once a registry is out of
- * reach the remaining names of its ecosystem are not asked, so a hung host
- * costs one timeout, not one per name.
+ * reach its remaining names are not asked, so a hung host costs one timeout,
+ * not one per name; npm's is told apart by the folder whose `.npmrc` names it.
  */
 async function judgeManifests({
   manifests,
@@ -530,7 +649,7 @@ async function judgeManifests({
   now,
   isStrict,
 }) {
-  const unreachableEcosystems = new Set();
+  const unreachableRegistries = new Set();
   const judgedFindings = new Set();
   const lines = [];
 
@@ -544,10 +663,10 @@ async function judgeManifests({
       continue;
     }
 
+    const { registryFolder } = manifest;
+    const registry = `${manifest.ecosystem}\0${registryFolder ?? ""}`;
     const adapter = DependencyRegistries.ADAPTERS[manifest.ecosystem];
-    const lookUp =
-      lookUps[manifest.ecosystem] ??
-      ((name) => adapter.lookUp(name, { fetchUrl }));
+    const lookUp = lookUps[manifest.ecosystem] ?? adapter.lookUp;
 
     for (const entry of manifest.added) {
       const location = entry.line
@@ -568,13 +687,13 @@ async function judgeManifests({
         entry,
         adapter,
         lookUp: (name) =>
-          unreachableEcosystems.has(manifest.ecosystem)
+          unreachableRegistries.has(registry)
             ? { outcome: UNREACHABLE }
-            : lookUp(name),
+            : lookUp(name, { fetchUrl, registryFolder }),
       });
 
       if (answer.outcome === UNREACHABLE) {
-        unreachableEcosystems.add(manifest.ecosystem);
+        unreachableRegistries.add(registry);
       }
 
       const judgedAnswer =

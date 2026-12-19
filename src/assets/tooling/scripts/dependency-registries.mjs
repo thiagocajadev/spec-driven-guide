@@ -8,11 +8,12 @@
  * - `unverifiable`: the registry refused the question (401, 403), with `detail`;
  * - `unreachable`: no answer, or one nobody can read, with `detail`.
  *
- * npm is asked through `npm view`, so the project's `.npmrc` registry and
- * auth apply. Every other registry is asked over HTTPS with Node's own
- * `fetch`, injected, so the suite never reaches the network. The hosts are
- * fixed here and never read from a manifest, every request is a read-only
- * GET with a timeout, and none carries anything from the project but the name.
+ * npm is asked through `npm view`, started in the folder whose `.npmrc`
+ * applies to the manifest, so its registry and auth answer. Every other
+ * registry is asked over HTTPS with Node's own `fetch`, injected, so the
+ * suite never reaches the network. The hosts are fixed here and never read
+ * from a manifest, every request is a read-only GET with a timeout, and none
+ * carries anything from the project but the name.
  *
  * why: `check-dependencies.mjs` judges; this module only asks, so the
  * orchestrator stays small and each adapter is tested on its own.
@@ -34,9 +35,10 @@ const HTTP_OK = 200;
 const MISSING_STATUSES = new Set([404, 410]);
 const REFUSED_STATUSES = new Set([401, 403]);
 // why: npm's own naming rule, with no leading dash, so a name can never be
-// read as an option; the name also follows `--` on npm's command line.
+// read as an option; the name also follows `--` on npm's command line. A new
+// name takes no capitals, and old ones such as JSONStream still carry them.
 const NPM_PACKAGE_NAME =
-  /^(?:@[a-z0-9~][a-z0-9-._~]*\/)?[a-z0-9~][a-z0-9-._~]*$/;
+  /^(?:@[a-z0-9~][a-z0-9-._~]*\/)?[a-z0-9~][a-z0-9-._~]*$/i;
 // why: a name after PEP 503 normalization, which the manifest reader applies.
 const PYPI_PACKAGE_NAME = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 // why: crates.io's naming rule; it folds case and `-`/`_` when it answers.
@@ -60,9 +62,17 @@ const NUGET_PACKAGE_ID = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}$/;
 const GO_MODULE_PATH =
   /^(?!-)[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/(?!\.{1,2}(?:\/|$))[A-Za-z0-9._~-]+)*$/;
 
-function readNpmRegistry(registryName) {
+/**
+ * why: npm reads the `.npmrc` of the folder it starts in, so it starts where
+ * the manifest's own applies; `spawnNpm` is `spawnSync` unless a test reads
+ * the call.
+ */
+function readNpmRegistry(
+  registryName,
+  { registryFolder, spawnNpm = spawnSync } = {},
+) {
   const npmCommand = resolveNpmCommand();
-  const outcome = spawnSync(
+  const outcome = spawnNpm(
     npmCommand.executable,
     [
       ...npmCommand.prefix,
@@ -73,7 +83,7 @@ function readNpmRegistry(registryName) {
       "name",
       "time.created",
     ],
-    { encoding: "utf8", timeout: REGISTRY_TIMEOUT_MS },
+    { cwd: registryFolder, encoding: "utf8", timeout: REGISTRY_TIMEOUT_MS },
   );
 
   const answer = classifyNpmAnswer(outcome);
@@ -293,7 +303,8 @@ const ADAPTERS = {
   npm: {
     label: "npm",
     isValidName: (name) => NPM_PACKAGE_NAME.test(name),
-    lookUp: (name) => readNpmRegistry(name),
+    lookUp: (name, { registryFolder }) =>
+      readNpmRegistry(name, { registryFolder }),
   },
   pypi: {
     label: "PyPI",

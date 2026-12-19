@@ -4,6 +4,14 @@
 
 ## Failure Records (RCA)
 
+- **2026-12-19 `check-dependencies` sent private npm names to the public registry**:
+  - **Issue**: A workspace sibling written as a version range, and the names of a subfolder with its own `.npmrc`, were asked of the public registry and then refused as unknown. `JSONStream` was refused unasked.
+  - **Root Cause**: Only the `workspace:` protocol counted as local, which npm itself does not use; `npm view` started with no `cwd`; and the naming rule was the one for new packages.
+  - **Gotcha**: Every test injected the registry, so none saw which folder npm started in. The documentation check of E4 did, by matching each sentence to the code.
+  - **Fix**: RESOLVED. The packages the repository declares are listed by git and left alone, with nothing asked when the list fails, and npm starts in the nearest folder with a `.npmrc`.
+  - **Pinned by**: `src/assets/tooling/scripts/check-dependencies.test.mjs`, "names a sibling written as a version range, and reads the siblings in one batch" and "asks each manifest's names where its own .npmrc applies"; `src/assets/tooling/scripts/dependency-registries.test.mjs`, "asks about an old name written with capitals".
+  - **Files**: `src/assets/tooling/scripts/check-dependencies.mjs`, `src/assets/tooling/scripts/dependency-registries.mjs`, `src/assets/tooling/scripts/dependency-manifests.mjs`
+
 - **2026-12-19 `update --auto` left line-ending files out of its rollback**:
   - **Issue**: After a rollback, `.gitattributes`, `.editorconfig` and the `eol` line of `context.md` kept what the failed update wrote, and an uncommitted edit in them did not hold an update back.
   - **Root Cause**: 12.1.0 gave `init` and `update` three more files to write, and `INSTALL_WRITTEN_PATHS`, the list behind both the clean-tree check and the snapshot, was not extended.

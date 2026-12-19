@@ -118,6 +118,8 @@ function findManifestKind(filePath) {
 // why: an installed package's own manifest is not the project's declaration.
 const INSTALLED_PACKAGES = ":(exclude,glob)**/node_modules/**";
 
+const OWN_PACKAGE_PATHSPECS = [":(glob)**/package.json", INSTALLED_PACKAGES];
+
 function listManifestPathspecs() {
   const pathspecs = [
     ...MANIFEST_KINDS.flatMap((kind) => kind.pathspecs),
@@ -141,6 +143,12 @@ function readPackageManifest(manifestText) {
   return reading;
 }
 
+function readPackageName(manifestText) {
+  const name = parseJson(manifestText)?.name;
+  const packageName = typeof name === "string" ? name : null;
+  return packageName;
+}
+
 function readPackageEntries(manifest) {
   const entries = DEPENDENCY_SECTIONS.flatMap((section) =>
     Object.entries(manifest[section] ?? {}).map(([name, spec]) => {
@@ -162,6 +170,29 @@ function readPackageEntries(manifest) {
   );
 
   return entries;
+}
+
+/**
+ * why: npm links a package of this repository in place of fetching it, even
+ * when the dependency is written as a version range; asking the registry
+ * would disclose its name and refuse it unfound. An alias names the
+ * registry's copy on purpose, so it is still asked.
+ */
+function skipOwnPackages(entries, ownNames) {
+  const readEntries = entries.map((entry) => {
+    const isOwn =
+      entry.target !== null &&
+      !NPM_ALIAS.test(entry.spec) &&
+      ownNames.has(entry.name);
+
+    const readEntry = isOwn
+      ? { ...entry, target: null, skipReason: "a package of this repository" }
+      : entry;
+
+    return readEntry;
+  });
+
+  return readEntries;
 }
 
 function readRegistryName({ name, spec }) {
@@ -1795,6 +1826,9 @@ export const DependencyManifests = {
   listManifestPathspecs,
   readPackageManifest,
   readPackageEntries,
+  OWN_PACKAGE_PATHSPECS,
+  readPackageName,
+  skipOwnPackages,
   readRegistryName,
   readRequirementsManifest,
   readPyprojectManifest,

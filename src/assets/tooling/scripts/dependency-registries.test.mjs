@@ -112,6 +112,37 @@ describe("dependency-registries, an HTTPS registry's answer", () => {
 });
 
 describe("dependency-registries, the npm adapter", () => {
+  it("asks about an old name written with capitals", () => {
+    const inputNames = ["JSONStream", "@Scope/Name", "--JSONStream"];
+    const expectedValidity = [true, true, false];
+    const actualValidity = inputNames.map((name) =>
+      DependencyRegistries.ADAPTERS.npm.isValidName(name),
+    );
+
+    assert.deepEqual(actualValidity, expectedValidity);
+  });
+
+  it("starts npm in the folder whose .npmrc applies", () => {
+    const actualCalls = [];
+    const spawnNpm = (executable, npmArguments, options) => {
+      actualCalls.push([npmArguments.slice(-4), options.cwd]);
+
+      const npmOutcome = { status: 0, stdout: '{"name":"left-pad"}' };
+      return npmOutcome;
+    };
+
+    DependencyRegistries.readNpmRegistry("left-pad", {
+      registryFolder: "/work/app",
+      spawnNpm,
+    });
+
+    const expectedCalls = [
+      [["--", "left-pad", "name", "time.created"], "/work/app"],
+    ];
+
+    assert.deepEqual(actualCalls, expectedCalls);
+  });
+
   it("refuses a name npm would never accept before asking", () => {
     const inputNames = ["left-pad", "@scope/name", "--userconfig", "Bad Name"];
     const expectedValidity = [true, true, false, false];

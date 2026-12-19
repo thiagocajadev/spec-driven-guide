@@ -109,10 +109,12 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   rule gets the same answer, with no question asked. A package first
   published less than 30 days ago warns. A private registry that refuses the
   question warns that it could not verify.
-- `npm` answers, so the registry and auth of the `.npmrc` it finds from the
-  folder the check runs in apply, and only names already in the manifest leave the
-  machine. An npm alias is read by its
-  target; a path, git or workspace spec is named and not looked up.
+- `npm` answers, started in the nearest folder with a `.npmrc`, from the
+  manifest's up to the root, so the registry and auth npm uses there apply. Only names
+  already in the manifest leave the machine. An npm alias is read by its
+  target. A path, git or workspace spec is named and not looked up, and so is a
+  name that another `package.json` of this repository declares, since npm links
+  it from there.
 - Offline, it reports skipped and exits 0, so the network never blocks a
   commit. `--strict` fails instead, as it does on a `--base` ref git does not
   know; with `--base <ref>` it compares the working tree with a ref, which is
@@ -125,7 +127,7 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   and the git URL is named.
 - Each finding names its manifest, and its line where the format keeps one. A
   manifest the change deletes adds nothing. Once a registry does not
-  answer, the run stops asking it.
+  answer, the run stops asking it; npm's is told apart by its `.npmrc`.
 - Python: a requirements line is read as one option or one name, an `-r` include
   inside the repository is followed and its lines named by their own file, and
   a URL, VCS, path or editable requirement is named and not looked up.
@@ -182,11 +184,10 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   verified.
 - The pages the check asks of Maven Central and NuGet give no first-publish
   time, so neither warns on age.
-- Four cases it does not see yet, where a private name is asked of the public
+- Three cases it does not see yet, where a private name is asked of the public
   registry: a pip index option that is not first on its line, an index set
-  outside the manifest (`pip.conf`, `PIP_INDEX_URL`, `uv.toml`), a package that
-  `[tool.uv.sources]` takes from a path, git or the workspace, and an npm
-  workspace sibling written as a version range.
+  outside the manifest (`pip.conf`, `PIP_INDEX_URL`, `uv.toml`), and a package
+  that `[tool.uv.sources]` takes from a path, git or the workspace.
 - A new dependency in an ai-driven run stays an impediment whatever this
   says (`ai-driven.md`): the check informs, the developer decides.
 
