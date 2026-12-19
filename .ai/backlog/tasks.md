@@ -9,8 +9,6 @@
 
 - **`fix:` a request with no prefix gets a guess instead of a question** (found 2026-12-19, canon evaluation): the router says `No prefix → Ask`, and in 4 of 4 runs the agent chose `fix:` and stopped at a Fast Lane BRIEF, with no file changed. Settle first which one is right: the question, or the guess the developer corrects at the BRIEF. Done when the rule and the `no-prefix` scenario of `docs/reference/CANON-EVAL.md` agree and the scenario passes.
 
-- **`fix:` a personal `~/.claude/CLAUDE.md` may hide `AGENTS.md`** (found 2026-12-19, canon evaluation): in a project below the home folder, Claude Code 2.1.346 started with `--setting-sources project` loaded `~/.claude/CLAUDE.md` and not the project's `AGENTS.md`, so the agent never saw the kit. Not tried with the default settings, which is how people run it. Settle that first. Done when the result is in `docs/reference/HARNESSES.md` and, if it holds, `init` warns about it.
-
 - **`docs:` `versioning.md` still sends the commit body to `writing-soul.md`** (found 2026-12-19, review of the lighter END): END no longer loads that skill, and `sdg-end.md`, Changelog voice, holds the rule. Done when `versioning.md` names the section instead.
 
 ### Decided against

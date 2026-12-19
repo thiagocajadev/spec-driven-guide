@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The concept guide has a Portuguese version.** The guardrails table had left the READMEs for a guide that existed only in English, so a Portuguese reader lost it. `docs/concepts/SPEC-DRIVEN-GUIDE.pt-BR.md` carries the whole guide, and the Portuguese README links to it. A test fails when only one of the two changes its sections, names or numbers.
 
+- **The harness page says when a personal `CLAUDE.md` hides `AGENTS.md`.** With the default settings of Claude Code it does not. It does in a project below the home folder started with `--setting-sources project`, and [the page](docs/reference/HARNESSES.md#a-personal-claudemd-in-claude-code) gives the flag that avoids it.
+
 ## [12.4.0] - 2026-12-19
 
 ### Added
