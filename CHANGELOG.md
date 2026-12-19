@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Fixed
+
+## [12.5.0] - 2026-12-19
+
+### Added
+
 - **A change to the kit can now be scored by what the agent delivers.** The byte ceilings said how much text the agent loads, and nothing said whether the text helps. `npm run eval:canon`, in this repository, plays six fixed requests with a headless Claude Code and grades the files, the commits and the reply.
   - **Score**: 10 of 12 runs passed in the first round, and 12 of 12 with the kit of this release, for 0.80 USD at list price.
   - **Billing**: it runs only on a Claude subscription and passes no API key on.
