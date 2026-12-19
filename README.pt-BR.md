@@ -24,6 +24,7 @@
 Spec-Driven Guide (SDG) é um guia para trabalhar com agentes de IA. O `npx spec-driven-guide` instala arquivos de instrução em markdown no seu projeto, e o agente que você já usa lê esses arquivos. Você toma as decisões, e o agente segue o processo. Cada tarefa segue por um de dois caminhos:
 
 - **Spec Lane**: funcionalidades novas e qualquer mudança em segurança, performance, dados guardados ou dinheiro. Passa pelas cinco fases, SPEC, PLAN, CODE, TEST e END, e você aprova a especificação e o plano antes de o agente escrever código.
+
 - **Fast Lane**: mudanças de rotina, como um botão, um texto ou uma cor. Combina as cinco fases em três etapas, e você aprova uma vez, num resumo de três linhas.
 
 Um bug urgente no login segue pela Spec Lane, porque a correção mexe com autenticação.
@@ -31,6 +32,8 @@ Um bug urgente no login segue pela Spec Lane, porque a correção mexe com auten
 ```bash
 npx spec-driven-guide
 ```
+
+Você precisa de um **Node.js LTS** atual. Um agente pode rodar `npx spec-driven-guide init --quick`, que não faz perguntas. [Quick Setup](docs/reference/CHEATSHEET.md#quick-setup) lista todas as flags.
 
 Depois, abra o chat do agente e escreva `land: <sua visão>`. Funciona com qualquer harness que leia o `AGENTS.md`, como Claude Code, Codex e Antigravity. [Harnesses](docs/reference/HARNESSES.md) lista os confirmados.
 
@@ -93,7 +96,7 @@ Cadija   SPEC: a causa, o contrato e o checklist           ⏸  você aprova
 Você e o agente combinam **o que construir** antes de qualquer código. Ele para em cada ⏸ e espera por você.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/spec-lane.pt-BR.gif" alt="Thiago digita um pedido de login com Google, e a Cadija leva a tarefa por SPEC, PLAN, CODE, TEST e END numa esteira, parando para ele aprovar" width="600">
+  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-spec.gif" alt="Cadija dirige um kart por cinco portais, SPEC, PLAN, CODE, TEST e END, e o Thiago aprova em quatro deles" width="600">
 </p>
 
 ```text
@@ -114,6 +117,10 @@ Cadija   END    changelog, backlog e commit            ⏸  você aprova
 
 Ela também é spec-driven. O **BRIEF** junta SPEC e PLAN, o **MAKE** junta CODE e TEST, e o **END** entrega o commit.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-fast.gif" alt="Cadija, de capacete amarelo, dirige um kart mais rápido por BRIEF, MAKE e END, e o Thiago aprova uma vez, no BRIEF" width="600">
+</p>
+
 ```text
 Você     feat: levar a troca de tema para dentro do menu
 Cadija   BRIEF   a mudança, os arquivos e a verificação   ⏸  você aprova
@@ -131,6 +138,10 @@ Cabem até 8 arquivos e cerca de 200 linhas. Quando a mudança passa disso, ou m
 ## Modo ai-driven
 
 Você aprova **um pacote** no começo, e o agente entrega os épicos sem parar no meio. Escreva `ai-driven` depois do prefixo.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-ai-driven.gif" alt="Thiago aprova o pacote, a Cadija leva dois épicos por CODE, TEST e END, para o terceiro com uma pergunta, e o Thiago lê o relatório" width="600">
+</p>
 
 ```text
 Você     feat: ai-driven os três épicos abaixo
@@ -153,21 +164,6 @@ Cadija   Refresh token: não conferi, então vai como não verificado
 Alguns guardrails são texto que o agente segue. Outros são checagens que recusam, como o `audit` e os hooks de git que você decide ligar.
 
 **Saiba mais:** [Os dez guardrails, e o que garante cada um](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
-
-## Início rápido
-
-Você precisa de um **Node.js LTS** atual. O comando abre este menu, e o assistente pergunta o **flavor**:
-
-<p align="left">
-  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/sdg-menu.svg" alt="O menu do spec-driven-guide no terminal: instalar o guia, configurações, sair" width="600" height="330">
-</p>
-
-```bash
-npx spec-driven-guide init --quick                # sem perguntas
-npx spec-driven-guide init --flavor mvc --dry-run # mostra o que escreveria
-```
-
-**Saiba mais:** [Todas as flags de instalação](docs/reference/CHEATSHEET.md#quick-setup) · [Os cinco flavors](docs/reference/CHEATSHEET.md#architecture-flavors---flavor)
 
 ## O que é instalado
 
@@ -226,11 +222,11 @@ Comece pela [Referência Rápida](docs/reference/CHEATSHEET.md), com todas as fl
 
 ## Faça o seu
 
-<img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-delivering.webp" alt="Cadija entregando o código pronto numa caixa com selo de aprovado" width="200" height="200" align="right">
+<p align="center">
+  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-delivering.webp" alt="Cadija entregando o código pronto numa caixa com selo de aprovado" width="200" height="200">
+</p>
 
 Ajuste o guia: clone, faça um fork e altere para atender a sua equipe. Contribuições são bem-vindas.
-
-<br clear="right">
 
 > [!NOTE]
 > Este projeto está em desenvolvimento inicial. Revise e ajuste as regras instaladas aos padrões da sua equipe antes de depender delas.

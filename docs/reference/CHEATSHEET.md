@@ -8,6 +8,12 @@ Every CLI command and agent trigger on one page, for the reader who already know
 
 The CLI needs a current **Node.js LTS**. The minimum is `engines.node` in `package.json`, the line it is built and tested on.
 
+The command opens this menu:
+
+<p align="left">
+  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/sdg-menu.svg" alt="The spec-driven-guide menu in a terminal: install the guide, settings, exit" width="600" height="330">
+</p>
+
 The wizard asks for an architectural flavor and, optionally, your name and role. `land:` proposes a flavor from what the project's tree shows, and `set-flavor.mjs` switches it later without a reinstall.
 
 The fastest paths from zero to a governed project:

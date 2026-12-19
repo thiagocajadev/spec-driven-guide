@@ -33,7 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The README shows each topic with an example, and the detail lives in one document.** It had 3,634 words, much of it repeated elsewhere. Each topic now has a sentence, a short exchange between Thiago and Cadija, and a link, in about 1,050 words.
   - The phases, the guardrails table and the ai-driven mode are in the [concept guide](docs/concepts/SPEC-DRIVEN-GUIDE.md), what `init` writes in [Project Structure](docs/reference/PROJECT-STRUCTURE.md), and maintenance in the [Quick Reference](docs/reference/CHEATSHEET.md).
-  - A short GIF of the Spec Lane, recorded from the website's animation, shows the five phases and the four stops, one per language.
+  - Three short GIFs show where you approve: four times in the Spec Lane, once in the Fast Lane, and at the start and the end of an ai-driven run.
+  - The install command stays in the opening, and the menu and the flags are in Quick Setup of the Quick Reference.
 
 ### Fixed
 
