@@ -31,7 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Breaking changes wait in the backlog, so that users migrate once for several. A security fix with no compatible form ships at once.
   - `release: derived` works as before.
 
+- **The README shows each topic with an example, and the detail lives in one document.** It had 3,634 words, much of it repeated elsewhere. Each topic now has a sentence, a short exchange between Thiago and Cadija, and a link, in about 1,050 words.
+  - The phases, the guardrails table and the ai-driven mode are in the [concept guide](docs/concepts/SPEC-DRIVEN-GUIDE.md), what `init` writes in [Project Structure](docs/reference/PROJECT-STRUCTURE.md), and maintenance in the [Quick Reference](docs/reference/CHEATSHEET.md).
+  - A short GIF of the Spec Lane, recorded from the website's animation, shows the five phases and the four stops, one per language.
+
 ### Fixed
+
+- **The documentation lists the line-ending files `init` writes.** The README still said nothing outside `.ai/` but the router, `.gitignore` and the bump was touched. Since 12.1.0, a project that declares no line ending also gets `.gitattributes` and `.editorconfig`.
 
 - **The documentation describes both lanes.** The READMEs, the quick reference and the npm description still said every task runs through the same five phases.
 

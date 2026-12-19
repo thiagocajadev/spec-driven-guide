@@ -6,6 +6,10 @@ Every CLI command and agent trigger on one page, for the reader who already know
 
 ## Quick Setup
 
+The CLI needs a current **Node.js LTS**. The minimum is `engines.node` in `package.json`, the line it is built and tested on.
+
+The wizard asks for an architectural flavor and, optionally, your name and role. `land:` proposes a flavor from what the project's tree shows, and `set-flavor.mjs` switches it later without a reinstall.
+
 The fastest paths from zero to a governed project:
 
 ```bash
@@ -30,6 +34,8 @@ npx spec-driven-guide init --quick --no-auto-update
 # When audit flags a changed .ai/kit/ (the kit is committed; a clone needs nothing)
 npx spec-driven-guide@<pinned version> restore
 ```
+
+Install once per project, at the root of each repository. Many agents also read an `AGENTS.md` from parent folders, so one install over a folder of several projects mixes its router with each project's own. `audit` warns when it finds one.
 
 After install, open the agent chat and run `land: <one-line vision>`. The agent elicits the stack, writes `.ai/backlog/stack.md`, and seeds the backlog.
 
@@ -86,6 +92,8 @@ The agent may only fetch enrichment from the official sources listed in `.ai/kit
 
 ## Maintenance Commands
 
+`npx spec-driven-guide` opens a menu. Its **Settings** entry offers the governance audit, an update that re-applies the saved choices, and a clear of the generated files. The same actions from the command line:
+
 ```bash
 npx spec-driven-guide gate       # Print how to run the gate (language-agnostic pre-commit)
 git diff --staged | npx spec-driven-guide gate --prompt | <llm-cli> | npx spec-driven-guide gate --check
@@ -129,7 +137,12 @@ Prefix your message to the AI Agent to activate the corresponding governance cyc
 
 > The argument after `end:` is optional. Bare `end:` runs the END checklist; anything after it is context for that closure.
 
-> **Auto-update.** At every session start the agent runs `node .ai/kit/tooling/scripts/check-update.mjs`, which asks the npm registry at most once a day. A patch or minor release past its cooldown prints an `Apply:` line: the agent runs it between cycles, reports the audit, and proposes a `chore:` commit for your approval. Every other newer release is reported with the reason it waits. `--no-auto-update` keeps the reports and stops the apply; `SDG_AUTO_UPDATE=off` turns the check off, and `CI` skips it.
+> **Auto-update**, on by default. At every session start the agent runs `node .ai/kit/tooling/scripts/check-update.mjs`, which asks the npm registry at most once a day and sends nothing from the project.
+>
+> - A patch or minor release past its cooldown prints an `Apply:` line. The agent runs it between cycles, with the installed files committed, and proposes a `chore:` commit for your approval.
+> - `update --auto` audits before and after, and puts the old kit back if a check fails that did not fail before.
+> - Every other newer release is reported with the reason it waits.
+> - To keep the reports and stop the apply, answer no in the wizard or pass `--no-auto-update`. `SDG_AUTO_UPDATE=off` turns the check off, and `CI` skips it.
 
 ---
 

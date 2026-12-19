@@ -64,7 +64,19 @@ The CLI never overwrites it blindly. It recognises its own file by the canonical
 
 `CLAUDE.md` is never written. A pointer an earlier release left behind is removed, because Claude Code reads `AGENTS.md` only while no `CLAUDE.md` exists. A `CLAUDE.md` the developer wrote stays, and `init` warns when it lacks an `@AGENTS.md` import.
 
+`init` writes line endings too, when the project declares none: a managed block in `.gitattributes` with LF, and an `.editorconfig` where there is none. A project that declares its own ending keeps it.
+
 On a Node project whose `package.json` has no `bump`, `release` or `version` script, `init` also adds `scripts/bump.mjs` and a `bump` script to `package.json`, and, where `.husky/` exists, an `npm test` line to `.husky/pre-push`. `--no-bump` skips all three.
+
+### Cloning a project that already uses SDG
+
+There is nothing to run: `.ai/kit/` is committed, so the clone has the kit and its hooks. When `audit` flags a changed kit, `npx spec-driven-guide@<pinned version> restore` repairs it to the release `.ai/.sdg-manifest.json` pins.
+
+Coming from v11, where the kit stayed out of git: [MIGRATION-v12.md](../guides/MIGRATION-v12.md).
+
+### A rule the kit does not carry
+
+Write it under `## Decisions` in `.ai/backlog/context.md`. The agent reads that file at every session start, and no install overwrites it. An edit inside `.ai/kit/` is lost on the next install, and a change that belongs to every project goes upstream.
 
 ---
 

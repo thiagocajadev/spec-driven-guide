@@ -43,13 +43,20 @@ const RELEASE_CONFIG_PATH = path.join(
   "release-please-config.json",
 );
 const README_PATH = path.join(REPOSITORY_ROOT, "README.md");
+const CONCEPT_GUIDE_PATH = path.join(
+  REPOSITORY_ROOT,
+  "docs",
+  "concepts",
+  "SPEC-DRIVEN-GUIDE.md",
+);
+
+// why: the README points to the table instead of carrying it, so its copy
+// moved to the concept guide and is held there.
 const GUARDRAIL_COPIES = [
-  README_PATH,
+  CONCEPT_GUIDE_PATH,
   path.join(REPOSITORY_ROOT, "docs", "reference", "CHEATSHEET.md"),
 ];
-const TRANSLATED_GUARDRAIL_COPIES = [
-  path.join(REPOSITORY_ROOT, "README.pt-BR.md"),
-];
+const TRANSLATED_README_PATH = path.join(REPOSITORY_ROOT, "README.pt-BR.md");
 
 /**
  * why: each rule below is written once in its canon file and restated in
@@ -161,30 +168,21 @@ describe("canon agreement", () => {
       readGuardrailNames(readText(copyPath)),
     );
 
-    const expectedRowCounts = TRANSLATED_GUARDRAIL_COPIES.map(
-      () => canonNames.length,
-    );
-
-    const actualRowCounts = TRANSLATED_GUARDRAIL_COPIES.map(
-      (copyPath) => readGuardrailNames(readText(copyPath)).length,
-    );
-
     const hasCanonRows = canonNames.length > 0;
 
     assert.ok(hasCanonRows, "workflow.md has no Guardrails table");
     assert.deepEqual(actualCopies, expectedCopies);
-    assert.deepEqual(actualRowCounts, expectedRowCounts);
   });
 
   /**
-   * why: the translated copy was pinned by its row count, so a changed "3",
-   * a dropped hook name or a renamed command passed. The words are
-   * translated, but the numbers and the backticked names are not, so each row
-   * of each copy carries the same set of tokens as the canon's row.
+   * why: a copy pinned by its row names alone let a changed "3", a dropped
+   * hook name or a renamed command pass. The concept guide restates the rows
+   * in full, so each carries the same numbers and backticked names as the
+   * canon's row.
    */
-  it("keeps the numbers and names of every Guardrails row in every copy", () => {
+  it("keeps the numbers and names of every Guardrails row in the concept guide", () => {
     const canonTokens = readGuardrailTokens(readText(WORKFLOW_PATH));
-    const copyPaths = [README_PATH, ...TRANSLATED_GUARDRAIL_COPIES];
+    const copyPaths = [CONCEPT_GUIDE_PATH];
 
     const hasCanonTokens = canonTokens.flat().length > 0;
     const expectedCopies = copyPaths.map(() => canonTokens);
@@ -197,16 +195,14 @@ describe("canon agreement", () => {
   });
 
   /**
-   * why: outside the Guardrails table the translation had no guard, so a
+   * why: the translation had no guard, so a
    * section, a command or a number could drift in one language. Words are
    * translated; heading levels, code fences, commands, paths and numbers
    * are not, so each section of the two READMEs carries the same ones.
    */
   it("keeps the two READMEs alike in structure, commands and numbers", () => {
     const expectedSections = readParitySections(readText(README_PATH));
-    const actualSections = readParitySections(
-      readText(TRANSLATED_GUARDRAIL_COPIES[0]),
-    );
+    const actualSections = readParitySections(readText(TRANSLATED_README_PATH));
 
     const hasSections = expectedSections.length > 0;
 
@@ -215,11 +211,8 @@ describe("canon agreement", () => {
   });
 
   it("reports a command renamed in one README only", () => {
-    const translatedText = readText(TRANSLATED_GUARDRAIL_COPIES[0]);
-    const plantedText = translatedText.replace(
-      "`ai-driven on`",
-      "`ai-driven ligado`",
-    );
+    const translatedText = readText(TRANSLATED_README_PATH);
+    const plantedText = translatedText.replace("`.ai/kit/`", "`.ai/outro/`");
 
     const actualHasPlant = plantedText !== translatedText;
     const expectedSections = readParitySections(readText(README_PATH));
@@ -244,17 +237,14 @@ describe("canon agreement", () => {
   });
 
   it("reports a span repeated, a command added to a fence, and keeps a translated placeholder", () => {
-    const translatedText = readText(TRANSLATED_GUARDRAIL_COPIES[0]);
+    const translatedText = readText(TRANSLATED_README_PATH);
     const expectedSections = JSON.stringify(
       readParitySections(readText(README_PATH)),
     );
 
     const plants = [
-      ["`ai-driven on`", "`ai-driven on` (`ai-driven on`)"],
-      [
-        "npx spec-driven-guide narrative ",
-        "npx spec-driven-guide narrative --all ",
-      ],
+      ["`.ai/kit/`", "`.ai/kit/` (`.ai/kit/`)"],
+      ["npx spec-driven-guide audit\n", "npx spec-driven-guide audit --all\n"],
     ];
 
     const actualSilentPlants = plants
@@ -269,7 +259,7 @@ describe("canon agreement", () => {
       .map(([original]) => original);
 
     const placeholderText = translatedText.replace(
-      "`land: <sua visão aqui>`",
+      "`land: <sua visão>`",
       "`land: <outra visão>`",
     );
 
