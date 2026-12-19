@@ -1,6 +1,6 @@
 # Phase: END (The Delivery)
 
-> **Load now**: `.ai/kit/instructions/templates/workflow.md`, `.ai/kit/skills/writing-soul.md`, `.ai/kit/skills/checklist-soul.md`, `.ai/kit/skills/versioning.md`. The canonical END checklist is the Single Source of Truth.
+> **Load now**: `.ai/kit/instructions/templates/workflow.md`, `.ai/kit/skills/versioning.md`. The canonical END checklist is the Single Source of Truth.
 
 ## Explicit `end:`, Additional Context
 
@@ -23,6 +23,18 @@ On `manual`, and only when the developer asks. On `derived`, CI releases: say so
 3. Propose `<type>: release v<version> - <description>`, with the strongest type of the batch, staging only the version files and `CHANGELOG.md`. Stop until the developer approves that message.
 4. Commit, and tag it as `versioning.md`, `VersionControl`, says.
 5. Close with the push and publish commands, for the developer to run together.
+
+## Changelog voice
+
+The entry opens with one bold sentence on what changes for the reader, then says what was wrong or missing before. On `derived`, the commit body does the same without the bold. Present tense, active voice, concrete names and numbers, no praise and no em dash. Details go in short sub-bullets.
+
+On `manual`, once the entry is in `CHANGELOG.md`, run this from the project root and fix what it prints. It reads what waits under `## [Unreleased]`, and no output means no hit.
+
+```bash
+node -e "const text=require('fs').readFileSync('CHANGELOG.md','utf8').split(/^## /m)[1];require('child_process').execFileSync('node',['.ai/kit/tooling/hooks/writing-lint.mjs'],{stdio:['pipe',1,2],input:JSON.stringify({tool_name:'Write',tool_input:{file_path:'CHANGELOG.md',content:text}})})"
+```
+
+END that writes a README, a guide or a migration loads `writing-soul.md` and `checklist-soul.md` from `.ai/kit/skills/` first.
 
 ## Memory hygiene
 

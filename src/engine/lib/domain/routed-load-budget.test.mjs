@@ -84,10 +84,16 @@ import { LoadMeasure } from "./load-measure.mjs";
  * Task Handoff rule of `workflow.md` caps the checkpoint and says what the new
  * session reads (152 bytes): audit 21347, docs 45781, end 52019, feat 20417,
  * fix 20816, land 53744, each rounded up to the next ten.
+ *
+ * why: `end:` lowered by the queue run (2026-12-19). It loaded the two writing
+ * skills, 23945 bytes, for one changelog entry and one commit body.
+ * `sdg-end.md` now carries the voice of an entry and runs `writing-lint` on
+ * it, and END loads the skills only to write a README, a guide or a migration:
+ * end 28926, rounded up to the next ten. The canon evaluation holds the result.
  */
 const AUDIT_LOAD_BUDGET_BYTES = 21350;
 const DOCS_LOAD_BUDGET_BYTES = 45790;
-const END_LOAD_BUDGET_BYTES = 52020;
+const END_LOAD_BUDGET_BYTES = 28930;
 const FAST_LANE_LOAD_BUDGET_BYTES = 8140;
 const FEAT_LOAD_BUDGET_BYTES = 20420;
 const FIX_LOAD_BUDGET_BYTES = 20820;

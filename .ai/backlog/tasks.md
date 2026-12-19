@@ -9,8 +9,6 @@
 
 - **`fix:` a request with no prefix gets a guess instead of a question** (found 2026-12-19, canon evaluation): the router says `No prefix → Ask`, and in 4 of 4 runs the agent chose `fix:` and stopped at a Fast Lane BRIEF, with no file changed. Settle first which one is right: the question, or the guess the developer corrects at the BRIEF. Done when the rule and the `no-prefix` scenario of `docs/reference/CANON-EVAL.md` agree and the scenario passes.
 
-- **`feat:` a lighter END load** (idea, 2026-12-18): `end:` is one of the heaviest loads of the kit, with a ceiling of 52020 bytes in `routed-load-budget.test.mjs`. Not specified yet. Done when the phase does the same with a lower ceiling.
-
 - **`feat:` the Fast Lane as a plugin** (idea, 2026-12-18): offer the lane to who does not install the whole kit. Not specified yet. Settle first how it fits the refusal of the marketplace as the main channel, below.
 
 ### Decided against

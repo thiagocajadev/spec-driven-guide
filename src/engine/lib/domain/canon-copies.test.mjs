@@ -4,6 +4,8 @@ import fileSystem from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { RunProcess } from "../../../../tests/support/run-process.mjs";
+import { TemporaryDirectory } from "../../../../tests/support/temporary-directory.mjs";
 import { InstructionAssembler } from "./instruction-assembler.mjs";
 
 const REPOSITORY_ROOT = path.resolve(
@@ -810,6 +812,54 @@ describe("canon copies", () => {
     }
   }
 });
+
+describe("the lint command of sdg-end.md", () => {
+  it("reports a hit in the entry that waits, and none from an earlier release", async () => {
+    const changelogText =
+      '# Changelog\n\n## [Unreleased]\n\n- **It\'s a "quoted" entry.**\n  - It leverages a cache.\n\n## [1.0.0]\n\n- A queue \u2014 fast.\n';
+
+    const { stderr } = await runEndLint(changelogText);
+
+    const expected = [true, false];
+    const actual = ["Banned jargon", "Banned punctuation"].map((term) =>
+      stderr.includes(term),
+    );
+
+    assert.deepEqual(actual, expected);
+  });
+});
+
+/**
+ * why: the hook stays silent on input it cannot parse, and END reads silence
+ * as a pass, so the command runs here as the file gives it, over an entry with
+ * quotes and line breaks.
+ */
+async function runEndLint(changelogText) {
+  const [, script] = readCanon(SDG_END).match(/^node -e "(.+)"$/m);
+  const projectRoot = TemporaryDirectory.make("sdg-end-lint-");
+  const kitRoot = path.join(projectRoot, ".ai", "kit");
+
+  for (const folder of ["tooling", "skills/lexicon"]) {
+    fileSystem.cpSync(path.join(ASSETS, folder), path.join(kitRoot, folder), {
+      recursive: true,
+    });
+  }
+
+  fileSystem.writeFileSync(
+    path.join(projectRoot, "CHANGELOG.md"),
+    changelogText,
+  );
+
+  const outcome = await RunProcess.runChecked(
+    process.execPath,
+    ["-e", script],
+    {
+      cwd: projectRoot,
+    },
+  );
+
+  return outcome;
+}
 
 /**
  * why: a phrase pinned twice in one file still passes with one copy gone,

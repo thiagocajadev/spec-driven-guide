@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Where it works**: only where the harness lets the agent rename. Elsewhere the agent says nothing. [Who can name a conversation](docs/reference/HARNESSES.md#who-can-name-a-conversation) lists each harness.
   - **Cost**: the router shortened other sentences, so no load grew past its ceiling.
 
+- **Closing a cycle loads 44% less text.** `end:` loaded both writing skills to write one changelog entry, 52,019 bytes in all. It now loads 28,926: `sdg-end.md` holds the voice of an entry and runs `writing-lint` on it. The skills still load when END writes a README, a guide or a migration.
+
 ### Fixed
 
 - **The npm page shows the English README on every publish.** npm shows the first root file that matches `README.*`, which was the Portuguese one, so each release needed a package built by hand. The Portuguese README now lives in `docs/README.pt-BR.md`, and a plain `npm publish` shows the right page.

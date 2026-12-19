@@ -1,6 +1,6 @@
 ---
 name: checklist-soul
-description: The passes that check a draft against writing-soul.md before a checkpoint. Load with writing-soul.md for any perennial artifact, such as a README, a guide or a changelog.
+description: The passes that check a draft against writing-soul.md before a checkpoint. Load with writing-soul.md for a README, a guide or a migration. A changelog entry follows sdg-end.md.
 ---
 
 # Checklist Soul: the passes that check a draft
