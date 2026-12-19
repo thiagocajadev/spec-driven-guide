@@ -1,0 +1,10 @@
+{
+  "name": "fast-lane",
+  "description": "Routine code changes in one approval: BRIEF, MAKE, END.",
+  "author": {
+    "name": "thiagocajadev"
+  },
+  "homepage": "https://github.com/thiagocajadev/spec-driven-guide",
+  "repository": "https://github.com/thiagocajadev/spec-driven-guide",
+  "license": "ISC"
+}

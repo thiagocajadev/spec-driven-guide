@@ -133,6 +133,8 @@ It takes up to 8 files and about 200 lines. When the change grows past that, or 
 > [!TIP]
 > Answer a BRIEF with `spec` to take the Spec Lane that time, or say "always the spec lane" to keep it.
 
+In Claude Code, the lane also works without the kit, as a plugin: `claude plugin marketplace add thiagocajadev/spec-driven-guide`, then `claude plugin install fast-lane@spec-driven-guide`.
+
 **Learn more:** [What enters the Fast Lane](docs/concepts/SPEC-DRIVEN-GUIDE.md#the-fast-lane-one-stop-for-routine-changes)
 
 ## ai-driven mode

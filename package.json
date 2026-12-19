@@ -13,6 +13,7 @@
   "scripts": {
     "dev": "node src/engine/bin/index.mjs",
     "build": "node src/engine/bin/init/build-bundle.mjs",
+    "build:plugin": "node scripts/build-plugin.mjs",
     "review": "node src/engine/bin/maintenance/review-bundle.mjs",
     "bump": "node src/assets/tooling/scripts/bump.mjs",
     "clear": "node src/engine/bin/maintenance/clear-bundle.mjs",

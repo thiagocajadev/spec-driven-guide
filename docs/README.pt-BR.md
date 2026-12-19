@@ -133,6 +133,8 @@ Cabem até 8 arquivos e cerca de 200 linhas. Quando a mudança passa disso, ou m
 > [!TIP]
 > Responda `spec` a um BRIEF para seguir pela Spec Lane daquela vez, ou diga "sempre a spec lane" para ficar nela.
 
+No Claude Code, a lane também funciona sem o kit, como plugin: `claude plugin marketplace add thiagocajadev/spec-driven-guide` e depois `claude plugin install fast-lane@spec-driven-guide`.
+
 **Saiba mais:** [O que entra na Fast Lane](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#a-fast-lane-uma-parada-para-mudanças-de-rotina)
 
 ## Modo ai-driven

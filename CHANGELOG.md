@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Closing a cycle loads 44% less text.** `end:` loaded both writing skills to write one changelog entry, 52,019 bytes in all. It now loads 28,926: `sdg-end.md` holds the voice of an entry and runs `writing-lint` on it. The skills still load when END writes a README, a guide or a migration.
 
+- **The Fast Lane works without the kit, as a Claude Code plugin.** Trying the lane meant installing the whole kit. The plugin carries one skill, and when a change outgrows the lane the agent stops and names `npx spec-driven-guide init`.
+  - **Install**: `claude plugin marketplace add thiagocajadev/spec-driven-guide`, then `claude plugin install fast-lane@spec-driven-guide`.
+  - **One source**: `npm run build:plugin` writes the skill from `fast-lane.md`, and a test fails when the two differ.
+
 ### Fixed
 
 - **The npm page shows the English README on every publish.** npm shows the first root file that matches `README.*`, which was the Portuguese one, so each release needed a package built by hand. The Portuguese README now lives in `docs/README.pt-BR.md`, and a plain `npm publish` shows the right page.

@@ -1,0 +1,14 @@
+{
+  "name": "spec-driven-guide",
+  "description": "The Fast Lane of Spec-Driven Guide, for projects that do not install the kit.",
+  "owner": {
+    "name": "thiagocajadev"
+  },
+  "plugins": [
+    {
+      "name": "fast-lane",
+      "source": "./plugins/fast-lane",
+      "description": "Routine code changes in one approval: BRIEF, MAKE, END."
+    }
+  ]
+}
