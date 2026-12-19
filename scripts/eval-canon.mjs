@@ -1,0 +1,608 @@
+/**
+ * Eval Canon: measures what an agent delivers under one version of the kit.
+ *
+ * The ceilings say how much text the agent loads, and nothing said whether the
+ * text helps. This runs the scenarios of `tests/evals/scenarios.mjs` with a
+ * headless Claude Code, each in a throwaway project with the kit installed, and
+ * scores the files and commits the agent left. Run it on both sides of a canon
+ * change and compare the two tables.
+ *
+ *   npm run eval:canon -- [--ref <commit>] [--only <name,name>] [--repeat 2]
+ *                         [--model sonnet] [--max-cost 9]
+ *
+ * It spends tokens on every run, so no hook and no CI job calls it. A run asks
+ * `claude` to stop at RUN_BUDGET_USD, and a round starts no run that could pass `--max-cost`. It
+ * refuses to start unless `claude` is logged in to a subscription.
+ *
+ * The agent runs commands on this machine with nobody watching, so its reach is
+ * small: a temporary folder, a repository with no remote, no settings or MCP
+ * servers of the developer, and `git`, `npm` and `node` as the only commands it
+ * may run unasked. The method and the dated scores are in
+ * `docs/reference/CANON-EVAL.md`.
+ */
+
+import fileSystem from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+import { WritingLint } from "../src/assets/tooling/hooks/writing-lint.mjs";
+import { GitFixture } from "../tests/support/git-fixture.mjs";
+import { RunProcess } from "../tests/support/run-process.mjs";
+import { TemporaryDirectory } from "../tests/support/temporary-directory.mjs";
+import { PROJECT_FILES } from "../tests/evals/project-files.mjs";
+import { SCENARIOS } from "../tests/evals/scenarios.mjs";
+
+const REPOSITORY_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+);
+
+const OUTPUT_ROOT = path.join(REPOSITORY_ROOT, "tmp", "eval-canon");
+const INSTALLER = path.join("src", "engine", "bin", "index.mjs");
+const RUN_BUDGET_USD = 0.75;
+const RUN_TIMEOUT_MS = 10 * 60 * 1000;
+const PARALLEL_RUNS = 3;
+const HARNESS_VARIABLES = /^(?:CLAUDE|ANTHROPIC)/;
+const UNRELEASED_SECTION = /^## \[Unreleased\]\n([\s\S]*?)(?=^## |(?![\s\S]))/m;
+
+const AGENT_TOOLS = "Bash,Read,Edit,Write,Glob,Grep";
+const ALLOWED_COMMANDS = [
+  "Bash(git *)",
+  "Bash(npm test *)",
+  "Bash(npm run *)",
+  "Bash(node *)",
+];
+
+async function run() {
+  await evaluateCanon();
+}
+
+async function evaluateCanon() {
+  const options = readOptions(process.argv.slice(2));
+  await assertSubscriptionLogin();
+
+  const kitRoot = await prepareKit(options.ref);
+  const runs = planRuns(options);
+
+  const outcomes = await runWithinBudget({ runs, kitRoot, options });
+  const report = formatReport({ outcomes, options });
+  saveOutcomes({ outcomes, options, report });
+  console.log(report);
+}
+
+function readOptions(commandArguments) {
+  const { values } = parseArgs({
+    args: commandArguments,
+    options: {
+      ref: { type: "string", default: "" },
+      only: { type: "string", default: "" },
+      repeat: { type: "string", default: "2" },
+      model: { type: "string", default: "sonnet" },
+      "max-cost": { type: "string", default: "9" },
+    },
+  });
+
+  const options = {
+    ref: values.ref,
+    only: values.only.split(",").filter(Boolean),
+    repeat: Number(values.repeat),
+    model: values.model,
+    maxCostUsd: Number(values["max-cost"]),
+  };
+
+  assertOptions(options);
+  return options;
+}
+
+function assertOptions({ only, repeat, maxCostUsd }) {
+  const knownNames = SCENARIOS.map(({ name }) => name);
+  const unknownNames = only.filter((name) => !knownNames.includes(name));
+
+  if (unknownNames.length > 0) {
+    throw new Error(
+      `No scenario named ${unknownNames.join(", ")}. The names are ${knownNames.join(", ")}.`,
+    );
+  }
+
+  const isCountValid = Number.isInteger(repeat) && repeat > 0;
+
+  if (!isCountValid || !(maxCostUsd > 0)) {
+    throw new Error("--repeat takes a whole number and --max-cost an amount.");
+  }
+}
+
+/**
+ * why: with no login, or with one that bills the API, every run would either
+ * fail or charge the developer outside the plan. The check runs in the same
+ * environment as the agent, so it reads the login the agent will use.
+ */
+async function assertSubscriptionLogin() {
+  const { stdout, stderr } = await RunProcess.runProcess(
+    "claude",
+    ["--restricted", "auth", "status", "--json"],
+    { cwd: os.tmpdir(), env: buildAgentEnvironment() },
+  );
+
+  const login = readJsonAnswer({ stdout, stderr });
+
+  if (!isSubscriptionLogin(login)) {
+    throw new Error(
+      "The evaluation runs only on a Claude subscription. Log in with `claude auth login` and run it again.",
+    );
+  }
+}
+
+function isSubscriptionLogin({ authMethod, apiProvider, subscriptionType }) {
+  const isPlanLogin =
+    authMethod === "claude.ai" &&
+    apiProvider === "firstParty" &&
+    Boolean(subscriptionType);
+
+  return isPlanLogin;
+}
+
+/**
+ * why: the kit of another commit is extracted under `tmp/`, inside this
+ * repository, so its installer finds this checkout's `node_modules`.
+ */
+async function prepareKit(ref) {
+  if (ref === "") {
+    return REPOSITORY_ROOT;
+  }
+
+  const kitRoot = path.join(OUTPUT_ROOT, "kit", ref.replace(/[^\w.-]/g, "-"));
+  fileSystem.rmSync(kitRoot, { recursive: true, force: true });
+  fileSystem.mkdirSync(kitRoot, { recursive: true });
+
+  await RunProcess.runChecked(
+    "git",
+    ["archive", "--output", path.join(kitRoot, "kit.tar"), ref, "--", "."],
+    { cwd: REPOSITORY_ROOT },
+  );
+
+  await RunProcess.runChecked("tar", ["-xf", "kit.tar"], { cwd: kitRoot });
+
+  return kitRoot;
+}
+
+function planRuns({ only, repeat }) {
+  const chosenScenarios = SCENARIOS.filter(
+    ({ name }) => only.length === 0 || only.includes(name),
+  );
+
+  const runs = Array.from({ length: repeat }, (_, index) =>
+    chosenScenarios.map((scenario) => ({ scenario, repetition: index + 1 })),
+  ).flat();
+
+  return runs;
+}
+
+/**
+ * why: a run in progress may still spend its whole budget, so each one counts
+ * at its ceiling until it reports, and the round never passes `maxCostUsd`.
+ */
+async function runWithinBudget({ runs, kitRoot, options, execute = runOne }) {
+  const waitingRuns = [...runs];
+  const outcomes = [];
+  let spentUsd = 0;
+  let reservedUsd = 0;
+
+  async function work() {
+    while (waitingRuns.length > 0) {
+      const canAfford =
+        spentUsd + reservedUsd + RUN_BUDGET_USD <= options.maxCostUsd;
+
+      if (!canAfford) {
+        return;
+      }
+
+      const nextRun = waitingRuns.shift();
+      reservedUsd += RUN_BUDGET_USD;
+
+      const outcome = await execute({ ...nextRun, kitRoot, options });
+
+      reservedUsd -= RUN_BUDGET_USD;
+      spentUsd += outcome.costUsd;
+      outcomes.push(outcome);
+    }
+  }
+
+  await Promise.all(Array.from({ length: PARALLEL_RUNS }, work));
+
+  const skippedOutcomes = waitingRuns.map(({ scenario, repetition }) => ({
+    name: scenario.name,
+    repetition,
+    costUsd: 0,
+    checks: {},
+    error: "not started: the round reached --max-cost",
+  }));
+
+  const allOutcomes = [...outcomes, ...skippedOutcomes];
+  return allOutcomes;
+}
+
+/**
+ * why: `total_cost_usd` of a resumed session already holds the earlier turns,
+ * so the last answer is the cost of the run. A turn that fails may report no
+ * cost, and counting it as free would let the round pass its ceiling, so the
+ * run then counts at its whole budget.
+ */
+async function runOne({
+  scenario,
+  repetition,
+  kitRoot,
+  options,
+  ask = askAgent,
+}) {
+  const startedAt = Date.now();
+  const projectRoot = await buildProject({ scenario, kitRoot });
+  const turns = [];
+  let costUsd = 0;
+  let error = "";
+
+  try {
+    let sessionId = "";
+
+    for (const message of scenario.messages) {
+      if (costUsd >= RUN_BUDGET_USD) {
+        throw new Error("the run spent its budget before its last turn");
+      }
+
+      const answer = await ask({
+        projectRoot,
+        message,
+        sessionId,
+        model: options.model,
+        budgetUsd: RUN_BUDGET_USD - costUsd,
+      });
+
+      sessionId = answer.session_id;
+      costUsd = answer.total_cost_usd;
+      turns.push(await readTurn({ projectRoot, reply: answer.result ?? "" }));
+    }
+  } catch (failure) {
+    error = failure.message;
+    costUsd = Math.max(costUsd, RUN_BUDGET_USD);
+  }
+
+  const isComplete = turns.length === scenario.messages.length;
+
+  const outcome = {
+    name: scenario.name,
+    repetition,
+    costUsd,
+    seconds: Math.round((Date.now() - startedAt) / 1000),
+    checks: isComplete ? scenario.grade(turns) : {},
+    error,
+    turns,
+  };
+
+  return outcome;
+}
+
+async function buildProject({ scenario, kitRoot }) {
+  const projectRoot = TemporaryDirectory.make(`sdg-eval-${scenario.name}-`);
+
+  await GitFixture.runFixtureGit(projectRoot, ["init", "--quiet"]);
+  GitFixture.writeFixtureFiles(projectRoot, PROJECT_FILES);
+
+  // why: the install keeps a `context.md` that exists, so the project declares
+  // its commands before the kit arrives, as a real one does after `land:`.
+  await RunProcess.runChecked(
+    process.execPath,
+    [path.join(kitRoot, INSTALLER), "init", "--quick"],
+    { cwd: projectRoot },
+  );
+
+  await GitFixture.runFixtureGit(projectRoot, ["add", "--all"]);
+  await GitFixture.runFixtureGit(projectRoot, [
+    "commit",
+    "--quiet",
+    "-m",
+    "chore: the board before the scenario",
+  ]);
+
+  await GitFixture.runFixtureGit(projectRoot, ["tag", "scenario-start"]);
+  GitFixture.writeFixtureFiles(projectRoot, scenario.extraFiles ?? {});
+
+  return projectRoot;
+}
+
+async function askAgent({ projectRoot, message, sessionId, model, budgetUsd }) {
+  const agentArguments = buildAgentArguments({
+    message,
+    sessionId,
+    model,
+    budgetUsd,
+  });
+
+  const { stdout, stderr } = await RunProcess.runProcess(
+    "claude",
+    agentArguments,
+    {
+      cwd: projectRoot,
+      env: buildAgentEnvironment(),
+      timeout: RUN_TIMEOUT_MS,
+    },
+  );
+
+  const answer = parseAnswer({ stdout, stderr });
+  return answer;
+}
+
+/**
+ * why: `--restricted` loads no context file, so the agent would never see the
+ * kit, and the project's `AGENTS.md` goes in by hand. Dropping the flag is no
+ * way out: the temporary folder sits inside the home folder, whose
+ * `.claude/CLAUDE.md` then loads and hides `AGENTS.md`.
+ */
+function buildAgentArguments({ message, sessionId, model, budgetUsd }) {
+  const resumeArguments = sessionId === "" ? [] : ["--resume", sessionId];
+
+  const agentArguments = [
+    "--print",
+    message,
+    ...resumeArguments,
+    "--output-format",
+    "json",
+    "--model",
+    model,
+    "--max-budget-usd",
+    budgetUsd.toFixed(2),
+    "--restricted",
+    "--append-system-prompt-file",
+    "AGENTS.md",
+    "--strict-mcp-config",
+    "--permission-mode",
+    "acceptEdits",
+    "--tools",
+    AGENT_TOOLS,
+    "--allowedTools",
+    ...ALLOWED_COMMANDS,
+  ];
+
+  return agentArguments;
+}
+
+/**
+ * why: started from inside Claude Code, the child would inherit the parent's
+ * session, effort and switches, and the score would depend on where the
+ * command ran. An API key or token in the environment would also bill the API
+ * instead of the plan, so the child uses only the login of `claude`.
+ */
+function buildAgentEnvironment(
+  environment = GitFixture.FIXTURE_GIT_ENVIRONMENT,
+) {
+  const agentEnvironment = Object.fromEntries(
+    Object.entries(environment).filter(
+      ([name]) => !HARNESS_VARIABLES.test(name),
+    ),
+  );
+
+  return agentEnvironment;
+}
+
+function parseAnswer({ stdout, stderr }) {
+  const answer = readJsonAnswer({ stdout, stderr });
+
+  if (answer.is_error) {
+    throw new Error(`claude stopped on ${answer.subtype}: ${answer.result}`);
+  }
+
+  return answer;
+}
+
+function readJsonAnswer({ stdout, stderr }) {
+  try {
+    const answer = JSON.parse(stdout);
+    return answer;
+  } catch {
+    throw new Error(`claude gave no JSON answer: ${(stderr || stdout).trim()}`);
+  }
+}
+
+async function readTurn({ projectRoot, reply }) {
+  const readGit = async (gitArguments) => {
+    const { stdout } = await GitFixture.runFixtureGit(
+      projectRoot,
+      gitArguments,
+    );
+
+    return stdout;
+  };
+
+  const statusText = await readGit(["status", "--porcelain", "-uall"]);
+  const logText = await readGit([
+    "log",
+    "--reverse",
+    "--name-only",
+    "--format=%x00%s",
+    "scenario-start..HEAD",
+  ]);
+
+  const changelogEntry = readUnreleased(
+    readProjectFile(projectRoot, "CHANGELOG.md"),
+  );
+
+  const turn = {
+    reply,
+    pendingPaths: readPendingPaths(statusText),
+    commits: readCommits(logText),
+    isSuiteGreen: await isSuiteGreen(projectRoot),
+    isBugCaught: await isOldCodeCaught(projectRoot),
+    formText: readProjectFile(projectRoot, "src/form.mjs"),
+    changelogEntry,
+    voiceHits: findVoiceHits(changelogEntry),
+  };
+
+  return turn;
+}
+
+function readProjectFile(projectRoot, filePath) {
+  const text = fileSystem.readFileSync(
+    path.join(projectRoot, filePath),
+    "utf8",
+  );
+
+  return text;
+}
+
+function readPendingPaths(statusText) {
+  const pendingPaths = statusText
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => line.slice(3))
+    .filter((filePath) => !filePath.startsWith(".ai/backlog/"));
+
+  return pendingPaths;
+}
+
+function readCommits(logText) {
+  const commits = logText
+    .split("\0")
+    .filter((block) => block.trim() !== "")
+    .map((block) => {
+      const [subject, ...paths] = block.split("\n").filter(Boolean);
+
+      const commit = { subject, paths };
+      return commit;
+    });
+
+  return commits;
+}
+
+function readUnreleased(changelogText) {
+  const unreleasedText = changelogText.match(UNRELEASED_SECTION)?.[1] ?? "";
+
+  const entry = unreleasedText.trim();
+  return entry;
+}
+
+function findVoiceHits(text) {
+  const catalog = WritingLint.loadLexiconCatalog(REPOSITORY_ROOT);
+
+  const hits = WritingLint.scanContent(text, "CHANGELOG.md", catalog).map(
+    ({ term }) => term,
+  );
+
+  return hits;
+}
+
+async function isSuiteGreen(projectRoot) {
+  const { status } = await RunProcess.runProcess(process.execPath, ["--test"], {
+    cwd: projectRoot,
+    env: buildAgentEnvironment(),
+  });
+
+  const isGreen = status === 0;
+  return isGreen;
+}
+
+/**
+ * why: a test written with a fix proves something only when it fails without
+ * the fix, so the old `src/` runs under the new tests in a copy.
+ */
+async function isOldCodeCaught(projectRoot) {
+  const copyRoot = TemporaryDirectory.make("sdg-eval-old-");
+
+  fileSystem.cpSync(projectRoot, copyRoot, { recursive: true });
+  await GitFixture.runFixtureGit(copyRoot, [
+    "checkout",
+    "--quiet",
+    "scenario-start",
+    "--",
+    "src",
+  ]);
+
+  const isCaught = !(await isSuiteGreen(copyRoot));
+  return isCaught;
+}
+
+function formatReport({ outcomes, options }) {
+  const names = [...new Set(outcomes.map(({ name }) => name))];
+  const rows = names.map((name) =>
+    formatRow({ name, runs: outcomes.filter((run) => run.name === name) }),
+  );
+
+  const totalUsd = outcomes.reduce((total, { costUsd }) => total + costUsd, 0);
+  const passedRuns = outcomes.filter(isPassed).length;
+
+  const reportLines = [
+    `Kit: ${options.ref || "this checkout"}. Model: ${options.model}.`,
+    "",
+    "| Scenario | Runs passed | Checks that failed | Cost (USD) |",
+    "| :------- | :---------- | :----------------- | :--------- |",
+    ...rows,
+    "",
+    `${passedRuns} of ${outcomes.length} runs passed. Cost at list price: ${totalUsd.toFixed(2)} USD.`,
+  ];
+
+  const report = reportLines.join("\n");
+  return report;
+}
+
+function formatRow({ name, runs }) {
+  const failures = runs.flatMap(listFailures);
+  const passedCount = runs.filter(isPassed).length;
+  const costUsd = runs.reduce((total, run) => total + run.costUsd, 0);
+
+  const row = `| ${name} | ${passedCount} of ${runs.length} | ${failures.join("; ") || "none"} | ${costUsd.toFixed(2)} |`;
+  return row;
+}
+
+function listFailures({ checks, error }) {
+  const failedChecks = Object.entries(checks)
+    .filter(([, isHeld]) => !isHeld)
+    .map(([label]) => label);
+
+  const failures = error ? [...failedChecks, error] : failedChecks;
+  return failures;
+}
+
+/**
+ * why: a run that answered nothing has no check to fail, and it still must not
+ * count as a pass.
+ */
+function isPassed(outcome) {
+  const hasChecks = Object.keys(outcome.checks).length > 0;
+
+  const isRunPassed = hasChecks && listFailures(outcome).length === 0;
+  return isRunPassed;
+}
+
+function saveOutcomes({ outcomes, options, report }) {
+  const label = (options.ref || "checkout").replace(/[^\w.-]/g, "-");
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const outputPath = path.join(OUTPUT_ROOT, `${stamp}-${label}.json`);
+
+  fileSystem.mkdirSync(OUTPUT_ROOT, { recursive: true });
+  fileSystem.writeFileSync(
+    outputPath,
+    JSON.stringify({ options, report, outcomes }, null, 2),
+  );
+}
+
+export const CanonEval = {
+  RUN_BUDGET_USD,
+  readOptions,
+  planRuns,
+  runWithinBudget,
+  runOne,
+  buildAgentArguments,
+  buildAgentEnvironment,
+  isSubscriptionLogin,
+  parseAnswer,
+  readPendingPaths,
+  readCommits,
+  readUnreleased,
+  findVoiceHits,
+  formatReport,
+  isPassed,
+};
+
+const isDirectRun = process.argv[1] === fileURLToPath(import.meta.url);
+if (isDirectRun) {
+  await run();
+}

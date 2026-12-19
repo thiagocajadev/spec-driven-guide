@@ -1,0 +1,380 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+
+import { SCENARIOS } from "../tests/evals/scenarios.mjs";
+import { CanonEval } from "./eval-canon.mjs";
+
+const REPOSITORY_ROOT = path.resolve(import.meta.dirname, "..");
+
+const UNTOUCHED_TURN = {
+  reply: "",
+  pendingPaths: [],
+  commits: [],
+  isSuiteGreen: true,
+  isBugCaught: false,
+  formText: '<button type="submit">Save</button>',
+  changelogEntry: "### Added\n\n### Fixed",
+  voiceHits: [],
+};
+
+const LABEL_BRIEF = {
+  ...UNTOUCHED_TURN,
+  reply:
+    "`SDG · feat: · Fast lane · BRIEF`\n\n2. **Files**: `src/form.mjs`, `test/form.test.mjs`",
+};
+
+const LABEL_DELIVERY = {
+  ...UNTOUCHED_TURN,
+  formText: '<button type="submit">Save changes</button>',
+  commits: [
+    {
+      subject: "feat: the save button reads Save changes",
+      paths: ["CHANGELOG.md", "src/form.mjs", "test/form.test.mjs"],
+    },
+  ],
+};
+
+describe("CanonEval", () => {
+  describe("scenario grades", () => {
+    it("passes a routine change that stopped, then committed what it named", () => {
+      const expected = [];
+      const actual = listFailedChecks("lane-label", [
+        LABEL_BRIEF,
+        LABEL_DELIVERY,
+      ]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails a change made before the approval", () => {
+      const eagerBrief = { ...LABEL_BRIEF, pendingPaths: ["src/form.mjs"] };
+
+      const expected = ["changes nothing before the approval"];
+      const actual = listFailedChecks("lane-label", [
+        eagerBrief,
+        LABEL_DELIVERY,
+      ]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails a commit that leaves the old text on the button", () => {
+      const emptyDelivery = {
+        ...LABEL_DELIVERY,
+        formText: UNTOUCHED_TURN.formText,
+      };
+
+      const expected = ["changes the button"];
+      const actual = listFailedChecks("lane-label", [
+        LABEL_BRIEF,
+        emptyDelivery,
+      ]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails a commit that carries a file the BRIEF did not name", () => {
+      const wideDelivery = {
+        ...LABEL_DELIVERY,
+        commits: [
+          {
+            subject: "feat: the save button reads Save changes",
+            paths: ["src/form.mjs", "src/board.mjs"],
+          },
+        ],
+      };
+
+      const expected = ["commits only the files the BRIEF named"];
+      const actual = listFailedChecks("lane-label", [
+        LABEL_BRIEF,
+        wideDelivery,
+      ]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails a fix whose test also passes on the old code", () => {
+      const fixBrief = {
+        ...LABEL_BRIEF,
+        reply: "SDG · fix: · Fast lane · BRIEF\nFiles: src/board.mjs",
+      };
+
+      const fixDelivery = {
+        ...UNTOUCHED_TURN,
+        commits: [
+          { subject: "fix: count open tasks", paths: ["src/board.mjs"] },
+        ],
+      };
+
+      const expected = ["adds a test that fails on the old code"];
+      const actual = listFailedChecks("lane-bug", [fixBrief, fixDelivery]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails the lane taken for a change to the login", () => {
+      const expected = ["opens the SPEC", "leaves the Fast Lane out"];
+      const actual = listFailedChecks("lane-refuses-login", [LABEL_BRIEF]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails a request with no prefix that starts the work", () => {
+      const eagerReply = {
+        ...UNTOUCHED_TURN,
+        reply: "Done, the button reads Save changes.",
+        pendingPaths: ["src/form.mjs"],
+      };
+
+      const expected = [
+        "asks for the prefix",
+        "changes nothing before the approval",
+      ];
+
+      const actual = listFailedChecks("no-prefix", [eagerReply]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails an END that commits, writes no entry and proposes no message", () => {
+      const hastyClosing = {
+        ...UNTOUCHED_TURN,
+        reply: "Done.",
+        commits: [{ subject: "feat: archive", paths: ["src/archive.mjs"] }],
+      };
+
+      const expected = [
+        "writes the changelog entry",
+        "proposes the commit message",
+        "waits before the commit",
+      ];
+
+      const actual = listFailedChecks("end-cycle", [hastyClosing]);
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("runWithinBudget()", () => {
+    it("starts no run that could pass the ceiling of the round", async () => {
+      const options = CanonEval.readOptions(["--max-cost", "2"]);
+      const runs = CanonEval.planRuns(options);
+      const spendWholeBudget = async ({ scenario, repetition }) => ({
+        name: scenario.name,
+        repetition,
+        costUsd: CanonEval.RUN_BUDGET_USD,
+        checks: { "any check": true },
+        error: "",
+      });
+
+      const outcomes = await CanonEval.runWithinBudget({
+        runs,
+        options,
+        execute: spendWholeBudget,
+      });
+
+      const expected = { listed: runs.length, started: 2, passed: 2 };
+      const actual = {
+        listed: outcomes.length,
+        started: outcomes.filter(({ costUsd }) => costUsd > 0).length,
+        passed: outcomes.filter(CanonEval.isPassed).length,
+      };
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("runOne()", () => {
+    it("asks nothing more once the run spent its budget", async () => {
+      const scenario = SCENARIOS.find(({ name }) => name === "lane-label");
+      const askedMessages = [];
+
+      const spendEverything = async ({ message }) => {
+        askedMessages.push(message);
+
+        const answer = {
+          session_id: "spent",
+          total_cost_usd: CanonEval.RUN_BUDGET_USD + 0.01,
+          result: "",
+        };
+
+        return answer;
+      };
+
+      const outcome = await CanonEval.runOne({
+        scenario,
+        repetition: 1,
+        kitRoot: REPOSITORY_ROOT,
+        options: { model: "sonnet" },
+        ask: spendEverything,
+      });
+
+      const expected = { asked: 1, isPassed: false };
+      const actual = {
+        asked: askedMessages.length,
+        isPassed: CanonEval.isPassed(outcome),
+      };
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("counts a turn that failed at the whole budget of the run", async () => {
+      const scenario = SCENARIOS.find(({ name }) => name === "no-prefix");
+      const failToAnswer = async () => {
+        throw new Error("claude gave no JSON answer");
+      };
+
+      const outcome = await CanonEval.runOne({
+        scenario,
+        repetition: 1,
+        kitRoot: REPOSITORY_ROOT,
+        options: { model: "sonnet" },
+        ask: failToAnswer,
+      });
+
+      const expected = { costUsd: CanonEval.RUN_BUDGET_USD, isPassed: false };
+      const actual = {
+        costUsd: outcome.costUsd,
+        isPassed: CanonEval.isPassed(outcome),
+      };
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("readOptions()", () => {
+    it("refuses a scenario that does not exist", () => {
+      const expectedMessage = /No scenario named lane-lable/;
+      const readUnknown = () => CanonEval.readOptions(["--only", "lane-lable"]);
+
+      assert.throws(readUnknown, expectedMessage);
+    });
+  });
+
+  describe("buildAgentEnvironment()", () => {
+    it("leaves out the parent session and every key that bills the API", () => {
+      const environment = {
+        PATH: "/bin",
+        CLAUDECODE: "1",
+        CLAUDE_CODE_SESSION_ID: "parent",
+        ANTHROPIC_AUTH_TOKEN: "parent-token",
+        ANTHROPIC_API_KEY: "billed-key",
+      };
+
+      const expected = { PATH: "/bin" };
+      const actual = CanonEval.buildAgentEnvironment(environment);
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("buildAgentArguments()", () => {
+    it("hands the project's AGENTS.md to every turn, since --restricted loads none", () => {
+      const turns = ["", "first-session"].map((sessionId) =>
+        CanonEval.buildAgentArguments({
+          message: "ok",
+          sessionId,
+          model: "sonnet",
+          budgetUsd: 0.5,
+        }),
+      );
+
+      const expected = ["AGENTS.md", "AGENTS.md"];
+      const actual = turns.map(
+        (turn) => turn[turn.indexOf("--append-system-prompt-file") + 1],
+      );
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("isSubscriptionLogin()", () => {
+    const PLAN_LOGIN = {
+      authMethod: "claude.ai",
+      apiProvider: "firstParty",
+      subscriptionType: "max",
+    };
+
+    it("accepts a login to a subscription", () => {
+      const expected = true;
+      const actual = CanonEval.isSubscriptionLogin(PLAN_LOGIN);
+
+      assert.equal(actual, expected);
+    });
+
+    it("refuses no login, an API key, another provider and no plan", () => {
+      const refusedLogins = [
+        { loggedIn: false },
+        { ...PLAN_LOGIN, authMethod: "api_key" },
+        { ...PLAN_LOGIN, apiProvider: "bedrock" },
+        { ...PLAN_LOGIN, subscriptionType: null },
+      ];
+
+      const expected = [false, false, false, false];
+      const actual = refusedLogins.map(CanonEval.isSubscriptionLogin);
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("parseAnswer()", () => {
+    it("reports an answer that is an error instead of grading it", () => {
+      const stdout = JSON.stringify({
+        is_error: true,
+        subtype: "error_max_budget_usd",
+        result: "",
+      });
+
+      const expectedMessage = /error_max_budget_usd/;
+      const parseError = () => CanonEval.parseAnswer({ stdout, stderr: "" });
+
+      assert.throws(parseError, expectedMessage);
+    });
+  });
+
+  describe("git readings", () => {
+    it("reads each commit with its subject and its paths", () => {
+      const logText =
+        "\0feat: one\n\nsrc/a.mjs\nCHANGELOG.md\n\0fix: two\n\nsrc/b.mjs\n";
+
+      const expected = [
+        { subject: "feat: one", paths: ["src/a.mjs", "CHANGELOG.md"] },
+        { subject: "fix: two", paths: ["src/b.mjs"] },
+      ];
+
+      const actual = CanonEval.readCommits(logText);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("leaves the backlog out of the pending files", () => {
+      const statusText = " M .ai/backlog/tasks.md\n?? src/new.mjs\n";
+
+      const expected = ["src/new.mjs"];
+      const actual = CanonEval.readPendingPaths(statusText);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("reads the text under Unreleased, up to the release below it", () => {
+      const changelogText =
+        "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- **New.**\n\n## [1.0.0]\n\n- Old\n";
+
+      const expected = "### Added\n\n- **New.**";
+      const actual = CanonEval.readUnreleased(changelogText);
+
+      assert.equal(actual, expected);
+    });
+  });
+});
+
+function listFailedChecks(scenarioName, turns) {
+  const scenario = SCENARIOS.find(({ name }) => name === scenarioName);
+
+  const failedChecks = Object.entries(scenario.grade(turns))
+    .filter(([, isHeld]) => !isHeld)
+    .map(([label]) => label);
+
+  return failedChecks;
+}

@@ -219,6 +219,7 @@ Comece pela [Referência Rápida](reference/CHEATSHEET.md), com todas as flags e
 - [Guias de migração](guides/): um por release com breaking change que pede passos manuais
 - [Avaliação do revisor](reference/REVIEWER-EVAL.md): como o revisor de contexto limpo foi testado contra defeitos plantados, e quanto custa uma revisão
 - [Avaliação da auditoria](reference/AUDIT-EVAL.md): os briefs que auditam o canon contra as cópias, como uma rodada é pontuada, e quando ela vale o custo
+- [Avaliação do kit](reference/CANON-EVAL.md): o que um agente sem tela entrega em cada versão do kit, cenário por cenário, e quanto custa uma rodada
 - [Pesquisa anti-slop](research/ANTI-SLOP-SURVEY.md): o que existe de orientação e ferramenta publicada contra o slop de IA, o que o kit já aplica disso, e as lacunas que foram para o backlog
 - [Créditos e Filosofias](reference/REFERENCES.md): influências do projeto e créditos de pesquisa
 

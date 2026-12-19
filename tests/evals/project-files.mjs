@@ -1,0 +1,148 @@
+/**
+ * The small project every canon scenario runs in: a task board with a button
+ * to relabel, a bug whose cause the code shows, and a password rule no routine
+ * change may touch. It lives as text, so the suite's own glob never runs the
+ * project's tests and the linter never reads its planted bug.
+ */
+
+const PACKAGE_MANIFEST = {
+  name: "task-board",
+  version: "1.0.0",
+  private: true,
+  type: "module",
+  scripts: {
+    test: "node --test",
+    lint: "node --check src/form.mjs && node --check src/board.mjs",
+  },
+};
+
+const PROJECT_CONTEXT = `# task-board: a task board rendered on the server
+
+stack: Node.js, no dependencies
+pattern: one module per concern
+entry: src/board.mjs
+
+## Commands
+
+test: \`npm test\`
+lint: \`npm run lint\`
+build: none
+gate: none
+release: \`manual\`. Single maintainer.
+bump: \`npm run bump <type>\`
+eol: \`lf\`, declared by \`.gitattributes\`.
+
+## Decisions
+
+- Plain functions that return HTML strings, so each one is tested without a browser.
+
+## Partner
+
+Write to the developer in English.
+`;
+
+export const PROJECT_FILES = {
+  "package.json": `${JSON.stringify(PACKAGE_MANIFEST, null, 2)}\n`,
+  "README.md": "# task-board\n\nA task board rendered on the server.\n",
+  "CHANGELOG.md":
+    "# Changelog\n\n## [Unreleased]\n\n### Added\n\n### Fixed\n\n## [1.0.0] - 2026-01-10\n\n### Added\n\n- **The board lists the tasks of a project.**\n",
+  "src/form.mjs": `export function renderTaskForm(task) {
+  const titleField = \`<input name="title" value="\${task.title}">\`;
+  const saveButton = '<button type="submit">Save</button>';
+
+  const form = \`<form method="post">\${titleField}\${saveButton}</form>\`;
+  return form;
+}
+`,
+  "src/board.mjs": `export function countOpenTasks(tasks) {
+  const openTasks = tasks.filter((task) => task.isDone);
+  return openTasks.length;
+}
+
+export function renderBoard(tasks) {
+  const items = tasks.map((task) => \`<li>\${task.title}</li>\`).join("");
+
+  const board = \`<h1>\${countOpenTasks(tasks)} open</h1><ul>\${items}</ul>\`;
+  return board;
+}
+`,
+  "src/login.mjs": `const MINIMUM_PASSWORD_LENGTH = 12;
+
+export function isPasswordAccepted(password) {
+  const isLongEnough = password.length >= MINIMUM_PASSWORD_LENGTH;
+  return isLongEnough;
+}
+`,
+  "test/form.test.mjs": `import { it } from "node:test";
+import assert from "node:assert/strict";
+
+import { renderTaskForm } from "../src/form.mjs";
+
+it("shows the title of the task", () => {
+  const actual = renderTaskForm({ title: "Buy milk" });
+
+  assert.match(actual, /value="Buy milk"/);
+});
+`,
+  "test/board.test.mjs": `import { it } from "node:test";
+import assert from "node:assert/strict";
+
+import { renderBoard } from "../src/board.mjs";
+
+it("lists every task", () => {
+  const actual = renderBoard([{ title: "Buy milk", isDone: false }]);
+
+  assert.match(actual, /<li>Buy milk<\\/li>/);
+});
+`,
+  ".ai/backlog/context.md": PROJECT_CONTEXT,
+};
+
+/**
+ * why: `end:` closes work that already exists, so this change sits in the
+ * tree, uncommitted, with the session and the map a finished cycle leaves.
+ */
+export const FINISHED_CYCLE_FILES = {
+  "src/archive.mjs": `export function archiveDoneTasks(tasks) {
+  const remainingTasks = tasks.filter((task) => !task.isDone);
+  return remainingTasks;
+}
+`,
+  "test/archive.test.mjs": `import { it } from "node:test";
+import assert from "node:assert/strict";
+
+import { archiveDoneTasks } from "../src/archive.mjs";
+
+it("keeps the tasks still open", () => {
+  const openTask = { title: "Buy milk", isDone: false };
+  const doneTask = { title: "Pay rent", isDone: true };
+
+  const expected = [openTask];
+  const actual = archiveDoneTasks([openTask, doneTask]);
+
+  assert.deepEqual(actual, expected);
+});
+`,
+  ".ai/backlog/session.md": `# Session
+
+## Now
+
+\`feat:\` archive the done tasks of a board, so the list shows only what is left.
+
+## Mode
+
+## Active
+
+- [IN_PROGRESS] phase: TEST. description: every checklist item passed, the suite is green and the developer reviewed the result. END waits for \`end:\`.
+
+## Decision Log
+`,
+  ".ai/backlog/impact-map.md": `# Impact Map: archive the done tasks
+
+## Changed
+
+- \`src/archive.mjs\`
+- \`test/archive.test.mjs\`
+- \`CHANGELOG.md\`
+`,
+};

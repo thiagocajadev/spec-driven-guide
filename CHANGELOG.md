@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A change to the kit can now be scored by what the agent delivers.** The byte ceilings said how much text the agent loads, and nothing said whether the text helps. `npm run eval:canon`, in this repository, plays six fixed requests with a headless Claude Code and grades the files, the commits and the reply.
+  - **First score**: 10 of 12 runs passed, for 0.78 USD at list price. With no prefix in the request, the agent guessed one instead of asking.
+  - **Billing**: it runs only on a Claude subscription and passes no API key on.
+  - **Method and scores**: [Canon evaluation](docs/reference/CANON-EVAL.md).
+
 ### Fixed
 
 - **The npm page shows the English README on every publish.** npm shows the first root file that matches `README.*`, which was the Portuguese one, so each release needed a package built by hand. The Portuguese README now lives in `docs/README.pt-BR.md`, and a plain `npm publish` shows the right page.

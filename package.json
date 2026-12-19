@@ -23,6 +23,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "links": "node scripts/check-links.mjs",
+    "eval:canon": "node scripts/eval-canon.mjs",
     "links:external": "node scripts/check-links.mjs --external",
     "gate": "npm audit --audit-level=moderate && npm run lint && npm test && npm run dev -- audit --skip-hygiene",
     "dogfood": "npm run dev -- init --quick && npm run gate",

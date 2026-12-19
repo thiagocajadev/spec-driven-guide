@@ -219,6 +219,7 @@ Start with the [Quick Reference](docs/reference/CHEATSHEET.md), with every flag 
 - [Migration guides](docs/guides/): one per breaking release that needs manual steps
 - [Reviewer evaluation](docs/reference/REVIEWER-EVAL.md): how the fresh-context reviewer was tested against planted defects, and what a review costs
 - [Audit evaluation](docs/reference/AUDIT-EVAL.md): the briefs that audit the canon against its copies, how a round is scored, and when one is worth its cost
+- [Canon evaluation](docs/reference/CANON-EVAL.md): what a headless agent delivers under each version of the kit, scenario by scenario, and what a round costs
 - [Anti-slop survey](docs/research/ANTI-SLOP-SURVEY.md): what published guidance and tooling exist against AI slop, what the kit enforces of it, and the gaps queued in the backlog
 - [Credits and Philosophies](docs/reference/REFERENCES.md): project influences and research credits
 
