@@ -9,7 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A recipe keeps the agent from reading your secrets.** The kit stopped a credential from entering a commit and said nothing about the agent opening `.env`. The `git-guard` section of `tooling/README.md` now carries the `deny` rules for Claude Code, and names what they leave open: a script that reads the file itself.
+
 ### Fixed
+
+- **`git-guard` refuses the command when the guard itself cannot run.** Claude Code lets a command pass when its hook is missing, crashes or times out, so a broken kit left `git push` unguarded. `npx spec-driven-guide hooks --yes` now registers the hook with `"onFailure": "block"`.
+  - **Already registered**: the command leaves your entry as it is, so add the line yourself.
+  - **The cost**: with the kit missing, every shell command of the agent is refused until you run `npx spec-driven-guide restore` in your own terminal.
+  - **Version**: the field needs Claude Code 2.1.295 or later.
+
+- **The `Stop` hook recipe sends the agent back when the suite is red.** It ran `npm test --silent`, which exits 1 on a failure, and Claude Code only acts on 2, so the turn ended anyway. The recipe now exits 2, says when to leave it out, and hands the agent the output.
 
 ## [13.0.2] - 2026-12-19
 

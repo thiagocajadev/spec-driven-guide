@@ -36,8 +36,8 @@ const COMMIT_HOOKS = [
 
 /**
  * why: the path goes through the variable Claude Code fills in, since a
- * relative one stops resolving once the agent enters a subfolder, and a hook
- * that cannot start lets the command pass.
+ * relative one stops resolving once the agent enters a subfolder. `onFailure`
+ * refuses the command when the guard cannot run, which otherwise lets it pass.
  */
 const GUARD_ENTRY = {
   matcher: "Bash|PowerShell",
@@ -46,6 +46,7 @@ const GUARD_ENTRY = {
       type: "command",
       command: "node",
       args: [`\${CLAUDE_PROJECT_DIR}/${KIT_GUARD_PATH}`],
+      onFailure: "block",
     },
   ],
 };

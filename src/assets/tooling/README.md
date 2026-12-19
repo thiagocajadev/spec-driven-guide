@@ -990,7 +990,8 @@ pieces make them enforced on Claude Code; take any of them.
             "command": "node",
             "args": [
               "${CLAUDE_PROJECT_DIR}/.ai/kit/tooling/hooks/git-guard.mjs"
-            ]
+            ],
+            "onFailure": "block"
           }
         ]
       }
@@ -1003,6 +1004,14 @@ pieces make them enforced on Claude Code; take any of them.
   `hooks/git-guard.mjs` above, the history rewrites only during an AI-Driven
   run. A harness or MCP server with another shell tool adds its name to the
   matcher; the hook reads the `command` of whatever tool it is given.
+- `onFailure` refuses the command when the hook itself cannot run: the script is
+  missing, crashes or times out. Without it, Claude Code lets the command pass.
+  The cost is that a missing kit stops every shell command of the agent, so you
+  run `npx spec-driven-guide restore` in your own terminal. It needs Claude Code
+  2.1.295 or later, and the documentation does not say what an older release does
+  with the field.
+- `hooks --yes` leaves a hook that is already registered as it is. If yours has
+  no `onFailure`, add the line yourself.
 - The `ask` permission makes the harness ask you before every `git commit`,
   whatever the agent decided.
 
@@ -1014,21 +1023,37 @@ and take it out for the length of the run. The hook stays in place either way:
 no package covers a push, a hard reset, or a merge other than the run's
 closing fast-forward.
 
-2. Optional: a `Stop` hook that runs the test suite each time the agent ends a
-   turn, so a turn that broke the build says so before you read it. It costs
-   one suite run per turn; skip it where the suite is slow.
+2. Optional, for unattended runs: a `Stop` hook that runs the test suite each
+   time the agent ends a turn, and sends the agent back to work while the suite
+   is red. Only exit code 2 does that, and the agent reads only stderr, so the
+   command turns a failure into 2 and sends the output there. A plain
+   `npm test` exits 1 and the turn ends anyway.
 
 ```json
 {
   "hooks": {
     "Stop": [
       {
-        "hooks": [{ "type": "command", "command": "npm test --silent" }]
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npm test --silent 1>&2 || exit 2"
+          }
+        ]
       }
     ]
   }
 }
 ```
+
+- Leave it out of a guided session: it also refuses a turn that ends to ask you
+  a question or to hand you a Failure Report while the suite is red.
+- After eight refusals in a row with no tool call between them, Claude Code
+  ends the turn anyway.
+- It costs one suite run per turn; skip it where the suite is slow.
+- On Windows it needs Git Bash, the shell Claude Code runs the command in when
+  it finds it. PowerShell cannot parse `1>&2`, so there the command exits 1 and
+  refuses nothing.
 
 3. Optional, for AI-Driven runs: `check-scope` in the git `pre-commit` hook,
    so a run's commit stages only what its impact map names. With husky, add
@@ -1065,6 +1090,22 @@ AGENTS.md               @your-team/governance
 .husky/                 @your-team/governance
 .github/workflows/      @your-team/governance
 ```
+
+6. Optional: keep the agent from reading secrets. `check-secrets` stops a
+   credential from entering a commit; these rules stop it from entering the
+   conversation. Claude Code holds a `deny` rule in every permission mode:
+
+```json
+{
+  "permissions": {
+    "deny": ["Read(./.env)", "Read(./.env.local)", "Read(./secrets/**)"]
+  }
+}
+```
+
+The rules cover the Read tool and some shell commands, such as `cat .env`. They
+do not cover a script that opens the file itself, which takes the harness's
+sandbox.
 
 `init` and `update` never write these files. Harness configuration is the
 developer's, so only the `hooks` command writes it, and only with `--yes`.

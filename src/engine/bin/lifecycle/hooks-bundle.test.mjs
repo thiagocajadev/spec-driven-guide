@@ -14,6 +14,8 @@ const { FIXTURE_GIT_ENVIRONMENT, makeTemplate, copyTemplate, runFixtureGit } =
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI_ENTRY = path.join(HERE, "..", "index.mjs");
+const TOOLING_README = path.join(HERE, "../../../assets/tooling/README.md");
+const JSON_BLOCK = /```json\r?\n([\s\S]*?)```/g;
 const SETTINGS_FILE = ".claude/settings.json";
 const PREPARE_COMMAND = "git config core.hooksPath .githooks || exit 0";
 // why: assembled here, so the scan of this repository's own commits does not read it as a credential.
@@ -180,11 +182,14 @@ describe("hooks, what it writes", { concurrency: true }, () => {
 
     const expectedMatcher = "Bash|PowerShell";
     const expectedStatus = 2;
+    const expectedOnFailure = "block";
     const actualMatcher = matcher;
     const actualStatus = guardRun.status;
+    const actualOnFailure = guardHook.onFailure;
 
     assert.equal(actualMatcher, expectedMatcher);
     assert.equal(actualStatus, expectedStatus);
+    assert.equal(actualOnFailure, expectedOnFailure);
   });
 
   it("adds prepare to package.json, keeps its other scripts, and changes nothing on a second run", async () => {
@@ -262,6 +267,38 @@ describe("hooks, what it writes", { concurrency: true }, () => {
     assert.deepEqual(actualState, expectedState);
   });
 });
+
+describe("the Stop recipe of the tooling README", () => {
+  it("refuses the end of a turn on a red suite only", async () => {
+    const recipe = readStopRecipe();
+    const redProject = makeProject({
+      "package.json": '{"scripts":{"test":"exit 1"}}',
+    });
+
+    const greenProject = makeProject({
+      "package.json": '{"scripts":{"test":"exit 0"}}',
+    });
+
+    const expectedStatuses = { red: 2, green: 0 };
+    const actualStatuses = {
+      red: spawnSync(recipe, { cwd: redProject, shell: true }).status,
+      green: spawnSync(recipe, { cwd: greenProject, shell: true }).status,
+    };
+
+    assert.deepEqual(actualStatuses, expectedStatuses);
+  });
+});
+
+function readStopRecipe() {
+  const readmeText = fileSystem.readFileSync(TOOLING_README, "utf8");
+  const stopBlock = [...readmeText.matchAll(JSON_BLOCK)]
+    .map(([, blockText]) => blockText)
+    .find((blockText) => blockText.includes('"Stop"'));
+
+  const [{ hooks }] = JSON.parse(stopBlock).hooks.Stop;
+  const [{ command }] = hooks;
+  return command;
+}
 
 describe("hooks, what it leaves alone", { concurrency: true }, () => {
   it("keeps the project's settings and adds one entry beside its own hooks", async () => {
