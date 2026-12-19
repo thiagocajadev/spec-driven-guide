@@ -37,7 +37,7 @@ Você precisa de um **Node.js LTS** atual. Um agente pode rodar `npx spec-driven
 
 Depois, abra o chat do agente e escreva `land: <sua visão>`. Funciona com qualquer harness que leia o `AGENTS.md`, como Claude Code, Codex e Antigravity. [Harnesses](reference/HARNESSES.md) lista os confirmados.
 
-Se é a sua primeira vez aqui, leia de cima para baixo: cada tópico traz um exemplo curto e um link para o documento completo, em inglês. Se veio alterar o conjunto de instruções, comece em [O que é instalado](#o-que-é-instalado).
+Se é a sua primeira vez aqui, leia de cima para baixo: cada tópico traz um exemplo curto e um link para o documento completo. O guia de conceitos está em português, e os outros documentos, em inglês. Se veio alterar o conjunto de instruções, comece em [O que é instalado](#o-que-é-instalado).
 
 <!-- prettier-ignore-start -->
 <table>
@@ -89,7 +89,7 @@ Você     fix: o login aceita senha vazia
 Cadija   SPEC: a causa, o contrato e o checklist           ⏸  você aprova
 ```
 
-**Saiba mais:** [Como abrir um ciclo](concepts/SPEC-DRIVEN-GUIDE.md#starting-a-cycle) · [Todos os gatilhos](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
+**Saiba mais:** [Como abrir um ciclo](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#como-abrir-um-ciclo) · [Todos os gatilhos](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
 ## Spec Lane
 
@@ -111,7 +111,7 @@ Cadija   END    changelog, backlog e commit            ⏸  você aprova
 > [!IMPORTANT]
 > O agente commita o que você aprovou e nunca faz push. O push e a release são seus.
 
-**Saiba mais:** [Cada fase e suas regras](concepts/SPEC-DRIVEN-GUIDE.md#phase-spec-the-contract) · [O ciclo animado](https://specdrivenguide.org)
+**Saiba mais:** [Cada fase e suas regras](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#fase-spec-o-contrato) · [O ciclo animado](https://specdrivenguide.org)
 
 ## Fast Lane
 
@@ -133,7 +133,7 @@ Cabem até 8 arquivos e cerca de 200 linhas. Quando a mudança passa disso, ou m
 > [!TIP]
 > Responda `spec` a um BRIEF para seguir pela Spec Lane daquela vez, ou diga "sempre a spec lane" para ficar nela.
 
-**Saiba mais:** [O que entra na Fast Lane](concepts/SPEC-DRIVEN-GUIDE.md#the-fast-lane-one-stop-for-routine-changes)
+**Saiba mais:** [O que entra na Fast Lane](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#a-fast-lane-uma-parada-para-mudanças-de-rotina)
 
 ## Modo ai-driven
 
@@ -150,7 +150,7 @@ Cadija   épico 1 ✔   épico 2 ✔   épico 3 parado: falta uma decisão sua
 Cadija   relatório final                               ⏸  você confere
 ```
 
-**Saiba mais:** [O modo ai-driven](concepts/SPEC-DRIVEN-GUIDE.md#the-ai-driven-mode-approvals-up-front)
+**Saiba mais:** [O modo ai-driven](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#o-modo-ai-driven-aprovações-no-começo)
 
 ## Guardrails
 
@@ -167,7 +167,7 @@ Cadija   Refresh token: não conferi, então vai como não verificado
 
 Alguns guardrails são texto que o agente segue. Outros são checagens que recusam, como o `audit` e os hooks de git que você decide ligar.
 
-**Saiba mais:** [Os dez guardrails, e o que garante cada um](concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
+**Saiba mais:** [Os dez guardrails, e o que garante cada um](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
 
 ## O que é instalado
 
@@ -213,7 +213,7 @@ Comece pela [Referência Rápida](reference/CHEATSHEET.md), com todas as flags e
 
 - [Estrutura do Projeto](reference/PROJECT-STRUCTURE.md): cada arquivo gerado, quando o agente o lê e quanto custa carregá-lo
 - [Harnesses](reference/HARNESSES.md): os harnesses que leem o `AGENTS.md`, cada um com a sua condição e a sua página oficial
-- [Spec-Driven Guide](concepts/SPEC-DRIVEN-GUIDE.md): cada fase, suas regras e o diagrama dos pontos de parada e dos loops
+- [Spec-Driven Guide](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md): cada fase, suas regras e o diagrama dos pontos de parada e dos loops
 - [Roadmap](ROADMAP.md): os marcos entregues, uma major por vez
 - [Changelog](../CHANGELOG.md): as releases da major atual, com [o arquivo histórico](CHANGELOG-archive.md) guardando todas as anteriores desde a v0.x
 - [Guias de migração](guides/): um por release com breaking change que pede passos manuais

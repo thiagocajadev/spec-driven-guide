@@ -56,6 +56,12 @@ const GUARDRAIL_COPIES = [
   CONCEPT_GUIDE_PATH,
   path.join(REPOSITORY_ROOT, "docs", "reference", "CHEATSHEET.md"),
 ];
+const TRANSLATED_CONCEPT_GUIDE_PATH = path.join(
+  REPOSITORY_ROOT,
+  "docs",
+  "concepts",
+  "SPEC-DRIVEN-GUIDE.pt-BR.md",
+);
 const TRANSLATED_README_PATH = path.join(
   REPOSITORY_ROOT,
   "docs",
@@ -219,6 +225,18 @@ describe("canon agreement", () => {
    * `README.*`, and `README.pt-BR.md` comes before `README.md`. `files` in
    * `package.json` cannot leave a root README out of the package.
    */
+  it("keeps the two concept guides alike in structure, names and numbers", () => {
+    const expectedSections = readParitySections(readText(CONCEPT_GUIDE_PATH));
+    const actualSections = readParitySections(
+      readText(TRANSLATED_CONCEPT_GUIDE_PATH),
+    );
+
+    const hasSections = expectedSections.length > 1;
+
+    assert.ok(hasSections, "the concept guide has no sections");
+    assert.deepEqual(actualSections, expectedSections);
+  });
+
   it("keeps README.md as the only README at the root, the one npm shows", () => {
     const rootFiles = fileSystem.readdirSync(REPOSITORY_ROOT);
 

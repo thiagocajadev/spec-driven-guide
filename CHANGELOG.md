@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Old links**: a link to `README.pt-BR.md` at the root of the repository no longer opens.
   - **Your projects**: `writing-readme.md` tells the agent to keep translations in `docs/` when the project publishes on npm.
 
+- **The concept guide has a Portuguese version.** The guardrails table had left the READMEs for a guide that existed only in English, so a Portuguese reader lost it. `docs/concepts/SPEC-DRIVEN-GUIDE.pt-BR.md` carries the whole guide, and the Portuguese README links to it. A test fails when only one of the two changes its sections, names or numbers.
+
 ## [12.4.0] - 2026-12-19
 
 ### Added

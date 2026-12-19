@@ -1,5 +1,7 @@
 # Spec-Driven Guide: the two lanes
 
+[Leia em português](SPEC-DRIVEN-GUIDE.pt-BR.md)
+
 This page describes the Spec Lane, the five-phase cycle, then [the Fast Lane](#the-fast-lane-one-stop-for-routine-changes), and shows where the agent stops for the developer. It is for the developer who wants to know what to expect before typing the first prefix.
 
 The agent follows the rules in [`workflow.md`](../../src/assets/instructions/templates/workflow.md), installed as `.ai/kit/instructions/templates/workflow.md`. This page explains them.
@@ -50,7 +52,7 @@ The developer writes to the agent the way they write a commit message. The prefi
 | :------------------ | :---------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- |
 | ✅ A prefix         | `fix:` login accepts an empty password                            | The agent writes the spec, stops for your approval, then plans, codes and tests inside the same cycle          |
 | A hand-written spec | contract, acceptance criteria and edge cases, written out by hand | It works well. Detail helps, and the agent can write that detail with you                                      |
-| ❌ A loose ask      | `fix the login`                                                   | The agent guesses the scope and starts typing. You find out what it decided by reviewing everything afterwards |
+| ❌ A loose ask      | fix the login                                                     | The agent guesses the scope and starts typing. You find out what it decided by reviewing everything afterwards |
 
 The agent writes the SPEC from the context it already holds about the project. Where there is risk, spell out as much detail as you can.
 
@@ -67,7 +69,7 @@ The agent writes the SPEC from the context it already holds about the project. W
 
 | Phase | | Message |
 | :---- | :-: | :------ |
-| | <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/avatar-thiago.webp" alt="Thiago" width="40" height="40"> | `feat: sign in with Google` |
+| | <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/avatar-thiago.webp" alt="Thiago" width="40" height="40"> | `feat:` sign in with Google |
 | SPEC | <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/avatar-cadija.webp" alt="Cadija" width="40" height="40"> | Hi, Thiago! I read the project context and wrote the SPEC: goal, contract and verification checklist. Approve it before I plan? ⏸ |
 | | <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/avatar-thiago.webp" alt="Thiago" width="40" height="40"> | Approved, Cadija. Go ahead and plan. |
 | PLAN | <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/avatar-cadija.webp" alt="Cadija" width="40" height="40"> | The plan is three small tasks, in order. Shall we get to the code? ⏸ |
