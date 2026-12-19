@@ -7,10 +7,11 @@
 
 ## Backlog
 
-- **The npm page shows the English README, on the v12.4.0 release** (asked 2026-12-18, Thiago): do not publish with a plain `npm publish`. The page of v12.3.1 is in Portuguese.
+- **Every release publishes with the English README** (asked 2026-12-18, Thiago): do not publish with a plain `npm publish`, which puts the Portuguese README on the npm page. v12.4.0 went out with the steps below, and the page shows `README.md`.
   - **Cause**: npm takes the first file that matches `README.*`, and here that is `README.pt-BR.md`. `files` in `package.json` cannot exclude it, since npm packs every README at the root.
   - **Steps, after the release commit and the push**: pack with `npm pack --ignore-scripts`, extract it, delete `package/README.pt-BR.md`, pack that folder again with `--ignore-scripts`, and publish the resulting `.tgz`. Tried on 2026-12-18 with the v12.3.1 package: only that file left, and npm chose `README.md`. On Thiago's machine `tmp/pack-npm-en.sh` does it and prints the publish command.
-  - **Done when** `npm view spec-driven-guide readmeFilename` answers `README.md`. Then decide whether the steps become a script of the repository, since every later release needs them.
+  - **Check after each publish**: `npm view spec-driven-guide readmeFilename` answers `README.md`.
+  - **To decide, Thiago**: whether the steps become a script of the repository. Today the script exists only on his machine. Done when a clone can publish with one command.
 
 - **`feat:` behavioral evals of the canon** (proposed 2026-12-16, Thiago; reopens the deferred entry below): a small fixed set of scenarios, each run headless by an agent before and after a canon change, scoring what the agent delivers (the SPEC asked first, the gate held, the diff in scope), not how many rules exist. The byte ceilings only rise (`end:` load 49500 bytes after v12.3.0) and nothing measures whether more text improves the output. Settle the cost per run and the harness first; done when a canon change ships with its before and after score. The fast lane (2026-12-18) gives it a first question, whether what the lane delivers holds up. Its reach was measured on git history: 52% of 636 `feat:`, `fix:` and `docs:` commits in seven small projects fit 8 files and 200 lines (73% of `fix:`, 30% of `feat:`), below the 80% Thiago expects; a commit often bundles several requests, so real requests may fit more.
 
