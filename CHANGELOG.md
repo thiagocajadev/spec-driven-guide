@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+## [12.5.1] - 2026-12-19
+
+### Fixed
+
 - **`check-dependencies` no longer asks npm about the packages of your own repository.** A workspace sibling written as `^1.0.0` was looked up on the public registry, which disclosed its name and refused the commit. It is now named and left alone.
   - **`.npmrc`**: the one nearest to the `package.json` applies. Before, only the root's did, so a subfolder with a private registry had its names sent to the public one.
   - **Old names**: a package with capitals, such as `JSONStream`, is asked about instead of refused.
