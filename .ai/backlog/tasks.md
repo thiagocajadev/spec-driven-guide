@@ -7,15 +7,6 @@
 
 ## Backlog
 
-- **`init` stays silent on a `.claude/CLAUDE.md`** (`fix:`, found in E4 of the everything-pending run, 2026-12-19): Claude Code counts `.claude/CLAUDE.md` among the files that hide `AGENTS.md`, and the warning reads only the `CLAUDE.md` at the root (`instruction-assembler.mjs`, `claudePath`). A project with the other one never loads the router and hears nothing.
-- **`check-dependencies` asks the public registry about private names** (`fix:`, security, found in E4 of the everything-pending run, 2026-12-19; the first four probed against the readers): the name leaves the machine, and as the registry does not know it, the commit is refused. The code is `dependency-manifests.mjs` and `dependency-registries.mjs`.
-  - A pip index option after another one on its line (`--trusted-host h --index-url https://corp`) is not seen, since `PYTHON_INDEX_OPTION` matches only the start.
-  - `[tool.uv.sources]` is not read, so a workspace, path or git source is asked of PyPI.
-  - An npm workspace sibling written as `^1.0.0` is asked of npm: only the `workspace:` protocol is left alone, and npm itself does not use it.
-  - `npm view` starts with no `cwd`, so a subfolder's own `.npmrc` does not apply.
-  - `pip.conf`, `PIP_INDEX_URL`, `uv.toml` and `UV_*` are never read, nor the `<repositories>` of a parent `pom.xml`.
-- **`check-dependencies`, two smaller gaps** (`fix:`, found in E4 of the everything-pending run, 2026-12-19): a Cargo, Poetry or NuGet entry that is not looked up keeps no spec, so a git dependency moved to another git address is not reported; and an old npm name with capitals, such as `JSONStream`, is refused unasked by `NPM_PACKAGE_NAME`.
-
 ### Decided against
 
 > Kept so the next reader does not propose them again. The full reasoning is in git history.

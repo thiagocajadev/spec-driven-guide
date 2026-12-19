@@ -227,7 +227,11 @@ describe("InstructionAssembler", () => {
         writeAgentConfig(tmpDir, GENERATED_AGENTS);
 
         const actualOutcome = writeAgentConfig(tmpDir, GENERATED_AGENTS);
-        const expectedOutcome = { agents: "unchanged", claude: "absent" };
+        const expectedOutcome = {
+          agents: "unchanged",
+          claude: "absent",
+          claudeShadow: null,
+        };
 
         assert.deepEqual(actualOutcome, expectedOutcome);
       } finally {
@@ -318,6 +322,111 @@ describe("InstructionAssembler", () => {
         const expectedOutcome = "shadowing";
 
         assert.equal(actualPreserved, FOREIGN_CLAUDE);
+        assert.equal(actualOutcome, expectedOutcome);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("names the file that hides AGENTS.md, and the line it needs, wherever it sits", () => {
+      const rootLine = { file: "CLAUDE.md", importLine: "@AGENTS.md" };
+      const nestedLine = {
+        file: ".claude/CLAUDE.md",
+        importLine: "@../AGENTS.md",
+      };
+
+      const inputProjects = [
+        [{ "CLAUDE.md": FOREIGN_CLAUDE }, "shadowing", rootLine],
+        [{ ".claude/CLAUDE.md": FOREIGN_CLAUDE }, "shadowing", nestedLine],
+        [
+          { "CLAUDE.local.md": FOREIGN_CLAUDE },
+          "shadowing",
+          { file: "CLAUDE.local.md", importLine: "@AGENTS.md" },
+        ],
+        // why: an import resolves from the file that holds it.
+        [{ ".claude/CLAUDE.md": IMPORTING_CLAUDE }, "shadowing", nestedLine],
+        [{ ".claude/CLAUDE.md": "@../AGENTS.md\n" }, "imports", null],
+        [
+          {
+            "CLAUDE.md": FOREIGN_CLAUDE,
+            ".claude/CLAUDE.md": FOREIGN_CLAUDE,
+            "CLAUDE.local.md": IMPORTING_CLAUDE,
+          },
+          "imports",
+          null,
+        ],
+        [
+          {
+            "CLAUDE.md": CURRENT_CLAUDE_POINTER,
+            ".claude/CLAUDE.md": FOREIGN_CLAUDE,
+          },
+          "removed",
+          nestedLine,
+        ],
+        [{}, "absent", null],
+      ];
+
+      for (const [files, claude, claudeShadow] of inputProjects) {
+        const tmpDir = makeTempDir();
+
+        try {
+          for (const [name, content] of Object.entries(files)) {
+            const filePath = path.join(tmpDir, name);
+            fileSystem.mkdirSync(path.dirname(filePath), { recursive: true });
+            fileSystem.writeFileSync(filePath, content);
+          }
+
+          const configOutcome = writeAgentConfig(tmpDir, GENERATED_AGENTS);
+
+          const expectedOutcome = { agents: "written", claude, claudeShadow };
+          const actualOutcome = configOutcome;
+
+          assert.deepEqual(actualOutcome, expectedOutcome);
+        } finally {
+          cleanup(tmpDir);
+        }
+      }
+    });
+
+    it("passes over a folder that has the name of one of those files", () => {
+      const tmpDir = makeTempDir();
+
+      try {
+        for (const name of ["CLAUDE.md", ".claude/CLAUDE.md"]) {
+          fileSystem.mkdirSync(path.join(tmpDir, name), { recursive: true });
+        }
+
+        const configOutcome = writeAgentConfig(tmpDir, GENERATED_AGENTS);
+
+        const actualOutcome = configOutcome.claude;
+        const expectedOutcome = "absent";
+
+        assert.equal(actualOutcome, expectedOutcome);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    // why: a symlink needs a privilege on Windows; a hard link is the same
+    // file under two names there too.
+    it("stays silent when CLAUDE.md is AGENTS.md under another name", () => {
+      const tmpDir = makeTempDir();
+
+      try {
+        writeAgentConfig(tmpDir, GENERATED_AGENTS);
+        fileSystem.linkSync(
+          path.join(tmpDir, "AGENTS.md"),
+          path.join(tmpDir, "CLAUDE.md"),
+        );
+
+        const configOutcome = writeAgentConfig(tmpDir, GENERATED_AGENTS);
+
+        const actualShadow = configOutcome.claudeShadow;
+        const actualOutcome = configOutcome.claude;
+        const expectedShadow = null;
+        const expectedOutcome = "imports";
+
+        assert.equal(actualShadow, expectedShadow);
         assert.equal(actualOutcome, expectedOutcome);
       } finally {
         cleanup(tmpDir);

@@ -89,8 +89,8 @@ function printAgentConfigWarnings(configOutcome) {
     printForeignAgentsWarning();
   }
 
-  if (configOutcome?.claude === "shadowing") {
-    printShadowingClaudeWarning();
+  if (configOutcome?.claudeShadow) {
+    printShadowingClaudeWarning(configOutcome.claudeShadow);
   }
 
   if (configOutcome?.claude === "removed") {
@@ -106,11 +106,11 @@ function printForeignAgentsWarning() {
   );
 }
 
-function printShadowingClaudeWarning() {
-  console.log("  ⚠️  Your CLAUDE.md hides AGENTS.md from Claude Code.");
-  console.log("      Claude Code reads CLAUDE.md instead whenever both exist.");
-  console.log("      Add this line at the top of your CLAUDE.md:\n");
-  console.log("        @AGENTS.md\n");
+function printShadowingClaudeWarning({ file, importLine }) {
+  console.log(`  ⚠️  Your ${file} hides AGENTS.md from Claude Code.`);
+  console.log(`      Claude Code reads ${file} instead whenever both exist.`);
+  console.log(`      Add this line at the top of ${file}:\n`);
+  console.log(`        ${importLine}\n`);
 }
 
 function printRemovedClaudePointer() {

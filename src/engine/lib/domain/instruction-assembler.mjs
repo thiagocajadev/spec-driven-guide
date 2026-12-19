@@ -51,7 +51,9 @@ const CLAUDE_POINTER_SENTINELS = [
   "# SDG Agents: Claude Code Governance",
   "# SDG Agents — Claude Code Governance",
 ];
-const AGENTS_IMPORT_LINE = "@AGENTS.md";
+// why: Claude Code reads any of these instead of `AGENTS.md`, and loads them
+// together, so one import among them is enough.
+const CLAUDE_FILES = ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"];
 const AGENTS_SIDECAR_NAME = "AGENTS.sdg.md";
 
 /**
@@ -518,7 +520,8 @@ function writeBacklogFiles(targetDirectory, selections) {
  * Codex, Cursor, Copilot and the rest discover it natively.
  *
  * Returns the outcome per file so the caller can warn the developer about a
- * sidecar or a `CLAUDE.md` that hides the governance from Claude Code.
+ * sidecar or a Claude Code file that hides the governance: `claudeShadow`
+ * names it with the import line it needs, or is null.
  */
 function writeAgentConfig(targetDirectory, content) {
   const agentsOutcome = writeManagedFile(
@@ -534,46 +537,99 @@ function writeAgentConfig(targetDirectory, content) {
   }
 
   removeLegacyAgentsFile(targetDirectory);
-  const claudeOutcome = reconcileClaudeFile(targetDirectory);
+  const claudeOutcome = reconcileClaudeFiles(targetDirectory);
 
-  const configOutcome = { agents: agentsOutcome, claude: claudeOutcome };
+  const configOutcome = { agents: agentsOutcome, ...claudeOutcome };
   return configOutcome;
 }
 
 /**
- * Removes the pointer an earlier release wrote, and classifies a `CLAUDE.md`
- * the developer wrote: one that imports `AGENTS.md` already carries the
- * governance, one that does not hides it, because Claude Code reads a
- * `CLAUDE.md` instead of `AGENTS.md` whenever both exist.
+ * Removes the pointer an earlier release wrote, and classifies the Claude Code
+ * files the developer wrote: with an import of `AGENTS.md` in one of them they
+ * carry the governance, with none they hide it. None of them is changed.
  *
- * Returns `absent`, `removed`, `imports`, or `shadowing`.
+ * `claude` is `absent`, `removed`, `imports`, or `shadowing`. A removed
+ * pointer can leave another file that hides it, so `claudeShadow` is apart.
  */
-function reconcileClaudeFile(targetDirectory) {
+function reconcileClaudeFiles(targetDirectory) {
+  const isPointerRemoved = removeClaudePointer(targetDirectory);
+  const claudeFiles = CLAUDE_FILES.filter((file) =>
+    isRegularFile(path.join(targetDirectory, file)),
+  );
+
+  const isGoverned = claudeFiles.some((file) =>
+    carriesAgents(targetDirectory, file),
+  );
+
+  const [shadowingFile] = isGoverned ? [] : claudeFiles;
+  const foreignOutcome = shadowingFile ? "shadowing" : "imports";
+  const ownOutcome = claudeFiles.length === 0 ? "absent" : foreignOutcome;
+
+  const outcome = {
+    claude: isPointerRemoved ? "removed" : ownOutcome,
+    claudeShadow: shadowingFile
+      ? { file: shadowingFile, importLine: buildImportLine(shadowingFile) }
+      : null,
+  };
+
+  return outcome;
+}
+
+function removeClaudePointer(targetDirectory) {
   const claudePath = path.join(targetDirectory, "CLAUDE.md");
+  const claudeContent = isRegularFile(claudePath)
+    ? TextFile.read(claudePath)
+    : "";
 
-  if (!fileSystem.existsSync(claudePath)) {
-    const absentOutcome = "absent";
-    return absentOutcome;
-  }
-
-  const claudeContent = TextFile.read(claudePath);
   const isPointer = CLAUDE_POINTER_SENTINELS.some((sentinel) =>
     claudeContent.includes(sentinel),
   );
 
   if (isPointer) {
     fileSystem.rmSync(claudePath);
-
-    const removedOutcome = "removed";
-    return removedOutcome;
   }
 
-  const hasImport = claudeContent
-    .split("\n")
-    .some((line) => line.trim() === AGENTS_IMPORT_LINE);
+  return isPointer;
+}
 
-  const foreignOutcome = hasImport ? "imports" : "shadowing";
-  return foreignOutcome;
+// why: a link counts as what it reaches; a folder or a dangling link does not.
+function isRegularFile(filePath) {
+  const isFile =
+    fileSystem.statSync(filePath, { throwIfNoEntry: false })?.isFile() ?? false;
+
+  return isFile;
+}
+
+// why: a link to `AGENTS.md` is `AGENTS.md`, so it needs no import.
+function carriesAgents(targetDirectory, file) {
+  const claudePath = path.join(targetDirectory, file);
+  const agentsPath = path.join(targetDirectory, "AGENTS.md");
+  const importLine = buildImportLine(file);
+  const isCarrying =
+    isSameFile(claudePath, agentsPath) ||
+    TextFile.read(claudePath)
+      .split("\n")
+      .some((line) => line.trim() === importLine);
+
+  return isCarrying;
+}
+
+// why: some network drives number no file, and zero there proves nothing.
+function isSameFile(firstPath, secondPath) {
+  const [first, second] = [firstPath, secondPath].map((filePath) =>
+    fileSystem.statSync(filePath, { bigint: true }),
+  );
+
+  const isSame =
+    first.ino !== 0n && first.dev === second.dev && first.ino === second.ino;
+
+  return isSame;
+}
+
+// why: an import resolves from the folder of the file that holds it.
+function buildImportLine(file) {
+  const importLine = `@${path.posix.relative(path.posix.dirname(file), "AGENTS.md")}`;
+  return importLine;
 }
 
 /**

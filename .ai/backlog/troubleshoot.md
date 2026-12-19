@@ -4,6 +4,14 @@
 
 ## Failure Records (RCA)
 
+- **2026-12-19 `init` stayed silent on a file that hid `AGENTS.md`**:
+  - **Issue**: A project with `.claude/CLAUDE.md` or `CLAUDE.local.md` never loaded the router in Claude Code, and `init` said nothing. A `CLAUDE.md` that links to `AGENTS.md` got a warning it did not need.
+  - **Root Cause**: `reconcileClaudeFile` read one path, the `CLAUDE.md` in the root, and looked only for the import line.
+  - **Fix**: The three files are read, one import among them is enough, and the same file under another name counts as `AGENTS.md`.
+  - **Gotcha**: An import resolves from the file that holds it, so `.claude/CLAUDE.md` needs `@../AGENTS.md`. A symlink needs a privilege on Windows, so the test uses a hard link, which `stat` sees as the same file too.
+  - **Pinned by**: `src/engine/lib/domain/instruction-assembler.test.mjs`, "names the file that hides AGENTS.md, and the line it needs, wherever it sits" and "stays silent when CLAUDE.md is AGENTS.md under another name".
+  - **Files**: `src/engine/lib/domain/instruction-assembler.mjs`, `src/engine/lib/core/ui-utils.mjs`
+
 - **2026-12-19 `check-dependencies` missed a parent pom's repositories and a moved git address**:
   - **Issue**: A module under a parent `pom.xml` with `<repositories>` had its names asked of Maven Central, and a Cargo or Poetry dependency moved from one git address to another passed with no line in the report.
   - **Root Cause**: Only the manifest's own `<repositories>` were read, and a dependency that is not looked up kept an empty `spec`, which is what `listAddedEntries` compares when there is no target.

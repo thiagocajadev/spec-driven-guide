@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`check-dependencies` follows a Maven parent and a git address that moved.** A module whose parent `pom.xml` names the company repository had its private names asked of Maven Central. The parent is now read, and its own parent, as long as they are in the repository.
   - **Cargo and Poetry**: a dependency moved from one git address, path or URL to another is reported as new, because the name is the same and the code is not. The address is not printed.
 
+- **`init` warns about every file that hides `AGENTS.md` from Claude Code.** It looked only at the `CLAUDE.md` in the root, so a project with `.claude/CLAUDE.md` or `CLAUDE.local.md` ran without the router and nobody was told. The warning now names the file and the line to add.
+  - **One import is enough**: `@AGENTS.md` in any of the three, or `@../AGENTS.md` inside `.claude/`, keeps it silent.
+  - **Links**: a `CLAUDE.md` that links to `AGENTS.md` no longer warns.
+
 ## [12.5.0] - 2026-12-19
 
 ### Added
