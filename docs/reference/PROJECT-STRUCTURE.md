@@ -66,7 +66,7 @@ The CLI never overwrites it blindly. It recognises its own file by the canonical
 
 `init` writes line endings too, when the project declares none: a managed block in `.gitattributes` with LF, and an `.editorconfig` where there is none. A project that declares its own ending keeps it.
 
-On a Node project whose `package.json` has no `bump`, `release` or `version` script, `init` also adds `scripts/bump.mjs` and a `bump` script to `package.json`, and, where `.husky/` exists, an `npm test` line to `.husky/pre-push`. `--no-bump` skips all three.
+On a Node project whose `package.json` has no `bump`, `release` or `version` script, `init` also adds `scripts/bump.mjs` and a `bump` script to `package.json`, and, where `.husky/` exists, an `npm test` line to `.husky/pre-push`. `--no-bump` skips all three. `init` and `update` also remove a `package.json` script that only ran `prune-backlog.mjs`, which left the kit, and name it.
 
 ### Cloning a project that already uses SDG
 

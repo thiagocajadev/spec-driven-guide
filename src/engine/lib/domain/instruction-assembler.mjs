@@ -988,6 +988,61 @@ function writeBumpCopy(scriptsDir, bumpScriptPath) {
   );
 }
 
+// why: the kit moved from .ai/tooling/ to .ai/kit/tooling/, and a project may hold either path.
+const PRUNE_SCRIPT_PATH = String.raw`(?:\.[\\/])?(\.ai[\\/](?:kit[\\/])?tooling[\\/]scripts[\\/]prune-backlog\.mjs)`;
+const PRUNE_COMMAND = new RegExp(
+  `^node\\s+${PRUNE_SCRIPT_PATH}(?:\\s+--keep[\\s=]+\\d+)?$`,
+);
+const PRUNE_MENTION = new RegExp(`(?:^|[\\s"'])${PRUNE_SCRIPT_PATH}`);
+
+/**
+ * why: `prune-backlog.mjs` left the kit, so a script the developer wired to it
+ * fails from the next install on. Only a script that does nothing else goes: a
+ * chained command may do work the project still needs, so it is named instead.
+ * The file must be absent too, which keeps a copy the project put there itself.
+ */
+function removeDeadKitScripts(targetDirectory) {
+  const packagePath = path.join(targetDirectory, "package.json");
+  const packageData = safeReadJson(packagePath);
+  const deadScripts = listDeadScripts(targetDirectory, packageData?.scripts);
+
+  const removable = deadScripts.filter(({ isWholeCommand }) => isWholeCommand);
+  const keptNames = deadScripts
+    .filter(({ isWholeCommand }) => !isWholeCommand)
+    .map(({ name }) => name);
+
+  for (const { name } of removable) {
+    delete packageData.scripts[name];
+  }
+
+  const isWritten =
+    removable.length > 0 &&
+    writeJsonAtomic(packagePath, packageData, TextFile.read(packagePath));
+
+  const removedNames = isWritten ? removable.map(({ name }) => name) : [];
+  const removalReport = { removedNames, keptNames };
+  return removalReport;
+}
+
+function listDeadScripts(targetDirectory, scripts) {
+  const deadScripts = Object.entries(scripts ?? {})
+    .filter(([, command]) => typeof command === "string")
+    .map(([name, command]) => ({
+      name,
+      prunePath: PRUNE_MENTION.exec(command)?.[1],
+      isWholeCommand: PRUNE_COMMAND.test(command.trim()),
+    }))
+    .filter(
+      ({ prunePath }) =>
+        prunePath !== undefined &&
+        !fileSystem.existsSync(
+          path.join(targetDirectory, prunePath.replaceAll("\\", "/")),
+        ),
+    );
+
+  return deadScripts;
+}
+
 function writeToolingAssets(targetDirectory) {
   const sourceToolingDir = SOURCE_TOOLING;
   const targetToolingDir = resolveKitPath(targetDirectory, "tooling");
@@ -1024,5 +1079,6 @@ export const InstructionAssembler = {
   writeGitignore,
   writeManifest,
   writeAutomationScripts,
+  removeDeadKitScripts,
   writeToolingAssets,
 };

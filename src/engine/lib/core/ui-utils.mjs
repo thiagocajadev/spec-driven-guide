@@ -138,6 +138,24 @@ function printOffCanonRemovals(removedFiles) {
 }
 
 /**
+ * Names the package.json scripts that called the retired `prune-backlog.mjs`:
+ * the ones removed, and the ones left because they also do something else.
+ */
+function printDeadKitScripts({ removedNames, keptNames }) {
+  for (const scriptName of removedNames) {
+    console.log(
+      `  🧹 Removed the "${scriptName}" script from package.json: it ran prune-backlog.mjs, which left the kit.`,
+    );
+  }
+
+  for (const scriptName of keptNames) {
+    console.log(
+      `  ⚠️  The "${scriptName}" script in package.json still calls prune-backlog.mjs, which left the kit. Take that call out.`,
+    );
+  }
+}
+
+/**
  * Names the release that produced the installed tree when this CLI is a
  * different one, with the command that reproduces it exactly.
  */
@@ -351,6 +369,7 @@ export const BundleUI = {
   printQuickSuccess,
   printAgentConfigWarnings,
   printOffCanonRemovals,
+  printDeadKitScripts,
   printLegacyMigration,
   printVersionNotice,
   printQuickDryRun,

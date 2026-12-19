@@ -27,6 +27,7 @@ const {
   writeGitignore,
   writeManifest,
   writeAutomationScripts,
+  removeDeadKitScripts,
   writeToolingAssets,
 } = InstructionAssembler;
 const { success } = ResultUtils;
@@ -46,6 +47,7 @@ const {
   printDryRunPreview,
   printBuildSummary,
   printAgentConfigWarnings,
+  printDeadKitScripts,
 } = BundleUI;
 
 const require = createRequire(import.meta.url);
@@ -331,6 +333,7 @@ function applyQuickPipeline(targetDirectory, selections) {
   printStep(5, 5, "Finalizing manifest...");
   writeAutomationScripts(targetDirectory, selections);
   writeToolingAssets(targetDirectory);
+  printDeadKitScripts(removeDeadKitScripts(targetDirectory));
   writeManifest(targetDirectory, selections, packageJson.version);
 
   return configOutcome;
@@ -362,6 +365,7 @@ function applyAgentsPipeline(targetDirectory, selections) {
   printStep(5, 5, "Finalizing manifest...");
   writeAutomationScripts(targetDirectory, selections);
   writeToolingAssets(targetDirectory);
+  printDeadKitScripts(removeDeadKitScripts(targetDirectory));
   writeManifest(targetDirectory, selections, packageJson.version);
 
   return configOutcome;

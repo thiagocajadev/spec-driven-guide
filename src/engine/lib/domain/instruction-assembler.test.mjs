@@ -22,6 +22,7 @@ const {
   writeManifest,
   writeToolingAssets,
   writeAutomationScripts,
+  removeDeadKitScripts,
   writeBacklogFiles,
 } = InstructionAssembler;
 
@@ -948,6 +949,130 @@ describe("InstructionAssembler", () => {
       const actual = outcomes;
 
       assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("removeDeadKitScripts()", () => {
+    it("removes the scripts that only run the retired prune and names the chained one", () => {
+      const tmpDir = makeTempDir();
+      const packagePath = path.join(tmpDir, "package.json");
+      const survivingScripts = {
+        build: "node build.mjs",
+        own: "node tools/scripts/prune-backlog.mjs",
+        chained:
+          "npm run build && node .ai/kit/tooling/scripts/prune-backlog.mjs",
+      };
+
+      const scripts = {
+        prune: "node .ai/kit/tooling/scripts/prune-backlog.mjs",
+        older: "node .ai/tooling/scripts/prune-backlog.mjs --keep 3",
+        dotted: "node ./.ai/kit/tooling/scripts/prune-backlog.mjs --keep=10",
+        windows: "node .ai\\tooling\\scripts\\prune-backlog.mjs",
+        ...survivingScripts,
+      };
+
+      fileSystem.writeFileSync(packagePath, JSON.stringify({ scripts }));
+
+      try {
+        const expectedReport = {
+          removedNames: ["prune", "older", "dotted", "windows"],
+          keptNames: ["chained"],
+        };
+
+        const actualReport = removeDeadKitScripts(tmpDir);
+        const actualScripts = JSON.parse(
+          fileSystem.readFileSync(packagePath, "utf8"),
+        ).scripts;
+
+        assert.deepEqual(actualReport, expectedReport);
+        assert.deepEqual(actualScripts, survivingScripts);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("keeps the indentation and the line endings of package.json", () => {
+      const tmpDir = makeTempDir();
+      const packagePath = path.join(tmpDir, "package.json");
+      const lines = [
+        "{",
+        '\t"name": "consumer",',
+        '\t"scripts": {',
+        '\t\t"build": "node build.mjs",',
+        '\t\t"prune": "node .ai/tooling/scripts/prune-backlog.mjs"',
+        "\t}",
+        "}",
+        "",
+      ];
+
+      fileSystem.writeFileSync(packagePath, lines.join("\r\n"));
+
+      try {
+        removeDeadKitScripts(tmpDir);
+
+        const expected = [
+          "{",
+          '\t"name": "consumer",',
+          '\t"scripts": {',
+          '\t\t"build": "node build.mjs"',
+          "\t}",
+          "}",
+          "",
+        ].join("\r\n");
+
+        const actual = fileSystem.readFileSync(packagePath, "utf8");
+
+        assert.equal(actual, expected);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("leaves a script alone while the file it runs exists", () => {
+      const tmpDir = makeTempDir();
+      const packagePath = path.join(tmpDir, "package.json");
+      const scriptsDirectory = path.join(tmpDir, ".ai", "tooling", "scripts");
+      const packageText = JSON.stringify({
+        scripts: { prune: "node .ai/tooling/scripts/prune-backlog.mjs" },
+      });
+
+      fileSystem.writeFileSync(packagePath, packageText);
+      fileSystem.mkdirSync(scriptsDirectory, { recursive: true });
+      fileSystem.writeFileSync(
+        path.join(scriptsDirectory, "prune-backlog.mjs"),
+        "// the project's own copy\n",
+      );
+
+      try {
+        const expectedReport = { removedNames: [], keptNames: [] };
+        const actualReport = removeDeadKitScripts(tmpDir);
+        const actualText = fileSystem.readFileSync(packagePath, "utf8");
+
+        assert.deepEqual(actualReport, expectedReport);
+        assert.equal(actualText, packageText);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("leaves a package.json it cannot read, or that is not there", () => {
+      const tmpDir = makeTempDir();
+      const packagePath = path.join(tmpDir, "package.json");
+      const brokenText = '{ "scripts": { "prune": ';
+
+      try {
+        const expectedReport = { removedNames: [], keptNames: [] };
+        const actualReportWhenAbsent = removeDeadKitScripts(tmpDir);
+        fileSystem.writeFileSync(packagePath, brokenText);
+        const actualReportWhenBroken = removeDeadKitScripts(tmpDir);
+        const actualText = fileSystem.readFileSync(packagePath, "utf8");
+
+        assert.deepEqual(actualReportWhenAbsent, expectedReport);
+        assert.deepEqual(actualReportWhenBroken, expectedReport);
+        assert.equal(actualText, brokenText);
+      } finally {
+        cleanup(tmpDir);
+      }
     });
   });
 

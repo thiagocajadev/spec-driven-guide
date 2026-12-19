@@ -840,6 +840,46 @@ describe("Updater --auto", () => {
   });
 });
 
+describe("Updater and the scripts an older kit left behind", () => {
+  it("removes the dead prune script and says so, also when the bump was declined", () => {
+    const projectDirectory = seedOutdatedProject();
+    const packagePath = path.join(projectDirectory, "package.json");
+    const manifestPath = path.join(projectDirectory, MANIFEST_FILE);
+
+    try {
+      const manifest = JSON.parse(
+        fileSystem.readFileSync(manifestPath, "utf8"),
+      );
+
+      manifest.selections.bump = false;
+      fileSystem.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+
+      const scripts = {
+        build: "node build.mjs",
+        prune: "node .ai/kit/tooling/scripts/prune-backlog.mjs --keep 3",
+      };
+
+      fileSystem.writeFileSync(packagePath, JSON.stringify({ scripts }));
+
+      const updateRun = runCli(projectDirectory, ["update", "--yes"]);
+
+      const expectedScripts = { build: "node build.mjs" };
+      const actualScripts = JSON.parse(
+        fileSystem.readFileSync(packagePath, "utf8"),
+      ).scripts;
+
+      const expectedNotice = 'Removed the "prune" script from package.json';
+      const actualOutput = updateRun.stdout;
+      const actualHasNotice = actualOutput.includes(expectedNotice);
+
+      assert.deepEqual(actualScripts, expectedScripts);
+      assert.ok(actualHasNotice, actualOutput);
+    } finally {
+      fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("Updater keeps the recorded auto-update answer", () => {
   it("leaves an opt-out in place after update --yes", () => {
     const projectDirectory = fileSystem.mkdtempSync(

@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Your projects**: a `.sqlfluff` you copied to your root stays yours, and the kit no longer maintains it.
 
 - **`prune-backlog.mjs` is gone.** It trimmed the `## Done` list of `tasks.md`, which END stopped writing. Delete a list an older release left behind by hand.
-  - **Your projects**: if your `package.json` has a script that calls it, such as `prune:backlog`, remove that line.
+  - **Your projects**: the update removes a `package.json` script that only runs it, such as `prune`, and says which one. A script that also does something else stays, and the update names it.
 
 ### Fixed
 
