@@ -4,6 +4,14 @@
 
 ## Failure Records (RCA)
 
+- **2026-12-19 The suite wrote to the repository being pushed**:
+  - **Issue**: A `git push` from a linked worktree ran the suite in the pre-push hook, 38 tests failed, and the repository was left with `core.bare = true` and a test identity in `.git/config`. In a throwaway clone it also got six test commits and a moved tag.
+  - **Root Cause**: From a linked worktree git hands `GIT_DIR` to the hook. The tests that build a repository with the inherited environment then act on that one instead of their temporary folder.
+  - **Fix**: The `test`, `test:watch` and `ssot` scripts load `clear-git-environment.mjs`, which deletes the variables that tie git to one repository before any test starts.
+  - **Gotcha**: From the root folder git exports none of them, so the same push passed there. `node --test <file>` by hand does not load the module, which matters only where `GIT_DIR` is set. To reproduce, use a throwaway clone with its own bare remote.
+  - **Pinned by**: `tests/support/clear-git-environment.test.mjs`, "leaves the repository GIT_DIR names as it was".
+  - **Files**: `tests/support/clear-git-environment.mjs`, `package.json`
+
 - **2026-12-19 `init` stayed silent on a file that hid `AGENTS.md`**:
   - **Issue**: A project with `.claude/CLAUDE.md` or `CLAUDE.local.md` never loaded the router in Claude Code, and `init` said nothing. A `CLAUDE.md` that links to `AGENTS.md` got a warning it did not need.
   - **Root Cause**: `reconcileClaudeFile` read one path, the `CLAUDE.md` in the root, and looked only for the import line.
