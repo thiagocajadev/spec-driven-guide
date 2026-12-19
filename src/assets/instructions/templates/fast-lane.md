@@ -40,7 +40,7 @@ Close with: _"Reply ok to apply and commit it locally, or `full` for the whole c
 1. **Scope**: write the paths under `## Changed` in `.ai/backlog/impact-map.md` and one `- [IN_PROGRESS] fast lane: <change>` line under `## Active` in `session.md`. `check-scope` reads both.
 2. **Code**: read the neighboring code and follow its pattern, components and tokens. New logic loads `.ai/kit/skills/code-style.md`; a color or a component the project lacks loads `.ai/kit/skills/ui-ux.md`. Nothing else is loaded.
 3. **Test**: a bug gets a test that fails before the fix, and new logic gets one too.
-4. **Verify**: run the `lint` and `test` commands from `context.md`, and its `gate` where declared. No reviewer runs.
+4. **Verify**: run the `lint` and `test` commands from `context.md`, and its `gate` where declared. A visual change is also looked at in the running app, at desktop and phone width, in light and dark where both exist: no lint sees a line that blends into its background. No reviewer runs.
 5. **Commit**: stage only the named files, the changelog and the backlog, as `<type>: <description>`. When `release` in `context.md` is `manual`, or absent, any type but `chore:` and `test:` adds one line under `## [Unreleased]` in `CHANGELOG.md`; on `derived`, none does. The version waits for a release the developer asks for. A body only when the subject cannot carry the why.
 6. **Close**: clear `## Active` and the impact map. Report in three lines: what changed, each check with its result, and the commit.
 
