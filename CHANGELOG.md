@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Fixed
+
+## [12.4.0] - 2026-12-19
+
+### Added
+
 - **Routine changes take one approval.** Every request went through the same four approvals, whatever its size. A `feat:`, `fix:` or `docs:` that is routine, small and not critical now takes the Fast Lane, where the developer approves once.
   - **Steps**: the five phases combined into three. BRIEF joins SPEC and PLAN in three lines for approval, MAKE joins CODE and TEST, and END commits the change locally.
   - **Size**: up to 8 files and about 200 lines. Of 636 past changes in seven small projects, 52% fit.
