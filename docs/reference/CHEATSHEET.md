@@ -154,7 +154,7 @@ The constraints the protocol enforces on every cycle. Full text in `.ai/kit/inst
 
 ## Standard Lifecycle
 
-A `feat:`, `fix:` or `docs:` request takes one of two lanes: the Fast Lane when it is routine, or the Spec Lane, this sequence. For `land:` and `audit:`, see Governance Cycles below.
+A `feat:`, `fix:` or `docs:` request takes one of two lanes: the Spec Lane, this sequence, or the Fast Lane when it is routine. For `land:` and `audit:`, see Governance Cycles below.
 
 ```
   SPEC    the contract        what and why, in writing      ⏸  you approve

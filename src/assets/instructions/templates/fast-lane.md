@@ -38,9 +38,9 @@ Close with: _"Reply ok to apply and commit it locally, or `spec` for the Spec La
 <rule name="FastLaneRun">
 
 1. **Scope**: write the paths under `## Changed` in `.ai/backlog/impact-map.md` and one `- [IN_PROGRESS] fast lane: <change>` line under `## Active` in `session.md`. `check-scope` reads both.
-2. **Code**: read the neighboring code and follow its pattern, components and tokens. New logic loads `.ai/kit/skills/code-style.md`; a color or a component the project lacks loads `.ai/kit/skills/ui-ux.md`. Nothing else is loaded.
+2. **Code**: read the neighboring code and follow its pattern, components and tokens. From `.ai/kit/skills/`, load only what applies: `code-style.md` for new logic, `ui-ux.md` for a color or a component the project lacks, `writing-soul.md` and `checklist-soul.md` for public text longer than a label.
 3. **Test**: a bug gets a test that fails before the fix, and new logic gets one too.
-4. **Verify**: run the `lint` and `test` commands from `context.md`, and its `gate` where declared. A visual change is also looked at in the running app, at desktop and phone width, in light and dark where both exist: no lint sees a line that blends into its background. No reviewer runs.
+4. **Verify**: run the `lint` and `test` commands from `context.md`, and its `gate` where declared. A visual change is also looked at in the running app, at desktop and phone width, in light and dark where both exist, since lint sees no pixels. No reviewer runs.
 
 </rule>
 
@@ -65,7 +65,7 @@ Stop before committing when the change needs a file the BRIEF did not name, outg
 
 <rule name="FastLaneOff">
 
-A developer who wants the Spec Lane every time says so in chat ("always the spec lane"). Write `spec lane, until turned off, <date>, "<their words>"` under `## Mode` in `session.md`, and offer no lane until they ask for it back, which removes the line. The file is local, so the choice binds this developer only, and it leaves the ai-driven mode as it is. A `spec` reply covers that change alone.
+A developer can ask for it every time ("always the spec lane"). Write `spec lane, until turned off, <date>, "<their words>"` under `## Mode` in `session.md`, and offer no lane until they ask for it back, which removes the line. The file is local, so this binds one developer, and the ai-driven mode stays as it is. A `spec` reply covers that change alone.
 
 </rule>
 

@@ -76,7 +76,7 @@ import { LoadMeasure } from "./load-measure.mjs";
  * change to `fast-lane.md`, and `sdg-end.md` gains the release the developer
  * asks for, with the batch of breaking changes in `versioning.md`: audit
  * 21196, docs 45630, end 51937, feat 20266, fix 20665, land 53593, update
- * 7890, each rounded up to the next ten. The lane itself loads 8134, the
+ * 7890, each rounded up to the next ten. The lane itself loads 8136, the
  * router and one file.
  */
 const AUDIT_LOAD_BUDGET_BYTES = 21200;

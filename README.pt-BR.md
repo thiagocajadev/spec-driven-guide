@@ -21,15 +21,14 @@
 
 <br>
 
-Spec-Driven Guide (SDG) é um guia para trabalhar com agentes de IA. O `npx spec-driven-guide` instala arquivos de instrução em markdown no seu projeto, e o agente que você já usa lê esses arquivos e leva cada tarefa por um de dois caminhos. Ele funciona com qualquer harness que leia o `AGENTS.md`, como Claude Code, Codex e Antigravity, e possivelmente com outros: [Harnesses](docs/reference/HARNESSES.md) lista os confirmados. Você toma as decisões, e o agente segue o processo que o guia descreve.
+Spec-Driven Guide (SDG) é um guia para trabalhar com agentes de IA. O `npx spec-driven-guide` instala arquivos de instrução em markdown no seu projeto, e o agente que você já usa lê esses arquivos. Você toma as decisões, e o agente segue o processo. Cada tarefa segue por um de dois caminhos:
 
-> **Fast Lane para o urgente. Spec Lane para o importante.**<br>
-> Quem escolhe é o risco, não a pressa.
+- **Spec Lane**: funcionalidades novas e qualquer mudança em segurança, performance, dados guardados ou dinheiro. Passa pelas cinco fases, SPEC, PLAN, CODE, TEST e END, e você aprova a especificação e o plano antes de o agente escrever código.
+- **Fast Lane**: mudanças de rotina, como um botão, um texto ou uma cor. Combina as cinco fases em três etapas, e você aprova uma vez, num resumo de três linhas.
 
-- **Fast Lane**: ajustar o que já existe, em três etapas e uma parada: BRIEF, MAKE, END.
-- **Spec Lane**: criar ou mudar o que importa, em cinco fases: SPEC, PLAN, CODE, TEST, END.
+Um bug urgente no login segue pela Spec Lane, porque a correção mexe com autenticação. A lista completa está em [Dois caminhos](#dois-caminhos-spec-lane-e-fast-lane).
 
-Nada é commitado em nenhum dos dois sem a sua aprovação. [Dois caminhos](#dois-caminhos-fast-lane-e-spec-lane) diz o que vai por onde.
+Ele funciona com qualquer harness que leia o `AGENTS.md`, como Claude Code, Codex e Antigravity, e possivelmente com outros. [Harnesses](docs/reference/HARNESSES.md) lista os confirmados.
 
 ```bash
 npx spec-driven-guide
@@ -205,30 +204,53 @@ O agente **para e espera por você** em cada ⏸ abaixo. Depois do TEST ele rela
   END     a entrega        changelog, backlog, commit     ⏸  você aprova o commit
 ```
 
-### Dois caminhos: Fast Lane e Spec Lane
+### Dois caminhos: Spec Lane e Fast Lane
 
-O tipo de trabalho escolhe o caminho. O agente propõe um, e você confirma.
+O agente lê o seu pedido, propõe um caminho, e você confirma.
 
-| Caminho       | Para                           | Como roda                                                                                                |
-| :------------ | :----------------------------- | :------------------------------------------------------------------------------------------------------- |
-| **Fast Lane** | Ajustar o que já existe        | Três etapas, uma parada                                                                                  |
-| **Spec Lane** | Criar ou mudar algo importante | Cinco fases, decisões fechadas antes do código, e um segundo leitor em mudança média, grande ou sensível |
+| Caminho       | Para                                      | Como roda                                                                                                   |
+| :------------ | :---------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| **Spec Lane** | Funcionalidades novas e mudanças críticas | Cinco fases, com quatro aprovações. Em mudança média, grande ou sensível, um segundo leitor revisa o código |
+| **Fast Lane** | Mudanças de rotina no que já existe       | Três etapas, com uma aprovação                                                                              |
 
-A sua aprovação, os hooks, o lint e os testes são os mesmos nos dois. O diagrama acima é a Spec Lane.
+Os hooks, o lint e os testes rodam nos dois. O diagrama acima mostra a Spec Lane.
 
-Na Fast Lane, um pedido de rotina tem uma parada em vez de quatro: um botão, um tema, uma cor, um texto, espaçamento, um campo simples de formulário, uma configuração, um bug pequeno de causa clara. As cinco fases viram três etapas:
+A Fast Lane também é spec-driven. Ela combina as cinco fases em três etapas e mantém a especificação, o plano e os testes:
 
 ```
   BRIEF   SPEC + PLAN      três linhas: mudança, arquivos, verificação  ⏸  você aprova
    │
-  MAKE    CODE + TEST      a mudança, as checagens, uma olhada na tela
+  MAKE    CODE + TEST      a mudança, os testes, a tela quando for visual
    │
   END     END + DELIVERY   changelog, commit local, resumo curto
 ```
 
-O BRIEF traz a mensagem do commit, então o seu ok aplica a mudança e faz o commit local. Hooks, lint, testes e a checagem de escopo continuam rodando.
+A mensagem do commit já está no BRIEF, então um ok cobre a mudança e o commit local.
 
-O que é crítico segue a Spec Lane: segurança, performance, dados guardados, dinheiro, dependência nova ou contrato público. Uma mudança que cresce no meio do caminho também. Responda `spec` para seguir a Spec Lane uma vez, ou diga "sempre a spec lane" para usá-la em todo pedido; a escolha fica no seu `session.md` local e não muda nada para o time. As regras completas: [`fast-lane.md`](src/assets/instructions/templates/fast-lane.md).
+<details>
+<summary><strong>O que vai em cada caminho, e como escolher</strong></summary>
+
+**Spec Lane**, mesmo quando a mudança é pequena:
+
+- segurança, performance, dados guardados ou dinheiro
+- uma dependência nova ou um contrato público
+
+**Fast Lane**, até 8 arquivos e cerca de 200 linhas:
+
+- um botão, tema, cor, texto, espaçamento ou ícone
+- um campo simples de formulário ou uma configuração
+- um bug pequeno cuja causa aparece no código
+
+Quando o agente encontra um caso da Spec Lane no meio do trabalho, ou a mudança passa de 8 arquivos, ele para e abre o SPEC.
+
+**Para escolher a Spec Lane você mesmo:**
+
+- Responda `spec` a um BRIEF, e aquela mudança segue por ela.
+- Diga "sempre a spec lane", e todo pedido segue por ela até você pedir a Fast Lane de volta. O agente anota no seu `session.md` local, então o time continua com os dois caminhos.
+
+As regras completas: [`fast-lane.md`](src/assets/instructions/templates/fast-lane.md).
+
+</details>
 
 Para cada fase, suas regras e o diagrama dos pontos de parada e dos loops, veja o [Spec-Driven Guide](docs/concepts/SPEC-DRIVEN-GUIDE.md).
 

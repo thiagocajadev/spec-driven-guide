@@ -21,15 +21,14 @@
 
 <br>
 
-Spec-Driven Guide (SDG) is a guide for working with AI agents. `npx spec-driven-guide` installs a set of markdown instruction files into your project, and the agent you already use reads them and takes each task down one of two lanes. It works with any harness that reads `AGENTS.md`, such as Claude Code, Codex and Antigravity, and possibly with others: [Harnesses](docs/reference/HARNESSES.md) lists the confirmed ones. You make the decisions, and the agent follows the process the guide lays out.
+Spec-Driven Guide (SDG) is a guide for working with AI agents. `npx spec-driven-guide` installs markdown instruction files into your project, and the agent you already use reads them. You make the decisions, and the agent follows the process. Each task takes one of two lanes:
 
-> **Fast Lane for the urgent. Spec Lane for the important.**<br>
-> Risk picks the lane, not the hurry.
+- **Spec Lane**: new features, and any change to security, performance, stored data or money. It runs the five phases, SPEC, PLAN, CODE, TEST and END, and you approve the specification and the plan before the agent writes code.
+- **Fast Lane**: routine changes, such as a button, a text or a color. It combines the five phases into three steps, and you approve once, on a summary of three lines.
 
-- **Fast Lane**: adjust what exists, in three steps and one stop: BRIEF, MAKE, END.
-- **Spec Lane**: create or change what matters, in five phases: SPEC, PLAN, CODE, TEST, END.
+An urgent bug in the login takes the Spec Lane, because the fix touches authentication. [Two lanes](#two-lanes-spec-lane-and-fast-lane) has the full list.
 
-Nothing is committed in either lane without your approval. [Two lanes](#two-lanes-fast-lane-and-spec-lane) says what goes where.
+It works with any harness that reads `AGENTS.md`, such as Claude Code, Codex and Antigravity, and possibly with others. [Harnesses](docs/reference/HARNESSES.md) lists the confirmed ones.
 
 ```bash
 npx spec-driven-guide
@@ -205,30 +204,53 @@ The agent **stops and waits for you** at each ⏸ below. After TEST it reports w
   END     the delivery        changelog, backlog, commit    ⏸  you approve the commit
 ```
 
-### Two lanes: Fast Lane and Spec Lane
+### Two lanes: Spec Lane and Fast Lane
 
-The kind of work picks the lane. The agent proposes one, and you confirm it.
+The agent reads your request, proposes a lane, and you confirm it.
 
-| Lane          | For                                         | How it runs                                                                                                    |
-| :------------ | :------------------------------------------ | :------------------------------------------------------------------------------------------------------------- |
-| **Fast Lane** | Adjusting what exists                       | Three steps, one stop                                                                                          |
-| **Spec Lane** | Creating or changing something that matters | Five phases, the decisions settled before any code, and a second reader on a medium, large or sensitive change |
+| Lane          | For                               | How it runs                                                                                                |
+| :------------ | :-------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| **Spec Lane** | New features and critical changes | Five phases, with four approvals. On a medium, large or sensitive change, a second reader reviews the code |
+| **Fast Lane** | Routine changes to what exists    | Three steps, with one approval                                                                             |
 
-Your approval, the hooks, lint and tests are the same in both. The diagram above is the Spec Lane.
+The hooks, lint and tests run in both. The diagram above shows the Spec Lane.
 
-In the Fast Lane, a routine request takes one stop instead of four: a button, a theme, a color, a text, spacing, a simple form field, a setting, a small bug with a clear cause. The five phases fold into three steps:
+The Fast Lane is spec-driven too. It combines the five phases into three steps, and the specification, the plan and the tests stay:
 
 ```
   BRIEF   SPEC + PLAN      three lines: change, files, check  ⏸  you approve
    │
-  MAKE    CODE + TEST      the change, its checks, a look at the screen
+  MAKE    CODE + TEST      the change, its tests, the screen when visual
    │
   END     END + DELIVERY   changelog, local commit, short report
 ```
 
-The BRIEF carries the commit message, so your ok applies it and commits it locally. Hooks, lint, tests and the scope check still run.
+The commit message is already in the BRIEF, so one ok covers the change and its local commit.
 
-Anything critical takes the Spec Lane: security, performance, stored data, money, a new dependency or a public contract. So does a change that outgrows the lane halfway. Reply `spec` to take the Spec Lane once, or say "always the spec lane" to keep it for every request; the choice stays in your local `session.md` and changes nothing for your team. The rules in full: [`fast-lane.md`](src/assets/instructions/templates/fast-lane.md).
+<details>
+<summary><strong>What goes in each lane, and how to choose</strong></summary>
+
+**Spec Lane**, even when the change is small:
+
+- security, performance, stored data or money
+- a new dependency or a public contract
+
+**Fast Lane**, up to 8 files and about 200 lines:
+
+- a button, theme, color, text, spacing or icon
+- a simple form field or a setting
+- a small bug whose cause the code shows
+
+When the agent meets a Spec Lane case halfway, or the change passes 8 files, it stops and opens the SPEC.
+
+**To choose the Spec Lane yourself:**
+
+- Answer a BRIEF with `spec`, and that change takes it.
+- Say "always the spec lane", and every request takes it until you ask for the Fast Lane back. The agent records it in your local `session.md`, so your team keeps both lanes.
+
+The rules in full: [`fast-lane.md`](src/assets/instructions/templates/fast-lane.md).
+
+</details>
 
 For each phase, its rules and a diagram of the gates and loops, see [Spec-Driven Guide](docs/concepts/SPEC-DRIVEN-GUIDE.md).
 

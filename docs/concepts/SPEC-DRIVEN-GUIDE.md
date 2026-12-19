@@ -1,6 +1,8 @@
 # Spec-Driven Guide: the two lanes
 
-This page describes the Spec Lane, the five-phase cycle, phase by phase, then [the Fast Lane](#the-fast-lane-one-stop-for-routine-changes), and where the agent stops for the developer. It is written for the developer who wants to know what to expect from the agent before typing the first prefix. The rules the agent follows live in [`workflow.md`](../../src/assets/instructions/templates/workflow.md), installed as `.ai/kit/instructions/templates/workflow.md`; this page explains them and does not replace them.
+This page describes the Spec Lane, the five-phase cycle, then [the Fast Lane](#the-fast-lane-one-stop-for-routine-changes), and shows where the agent stops for the developer. It is for the developer who wants to know what to expect before typing the first prefix.
+
+The agent follows the rules in [`workflow.md`](../../src/assets/instructions/templates/workflow.md), installed as `.ai/kit/instructions/templates/workflow.md`. This page explains them.
 
 ## Fundamental concepts
 
@@ -15,11 +17,17 @@ This page describes the Spec Lane, the five-phase cycle, phase by phase, then [t
 
 ## How the model works
 
-The developer sets direction and approves decisions. The agent does the execution: it reads the codebase, proposes a specification and a plan, writes the code and runs the tests. In the Spec Lane it stops at SPEC and at PLAN for explicit approval, again on the TEST report, where the developer reviews the result and settles the last details, and once more before the commit, which never happens without authorization.
+The developer sets direction and approves decisions. The agent does the execution: it reads the codebase, proposes a specification and a plan, writes the code and runs the tests.
+
+In the Spec Lane the agent stops four times: at SPEC and at PLAN for approval, on the TEST report, where the developer settles the last details, and before the commit, which the developer authorizes.
 
 **Spec-Driven Guide (SDG)** keeps the core of spec-driven development: a specification agreed before code exists, and a verification checklist that says when the work is done. It leaves out the apparatus around it. There is no directory of specification files to maintain and no template to fill for a typo. The spec is written in the conversation, at the size the request deserves.
 
-**The spec scales with the demand. The gates do not.** A typo earns three lines of SPEC; a new domain earns a contract, its states and its failure modes. The approval before CODE, the approval before the commit and the verification checklist hold at every size, because a small change nobody approved is still unapproved work. A routine change answers both approvals in one stop, the [Fast Lane](#the-fast-lane-one-stop-for-routine-changes). The five phases below are the Spec Lane, for creating or changing something that matters.
+**The spec scales with the demand. The gates do not.** A typo earns three lines of SPEC; a new domain earns a contract, its states and its failure modes.
+
+The approval before CODE, the approval before the commit and the verification checklist hold at every size. A routine change answers both approvals in one stop, in the [Fast Lane](#the-fast-lane-one-stop-for-routine-changes).
+
+The five phases below are the Spec Lane, for new features and critical changes.
 
 **SPEC and PLAN carry the most weight.** In SPEC the agent narrows the request down to what will become a feature, a system or a fix; in PLAN it turns that agreement into ordered tasks. You fix a wrong reading caught at either gate by editing a paragraph, before any code depends on it. The same two steps work outside code, in a business process or a production plan, and what changes is what comes after the plan.
 
@@ -73,9 +81,15 @@ END runs only on `end:` or an explicit go-ahead.
 - **Summary**: one sentence per completed task.
 - **Changelog**: depends on the `release` mode in `context.md`. On `manual`, one entry per task under `## [Unreleased]` in `CHANGELOG.md`, following [Keep a Changelog](https://keepachangelog.com/). On `derived`, `CHANGELOG.md` is left alone, because CI generates it from the commit bodies.
 - **Backlog sync**: the cycle's item leaves `## Backlog` in `tasks.md` if it came from the queue. END writes no record there, since the CHANGELOG entry and the commit already are one, and a list every branch adds to conflicts on every merge. A lesson worth keeping goes to `learned.md`, a failure with its cause to `troubleshoot.md`. `session.md` and `impact-map.md` are reset.
-- **Commit**: a cycle ends in a commit, never in a version. The agent stages only the files the cycle changed, proposes the message and stops. It never pushes.
+- **Commit**: the agent stages only the files the cycle changed, proposes the message and stops. It never pushes.
 
-**A release is a separate decision.** A commit records a change; a version ships what gathered since the last one. On `manual`, the developer asks for it with `end: release`: the bump derives the version from the commits since the last tag, the developer approves the release commit, the agent tags it, and the developer pushes and publishes in one step. On `derived`, CI does it. A breaking change waits in the backlog for a batch, since each major costs its users a migration.
+**Release.** The developer decides when the gathered changes become a version. On `derived`, CI cuts it. On `manual`, the developer sends `end: release`:
+
+1. The bump derives the version from the commits since the last tag.
+2. The developer approves the release commit, and the agent tags it.
+3. The developer pushes and publishes, in one step.
+
+Breaking changes wait in the backlog, so that users migrate once for several of them.
 
 ---
 
@@ -156,15 +170,20 @@ graph TD
 
 ## The Fast Lane: one stop for routine changes
 
-About half the changes in a small project are routine (52% of 636 past commits in seven of them fit this lane's size), and four stops cost more than they protect there. The agent checks each `feat:`, `fix:` and `docs:` against the lane before it loads the full protocol. The five phases fold into three steps:
+About half the changes in a small project are routine: 52% of 636 past commits in seven of them fit this lane's size. The agent checks each `feat:`, `fix:` and `docs:` against the lane before it loads the full protocol.
+
+The Fast Lane is spec-driven too. It combines the five phases into three steps, and the specification, the plan and the tests stay:
 
 ```
   BRIEF   SPEC + PLAN      three lines: change, files, check  ⏸  you approve
    │
-  MAKE    CODE + TEST      the change, its checks, a look at the screen
+  MAKE    CODE + TEST      the change, its tests, the screen when visual
    │
   END     END + DELIVERY   changelog, local commit, short report
 ```
+
+<details>
+<summary><strong>What enters, what still runs and the way out</strong></summary>
 
 - **What enters**: a button, theme, color, copy, spacing, icon, simple form field, setting or small bug whose cause the code shows, up to 8 files and about 200 changed lines, tests and changelog aside.
 - **What never enters**: security, performance, stored or personal data, money, a new dependency, a public contract, a request with two readings, `land:` and `audit:`.
@@ -173,6 +192,8 @@ About half the changes in a small project are routine (52% of 636 past commits i
 - **END, the delivery**: one changelog line, the local commit and a report of three lines. The push and the release stay with the developer.
 - **The way out**: the change stops before its commit and opens the full SPEC when it needs a file nobody named, outgrows the size, touches something critical or fails its checks twice.
 - **Turned off**: a developer who wants the Spec Lane every time says "always the spec lane" in chat, and replying `spec` to one BRIEF takes it once. The choice sits under `## Mode` in the local `session.md`, so it binds that developer only.
+
+</details>
 
 The rules in full: [`fast-lane.md`](../../src/assets/instructions/templates/fast-lane.md).
 

@@ -9,17 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **A routine change takes one stop.** The protocol asked for four approvals whatever the size, so a button or a one-line setting paid for a package, a review and an END of its own. A `feat:`, `fix:` or `docs:` that is routine, small and touches nothing critical now loads `fast-lane.md` alone and runs in three steps: BRIEF (SPEC and PLAN) in three lines, the change, the files, and the check with its commit subject; MAKE (CODE and TEST); and END (END and DELIVERY, the commit). It takes up to 8 files and about 200 lines, which covers 52% of 636 past changes in seven small projects, against 37% at 5 files and 100 lines. The developer's ok covers the change and its local commit. Hooks, lint, tests, the gate and `check-scope` still run, and a visual change is looked at in the running app: the lane's first real use passed every check with a separator nobody could see. Security, performance, stored data, money, a new dependency or a public contract take the Spec Lane, the five phases under their new name, and a change that outgrows the Fast Lane stops and opens it. A developer who wants the Spec Lane every time says so, and `## Mode` in the local `session.md` holds it for that developer only. The lane loads under 8 KB of instructions, 20 KB when the change adds logic, where the Spec Lane loads about 67 KB; a test caps it.
+- **Routine changes take one approval.** Every request went through the same four approvals, whatever its size. A `feat:`, `fix:` or `docs:` that is routine, small and not critical now takes the Fast Lane, where the developer approves once.
+  - **Steps**: the five phases combined into three. BRIEF joins SPEC and PLAN in three lines for approval, MAKE joins CODE and TEST, and END commits the change locally.
+  - **Size**: up to 8 files and about 200 lines. Of 636 past changes in seven small projects, 52% fit.
+  - **Critical changes**: security, performance, stored data, money, a new dependency or a public contract take the Spec Lane, the new name of the five-phase cycle.
+  - **Checks**: hooks, lint, tests, the gate and `check-scope` run as before, and the agent opens the app when the change is visual.
+  - **Spec Lane every time**: a developer asks for it in chat, and the agent records it in that developer's local `session.md`.
+  - **Instructions loaded**: `fast-lane.md` replaces `workflow.md`, the command file and the END skills. Under 8 KB, 20 KB when the change adds logic, or 32 KB when it writes public text. The Spec Lane loads about 67 KB.
 
 ### Changed
 
-- **Two Form checks read the syntax tree instead of the text.** `Narrative Siblings` counted functions per file and `Explaining Returns` asked for a const above every return, so code split into files to pass a count and grew consts that only renamed a variable. `local/stepdown` now asks that a helper with one caller sit below it, and `local/explaining-return` refuses logic in a `return` and also the const that only renames what it returns; a name, a property path or a literal returns as it is. Both reach a project that uses the ESLint recipe as warnings, so an update breaks no lint, and `audit` says only that recipe checks those two items. In this repository they simplified 38 returns and moved 10 functions.
+- **Two Form checks read the syntax tree instead of the text.** `Narrative Siblings` counted functions per file, and `Explaining Returns` asked for a const above every return. To pass them, we had split a file and written consts that only renamed a variable.
+  - `local/stepdown` asks that a helper with one caller sit below it.
+  - `local/explaining-return` refuses logic in a `return`, and a const that only renames what it returns.
+  - Projects that use the ESLint recipe get both as warnings, so an update breaks no lint. `audit` says only that recipe checks them.
+  - In this repository they simplified 38 returns and moved 10 functions.
 
-- **A version ships when the maintainer asks for it, and a release is whole.** On `release: manual` every cycle that wrote a changelog entry ended in a bump, so a version counted cycles instead of marking a decision to ship. Cycles now end in a plain commit, entries gather under `[Unreleased]`, and `audit` reports how many wait instead of failing on them. `end: release` runs the bump over the commits since the last tag, proposes one release commit, tags it, and closes with the push and publish commands to run together. A breaking change waits in the backlog for a batch worth one migration; a security fix with no compatible form ships at once. On `derived` nothing changes: CI still computes the version.
+- **The developer asks for each version.** On `release: manual`, every cycle with a changelog entry used to end in a bump. Cycles now end in a commit, and entries wait under `[Unreleased]`.
+  - `audit` reports how many entries are waiting, and no longer fails on them.
+  - On `end: release` the agent runs the bump over the commits since the last tag, proposes one release commit, tags it, and lists the push and publish commands for the developer.
+  - Breaking changes wait in the backlog, so that users migrate once for several. A security fix with no compatible form ships at once.
+  - `release: derived` works as before.
 
 ### Fixed
 
-- **The README opens with the two lanes.** It still said every task runs through the same five phases, as did the quick reference and the npm description. Both READMEs now open on the Fast Lane and the Spec Lane, picked by risk and not by hurry, and a test holds that opening in both languages.
+- **The documentation describes both lanes.** The READMEs, the quick reference and the npm description still said every task runs through the same five phases.
 
 ## [12.3.1] - 2026-12-16
 
