@@ -102,8 +102,13 @@ import { LoadMeasure } from "./load-measure.mjs";
  * developer's approval by name. The router routes a routine change,
  * `workflow.md` says the lane exists, and `code-style.md` lists the two lint
  * rules that replaced text heuristics: 35942, rounded to the next ten.
+ *
+ * why: raised from 35950 by the context-guard run (2026-12-18), under the
+ * standing approval (`context.md`, Ceilings rise with the product). The Task
+ * Handoff rule of `workflow.md` caps the checkpoint and says what the new
+ * session reads: 36093, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 35950;
+const PHASE_CODE_BUDGET_BYTES = 36100;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

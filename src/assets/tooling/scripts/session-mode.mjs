@@ -48,6 +48,19 @@ function isTaskInProgress(startDirectory) {
   return hasTask;
 }
 
+/**
+ * why: `## Mode` also keeps the standing answers a developer gave once, so the
+ * script that would ask again reads them here, under the same reading.
+ */
+function hasModeLine(startDirectory, modeLine) {
+  const sessionText = readSessionText(startDirectory);
+
+  const hasLine =
+    sessionText !== null && hasModeLineInText(sessionText, modeLine);
+
+  return hasLine;
+}
+
 function readSessionText(startDirectory) {
   const sessionPath = findSessionPath(path.resolve(startDirectory));
 
@@ -89,13 +102,18 @@ function findSessionPath(directory) {
  * without writing a session file.
  */
 function isRunInText(sessionText) {
+  const isRun =
+    hasModeLineInText(sessionText, MODE_LINE) && isTaskInText(sessionText);
+
+  return isRun;
+}
+
+function hasModeLineInText(sessionText, modeLine) {
   const sections = readSections(sessionText.replace(HTML_COMMENT, ""));
   const modeLines = (sections.get("Mode") ?? []).map((line) => line.trim());
 
-  const hasModeLine = modeLines.some((line) => MODE_LINE.test(line));
-
-  const isRun = hasModeLine && isTaskInText(sessionText);
-  return isRun;
+  const hasLine = modeLines.some((line) => modeLine.test(line));
+  return hasLine;
 }
 
 function isTaskInText(sessionText) {
@@ -129,6 +147,7 @@ function readSections(text) {
 export const SessionMode = {
   isAiDrivenRun,
   isTaskInProgress,
+  hasModeLine,
   isRunInText,
   isTaskInText,
 };

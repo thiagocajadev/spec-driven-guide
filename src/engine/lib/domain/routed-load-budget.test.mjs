@@ -78,14 +78,20 @@ import { LoadMeasure } from "./load-measure.mjs";
  * 21196, docs 45630, end 51937, feat 20266, fix 20665, land 53593, update
  * 7890, each rounded up to the next ten. The lane itself loads 8136, the
  * router and one file.
+ *
+ * why: every cycle re-measured by the context-guard run (2026-12-18), under
+ * the standing approval (`context.md`, Ceilings rise with the product). The
+ * Task Handoff rule of `workflow.md` caps the checkpoint and says what the new
+ * session reads (152 bytes): audit 21347, docs 45781, end 52019, feat 20417,
+ * fix 20816, land 53744, each rounded up to the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 21200;
-const DOCS_LOAD_BUDGET_BYTES = 45630;
-const END_LOAD_BUDGET_BYTES = 51940;
+const AUDIT_LOAD_BUDGET_BYTES = 21350;
+const DOCS_LOAD_BUDGET_BYTES = 45790;
+const END_LOAD_BUDGET_BYTES = 52020;
 const FAST_LANE_LOAD_BUDGET_BYTES = 8140;
-const FEAT_LOAD_BUDGET_BYTES = 20270;
-const FIX_LOAD_BUDGET_BYTES = 20670;
-const LAND_LOAD_BUDGET_BYTES = 53600;
+const FEAT_LOAD_BUDGET_BYTES = 20420;
+const FIX_LOAD_BUDGET_BYTES = 20820;
+const LAND_LOAD_BUDGET_BYTES = 53750;
 const UPDATE_LOAD_BUDGET_BYTES = 7890;
 
 const CYCLE_LOAD_BUDGETS = {

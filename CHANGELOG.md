@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Spec Lane every time**: a developer asks for it in chat, and the agent records it in that developer's local `session.md`.
   - **Instructions loaded**: `fast-lane.md` replaces `workflow.md`, the command file and the END skills. Under 8 KB, 20 KB when the change adds logic, or 32 KB when it writes public text. The Spec Lane loads about 67 KB.
 
+- **The kit warns when a conversation grows too long.** Every request sends the whole conversation again. In one that reached 880 thousand tokens, 94% of the rereading came after the first 300 thousand, and nothing had warned anyone.
+  - **The warning**: the `context-guard` hook reads the size of the conversation in Claude Code. At 300 thousand tokens, and at each 100 thousand above, it tells the agent to write a handoff and continue in a new session. `SDG_CONTEXT_LIMIT` changes the limit.
+  - **Off by default**: the agent offers it at session start and wires it only on a yes. A no is recorded in that developer's local `session.md`, and the offer does not return.
+  - **The handoff**: 60 lines at most, with the exact files and lines to read. The new session reads those first. The rule is in `workflow.md`, so it holds in every harness.
+  - **The recipe**: `tooling/README.md` also covers the size of command outputs, automatic compaction, and how to turn off the plugins and MCP servers a project does not use.
+
 ### Changed
 
 - **Two Form checks read the syntax tree instead of the text.** `Narrative Siblings` counted functions per file, and `Explaining Returns` asked for a const above every return. To pass them, we had split a file and written consts that only renamed a variable.

@@ -149,7 +149,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 
 **Checkpoint** (after each atomic task): In `## Active` of `session.md`, mark the finished task done and the next one `- [IN_PROGRESS]` with its phase, which the banner reads, and a context note. The end of a wave is the natural point to hand over to a new session, since the suite is green there. END removes the cycle's item from `tasks.md`, and an ai-driven epic parks there.
 
-**Proactive Handoff** (approaching limit): Write checkpoint. Announce: _"Approaching context limit. Saved checkpoint. Start new session."_
+**Proactive Handoff** (near the context limit, or on a `context-guard` warning): Write the checkpoint in 60 lines at most, with the exact files and lines to read next. The new session reads those first and nothing else until a task needs it. Announce: _"Saved checkpoint. Start new session."_
 
 **Recovery** (session.md lost): `git log --oneline -20` → rebuild.
 

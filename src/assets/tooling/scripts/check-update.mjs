@@ -9,7 +9,9 @@
  * registry at most once a day through `tmp/sdg/update-check.json`, and judges
  * the answer every session with `auto-update-policy.mjs`, which `update --auto`
  * also reads. It prints at most two lines, or one JSON object with `--json`,
- * and always exits 0: the check never blocks a session.
+ * and always exits 0: the check never blocks a session. As the one script that
+ * runs at every session start, it also prints the line
+ * `context-guard-suggestion.mjs` returns, when there is one.
  *
  * why: the verdict is computed here and the agent only acts on it, so a
  * release reaches a command line only as the plain `x.y.z` the policy checked.
@@ -20,6 +22,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { AutoUpdatePolicy } from "./auto-update-policy.mjs";
+import { ContextGuardSuggestion } from "./context-guard-suggestion.mjs";
 import { SessionMode } from "./session-mode.mjs";
 import { TextFile } from "./text-file.mjs";
 
@@ -50,9 +53,19 @@ async function printUpdateCheck() {
 
   const output = isJson
     ? JSON.stringify(report)
-    : formatReport(report).join("\n");
+    : formatSessionStart(report).join("\n");
 
   console.log(output);
+}
+
+function formatSessionStart(report) {
+  const suggestionLines = ContextGuardSuggestion.suggest({
+    projectRoot: findProjectRoot(process.cwd()),
+    environment: process.env,
+  });
+
+  const lines = [...formatReport(report), ...suggestionLines];
+  return lines;
 }
 
 /**
