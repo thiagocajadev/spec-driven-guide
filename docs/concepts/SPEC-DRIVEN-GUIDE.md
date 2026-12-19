@@ -1,6 +1,6 @@
-# Spec-Driven Guide: the five-phase cycle
+# Spec-Driven Guide: the two lanes
 
-This page describes the cycle every governed task runs through, phase by phase, and where the agent stops for the developer. It is written for the developer who wants to know what to expect from the agent before typing the first prefix. The rules the agent follows live in [`workflow.md`](../../src/assets/instructions/templates/workflow.md), installed as `.ai/kit/instructions/templates/workflow.md`; this page explains them and does not replace them.
+This page describes the Spec Lane, the five-phase cycle, phase by phase, then [the Fast Lane](#the-fast-lane-one-stop-for-routine-changes), and where the agent stops for the developer. It is written for the developer who wants to know what to expect from the agent before typing the first prefix. The rules the agent follows live in [`workflow.md`](../../src/assets/instructions/templates/workflow.md), installed as `.ai/kit/instructions/templates/workflow.md`; this page explains them and does not replace them.
 
 ## Fundamental concepts
 
@@ -15,7 +15,7 @@ This page describes the cycle every governed task runs through, phase by phase, 
 
 ## How the model works
 
-The developer sets direction and approves decisions. The agent does the execution: it reads the codebase, proposes a specification and a plan, writes the code and runs the tests. It stops at SPEC and at PLAN for explicit approval, again on the TEST report, where the developer reviews the result and settles the last details, and once more before the commit, which never happens without authorization.
+The developer sets direction and approves decisions. The agent does the execution: it reads the codebase, proposes a specification and a plan, writes the code and runs the tests. In the Spec Lane it stops at SPEC and at PLAN for explicit approval, again on the TEST report, where the developer reviews the result and settles the last details, and once more before the commit, which never happens without authorization.
 
 **Spec-Driven Guide (SDG)** keeps the core of spec-driven development: a specification agreed before code exists, and a verification checklist that says when the work is done. It leaves out the apparatus around it. There is no directory of specification files to maintain and no template to fill for a typo. The spec is written in the conversation, at the size the request deserves.
 
@@ -156,7 +156,7 @@ graph TD
 
 ## The Fast Lane: one stop for routine changes
 
-Most requests in a small project are routine, and four stops cost more than they protect there. The agent checks each `feat:`, `fix:` and `docs:` against the lane before it loads the full protocol. The five phases fold into three steps:
+About half the changes in a small project are routine (52% of 636 past commits in seven of them fit this lane's size), and four stops cost more than they protect there. The agent checks each `feat:`, `fix:` and `docs:` against the lane before it loads the full protocol. The five phases fold into three steps:
 
 ```
   BRIEF   SPEC + PLAN      three lines: change, files, check  ⏸  you approve

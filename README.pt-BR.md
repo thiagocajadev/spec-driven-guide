@@ -21,7 +21,15 @@
 
 <br>
 
-Spec-Driven Guide (SDG) é um guia para trabalhar com agentes de IA. O `npx spec-driven-guide` instala arquivos de instrução em markdown no seu projeto, e o agente que você já usa lê esses arquivos e passa cada tarefa pelas mesmas cinco fases: SPEC, PLAN, CODE, TEST e END. Ele funciona com qualquer harness que leia o `AGENTS.md`, como Claude Code, Codex e Antigravity, e possivelmente com outros: [Harnesses](docs/reference/HARNESSES.md) lista os confirmados. Você toma as decisões, e o agente segue o processo que o guia descreve.
+Spec-Driven Guide (SDG) é um guia para trabalhar com agentes de IA. O `npx spec-driven-guide` instala arquivos de instrução em markdown no seu projeto, e o agente que você já usa lê esses arquivos e leva cada tarefa por um de dois caminhos. Ele funciona com qualquer harness que leia o `AGENTS.md`, como Claude Code, Codex e Antigravity, e possivelmente com outros: [Harnesses](docs/reference/HARNESSES.md) lista os confirmados. Você toma as decisões, e o agente segue o processo que o guia descreve.
+
+> **Fast Lane para o urgente. Spec Lane para o importante.**<br>
+> Quem escolhe é o risco, não a pressa.
+
+- **Fast Lane**: ajustar o que já existe, em três etapas e uma parada: BRIEF, MAKE, END.
+- **Spec Lane**: criar ou mudar o que importa, em cinco fases: SPEC, PLAN, CODE, TEST, END.
+
+Nada é commitado em nenhum dos dois sem a sua aprovação. [Dois caminhos](#dois-caminhos-fast-lane-e-spec-lane) diz o que vai por onde.
 
 ```bash
 npx spec-driven-guide

@@ -45,6 +45,7 @@ const TOOLING_README = "tooling/README.md";
 const SDG_UPDATE = "instructions/commands/sdg-update.md";
 const CONTEXT_TEMPLATE = "instructions/templates/backlog/context.md";
 const README = "../../README.md";
+const README_PT = "../../README.pt-BR.md";
 const CHEATSHEET = "../../docs/reference/CHEATSHEET.md";
 const CONCEPT_GUIDE = "../../docs/concepts/SPEC-DRIVEN-GUIDE.md";
 const PROJECT_STRUCTURE = "../../docs/reference/PROJECT-STRUCTURE.md";
@@ -145,7 +146,16 @@ const CANON_COPIES = [
       [README, "MAKE    CODE + TEST"],
       [README, "END     END + DELIVERY"],
       [CONCEPT_GUIDE, "END     END + DELIVERY"],
+      [README, "in three steps and one stop: BRIEF, MAKE, END."],
+      [README, "in five phases: SPEC, PLAN, CODE, TEST, END."],
+      [README_PT, "em três etapas e uma parada: BRIEF, MAKE, END."],
+      [README_PT, "em cinco fases: SPEC, PLAN, CODE, TEST, END."],
+      [CHEATSHEET, "takes one of two lanes"],
       [CHEATSHEET, "BRIEF, the one stop, then MAKE and END"],
+    ],
+    lacks: [
+      [README, "through the same five phases"],
+      [README_PT, "pelas mesmas cinco fases"],
     ],
     plant: [CHEATSHEET, "up to 8 files", "up to 5 files"],
   },

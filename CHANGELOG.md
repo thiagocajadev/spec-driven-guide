@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The README opens with the two lanes.** It still said every task runs through the same five phases, as did the quick reference and the npm description. Both READMEs now open on the Fast Lane and the Spec Lane, picked by risk and not by hurry, and a test holds that opening in both languages.
+
 ## [12.3.1] - 2026-12-16
 
 ### Fixed

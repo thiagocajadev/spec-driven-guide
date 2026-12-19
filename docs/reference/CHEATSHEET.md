@@ -154,7 +154,7 @@ The constraints the protocol enforces on every cycle. Full text in `.ai/kit/inst
 
 ## Standard Lifecycle
 
-Every `feat:`, `fix:`, and `docs:` task follows this sequence. For `land:` and `audit:`, see Governance Cycles below.
+A `feat:`, `fix:` or `docs:` request takes one of two lanes: the Fast Lane when it is routine, or the Spec Lane, this sequence. For `land:` and `audit:`, see Governance Cycles below.
 
 ```
   SPEC    the contract        what and why, in writing      ⏸  you approve
@@ -168,7 +168,7 @@ Every `feat:`, `fix:`, and `docs:` task follows this sequence. For `land:` and `
   END     the delivery        changelog, backlog, commit    ▸  you type end:
 ```
 
-The Agent **stops and waits for the Developer** four times: at SPEC and at PLAN before proceeding, after TEST, where it reports the verification and the Developer settles the last details before `end:` runs, and before the commit, which waits for the Developer to approve the message.
+In the Spec Lane the Agent **stops and waits for the Developer** four times: at SPEC and at PLAN before proceeding, after TEST, where it reports the verification and the Developer settles the last details before `end:` runs, and before the commit, which waits for the Developer to approve the message.
 
 - **Routine requests**: a button, theme, copy, simple field, setting or small clear bug, up to 8 files and about 200 lines, takes the Fast Lane in three steps: BRIEF, the one stop, then MAKE and END. Anything critical takes the Spec Lane, the sequence above. Rules: [`fast-lane.md`](../../src/assets/instructions/templates/fast-lane.md).
 - **Broad requests**: PLAN groups the tasks into waves by the files they share, lettered A, B, C, each closed with the tests green.
