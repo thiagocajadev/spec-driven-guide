@@ -156,6 +156,10 @@ Cadija   relatório final                               ⏸  você confere
 
 O que o agente afirma sobre o seu código vem com o **arquivo e a linha** de onde saiu. O que ele não conferiu, ele marca.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-rails.gif" alt="Cadija dirige um kart numa pista com um guardrail de cada lado; ela encosta em cada um, o guardrail segura o kart, e ela volta para o meio" width="600">
+</p>
+
 ```text
 Cadija   A sessão dura 30 minutos (src/auth/session.ts:42)
 Cadija   Refresh token: não conferi, então vai como não verificado

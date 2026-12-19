@@ -156,6 +156,10 @@ Cadija   final report                                  ⏸  you audit
 
 What the agent says about your code carries the **file and line** it came from. What it did not check, it marks.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-rails.gif" alt="Cadija drives a kart on a road with a guardrail on each side; she drifts into each rail, the rail holds the kart, and she steers back to the middle" width="600">
+</p>
+
 ```text
 Cadija   The session lasts 30 minutes (src/auth/session.ts:42)
 Cadija   Refresh token: I did not check, so it is unverified
