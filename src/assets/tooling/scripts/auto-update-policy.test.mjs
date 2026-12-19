@@ -477,6 +477,29 @@ describe("AutoUpdatePolicy", () => {
       assert.equal(actualIsTreeDirty, expectedIsTreeDirty);
     });
 
+    it("asks git about the line-ending files an install writes", () => {
+      const askedPaths = [];
+      const runGit = (gitArguments) => {
+        askedPaths.push(...gitArguments);
+        return "";
+      };
+
+      readDirtyInstallFiles({ projectRoot: ".", runGit });
+
+      const lineEndingFiles = [
+        ".gitattributes",
+        ".editorconfig",
+        ".ai/backlog/context.md",
+      ];
+
+      const expectedUnasked = [];
+      const actualUnasked = lineEndingFiles.filter(
+        (filePath) => !askedPaths.includes(filePath),
+      );
+
+      assert.deepEqual(actualUnasked, expectedUnasked);
+    });
+
     it("reads a clean tree as clean", () => {
       const runGit = () => "";
 

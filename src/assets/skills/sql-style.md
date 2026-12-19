@@ -7,22 +7,14 @@ description: SQL formatting and query style. Load in Phase CODE when writing, re
 
 <ruleset name="SQLStyle">
 
-> Formatting is owned by **SQLFluff**: enforce via CI, not review comments.
 > For structural data access rules (pooling, transactions, indexes), see `.ai/kit/skills/data-access.md`.
 
-## Formatter-enforced (SQLFluff auto-fix)
+## Formatting
 
-> These rules run before the agent sees the code. No gate check needed.
-
-| Rule                         | Coverage                                        |
-| :--------------------------- | :---------------------------------------------- |
-| `capitalisation.keywords`    | Keywords uppercase                              |
-| `capitalisation.identifiers` | Identifiers snake_case lowercase (PostgreSQL)   |
-| `layout.comma`               | Trailing commas                                 |
-| `layout.operators`           | Trailing `AND` / `OR` (after operator)          |
-| `references.qualification`   | Requires `table_name.column_name` qualification |
-
-Activation recipe: `.ai/kit/tooling/sqlfluff/.sqlfluff` + `.ai/kit/tooling/README.md`.
+- Keywords in uppercase.
+- Identifiers in the case of the database: `snake_case` in PostgreSQL, `PascalCase` in SQL Server.
+- Commas, `AND` and `OR` end the line, never start it.
+- Every column as `table_name.column_name`.
 
 ## Vertical Style
 
@@ -77,7 +69,7 @@ JOIN
 ## Visual Density
 
 Clauses (`SELECT`, `FROM`, `WHERE`, `JOIN`) act as visual separators, so no blank lines between them.
-Blank lines apply only where SQLFluff won't add them automatically:
+Blank lines apply only in these three places:
 
 **Function: one blank line between signature and body**
 

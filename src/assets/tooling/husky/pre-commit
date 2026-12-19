@@ -3,8 +3,8 @@
 #
 # Stages: staged diff -> review prompt -> LLM CLI -> verdict.
 #
-# The review is opt-in. With SDG_GATE_LLM empty the hook exits 0 and reviews
-# nothing, so this file stays inert until a developer wires a command into it.
+# The review is opt-in. With SDG_GATE_LLM empty the hook stops after the secret
+# and dependency checks below, and no LLM reads the diff.
 #
 # why: husky runs every hook through `sh -e`, where a command substitution that
 # exits non-zero aborts the script before the fallback written below it can run.

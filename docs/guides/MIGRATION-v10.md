@@ -1,5 +1,7 @@
 # Migration v9 → v10
 
+> This page describes v10, and its command installs the latest release. Since v12 the kit is committed with the project, so skip the restore steps for clones and CI, and follow [MIGRATION-v12.md](MIGRATION-v12.md) next.
+
 `.ai/` used to hold two things that belong to different owners. v10 separates them, and the
 separation is what lets the copy the CLI writes leave version control.
 
@@ -41,8 +43,8 @@ existing `tasks.md` keeps its `## Now` and `## Active`. Move those two sections 
 `.ai/backlog/session.md` and leave `## Backlog` and `## Done` behind.
 
 **Repoint anything that invoked the tooling by path.** If your `package.json` runs
-`node .ai/tooling/scripts/prune-backlog.mjs`, the path is now
-`node .ai/kit/tooling/scripts/prune-backlog.mjs`. The same applies to husky hooks you wired and to
+`node .ai/tooling/scripts/<script>.mjs`, the path is now
+`node .ai/kit/tooling/scripts/<script>.mjs`. The same applies to husky hooks you wired and to
 any CI step that reads a skill file. The CLI cannot rewrite your scripts, so it names the change
 instead.
 

@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 
 import { Updater } from "./update-bundle.mjs";
 import { RunProcess } from "../../../../tests/support/run-process.mjs";
+import { LineEndings } from "../../lib/domain/line-endings.mjs";
 
 const {
   buildPlan,
@@ -655,6 +656,52 @@ describe("Updater --auto", () => {
 
         assert.equal(actualCode, expectedCode);
         assert.equal(actualExitCode, expectedExitCode);
+        assert.deepEqual(treeAfter, treeBefore);
+      } finally {
+        fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it(
+    "puts the line-ending files back when a check starts failing",
+    AUTO_TEST_OPTIONS,
+    async () => {
+      const projectDirectory = seedAutoProject();
+      const contextPath = path.join(
+        projectDirectory,
+        ".ai",
+        "backlog",
+        "context.md",
+      );
+
+      for (const fileName of [".gitattributes", ".editorconfig"]) {
+        fileSystem.rmSync(path.join(projectDirectory, fileName), {
+          force: true,
+        });
+      }
+
+      fileSystem.writeFileSync(
+        contextPath,
+        "# Project\n\n## Commands\n\ntest: `npm test`\n",
+      );
+
+      const { tools } = buildAutoTools(projectDirectory, {
+        runAudit: buildAuditSequence([[], ["Kit Sync"]]),
+        installKit: async (targetDirectory) => {
+          LineEndings.writeLineEndings(targetDirectory);
+        },
+      });
+
+      try {
+        const treeBefore = hashTree(projectDirectory);
+
+        const expectedCode = "AUTO_ROLLED_BACK";
+        const updateResult = await runAutoUpdate(projectDirectory, tools);
+        const actualCode = updateResult.error?.code;
+        const treeAfter = hashTree(projectDirectory);
+
+        assert.equal(actualCode, expectedCode);
         assert.deepEqual(treeAfter, treeBefore);
       } finally {
         fileSystem.rmSync(projectDirectory, { recursive: true, force: true });

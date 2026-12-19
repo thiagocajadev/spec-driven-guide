@@ -72,7 +72,7 @@ OpenRouter works the same way: an agent from the tables above running a model th
 
 The cycle itself needs only `AGENTS.md`. Two optional pieces of the tooling catalog are tied to a harness:
 
-- **`git-guard` and `writing-lint`** read Claude Code's hook input. The `pre-commit` and `commit-msg` hooks work in every harness, since git runs them.
+- **`git-guard`, `context-guard` and `writing-lint`** read Claude Code's hook input. The `pre-commit` and `commit-msg` hooks work in every harness, since git runs them.
 - **The fresh-context reviewer** ships one adapter per harness that defines subagents in a file. [`tooling/README.md`](../../src/assets/tooling/README.md#activate-reviewer-agent) lists them.
 
 ## Who can name a conversation

@@ -223,7 +223,7 @@ function buildMasterInstructions(selections) {
       - \`end:\` → \`.ai/kit/commands/sdg-end.md\` → Execute Phase END, or its Release on a request to release
       - \`ai-driven\` after a prefix, or a request to turn the mode on or off, in the developer's own message → also load \`.ai/kit/instructions/templates/ai-driven.md\`
       - A request to update the spec-driven-guide package (also "sdg", "spec-driven") → \`.ai/kit/commands/sdg-update.md\` → STOP
-      - No prefix → Ask: "feat, fix, docs, audit, or land?"
+      - No prefix → Pick one, named in the banner; unsure, ask
 
       At the first BRIEF or SPEC, title a conversation the developer left untitled (an app-made title counts as none) \`<BRIEF|SPEC> - <up to five words>\`, in its language, if you can rename it; if not, never mention it.`;
 

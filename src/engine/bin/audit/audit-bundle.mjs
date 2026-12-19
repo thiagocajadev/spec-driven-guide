@@ -545,7 +545,7 @@ function checkBacklogHealth() {
     isFailure,
     largeFiles,
     message: isFailure
-      ? `Detected context bloat in: ${largeFiles.join(", ")}. Delete the entries that are no longer true (sdg-end.md, Memory hygiene). A ## Done an older release left in tasks.md trims with: node .ai/kit/tooling/scripts/prune-backlog.mjs`
+      ? `Detected context bloat in: ${largeFiles.join(", ")}. Delete the entries that are no longer true (sdg-end.md, Memory hygiene). Delete a ## Done an older release left in tasks.md too.`
       : "Healthy (no bloat)",
   };
 

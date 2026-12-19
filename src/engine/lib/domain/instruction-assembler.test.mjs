@@ -955,7 +955,7 @@ describe("InstructionAssembler", () => {
     it("copies tooling directory into .ai/kit/tooling/ preserving structure", () => {
       const tmpDir = makeTempDir();
       const expectedFiles = [
-        path.join(".ai", "kit", "tooling", "scripts", "prune-backlog.mjs"),
+        path.join(".ai", "kit", "tooling", "scripts", "recall-backlog.mjs"),
         path.join(".ai", "kit", "tooling", "scripts", "bump.mjs"),
         path.join(".ai", "kit", "tooling", "husky", "pre-commit"),
         path.join(".ai", "kit", "tooling", "husky", "commit-msg"),

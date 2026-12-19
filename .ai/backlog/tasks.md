@@ -7,10 +7,6 @@
 
 ## Backlog
 
-- **`fix:` a request with no prefix gets a guess instead of a question** (found 2026-12-19, canon evaluation): the router says `No prefix → Ask`, and in 4 of 4 runs the agent chose `fix:` and stopped at a Fast Lane BRIEF, with no file changed. Settle first which one is right: the question, or the guess the developer corrects at the BRIEF. Done when the rule and the `no-prefix` scenario of `docs/reference/CANON-EVAL.md` agree and the scenario passes.
-
-- **`docs:` `versioning.md` still sends the commit body to `writing-soul.md`** (found 2026-12-19, review of the lighter END): END no longer loads that skill, and `sdg-end.md`, Changelog voice, holds the rule. Done when `versioning.md` names the section instead.
-
 ### Decided against
 
 > Kept so the next reader does not propose them again. The full reasoning is in git history.

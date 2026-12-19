@@ -1,7 +1,8 @@
 # Tooling (optional, inert)
 
-Pre-made scripts and hooks. **Nothing is wired by default**. `spec-driven-guide init` copies
-these files into `.ai/kit/tooling/` and wires none of them: no devDep is added,
+Pre-made scripts and hooks. **No hook, linter or CI file is wired by default.** The cycle
+itself runs a few scripts, such as `check-update.mjs` at session start.
+`spec-driven-guide init` copies these files into `.ai/kit/tooling/`: no devDep is added,
 `package.json` gains only the `bump` script described below, and the one hook
 it writes is a `.husky/pre-push` line that runs `npm test`, only where `.husky/`
 already exists (`--no-bump` skips both). Activate on demand with agent assistance or manually.
@@ -12,21 +13,6 @@ too. Where this file names a test, it names the one in the spec-driven-guide
 repository, where `npm test` runs it.
 
 ## Inventory
-
-### `scripts/prune-backlog.mjs`
-
-Trims a `## Done` section in `.ai/backlog/tasks.md` to the N most recent entries.
-END no longer writes that section: a closed cycle is recorded in CHANGELOG and
-git log. The script is for a `## Done` an older release left behind, which no
-install rewrites; deleting the section by hand does the same job.
-
-```
-node .ai/kit/tooling/scripts/prune-backlog.mjs [--keep N]
-```
-
-- Default `N = 3`.
-- Idempotent: running twice with the same `--keep` is a no-op.
-- A `tasks.md` with no `## Done` prunes clean: nothing to do.
 
 ### `scripts/recall-backlog.mjs`
 
@@ -222,7 +208,7 @@ node .ai/kit/tooling/scripts/check-citations.mjs
 ### `scripts/check-ui.mjs`
 
 Computes what a UI change hides in its source. Run by `ui-ux.md`,
-`ScreenshotLoop`, or by hand; with no path it reads the UI files git tracks:
+`ScreenshotLoop`, or by hand; with no path it reads the UI files of the repository that git does not ignore:
 
 ```
 node .ai/kit/tooling/scripts/check-ui.mjs [<file or folder>...]
@@ -363,7 +349,7 @@ The line `check-update` adds at session start to offer the `context-guard`
 hook. It appears only inside Claude Code (`CLAUDECODE=1`), in an installed
 project, with no task in progress, and while the answer is open: the hook is in
 none of `.claude/settings.json`, `.claude/settings.local.json` and
-`~/.claude/settings.json`, and `## Mode` of `session.md` holds no
+`~/.claude/settings.json` (or the one in `CLAUDE_CONFIG_DIR`), and `## Mode` of `session.md` holds no
 `context-guard: declined` line. A file it cannot read means no suggestion.
 
 ### `scripts/bump.mjs`
@@ -415,9 +401,9 @@ below, each feeding the next:
 git diff --staged  →  spec-driven-guide gate --prompt  →  <llm-cli>  →  spec-driven-guide gate --check
 ```
 
-**The review is opt-in.** `SDG_GATE_LLM` ships empty, and an empty value makes
-the hook exit 0 without reviewing anything, so the file stays as inert as the
-rest of this directory until someone wires it. Two ways to turn it on:
+**The review is opt-in.** `SDG_GATE_LLM` ships empty, and with an empty value
+the hook stops after the secret and dependency checks, and no LLM reviews the
+diff. Two ways to turn it on:
 
 - uncomment one of the example lines at the top of the hook, where `claude`,
   `codex` and `ollama` sit as examples
@@ -658,7 +644,7 @@ import prettierRecommended from "eslint-plugin-prettier/recommended";
 import {
   sdgEslintConfig,
   sdgTestConfig,
-} from ".ai/kit/tooling/eslint-config/snippet.mjs";
+} from "./.ai/kit/tooling/eslint-config/snippet.mjs";
 
 export default [
   js.configs.recommended,
@@ -714,9 +700,9 @@ chmod +x .husky/pre-commit .husky/commit-msg
 Copy the two hooks. Their test, `husky-hooks.test.mjs`, stays in the
 spec-driven-guide repository, whose `npm test` runs it against these files.
 
-Both hooks run unchanged on husky 9 and on v10. `pre-commit` reviews nothing
-until `SDG_GATE_LLM` carries a command, so a fresh install validates commit
-messages and otherwise stays out of the way.
+Both hooks run unchanged on husky 9 and on v10. From the first commit, `pre-commit`
+refuses a staged credential or an unknown dependency. The LLM review waits until
+`SDG_GATE_LLM` carries a command.
 
 ### Activate derived versioning (GitHub Actions)
 
@@ -774,7 +760,6 @@ Edit `package.json`:
 ```json
 {
   "scripts": {
-    "prune:backlog": "node .ai/kit/tooling/scripts/prune-backlog.mjs",
     "release:auto": "node .ai/kit/tooling/scripts/bump.mjs auto"
   }
 }
@@ -786,53 +771,6 @@ working tree is left ready for a commit that nobody has approved yet. The plain
 `bump` script is the one `init` already adds.
 
 Or ask your agent: "wire the tooling scripts into package.json."
-
-### Activate SQLFluff
-
-Requires SQLFluff 2.x.
-
-1. Install SQLFluff:
-
-```
-pip install sqlfluff
-```
-
-2. Copy the standard config to your project root:
-
-```
-cp .ai/kit/tooling/sqlfluff/.sqlfluff .sqlfluff
-```
-
-3. Wire format-on-save in VSCode (`.vscode/settings.json`):
-
-```json
-{
-  "editor.formatOnSave": true,
-  "[sql]": {
-    "editor.defaultFormatter": "dorzey.vscode-sqlfluff"
-  }
-}
-```
-
-4. For PostgreSQL projects, change in `.sqlfluff`:
-
-```ini
-dialect = postgres
-[sqlfluff:rules:capitalisation.identifiers]
-capitalisation_policy = lower
-```
-
-**Rules included:**
-
-| Rule                         | Coverage                                    |
-| :--------------------------- | :------------------------------------------ |
-| `capitalisation.keywords`    | Keywords uppercase                          |
-| `capitalisation.identifiers` | Identifiers PascalCase (SQL Server default) |
-| `layout.comma`               | Trailing commas                             |
-| `layout.operators`           | Trailing `AND` / `OR` (after operator)      |
-| `references.qualification`   | Requires `Table.Column` qualification       |
-
-Or ask your agent: "wire SQLFluff into my project."
 
 ### Activate Biome
 

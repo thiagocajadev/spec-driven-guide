@@ -33,7 +33,7 @@ An urgent bug in the login takes the Spec Lane, because the fix touches authenti
 npx spec-driven-guide
 ```
 
-You need a current **Node.js LTS**. An agent can run `npx spec-driven-guide init --quick`, which asks no questions. [Quick Setup](docs/reference/CHEATSHEET.md#quick-setup) lists every flag.
+You need a current **Node.js LTS**. An agent can run `npx spec-driven-guide init --quick`, which asks no questions. [Quick Setup](docs/reference/CHEATSHEET.md#quick-setup) lists the install flags.
 
 Then open the agent chat and write `land: <your vision>`. It works with any harness that reads `AGENTS.md`, such as Claude Code, Codex and Antigravity. [Harnesses](docs/reference/HARNESSES.md) lists the confirmed ones.
 
@@ -59,21 +59,21 @@ If this is your first time here, read from the top: each topic has a short examp
 <details>
 <summary><strong>Fundamental concepts</strong></summary>
 
-| Concept     | What it is                                                                |
-| :---------- | :------------------------------------------------------------------------ |
-| **Cycle**   | One unit of work, opened by a prefix such as `feat:` and closed by `end:` |
-| **Phase**   | One of the five steps of a cycle: SPEC, PLAN, CODE, TEST, END             |
-| **Skill**   | A ruleset for one domain, loaded only when the cycle needs it             |
-| **Flavor**  | The architectural shape of the project, chosen at install                 |
-| **Kit**     | `.ai/kit/`, the instructions the CLI installs                             |
-| **Backlog** | `.ai/backlog/`, what you and the agent write about the project            |
-| **Harness** | The tool that runs the agent, such as Claude Code or Codex                |
+| Concept     | What it is                                                                                                                       |
+| :---------- | :------------------------------------------------------------------------------------------------------------------------------- |
+| **Cycle**   | One unit of work, named by a prefix such as `feat:`. `end:` closes it in the Spec Lane, and the Fast Lane closes with its commit |
+| **Phase**   | One of the five steps of a cycle: SPEC, PLAN, CODE, TEST, END                                                                    |
+| **Skill**   | A ruleset for one domain, loaded only when the cycle needs it                                                                    |
+| **Flavor**  | The architectural shape of the project, chosen at install                                                                        |
+| **Kit**     | `.ai/kit/`, the instructions the CLI installs                                                                                    |
+| **Backlog** | `.ai/backlog/`, what you and the agent write about the project                                                                   |
+| **Harness** | The tool that runs the agent, such as Claude Code or Codex                                                                       |
 
 </details>
 
 ## Start with a prefix
 
-Write to the agent the way you write a **commit message**. The prefix tells it which cycle to open.
+Write to the agent the way you write a **commit message**. The prefix tells it which cycle to open. With no prefix, the agent picks one and names it in the banner, and you correct it at the first stop.
 
 | You type | What comes back                                                                |
 | :------- | :----------------------------------------------------------------------------- |
@@ -169,7 +169,7 @@ Cadija   Refresh token: I did not check, so it is unverified
 
 Some guardrails are text the agent follows. Others are checks that refuse, such as `audit` and the git hooks you choose to wire.
 
-**Learn more:** [The ten guardrails, and what enforces each](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
+**Learn more:** [The guardrails, and what enforces each](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
 
 ## What gets installed
 
@@ -181,7 +181,7 @@ your-project/
     └── backlog/    what you and the agent write about the project
 ```
 
-The agent reads `AGENTS.md` and the project brief in every session, and loads the rest when a cycle needs it. You commit it with the project, apart from two local files, so a clone works with nothing to install.
+The agent reads `AGENTS.md`, the project brief, the stack and the session file in every session, and loads the rest when a cycle needs it. You commit it with the project, apart from two local files, so a clone works with nothing to install.
 
 > [!WARNING]
 > An edit inside `.ai/kit/` is lost on the next install. Write your own rules under `## Decisions` in `.ai/backlog/context.md`.
@@ -222,7 +222,7 @@ Start with the [Quick Reference](docs/reference/CHEATSHEET.md), with every flag 
 - [Reviewer evaluation](docs/reference/REVIEWER-EVAL.md): how the fresh-context reviewer was tested against planted defects, and what a review costs
 - [Audit evaluation](docs/reference/AUDIT-EVAL.md): the briefs that audit the canon against its copies, how a round is scored, and when one is worth its cost
 - [Canon evaluation](docs/reference/CANON-EVAL.md): what a headless agent delivers under each version of the kit, scenario by scenario, and what a round costs
-- [Anti-slop survey](docs/research/ANTI-SLOP-SURVEY.md): what published guidance and tooling exist against AI slop, what the kit enforces of it, and the gaps queued in the backlog
+- [Anti-slop survey](docs/research/ANTI-SLOP-SURVEY.md): what published guidance and tooling exist against AI slop, what the kit enforced of it at the time, and the gaps it found
 - [Credits and Philosophies](docs/reference/REFERENCES.md): project influences and research credits
 
 </details>

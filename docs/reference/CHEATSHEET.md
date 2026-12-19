@@ -14,7 +14,7 @@ The command opens this menu:
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/sdg-menu.svg" alt="The spec-driven-guide menu in a terminal: install the guide, settings, exit" width="600" height="330">
 </p>
 
-The wizard asks for an architectural flavor and, optionally, your name and role. `land:` proposes a flavor from what the project's tree shows, and `set-flavor.mjs` switches it later without a reinstall.
+The wizard asks for an architectural flavor, whether the kit may update itself and, optionally, your name and role. `land:` proposes a flavor from what the project's tree shows, and `set-flavor.mjs` switches it later without a reinstall.
 
 The fastest paths from zero to a governed project:
 
@@ -109,7 +109,8 @@ npx spec-driven-guide review     # Detect drift between local rules and source e
 npx spec-driven-guide@<pin> restore   # Repair .ai/kit/ to the release the manifest pins
 npx spec-driven-guide audit      # Run the governance audit; exits non-zero on any gap, never on a warning (⚠️)
 npx spec-driven-guide audit --skip-hygiene  # Same, without lint and tests (when the caller already ran them)
-npx spec-driven-guide audit --strict  # Same, and a check that skipped fails too; CI runs it this way
+npx spec-driven-guide audit --strict  # Same, and any check that skipped fails; made for this package's own repository
+npx spec-driven-guide audit --require kit,router  # Fails when a named check skipped; a project's CI uses it with --skip-hygiene
 npx spec-driven-guide update     # Print the update plan and write nothing: the installed and the new version,
                                  # the CHANGELOG sections between them, the kit files applying removes, and
                                  # the migration guide of each major it crosses
@@ -117,7 +118,7 @@ npx spec-driven-guide update --yes  # Apply that plan with the manifest's select
 npx spec-driven-guide@<version> update --auto  # Apply a patch or minor on its own: refuses unless the policy allows it,
                                  # audits before and after, and puts the old kit back if the audit gets worse
 npx spec-driven-guide narrative  # Check the changelog narrative on its own
-npx spec-driven-guide clear      # Remove .ai/ and the root files the CLI wrote
+npx spec-driven-guide clear      # Remove .ai/, your backlog included, and the router (AGENTS.md or AGENTS.sdg.md)
 ```
 
 ---
@@ -139,7 +140,8 @@ Prefix your message to the AI Agent to activate the corresponding governance cyc
 | `ai-driven on`                        | Mode            | Keep the ai-driven mode on across cycles. Each cycle still opens with its own package for you to approve; `ai-driven` right after a prefix runs one cycle that way.       |
 | `guided` or `spec-driven`             | Mode            | Turn the ai-driven mode off. A run in progress stops at its next gate and continues guided.                                                                               |
 | A request to update spec-driven-guide | Package update  | The agent runs `npx spec-driven-guide@latest update`, shows the plan and stops. `--yes` applies it on your go-ahead, and a major version only on a message that names it. |
-| No prefix                             | n/a             | Agent asks: "feat, fix, docs, audit, or land?", then proceeds.                                                                                                            |
+| A conversation with no title          | n/a             | At the first BRIEF or SPEC the agent titles it, [where the harness lets it](HARNESSES.md#who-can-name-a-conversation). A title you wrote stays.                           |
+| No prefix                             | n/a             | The agent picks the prefix that fits and names it in the banner. Correct it at the first stop. In doubt, it asks.                                                         |
 
 > The argument after `end:` is optional. Bare `end:` runs the END checklist; anything after it is context for that closure.
 
@@ -158,7 +160,7 @@ The constraints the protocol enforces on every cycle. Full text in `.ai/kit/inst
 
 | Guardrail                | Where it applies                                                                                               |
 | :----------------------- | :------------------------------------------------------------------------------------------------------------- |
-| Prefix required          | `AGENTS.md` router, no prefix means the agent asks                                                             |
+| Prefix named             | `AGENTS.md` router, and the banner names the pick when the request has no prefix                               |
 | Mid-cycle classification | `workflow.md`, Mid-cycle Messages                                                                              |
 | Assumptions stated       | Phase SPEC, Assumptions                                                                                        |
 | SPEC and PLAN gates      | Phase SPEC and Phase PLAN, Approval Gate                                                                       |
@@ -202,7 +204,7 @@ The phases in full: [Spec-Driven Guide](../concepts/SPEC-DRIVEN-GUIDE.md).
 
 `land:` and `audit:` do not touch code, and they are not meant to. Their output is the task list the coding cycles read afterwards: `land:` writes that list when the project starts, `audit:` rewrites it when the project has drifted away from its own rules. Neither runs the five phases above, so each one is drawn on its own below.
 
-Both close with `end:` like any other cycle, which is what writes the changelog entry and proposes the commit.
+Both close with `end:` like any other cycle, which is what writes the changelog entry, where releases are `manual`, and proposes the commit.
 
 <details>
 <summary><strong>How <code>land:</code> runs</strong></summary>
@@ -252,12 +254,13 @@ What you get back: each finding as a task you can run as its own `fix:` or `feat
 
 ## Developer vs AI Agent
 
-| Responsibility                           | Developer | AI Agent |
-| :--------------------------------------- | :-------: | :------: |
-| Run CLI commands (`init`, `audit`, etc.) |    ✅     |    -     |
-| Declare the stack during `land:`         |    ✅     |    -     |
-| Approve SPEC and PLAN                    |    ✅     |    -     |
-| Execute CODE and TEST phases             |     -     |    ✅    |
-| Update CHANGELOG and backlog             |     -     |    ✅    |
-| Propose commit message                   |     -     |    ✅    |
-| Authorize commit and push                |    ✅     |    -     |
+| Responsibility                              | Developer | AI Agent |
+| :------------------------------------------ | :-------: | :------: |
+| Run `init`, `audit` and `clear`             |    ✅     |    -     |
+| Run `update`, with `--yes` on your go-ahead |     -     |    ✅    |
+| Declare the stack during `land:`            |    ✅     |    -     |
+| Approve SPEC and PLAN                       |    ✅     |    -     |
+| Execute CODE and TEST phases                |     -     |    ✅    |
+| Update CHANGELOG and backlog                |     -     |    ✅    |
+| Propose commit message                      |     -     |    ✅    |
+| Authorize commit and push                   |    ✅     |    -     |

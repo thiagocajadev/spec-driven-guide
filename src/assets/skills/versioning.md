@@ -17,7 +17,7 @@ description: Commit shape, release modes and the bump table. Load in Phase END, 
 
 **Description**: lowercase, no trailing period. It names what changed, never that something changed. `fix: husky hooks under sh -e` over `fix: bug fixes`.
 
-**Body**: prose wrapped at 72 columns, governed by `writing-soul.md` like any perennial artifact. It carries why the change was made and what surfaced along the way. A bullet restatement of the diff belongs in the diff.
+**Body**: prose wrapped at 72 columns, in the voice of `sdg-end.md`, Changelog voice. It carries why the change was made and what surfaced along the way. A bullet restatement of the diff belongs in the diff.
 
 ## The version is derived, never invented
 

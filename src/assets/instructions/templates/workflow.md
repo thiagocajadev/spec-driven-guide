@@ -118,7 +118,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 
 | Guardrail                    | What it prevents                                                                      | Enforced by                                                         |
 | :--------------------------- | :------------------------------------------------------------------------------------ | :------------------------------------------------------------------ |
-| **Prefix required**          | A cycle guessed from a loose ask. No prefix, ask which one                            | advisory                                                            |
+| **Prefix named**             | A cycle guessed in silence. No prefix, the banner names the pick; in doubt, ask       | advisory                                                            |
 | **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                         | advisory                                                            |
 | **Assumptions stated**       | An unstated reading shipped as the request. Two readings that diverge materially: ask | advisory                                                            |
 | **SPEC and PLAN gates**      | Code written before the contract is agreed                                            | advisory                                                            |

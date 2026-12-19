@@ -10,7 +10,7 @@ O agente segue as regras de [`workflow.md`](../../src/assets/instructions/templa
 
 | Conceito                         | O que é                                                                                                                                                                                                                                             |
 | :------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Cycle** (ciclo)                | Uma unidade de trabalho, aberta por um prefixo (`feat:`, `fix:`, `docs:`, `audit:`, `land:`) e fechada por `end:`                                                                                                                                   |
+| **Cycle** (ciclo)                | Uma unidade de trabalho, nomeada por um prefixo (`feat:`, `fix:`, `docs:`, `audit:`, `land:`). Na Spec Lane, `end:` fecha o ciclo, e a Fast Lane fecha com o próprio commit                                                                         |
 | **Phase** (fase)                 | Um dos cinco passos de um ciclo: SPEC, PLAN, CODE, TEST, END                                                                                                                                                                                        |
 | **Gate** (ponto de parada)       | Um ponto em que o agente para e espera pelo desenvolvedor antes de seguir                                                                                                                                                                           |
 | **Wave** (onda)                  | Num ciclo que recebe um pedido amplo, um grupo de tarefas do PLAN que mexem nos mesmos arquivos, fechado com os testes passando                                                                                                                     |
@@ -48,13 +48,13 @@ Os mesmos dois passos servem fora do código, num processo de negócio ou num pl
 
 O desenvolvedor escreve para o agente como escreve uma mensagem de commit. O prefixo abre o ciclo:
 
-| Como você pede                  | O que você digita                                              | O que volta                                                                                                  |
-| :------------------------------ | :------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- |
-| ✅ Um prefixo                   | `fix:` o login aceita senha vazia                              | O agente escreve a especificação, para pela sua aprovação, e depois planeja, codifica e testa no mesmo ciclo |
-| Uma especificação escrita à mão | contrato, critérios de aceite e casos de borda, escritos à mão | Funciona bem. O detalhe ajuda, e o agente pode escrever esse detalhe com você                                |
-| ❌ Um pedido solto              | arruma o login                                                 | O agente adivinha o escopo e começa a digitar. Você descobre o que ele decidiu revisando tudo depois         |
+| Como você pede                  | O que você digita                                              | O que volta                                                                                                                                                                     |
+| :------------------------------ | :------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ✅ Um prefixo                   | `fix:` o login aceita senha vazia                              | O agente escreve a especificação, para pela sua aprovação, e depois planeja, codifica e testa no mesmo ciclo                                                                    |
+| Uma especificação escrita à mão | contrato, critérios de aceite e casos de borda, escritos à mão | Funciona bem. O detalhe ajuda, e o agente pode escrever esse detalhe com você                                                                                                   |
+| Um pedido solto                 | arruma o login                                                 | O agente escolhe um prefixo, mostra a escolha no banner e para na SPEC ou no BRIEF, onde você corrige. Na dúvida, ele pergunta. Um prefixo e algum detalhe poupam essa correção |
 
-O agente escreve a SPEC com o contexto que já tem do projeto. Onde há risco, dê todo o detalhe que puder.
+O agente escreve a SPEC com o contexto que já tem do projeto. Onde há risco, dê todo o detalhe que puder. Na primeira parada ele também dá título a uma conversa que você deixou sem nome, [onde o harness permite](../reference/HARNESSES.md#who-can-name-a-conversation).
 
 **A performance também entra pelo prefixo:**
 
@@ -248,16 +248,18 @@ A Fast Lane também é spec-driven. Ela combina as cinco fases em três passos, 
 <summary><strong>O que entra, o que continua rodando e a saída</strong></summary>
 
 - **O que entra**: um botão, tema, cor, texto, espaçamento, ícone, campo simples de formulário, configuração ou bug pequeno com a causa visível no código, até 8 arquivos e cerca de 200 linhas alteradas, sem contar testes e changelog.
-- **O que nunca entra**: segurança, performance, dados guardados ou pessoais, dinheiro, uma dependência nova, um contrato público, um pedido com duas leituras, `land:` e `audit:`.
+- **O que nunca entra**: segurança, performance, dados guardados ou pessoais, dinheiro, uma dependência nova ou atualizada, um contrato público, um pedido com duas leituras, `land:` e `audit:`.
 - **BRIEF, a única parada**: três linhas, a mudança, os arquivos e a verificação com o título do commit. O ok do desenvolvedor aprova a mudança e essa mensagem, nunca um push.
-- **MAKE, o que continua rodando**: uma olhada no aplicativo aberto quando a mudança é visual, os hooks, o lint, os testes, o gate do projeto e o `check-scope`. O PLAN, a revisão de contexto limpo e o corpo longo do commit ficam de fora.
-- **END, a entrega**: uma linha de changelog, o commit local e um relatório de três linhas. O push e a release continuam com o desenvolvedor.
+- **MAKE, o que continua rodando**: uma olhada no aplicativo aberto quando a mudança é visual, o lint, os testes e o gate do projeto, mais os hooks e o `check-scope` onde você os ligou. O PLAN, a revisão de contexto limpo e o corpo longo do commit ficam de fora.
+- **END, a entrega**: uma linha de changelog quando as releases do projeto são `manual`, o commit local e um relatório de três linhas. O push e a release continuam com o desenvolvedor.
 - **A saída**: a mudança para antes do commit e abre a SPEC completa quando precisa de um arquivo que ninguém nomeou, passa do tamanho, mexe com algo crítico ou falha duas vezes nas checagens.
 - **Desligada**: quem quer a Spec Lane sempre diz "sempre a spec lane" no chat, e responder `spec` a um BRIEF leva só aquela mudança. A escolha fica em `## Mode`, no `session.md` local, então vale só para aquele desenvolvedor.
 
 </details>
 
 As regras completas: [`fast-lane.md`](../../src/assets/instructions/templates/fast-lane.md).
+
+No Claude Code a lane também se instala sozinha, [como plugin](../README.pt-BR.md). Quando uma mudança não cabe na lane, o agente para e indica `npx spec-driven-guide init`, que instala a Spec Lane.
 
 ## O modo ai-driven: aprovações no começo
 
@@ -274,7 +276,8 @@ O ciclo guiado para quatro vezes. Com `ai-driven` logo depois do prefixo, o dese
   - A execução termina avançando a branch principal até a dela, sem commit de merge. É o único merge que o agente faz.
   - O push e a release continuam com o desenvolvedor.
 - **Sempre ligado**: diga `ai-driven on` para manter o modo em todo ciclo; `guided` ou `spec-driven` desliga.
-  - Cada ciclo ainda abre com o próprio pacote para aprovar, e uma mensagem enviada no meio de um ciclo só vale no seguinte.
+  - Cada ciclo ainda abre com o próprio pacote para aprovar.
+  - Ligar o modo no meio de um ciclo só vale no seguinte. Desligar vale na hora: uma execução em andamento para no próximo ponto de parada e continua guiada.
   - Só o `## Mode` do `session.md`, que é local e fica fora do git, guarda o modo, e o banner de fase mostra o nome dele em toda mensagem.
 
 As regras completas: [`ai-driven.md`](../../src/assets/instructions/templates/ai-driven.md).
@@ -283,18 +286,18 @@ As regras completas: [`ai-driven.md`](../../src/assets/instructions/templates/ai
 
 O protocolo protege estes pontos do ciclo, para que não seja o desenvolvedor a encontrar o problema na revisão. A maioria é orientação, texto que o modelo lê e segue. Os outros têm uma checagem fora do modelo que recusa, nomeada na última coluna.
 
-| Guardrail                     | O que evita                                                                                            | Quem garante                                                          |
-| :---------------------------- | :----------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
-| **Prefixo obrigatório**       | Um ciclo adivinhado de um pedido solto. Sem prefixo, o agente pergunta qual é                          | orientação                                                            |
-| **Mensagem no meio do ciclo** | Uma mensagem de continuação que reabre o ciclo como se fosse novo, sem aviso                           | orientação                                                            |
-| **Suposições declaradas**     | Uma leitura não declarada entregue como se fosse o pedido. Quando duas leituras divergem, ele pergunta | orientação                                                            |
-| **Paradas na SPEC e no PLAN** | Código escrito antes de você concordar com o contrato                                                  | orientação                                                            |
-| **Checagem de Form**          | Código fora dos padrões que chega à revisão                                                            | o Code Style do `audit` (`.mjs`) e as regras do ESLint                |
-| **Trava de escopo**           | O refactor que ninguém pediu, de carona na correção                                                    | `check-scope`: recusa numa execução ai-driven, avisa num ciclo guiado |
-| **Bloqueio avisado**          | Um contorno inventado em silêncio, no lugar de uma pergunta em voz alta                                | orientação                                                            |
-| **Circuit Breaker**           | A repetição sem fim: 3 TESTs que falham, 3 erros idênticos ou 3 turnos sem progresso, e o agente para  | orientação; um hook Stop pode limitar as continuações                 |
-| **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                         | o hook `git-guard` e uma permissão `ask`, se configurada              |
-| **Evidência**                 | Uma afirmação sobre o seu código feita de memória, e não de um arquivo que ele leu                     | orientação; `check-citations` confere se um `file:line` citado existe |
+| Guardrail                     | O que evita                                                                                                          | Quem garante                                                          |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| **Prefixo nomeado**           | Um ciclo adivinhado em silêncio. Sem prefixo, o banner mostra a escolha do agente, e você corrige na primeira parada | orientação                                                            |
+| **Mensagem no meio do ciclo** | Uma mensagem de continuação que reabre o ciclo como se fosse novo, sem aviso                                         | orientação                                                            |
+| **Suposições declaradas**     | Uma leitura não declarada entregue como se fosse o pedido. Quando duas leituras divergem, ele pergunta               | orientação                                                            |
+| **Paradas na SPEC e no PLAN** | Código escrito antes de você concordar com o contrato                                                                | orientação                                                            |
+| **Checagem de Form**          | Código fora dos padrões que chega à revisão                                                                          | o Code Style do `audit` (`.mjs`) e as regras do ESLint                |
+| **Trava de escopo**           | O refactor que ninguém pediu, de carona na correção                                                                  | `check-scope`: recusa numa execução ai-driven, avisa num ciclo guiado |
+| **Bloqueio avisado**          | Um contorno inventado em silêncio, no lugar de uma pergunta em voz alta                                              | orientação                                                            |
+| **Circuit Breaker**           | A repetição sem fim: 3 TESTs que falham, 3 erros idênticos ou 3 turnos sem progresso, e o agente para                | orientação; um hook Stop pode limitar as continuações                 |
+| **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                                       | o hook `git-guard` e uma permissão `ask`, se configurada              |
+| **Evidência**                 | Uma afirmação sobre o seu código feita de memória, e não de um arquivo que ele leu                                   | orientação; `check-citations` confere se um `file:line` citado existe |
 
 O `init` não liga o `git-guard`, o `check-scope` nem a permissão. A receita está em [`tooling/README.md`](../../src/assets/tooling/README.md), instalado como `.ai/kit/tooling/README.md`.
 

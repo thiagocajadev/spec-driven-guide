@@ -334,9 +334,10 @@ async function askAgent({ projectRoot, message, sessionId, model, budgetUsd }) {
 
 /**
  * why: `--restricted` loads no context file, so the agent would never see the
- * kit, and the project's `AGENTS.md` goes in by hand. Dropping the flag is no
- * way out: the temporary folder sits inside the home folder, whose
- * `.claude/CLAUDE.md` then loads and hides `AGENTS.md`.
+ * kit, and the project's `AGENTS.md` goes in by hand. Replacing the flag
+ * with `--setting-sources project` is no way out: the temporary folder sits
+ * inside the home folder, whose `.claude/CLAUDE.md` then loads as a project
+ * file and hides `AGENTS.md` (`docs/reference/HARNESSES.md`).
  */
 function buildAgentArguments({ message, sessionId, model, budgetUsd }) {
   const resumeArguments = sessionId === "" ? [] : ["--resume", sessionId];

@@ -17,7 +17,6 @@
     "review": "node src/engine/bin/maintenance/review-bundle.mjs",
     "bump": "node src/assets/tooling/scripts/bump.mjs",
     "clear": "node src/engine/bin/maintenance/clear-bundle.mjs",
-    "prune": "node src/assets/tooling/scripts/prune-backlog.mjs",
     "test": "node --test \"src/engine/**/*.test.mjs\" \"src/assets/tooling/**/*.test.mjs\" \"scripts/**/*.test.mjs\" \"tests/**/*.test.mjs\"",
     "test:watch": "node --test --watch \"src/engine/**/*.test.mjs\" \"src/assets/tooling/**/*.test.mjs\" \"scripts/**/*.test.mjs\" \"tests/**/*.test.mjs\"",
     "ssot": "node --test src/engine/lib/domain/canon-agreement.test.mjs src/engine/lib/domain/canon-copies.test.mjs src/engine/lib/domain/skill-frontmatter.test.mjs src/engine/lib/domain/skill-content.test.mjs src/engine/lib/domain/instruction-assembler.test.mjs src/engine/config/governance.test.mjs src/assets/tooling/agents/reviewer-agents.test.mjs src/engine/lib/domain/context-budget.test.mjs src/assets/tooling/scripts/version-table.test.mjs src/assets/tooling/github-actions/release-config.test.mjs src/assets/tooling/gitignore/gitignore-sample.test.mjs src/assets/tooling/line-endings/line-endings-sample.test.mjs && node src/engine/bin/index.mjs audit --skip-hygiene",

@@ -31,7 +31,7 @@ git add .ai/kit .gitignore .ai/.sdg-manifest.json AGENTS.md
 git commit -m "chore: update spec-driven-guide to v12"
 ```
 
-A project with the `AGENTS.sdg.md` sidecar adds that file instead of `AGENTS.md`.
+A project with the `AGENTS.sdg.md` sidecar adds that file instead of `AGENTS.md`. Run `git status` and add what else the update wrote: `.gitattributes`, `.editorconfig` and the `eol` line of `.ai/backlog/context.md` when the project declared no line ending, and `scripts/bump.mjs`, `package.json` and `.husky/pre-push` where the bump is installed.
 
 4. Tell the rest of the team. A clone that held a v11 kit keeps files the v12 tree does not carry, and they are no longer ignored, so `git status` lists them and the audit fails Kit Sync. After pulling the update commit, each developer runs `git clean -fd .ai/kit`, or `restore` at the pinned version. The agent's `git-guard` refuses `git clean -f`, so it is the developer's command. A branch cut before the update commit loses the kit on checkout: rebase it onto the update commit, or merge that commit in, before it is pushed.
 5. Drop `restore` from any CI job or onboarding note that ran it after a clone.
@@ -57,6 +57,6 @@ A CLI at another version compares the kit with the manifest only, and the summar
 What is left:
 
 - A pull request that moves the pin forward to another real release from v12 on passes when its kit matches that release, since `kit-audit.yml` then audits with the release the pull request names and announces the move. A move back, or to a release before v12, fails. The change shows in the manifest's diff, where a `CODEOWNERS` entry puts it in front of an owner.
-- A kit file is compared by its text, so a change of line endings alone passes. A Windows checkout with `core.autocrlf` makes that change on every file, and it leaves what the file says untouched.
+- A kit file is compared by its text, so a change of line endings alone passes. A Windows checkout with `core.autocrlf` makes that change on every file of a project whose `.gitattributes` declares no ending, and it leaves what the file says untouched.
 - A compromised release on npm is a release like any other to this check. The cooldown of `update --auto` (`COOLDOWN_DAYS` in `.ai/kit/tooling/scripts/auto-update-policy.mjs`) and the kit's diff in the update's pull request are what stand in front of it.
 - The developer's machine, the git host and the agent's harness are outside what the audit can see.

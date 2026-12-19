@@ -33,7 +33,7 @@ Um bug urgente no login segue pela Spec Lane, porque a correção mexe com auten
 npx spec-driven-guide
 ```
 
-Você precisa de um **Node.js LTS** atual. Um agente pode rodar `npx spec-driven-guide init --quick`, que não faz perguntas. [Quick Setup](reference/CHEATSHEET.md#quick-setup) lista todas as flags.
+Você precisa de um **Node.js LTS** atual. Um agente pode rodar `npx spec-driven-guide init --quick`, que não faz perguntas. [Quick Setup](reference/CHEATSHEET.md#quick-setup) lista as flags de instalação.
 
 Depois, abra o chat do agente e escreva `land: <sua visão>`. Funciona com qualquer harness que leia o `AGENTS.md`, como Claude Code, Codex e Antigravity. [Harnesses](reference/HARNESSES.md) lista os confirmados.
 
@@ -59,21 +59,21 @@ Se é a sua primeira vez aqui, leia de cima para baixo: cada tópico traz um exe
 <details>
 <summary><strong>Conceitos fundamentais</strong></summary>
 
-| Conceito    | O que é                                                                          |
-| :---------- | :------------------------------------------------------------------------------- |
-| **Ciclo**   | Uma unidade de trabalho, aberta por um prefixo como `feat:` e fechada por `end:` |
-| **Fase**    | Um dos cinco passos do ciclo: SPEC, PLAN, CODE, TEST, END                        |
-| **Skill**   | Um conjunto de regras sobre um assunto, carregado só quando o ciclo precisa      |
-| **Flavor**  | O formato arquitetural do projeto, escolhido na instalação                       |
-| **Kit**     | `.ai/kit/`, as instruções que o CLI instala                                      |
-| **Backlog** | `.ai/backlog/`, o que você e o agente escrevem sobre o projeto                   |
-| **Harness** | A ferramenta que roda o agente, como Claude Code ou Codex                        |
+| Conceito    | O que é                                                                                                                                    |
+| :---------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ciclo**   | Uma unidade de trabalho, nomeada por um prefixo como `feat:`. Na Spec Lane, `end:` fecha o ciclo, e a Fast Lane fecha com o próprio commit |
+| **Fase**    | Um dos cinco passos do ciclo: SPEC, PLAN, CODE, TEST, END                                                                                  |
+| **Skill**   | Um conjunto de regras sobre um assunto, carregado só quando o ciclo precisa                                                                |
+| **Flavor**  | O formato arquitetural do projeto, escolhido na instalação                                                                                 |
+| **Kit**     | `.ai/kit/`, as instruções que o CLI instala                                                                                                |
+| **Backlog** | `.ai/backlog/`, o que você e o agente escrevem sobre o projeto                                                                             |
+| **Harness** | A ferramenta que roda o agente, como Claude Code ou Codex                                                                                  |
 
 </details>
 
 ## Comece por um prefixo
 
-Escreva para o agente como você escreve uma **mensagem de commit**. O prefixo diz qual ciclo abrir.
+Escreva para o agente como você escreve uma **mensagem de commit**. O prefixo diz qual ciclo abrir. Sem prefixo, o agente escolhe um e mostra a escolha no banner, e você corrige na primeira parada.
 
 | Você digita | O que volta                                                                |
 | :---------- | :------------------------------------------------------------------------- |
@@ -169,7 +169,7 @@ Cadija   Refresh token: não conferi, então vai como não verificado
 
 Alguns guardrails são texto que o agente segue. Outros são checagens que recusam, como o `audit` e os hooks de git que você decide ligar.
 
-**Saiba mais:** [Os dez guardrails, e o que garante cada um](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
+**Saiba mais:** [Os guardrails, e o que garante cada um](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
 
 ## O que é instalado
 
@@ -181,7 +181,7 @@ seu-projeto/
     └── backlog/    o que você e o agente escrevem sobre o projeto
 ```
 
-O agente lê o `AGENTS.md` e o resumo do projeto em toda sessão, e carrega o resto quando um ciclo precisa. Você commita junto com o projeto, menos dois arquivos locais, então um clone funciona sem instalar nada.
+O agente lê o `AGENTS.md`, o resumo do projeto, a stack e o arquivo da sessão em toda sessão, e carrega o resto quando um ciclo precisa. Você commita junto com o projeto, menos dois arquivos locais, então um clone funciona sem instalar nada.
 
 > [!WARNING]
 > Uma edição dentro de `.ai/kit/` se perde na próxima instalação. Escreva as suas regras em `## Decisions`, no `.ai/backlog/context.md`.
@@ -222,7 +222,7 @@ Comece pela [Referência Rápida](reference/CHEATSHEET.md), com todas as flags e
 - [Avaliação do revisor](reference/REVIEWER-EVAL.md): como o revisor de contexto limpo foi testado contra defeitos plantados, e quanto custa uma revisão
 - [Avaliação da auditoria](reference/AUDIT-EVAL.md): os briefs que auditam o canon contra as cópias, como uma rodada é pontuada, e quando ela vale o custo
 - [Avaliação do kit](reference/CANON-EVAL.md): o que um agente sem tela entrega em cada versão do kit, cenário por cenário, e quanto custa uma rodada
-- [Pesquisa anti-slop](research/ANTI-SLOP-SURVEY.md): o que existe de orientação e ferramenta publicada contra o slop de IA, o que o kit já aplica disso, e as lacunas que foram para o backlog
+- [Pesquisa anti-slop](research/ANTI-SLOP-SURVEY.md): o que existe de orientação e ferramenta publicada contra o slop de IA, o que o kit já aplicava disso na época, e as lacunas encontradas
 - [Créditos e Filosofias](reference/REFERENCES.md): influências do projeto e créditos de pesquisa
 
 </details>

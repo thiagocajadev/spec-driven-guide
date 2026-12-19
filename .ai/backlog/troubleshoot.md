@@ -4,6 +4,14 @@
 
 ## Failure Records (RCA)
 
+- **2026-12-19 `update --auto` left line-ending files out of its rollback**:
+  - **Issue**: After a rollback, `.gitattributes`, `.editorconfig` and the `eol` line of `context.md` kept what the failed update wrote, and an uncommitted edit in them did not hold an update back.
+  - **Root Cause**: 12.1.0 gave `init` and `update` three more files to write, and `INSTALL_WRITTEN_PATHS`, the list behind both the clean-tree check and the snapshot, was not extended.
+  - **Gotcha**: The rollback tests compared the whole tree, but their fake install wrote only the kit and the manifest, so they could not see it. A documentation check did.
+  - **Fix**: RESOLVED. The list names the three files.
+  - **Pinned by**: `src/engine/bin/lifecycle/update-bundle.test.mjs`, "puts the line-ending files back when a check starts failing"; `src/assets/tooling/scripts/auto-update-policy.test.mjs`, "asks git about the line-ending files an install writes".
+  - **Files**: `src/assets/tooling/scripts/auto-update-policy.mjs`, `src/engine/bin/lifecycle/update-bundle.mjs`
+
 - **2026-12-16 The test suite left 38 temporary folders behind on every run**:
   - **Issue**: With `TEMP` and `TMP` pointed at an empty folder, one run of the suite left 38 folders there, from seven test files and from the git fixture copies of `check-scope.test.mjs`.
   - **Root Cause**: Each file made its folders with `mkdtempSync` and removed them only on some paths, four of the seven never; a fixture copy handed to a test had no owner that removed it.

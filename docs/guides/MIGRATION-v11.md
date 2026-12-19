@@ -13,13 +13,13 @@ v11 stops writing `CLAUDE.md`. `AGENTS.md` is the only file the CLI puts at the 
 
 ## Why the pointer had to go
 
-Claude Code reads `AGENTS.md` only while no `CLAUDE.md` exists in the working directory or above it. Once it reads `AGENTS.md` directly, the pointer stops helping and starts deciding: any `CLAUDE.md` takes precedence, so the one file SDG wrote to reach Claude Code became the file standing between them.
+Claude Code reads `AGENTS.md` only while no `CLAUDE.md` exists in the working directory or above it. Once it reads `AGENTS.md` directly, the pointer stops helping and starts deciding: any `CLAUDE.md` in the project or above it takes precedence, so the one file SDG wrote to reach Claude Code became the file standing between them.
 
 ## Steps
 
 1. Run `npx spec-driven-guide@latest init`. The pointer is removed and reported.
 2. If you keep a `CLAUDE.md` of your own, make `@AGENTS.md` its first line. `init` names this case.
-3. Commit `.gitignore` and `.ai/.sdg-manifest.json`, which the install rewrites.
+3. Commit what the install wrote: `AGENTS.md`, `.gitignore`, `.ai/.sdg-manifest.json` and `.ai/kit/`, which is committed since v12 ([MIGRATION-v12.md](MIGRATION-v12.md)).
 
 ## If your Claude Code cannot read `AGENTS.md`
 

@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **A change to the kit can now be scored by what the agent delivers.** The byte ceilings said how much text the agent loads, and nothing said whether the text helps. `npm run eval:canon`, in this repository, plays six fixed requests with a headless Claude Code and grades the files, the commits and the reply.
-  - **First score**: 10 of 12 runs passed, for 0.78 USD at list price. With no prefix in the request, the agent guessed one instead of asking.
+  - **Score**: 10 of 12 runs passed in the first round, and 12 of 12 with the kit of this release, for 0.80 USD at list price.
   - **Billing**: it runs only on a Claude subscription and passes no API key on.
   - **Method and scores**: [Canon evaluation](docs/reference/CANON-EVAL.md).
 
@@ -25,6 +25,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Install**: `claude plugin marketplace add thiagocajadev/spec-driven-guide`, then `claude plugin install fast-lane@spec-driven-guide`.
   - **One source**: `npm run build:plugin` writes the skill from `fast-lane.md`, and a test fails when the two differ.
 
+### Changed
+
+- **A request with no prefix goes straight to its first stop.** The router told the agent to ask which prefix you meant, and in every measured run it picked one instead. Now the rule says so: the agent picks the prefix that fits and names it in the banner, and you correct it at the BRIEF or the SPEC. In doubt, it asks.
+
+### Removed
+
+- **The kit no longer carries a SQLFluff config.** It needed Python and a setup by hand, and part of its keys were not ones SQLFluff documents. `sql-style.md` keeps the same rules, and the agent follows them when it writes SQL.
+  - **Your projects**: a `.sqlfluff` you copied to your root stays yours, and the kit no longer maintains it.
+
+- **`prune-backlog.mjs` is gone.** It trimmed the `## Done` list of `tasks.md`, which END stopped writing. Delete a list an older release left behind by hand.
+  - **Your projects**: if your `package.json` has a script that calls it, such as `prune:backlog`, remove that line.
+
 ### Fixed
 
 - **The npm page shows the English README on every publish.** npm shows the first root file that matches `README.*`, which was the Portuguese one, so each release needed a package built by hand. The Portuguese README now lives in `docs/README.pt-BR.md`, and a plain `npm publish` shows the right page.
@@ -32,6 +44,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Your projects**: `writing-readme.md` tells the agent to keep translations in `docs/` when the project publishes on npm.
 
 - **The concept guide has a Portuguese version.** The guardrails table had left the READMEs for a guide that existed only in English, so a Portuguese reader lost it. `docs/concepts/SPEC-DRIVEN-GUIDE.pt-BR.md` carries the whole guide, and the Portuguese README links to it. A test fails when only one of the two changes its sections, names or numbers.
+
+- **`update --auto` protects every file it writes.** An install can write `.gitattributes`, `.editorconfig` and the `eol` line of `.ai/backlog/context.md`, and the list of protected files left the three out. An uncommitted edit in one of them did not hold the update back, and a rollback did not restore it.
+
+- **Every page of the documentation was checked against the code.** The ESLint recipe in `tooling/README.md` failed as written, because its import lacked the `./`.
+  - **Tooling**: the copied `pre-commit` was called inert, and it refuses a credential or an unknown dependency from the first commit.
+  - **Quick reference**: `audit --require` was missing, and `clear` now says it removes your backlog.
+  - **Migrations**: the v8, v10 and v11 guides now say that the kit is committed since v12, and the v12 guide names every file to add.
+  - **Roadmap**: it stopped at v11.4 and now reaches v12.
 
 - **The harness page says when a personal `CLAUDE.md` hides `AGENTS.md`.** With the default settings of Claude Code it does not. It does in a project below the home folder started with `--setting-sources project`, and [the page](docs/reference/HARNESSES.md#a-personal-claudemd-in-claude-code) gives the flag that avoids it.
 

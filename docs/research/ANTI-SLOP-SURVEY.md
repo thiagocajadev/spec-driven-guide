@@ -83,8 +83,8 @@ reads; **partial** means enforced for part of the risk.
 
 ## Gaps, security first
 
-Each gap is an item in `.ai/backlog/tasks.md`, which holds its reason and its done condition; this
-list only names them. None was fixed here.
+The gaps as the survey found them. Each one became an item in `.ai/backlog/tasks.md`, and the
+changelog records what was done about it. None was fixed here.
 
 1. **A dependency nobody verified**: no check reads a package added in a diff (OWASP LLM05, LLM09).
 2. **A secret in a commit**: nothing reads staged content for credentials (GitHub push protection).

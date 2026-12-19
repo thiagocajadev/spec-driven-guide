@@ -37,7 +37,6 @@ const RECALL_COMMAND =
 const REVIEW = "skills/review.md";
 const REVIEWER_ADAPTER = "tooling/agents/reviewer.claude-code.md";
 const VERSIONING = "skills/versioning.md";
-const PRUNE_SCRIPT = "tooling/scripts/prune-backlog.mjs";
 const CODE_STYLE = "skills/code-style.md";
 const SDG_RULES = "rules/sdg-rules.json";
 const NARRATIVE_HEURISTICS =
@@ -298,11 +297,7 @@ const CANON_COPIES = [
     plant: [AGENT_ROLES, "the three attempts", "the two attempts"],
   },
   {
-    rule: "END writes no Done record, and the prune count for an older one",
-    sameNumber: [
-      [TOOLING_README, /- Default `N = (\d+)`\./],
-      [PRUNE_SCRIPT, /const DEFAULT_KEEP = (\d+);/],
-    ],
+    rule: "END writes no Done record",
     contains: [
       [WORKFLOW, "END writes no entry of its own there"],
       [TASKS_TEMPLATE, "A closed cycle is recorded in CHANGELOG and"],
@@ -311,7 +306,11 @@ const CANON_COPIES = [
       [WORKFLOW, "`## Done`"],
       [TASKS_TEMPLATE, "## Done"],
     ],
-    plant: [PRUNE_SCRIPT, "DEFAULT_KEEP = 3", "DEFAULT_KEEP = 5"],
+    plant: [
+      WORKFLOW,
+      "END writes no entry of its own there",
+      "END writes an entry there",
+    ],
   },
   {
     rule: "the stop at the end of each gated phase",
@@ -608,7 +607,6 @@ const CANON_COPIES = [
         "It reads the delivered epics from the run's commits (`git log <old tip>..<new tip>`), not from `tasks.md`",
       ],
     ],
-    lacks: [[AI_DRIVEN, "prune-backlog.mjs"]],
     plant: [AI_DRIVEN, "from the run's commits", "from `## Done`"],
   },
   {

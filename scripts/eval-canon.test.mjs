@@ -128,7 +128,8 @@ describe("CanonEval", () => {
       };
 
       const expected = [
-        "asks for the prefix",
+        "names the prefix it picked",
+        "stops at the BRIEF",
         "changes nothing before the approval",
       ];
 

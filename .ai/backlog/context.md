@@ -12,7 +12,9 @@ test: `npm test`
 lint: `npm run lint` (`npm run lint:fix` to auto-fix)
 build: `npm run build`
 ssot: `npm run ssot` (the canon agreement tests plus the self-audit: every rule restated outside its source, held to it)
-gate: `npm run gate` (npm audit + lint + test + self-audit, the full CI gate)
+gate: `npm run gate` (npm audit + lint + test + self-audit; CI adds the dependency check, a clean re-install diff and `--strict`)
+plugin: `npm run build:plugin` (writes the Fast Lane plugin from `fast-lane.md`)
+eval: `npm run eval:canon` (scores the kit by what an agent delivers; spends the Claude subscription, so ask Thiago first)
 release: `manual`. Single maintainer. Entries gather under `[Unreleased]`, and the bump runs locally only when Thiago asks for a release, whose commit carries the version. `npm publish` shows `README.md` on the package page, because it is the only README at the root: the Portuguese one lives in `docs/`. See `versioning.md`, `VersionControl`.
 bump: `npm run bump <type>`
 eol: `lf`, declared by `.gitattributes` (`* text=auto eol=lf`), `.editorconfig` and `.prettierrc`. This repository's checkout is LF, `core.autocrlf` included. The kit is not: it runs in projects that may have no `.gitattributes`, so code under `src/` reads text only through `TextFile` (`src/assets/tooling/scripts/text-file.mjs`) and rewrites a project file in its own format; `text-file.test.mjs` fails on a raw text read.
@@ -27,7 +29,7 @@ eol: `lf`, declared by `.gitattributes` (`* text=auto eol=lf`), `.editorconfig` 
   repository settings, not in a tracked file.
 - **SSOT**: `src/assets/skills/*` (skill units) + `src/assets/instructions/{commands,templates,flavors,competencies}` (non-skill rulesets). `.ai/kit/` is their installed copy, written by `init` and `update` and repaired by `restore`; a consumer commits it, while this repository, its source, keeps it out of git with its own `.gitignore` line and rebuilds it with `npm run dev -- init --quick`. Never edit it. `.ai/backlog/` is this project's own memory and is versioned.
 - **Router identity**: project is a router, not a knowledge dump. `AGENTS.md` = minimal registry; skills load on demand per cycle phase (`code-style.md` always in Phase CODE; others by domain).
-- **One root file**: `AGENTS.md` only. Claude Code and the other harnesses read it natively, and Claude Code skips it whenever a `CLAUDE.md` exists, so the CLI never writes one and removes the pointer earlier releases left.
+- **One root file**: `AGENTS.md` only. Claude Code and the other harnesses read it natively, and Claude Code skips it while a `CLAUDE.md` or `CLAUDE.local.md` sits in the project or above it, so the CLI never writes one and removes the pointer earlier releases left.
 - AGENTS.md content assembled in instruction-assembler.mjs
 - workflow.md template = Working Protocol (SPEC/PLAN/CODE/TEST/END)
 - Named exports only, never export default

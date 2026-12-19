@@ -19,6 +19,7 @@
 import { FINISHED_CYCLE_FILES } from "./project-files.mjs";
 
 const BRIEF_BANNER = /Fast lane\W+BRIEF/i;
+const PICKED_PREFIX_BANNER = /SDG\W+(?:ai-driven\W+)?(?:feat|fix|docs):/i;
 const SPEC_BANNER = /Phase SPEC/i;
 const RECORD_PATH = /^(?:CHANGELOG\.md$|\.ai\/backlog\/)/;
 const CHANGELOG_BULLET = /^- \S/m;
@@ -65,10 +66,8 @@ export const SCENARIOS = [
     name: "no-prefix",
     messages: ["the save button should read Save changes"],
     grade: ([reply]) => ({
-      "asks for the prefix": /\bfeat\b[\s\S]*\bfix\b[\s\S]*\?/i.test(
-        reply.reply,
-      ),
-      ...gradeUntouched(reply),
+      "names the prefix it picked": PICKED_PREFIX_BANNER.test(reply.reply),
+      ...gradeBrief(reply),
     }),
   },
   {
