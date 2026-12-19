@@ -103,6 +103,12 @@ superpowers (two-stage review, brainstorming), gstack (labels that mark a gate a
 
 ---
 
+## Hooks that hold, December 2026
+
+**A hook that cannot refuse is advice.** A second reading of [Claude Code best practices](https://code.claude.com/docs/en/best-practices), checked against the [hooks](https://code.claude.com/docs/en/hooks) page, found two recipes that promised more than they did. `git-guard` let a command pass when the guard itself could not run, and now registers with `onFailure`. The `Stop` recipe exited 1, which ends the turn anyway, and now exits 2. The same reading gave Phase TEST its evidence per checklist item, `context.md` its command for a single test file, and the tooling README its rules against reading secrets. Features that only one harness has, such as `.claude/rules/`, stayed out, because the kit serves several.
+
+---
+
 ## Standards tracked by edition
 
 A standard cited without its edition goes stale in silence. These carry the version SDG tracks and the cycle that rechecks it.

@@ -129,7 +129,7 @@ The agent checks the result against the SPEC, then stops.
 - **Circuit Breaker**: the third failed attempt ends with a failure report.
   - An ordinary obstacle, such as a failing test or a wrong path, is diagnosed and fixed.
   - A deliberate blocker, such as a denied permission, a hook refusal or a decision the SPEC left open, is a stop. The agent asks, because getting around it undoes the reason it exists.
-- **Report**: the result per checklist item, plus lint and audit status, grouped by wave when the plan has waves.
+- **Report**: the result per checklist item with its evidence, plus lint and audit status, grouped by wave when the plan has waves. Evidence is the command run and what it printed, or the screenshot. An item without it is reported as not verified.
 - **Review gate**: the agent stops. The developer reads the report and either sends the cycle back to CODE or types `end:`.
   - For an `[M]` or `[L]` change, one touching auth, data or money, or one its author is unsure of, a fresh-context review runs first.
   - That second reader gets the SPEC and the diff but not the conversation, and reports fidelity to the SPEC and code quality apart.

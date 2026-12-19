@@ -129,7 +129,7 @@ O agente confere o resultado contra a SPEC, e depois para.
 - **Circuit Breaker**: a terceira tentativa que falha termina num relatório de falha.
   - Um obstáculo comum, como um teste que falha ou um caminho errado, é diagnosticado e corrigido.
   - Um bloqueio proposital, como uma permissão negada, a recusa de um hook ou uma decisão que a SPEC deixou aberta, é uma parada. O agente pergunta, porque contornar o bloqueio desfaz o motivo de ele existir.
-- **Relatório**: o resultado de cada item do checklist, mais o estado do lint e do audit, agrupado por onda quando o plano tem ondas.
+- **Relatório**: o resultado de cada item do checklist com a evidência, mais o estado do lint e do audit, agrupado por onda quando o plano tem ondas. Evidência é o comando rodado e o que ele imprimiu, ou a captura de tela. Um item sem ela é relatado como não verificado.
 - **Parada para revisão**: o agente para. O desenvolvedor lê o relatório e manda o ciclo de volta ao CODE ou digita `end:`.
   - Uma revisão de contexto limpo roda antes em três casos: a mudança é `[M]` ou `[L]`, mexe com autenticação, dados ou dinheiro, ou deixa o autor em dúvida.
   - Esse segundo leitor recebe a SPEC e o diff, mas não a conversa, e relata em separado a fidelidade à SPEC e a qualidade do código.

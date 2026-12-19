@@ -9,6 +9,7 @@ entry: [main entry point file]
 > Phase TEST runs these by name. Without them the agent rediscovers the build on every cycle.
 
 test: [command that runs the full suite]
+test one: [command that runs a single test file, with `<path>` where the file goes, or `none`]
 lint: [command that lints and auto-fixes]
 build: [command that produces the artifact, or `none`]
 gate: [the full CI gate, if the project has one, or `none`]

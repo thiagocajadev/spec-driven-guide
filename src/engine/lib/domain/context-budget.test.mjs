@@ -107,8 +107,12 @@ import { LoadMeasure } from "./load-measure.mjs";
  * standing approval (`context.md`, Ceilings rise with the product). The Task
  * Handoff rule of `workflow.md` caps the checkpoint and says what the new
  * session reads: 36093, rounded to the next ten.
+ *
+ * why: raised from 36100 by the hooks-that-hold run (2026-12-19), under the
+ * standing approval. The TEST report of `workflow.md` shows the evidence of
+ * each checklist item: 36238, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 36100;
+const PHASE_CODE_BUDGET_BYTES = 36240;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

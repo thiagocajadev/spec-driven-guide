@@ -9,6 +9,7 @@ entry: src/engine/bin/index.mjs
 > Phase TEST runs these by name. Without them the agent rediscovers the build on every cycle.
 
 test: `npm test`
+test one: `node --import ./tests/support/clear-git-environment.mjs --test <path>`
 lint: `npm run lint` (`npm run lint:fix` to auto-fix)
 build: `npm run build`
 ssot: `npm run ssot` (the canon agreement tests plus the self-audit: every rule restated outside its source, held to it)
