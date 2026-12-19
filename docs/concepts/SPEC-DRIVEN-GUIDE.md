@@ -299,7 +299,7 @@ The protocol guards these points of the cycle, so the developer is not the one c
 | **Commit gate**              | A commit you never approved, or a push nobody reviewed                                                         | `git-guard` hook and an `ask` permission, if set                    |
 | **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read                                | advisory; `check-citations` checks that a cited `file:line` exists  |
 
-`init` does not wire `git-guard`, `check-scope` or the permission. The recipe is in [`tooling/README.md`](../../src/assets/tooling/README.md), installed as `.ai/kit/tooling/README.md`.
+`init` does not wire `git-guard`, the commit hooks, `check-scope` or the permission. `npx spec-driven-guide hooks --yes` wires the first two, and the recipe for the rest is in [`tooling/README.md`](../../src/assets/tooling/README.md), installed as `.ai/kit/tooling/README.md`.
 
 **Evidence** answers hallucination. A statement about the repository comes from a file read this session and carries its `file:line`, or it ships marked unverified. "I did not check" is a valid answer.
 

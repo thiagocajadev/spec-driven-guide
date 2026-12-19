@@ -299,7 +299,7 @@ O protocolo protege estes pontos do ciclo, para que não seja o desenvolvedor a 
 | **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                                       | o hook `git-guard` e uma permissão `ask`, se configurada              |
 | **Evidência**                 | Uma afirmação sobre o seu código feita de memória, e não de um arquivo que ele leu                                   | orientação; `check-citations` confere se um `file:line` citado existe |
 
-O `init` não liga o `git-guard`, o `check-scope` nem a permissão. A receita está em [`tooling/README.md`](../../src/assets/tooling/README.md), instalado como `.ai/kit/tooling/README.md`.
+O `init` não liga o `git-guard`, os hooks de commit, o `check-scope` nem a permissão. `npx spec-driven-guide hooks --yes` liga os dois primeiros, e a receita do resto está em [`tooling/README.md`](../../src/assets/tooling/README.md), instalado como `.ai/kit/tooling/README.md`.
 
 A **evidência** responde à alucinação. Uma afirmação sobre o repositório vem de um arquivo lido nesta sessão e traz o `file:line` dele, ou vai marcada como não verificada. "Não conferi" é uma resposta válida.
 

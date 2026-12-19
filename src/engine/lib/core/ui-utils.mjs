@@ -314,6 +314,7 @@ function printHelp(version) {
     init         Install the instruction set (interactive or via flags)
     restore      Repair .ai/kit/ to the release the manifest pins
     update       Plan the move to this release; --yes applies it
+    hooks        Plan the wiring of git-guard and the commit hooks; --yes applies it
     clear        Remove the .ai/ folder
     audit        Detect drift and law violations
     review       Compare local rules vs source
@@ -336,6 +337,9 @@ function printHelp(version) {
     --auto               Apply a patch or minor release on its own: refuses a major, a release under 7 days old,
                          CI, SDG_AUTO_UPDATE=off, a task in progress or uncommitted install files; audits
                          before and after, and puts the old kit back if a check starts failing
+
+  Hooks Options:
+    --yes                Write the plan (without it, nothing is written); what the project already has stays
 
   Audit Options:
     --skip-hygiene       Skip lint and tests (when the caller already ran them)

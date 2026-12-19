@@ -1,0 +1,542 @@
+import { before, describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fileSystem from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+import { GitFixture } from "../../../../tests/support/git-fixture.mjs";
+import { RunProcess } from "../../../../tests/support/run-process.mjs";
+import { TemporaryDirectory } from "../../../../tests/support/temporary-directory.mjs";
+
+const { FIXTURE_GIT_ENVIRONMENT, makeTemplate, copyTemplate, runFixtureGit } =
+  GitFixture;
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const CLI_ENTRY = path.join(HERE, "..", "index.mjs");
+const SETTINGS_FILE = ".claude/settings.json";
+const PREPARE_COMMAND = "git config core.hooksPath .githooks || exit 0";
+// why: assembled here, so the scan of this repository's own commits does not read it as a credential.
+const FAKE_CREDENTIAL = ["AKIA", "IOSFODNN7", "QWERTYU"].join("");
+
+let kitProject;
+
+before(async () => {
+  kitProject = await makeTemplate();
+  await runCli(kitProject, ["init", "--quick"]);
+});
+
+async function runCli(projectDirectory, cliArguments) {
+  const outcome = await RunProcess.runProcess(
+    process.execPath,
+    [CLI_ENTRY, ...cliArguments],
+    { cwd: projectDirectory, env: FIXTURE_GIT_ENVIRONMENT },
+  );
+
+  return outcome;
+}
+
+async function wire(projectDirectory) {
+  const outcome = await runCli(projectDirectory, ["hooks", "--yes"]);
+  return outcome;
+}
+
+function makeProject(files = {}) {
+  const projectDirectory = copyTemplate(kitProject);
+  GitFixture.writeFixtureFiles(projectDirectory, files);
+  return projectDirectory;
+}
+
+function readText(projectDirectory, relativePath) {
+  const text = fileSystem.readFileSync(
+    path.join(projectDirectory, relativePath),
+    "utf8",
+  );
+
+  return text;
+}
+
+function isPresent(projectDirectory, relativePath) {
+  const exists = fileSystem.existsSync(
+    path.join(projectDirectory, relativePath),
+  );
+
+  return exists;
+}
+
+function listMissing(output, mentions) {
+  const missingMentions = mentions.filter(
+    (mention) => !output.includes(mention),
+  );
+
+  return missingMentions;
+}
+
+async function readHooksPath(projectDirectory) {
+  const outcome = await RunProcess.runProcess(
+    "git",
+    ["config", "--get", "core.hooksPath"],
+    { cwd: projectDirectory, env: FIXTURE_GIT_ENVIRONMENT },
+  );
+
+  const hooksPath = outcome.stdout.trim();
+  return hooksPath;
+}
+
+async function commit(projectDirectory, subject) {
+  const outcome = await RunProcess.runProcess(
+    "git",
+    ["commit", "--quiet", "--allow-empty", "-m", subject],
+    { cwd: projectDirectory, env: FIXTURE_GIT_ENVIRONMENT },
+  );
+
+  return outcome;
+}
+
+describe("hooks, what it writes", { concurrency: true }, () => {
+  it("prints the plan and writes nothing without --yes", async () => {
+    const projectDirectory = makeProject({ "package.json": "{}\n" });
+
+    const outcome = await runCli(projectDirectory, ["hooks"]);
+
+    const expectedState = {
+      status: 0,
+      hooksPath: "",
+      hasSettings: false,
+      hasHooks: false,
+      packageText: "{}\n",
+    };
+
+    const actualState = {
+      status: outcome.status,
+      hooksPath: await readHooksPath(projectDirectory),
+      hasSettings: isPresent(projectDirectory, SETTINGS_FILE),
+      hasHooks: isPresent(projectDirectory, ".githooks"),
+      packageText: readText(projectDirectory, "package.json"),
+    };
+
+    const expectedMentions = [
+      SETTINGS_FILE,
+      ".githooks/pre-commit",
+      ".githooks/commit-msg",
+      "git config core.hooksPath .githooks",
+      "Nothing was written.",
+    ];
+
+    const actualMentions = expectedMentions.filter((mention) =>
+      outcome.stdout.includes(mention),
+    );
+
+    assert.deepEqual(actualState, expectedState);
+    assert.deepEqual(actualMentions, expectedMentions);
+  });
+
+  it("makes git refuse a credential and an untyped subject, and accept a good commit", async () => {
+    const projectDirectory = makeProject();
+    const leakPath = path.join(projectDirectory, "leak.txt");
+
+    await wire(projectDirectory);
+
+    fileSystem.writeFileSync(leakPath, `key = ${FAKE_CREDENTIAL}\n`);
+    await runFixtureGit(projectDirectory, ["add", "leak.txt"]);
+    const leakCommit = await commit(projectDirectory, "feat: a leak");
+
+    fileSystem.writeFileSync(leakPath, "nothing secret\n");
+    await runFixtureGit(projectDirectory, ["add", "leak.txt"]);
+    const untypedCommit = await commit(projectDirectory, "some work");
+    const goodCommit = await commit(projectDirectory, "feat: some work");
+
+    const expectedStatuses = { leak: 1, untyped: 1, good: 0 };
+    const actualStatuses = {
+      leak: leakCommit.status,
+      untyped: untypedCommit.status,
+      good: goodCommit.status,
+    };
+
+    assert.deepEqual(actualStatuses, expectedStatuses);
+  });
+
+  it("registers a git-guard that refuses a push, from a subfolder too", async () => {
+    const projectDirectory = makeProject();
+
+    await wire(projectDirectory);
+
+    const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
+    const [{ matcher, hooks }] = settings.hooks.PreToolUse;
+    const [guardHook] = hooks;
+    const guardArguments = guardHook.args.map((argument) =>
+      argument.replace("${CLAUDE_PROJECT_DIR}", projectDirectory),
+    );
+
+    const guardRun = spawnSync(guardHook.command, guardArguments, {
+      cwd: path.join(projectDirectory, ".ai"),
+      encoding: "utf8",
+      input: JSON.stringify({
+        tool_name: "Bash",
+        tool_input: { command: "git push" },
+        cwd: projectDirectory,
+      }),
+    });
+
+    const expectedMatcher = "Bash|PowerShell";
+    const expectedStatus = 2;
+    const actualMatcher = matcher;
+    const actualStatus = guardRun.status;
+
+    assert.equal(actualMatcher, expectedMatcher);
+    assert.equal(actualStatus, expectedStatus);
+  });
+
+  it("adds prepare to package.json, keeps its other scripts, and changes nothing on a second run", async () => {
+    const projectDirectory = makeProject({
+      "package.json":
+        '{\n  "scripts": {\n    "build": "node build.mjs"\n  }\n}\n',
+    });
+
+    await wire(projectDirectory);
+
+    const writtenFiles = [
+      SETTINGS_FILE,
+      "package.json",
+      ".githooks/pre-commit",
+      ".githooks/commit-msg",
+    ];
+
+    const expectedTexts = writtenFiles.map((file) =>
+      readText(projectDirectory, file),
+    );
+
+    const secondRun = await wire(projectDirectory);
+
+    const expectedScripts = {
+      build: "node build.mjs",
+      prepare: PREPARE_COMMAND,
+    };
+
+    const actualScripts = JSON.parse(
+      readText(projectDirectory, "package.json"),
+    ).scripts;
+
+    const actualTexts = writtenFiles.map((file) =>
+      readText(projectDirectory, file),
+    );
+
+    const actualSaysNothingToAdd = secondRun.stdout.includes("Nothing to add.");
+
+    assert.deepEqual(actualScripts, expectedScripts);
+    assert.deepEqual(actualTexts, expectedTexts);
+    assert.ok(actualSaysNothingToAdd);
+  });
+
+  it("writes into .husky/ where husky is there, and leaves git's setting and package.json alone", async () => {
+    const packageText = '{\n  "scripts": {\n    "prepare": "husky"\n  }\n}\n';
+    const projectDirectory = makeProject({
+      "package.json": packageText,
+      ".husky/_/h": "",
+    });
+
+    await runFixtureGit(projectDirectory, [
+      "config",
+      "core.hooksPath",
+      ".husky/_",
+    ]);
+
+    await wire(projectDirectory);
+
+    const expectedState = {
+      hooksPath: ".husky/_",
+      hasHooks: [true, true],
+      hasNewFolder: false,
+      packageText,
+    };
+
+    const actualState = {
+      hooksPath: await readHooksPath(projectDirectory),
+      hasHooks: [".husky/pre-commit", ".husky/commit-msg"].map((file) =>
+        isPresent(projectDirectory, file),
+      ),
+      hasNewFolder: isPresent(projectDirectory, ".githooks"),
+      packageText: readText(projectDirectory, "package.json"),
+    };
+
+    assert.deepEqual(actualState, expectedState);
+  });
+});
+
+describe("hooks, what it leaves alone", { concurrency: true }, () => {
+  it("keeps the project's settings and adds one entry beside its own hooks", async () => {
+    const ownEntry = {
+      matcher: "Write",
+      hooks: [{ type: "command", command: "node lint.mjs" }],
+    };
+
+    const ownSettings = {
+      permissions: { deny: ["Bash(sudo:*)"] },
+      hooks: { PreToolUse: [ownEntry], Stop: [] },
+    };
+
+    const projectDirectory = makeProject({
+      [SETTINGS_FILE]: JSON.stringify(ownSettings),
+    });
+
+    await wire(projectDirectory);
+
+    const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
+    const [firstEntry, ...addedEntries] = settings.hooks.PreToolUse;
+
+    const expectedAddedCount = 1;
+    const actualAddedCount = addedEntries.length;
+    const expectedRest = {
+      permissions: ownSettings.permissions,
+      hooks: { PreToolUse: [ownEntry], Stop: [] },
+    };
+
+    const actualRest = {
+      ...settings,
+      hooks: { ...settings.hooks, PreToolUse: [firstEntry] },
+    };
+
+    assert.equal(actualAddedCount, expectedAddedCount);
+    assert.deepEqual(actualRest, expectedRest);
+  });
+
+  it("does not touch a settings file it cannot parse, and prints the entry", async () => {
+    const commentedSettings = '{\n  // ours\n  "hooks": {}\n}\n';
+    const projectDirectory = makeProject({
+      [SETTINGS_FILE]: commentedSettings,
+    });
+
+    const outcome = await wire(projectDirectory);
+
+    const actualSettings = readText(projectDirectory, SETTINGS_FILE);
+    const output = outcome.stdout;
+    const expectedMissing = [];
+    const actualMissing = [
+      ...listMissing(output, [
+        "git-guard not wired",
+        '"matcher": "Bash|PowerShell"',
+      ]),
+    ];
+
+    assert.equal(actualSettings, commentedSettings);
+    assert.deepEqual(actualMissing, expectedMissing);
+  });
+
+  it("does not touch a settings file whose PreToolUse is not a list", async () => {
+    const oddSettings = '{"hooks":{"PreToolUse":{}}}\n';
+    const projectDirectory = makeProject({ [SETTINGS_FILE]: oddSettings });
+
+    await wire(projectDirectory);
+
+    const actualSettings = readText(projectDirectory, SETTINGS_FILE);
+
+    assert.equal(actualSettings, oddSettings);
+  });
+
+  it("sees a git-guard registered in the personal settings", async () => {
+    const localSettings = {
+      hooks: {
+        PreToolUse: [
+          {
+            matcher: "Bash",
+            hooks: [
+              {
+                type: "command",
+                command: "node .ai/kit/tooling/hooks/git-guard.mjs",
+              },
+            ],
+          },
+        ],
+      },
+    };
+
+    const projectDirectory = makeProject({
+      ".claude/settings.local.json": JSON.stringify(localSettings),
+    });
+
+    await wire(projectDirectory);
+
+    const expectedHasSettings = false;
+    const actualHasSettings = isPresent(projectDirectory, SETTINGS_FILE);
+
+    assert.equal(actualHasSettings, expectedHasSettings);
+  });
+
+  it("keeps the project's own hook and prepare script, and prints the lines to add", async () => {
+    const ownHook = "#!/usr/bin/env sh\nlint-staged\n";
+    const projectDirectory = makeProject({ ".husky/pre-commit": ownHook });
+
+    const outcome = await wire(projectDirectory);
+
+    const ownPrepare = '{"scripts":{"prepare":"node setup.mjs"}}\n';
+    const preparedProject = makeProject({ "package.json": ownPrepare });
+    const preparedOutcome = await wire(preparedProject);
+
+    const actualHook = readText(projectDirectory, ".husky/pre-commit");
+    const actualPackage = readText(preparedProject, "package.json");
+    const hookOutput = outcome.stdout;
+    const prepareOutput = preparedOutcome.stdout;
+    const expectedMissing = [];
+    const actualMissing = [
+      ...listMissing(hookOutput, [
+        "sh .ai/kit/tooling/husky/pre-commit || exit 1",
+      ]),
+      ...listMissing(prepareOutput, ['has its own "prepare" script']),
+    ];
+
+    assert.equal(actualHook, ownHook);
+    assert.equal(actualPackage, ownPrepare);
+
+    assert.deepEqual(actualMissing, expectedMissing);
+  });
+
+  it("reads a copied hook as wired, and a commented call as not", async () => {
+    const copiedHook =
+      "#!/usr/bin/env sh\nnode .ai/kit/tooling/scripts/check-secrets.mjs || exit 1\n";
+
+    const commentedHook =
+      "#!/usr/bin/env sh\n# sh .ai/kit/tooling/husky/commit-msg\n";
+
+    const projectDirectory = makeProject({
+      ".husky/pre-commit": copiedHook,
+      ".husky/commit-msg": commentedHook,
+    });
+
+    const outcome = await wire(projectDirectory);
+
+    const output = outcome.stdout;
+
+    const expectedMissing = [];
+    const actualMissing = [
+      ...listMissing(output, [
+        ".husky/pre-commit already runs",
+        ".husky/commit-msg is yours",
+      ]),
+    ];
+
+    assert.deepEqual(actualMissing, expectedMissing);
+  });
+});
+
+describe("hooks, when it does not wire", { concurrency: true }, () => {
+  it("refuses outside a git repository, and without the kit", async () => {
+    const plainProject = TemporaryDirectory.make("sdg-hooks-");
+    fileSystem.cpSync(
+      path.join(kitProject, ".ai"),
+      path.join(plainProject, ".ai"),
+      { recursive: true },
+    );
+
+    const bareRepository = await makeTemplate();
+
+    const plainOutcome = await wire(plainProject);
+    const bareOutcome = await wire(bareRepository);
+
+    const expectedStatuses = [1, 1];
+    const actualStatuses = [plainOutcome.status, bareOutcome.status];
+    const plainOutput = plainOutcome.stdout;
+    const bareOutput = bareOutcome.stdout;
+    const expectedMissing = [];
+    const actualMissing = [
+      ...listMissing(plainOutput, ["not a git repository"]),
+      ...listMissing(bareOutput, ["the kit is not installed"]),
+    ];
+
+    assert.deepEqual(actualStatuses, expectedStatuses);
+    assert.deepEqual(actualMissing, expectedMissing);
+  });
+
+  it("leaves git's setting alone while .git/hooks or an unread .githooks/ holds a hook", async () => {
+    const runningProject = makeProject({
+      ".git/hooks/pre-push": "#!/usr/bin/env sh\n",
+    });
+
+    const dormantProject = makeProject({
+      ".githooks/pre-push": "#!/usr/bin/env sh\n",
+    });
+
+    const runningOutcome = await wire(runningProject);
+    const dormantOutcome = await wire(dormantProject);
+
+    const expectedHooksPaths = ["", ""];
+    const actualHooksPaths = [
+      await readHooksPath(runningProject),
+      await readHooksPath(dormantProject),
+    ];
+
+    const runningOutput = runningOutcome.stdout;
+    const dormantOutput = dormantOutcome.stdout;
+    const expectedMissing = [];
+    const actualMissing = [
+      ...listMissing(runningOutput, ["already runs pre-push"]),
+      ...listMissing(dormantOutput, ["git does not read it"]),
+    ];
+
+    assert.deepEqual(actualHooksPaths, expectedHooksPaths);
+    assert.deepEqual(actualMissing, expectedMissing);
+  });
+
+  it("writes no hook outside the project: a foreign hooks path, or a kit below the git root", async () => {
+    const foreignFolder = TemporaryDirectory.make("sdg-hooks-foreign-");
+    const foreignProject = makeProject();
+    await runFixtureGit(foreignProject, [
+      "config",
+      "core.hooksPath",
+      foreignFolder,
+    ]);
+
+    const parentRepository = await makeTemplate();
+    const nestedProject = path.join(parentRepository, "app");
+    fileSystem.cpSync(
+      path.join(kitProject, ".ai"),
+      path.join(nestedProject, ".ai"),
+      { recursive: true },
+    );
+
+    const foreignOutcome = await wire(foreignProject);
+    const nestedOutcome = await wire(nestedProject);
+
+    const expectedForeignFiles = [];
+    const actualForeignFiles = fileSystem.readdirSync(foreignFolder);
+    const foreignOutput = foreignOutcome.stdout;
+    const nestedOutput = nestedOutcome.stdout;
+    const expectedMissing = [];
+    const actualMissing = [
+      ...listMissing(foreignOutput, ["does not version"]),
+      ...listMissing(nestedOutput, ["in a folder below it"]),
+    ];
+
+    assert.deepEqual(actualForeignFiles, expectedForeignFiles);
+    assert.deepEqual(actualMissing, expectedMissing);
+  });
+
+  it("writes nothing through a link that leads outside the project", async () => {
+    const outsideFolder = TemporaryDirectory.make("sdg-hooks-outside-");
+    const projectDirectory = makeProject();
+
+    // why: a junction needs no privilege on Windows, and elsewhere the type is ignored.
+    for (const linkName of [".claude", ".husky"]) {
+      fileSystem.symlinkSync(
+        outsideFolder,
+        path.join(projectDirectory, linkName),
+        "junction",
+      );
+    }
+
+    const outcome = await wire(projectDirectory);
+
+    const expectedOutsideFiles = [];
+    const actualOutsideFiles = fileSystem.readdirSync(outsideFolder);
+    const output = outcome.stdout;
+    const expectedMissing = [];
+    const actualMissing = [
+      ...listMissing(output, [
+        "leads outside the project",
+        "Commit hooks not wired",
+      ]),
+    ];
+
+    assert.deepEqual(actualOutsideFiles, expectedOutsideFiles);
+    assert.deepEqual(actualMissing, expectedMissing);
+  });
+});

@@ -117,6 +117,8 @@ npx spec-driven-guide update     # Print the update plan and write nothing: the 
 npx spec-driven-guide update --yes  # Apply that plan with the manifest's selections, then run the audit
 npx spec-driven-guide@<version> update --auto  # Apply a patch or minor on its own: refuses unless the policy allows it,
                                  # audits before and after, and puts the old kit back if the audit gets worse
+npx spec-driven-guide hooks      # Print the plan to wire git-guard and the commit hooks, and write nothing
+npx spec-driven-guide hooks --yes  # Write it; what the project already has stays
 npx spec-driven-guide narrative  # Check the changelog narrative on its own
 npx spec-driven-guide clear      # Remove .ai/, your backlog included, and the router (AGENTS.md or AGENTS.sdg.md)
 ```

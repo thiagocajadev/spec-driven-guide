@@ -688,7 +688,30 @@ export default [
 
 Or ask your agent: "wire the SDG ESLint rules into my eslint.config.mjs."
 
-### Activate husky hooks
+### Activate the commit hooks
+
+One command wires them, together with `git-guard`:
+
+```
+npx spec-driven-guide hooks         # prints the plan and writes nothing
+npx spec-driven-guide hooks --yes   # writes it
+```
+
+- **Where they go**: `.husky/` where the project uses husky, else the folder
+  `core.hooksPath` names, else a new `.githooks/`, with no dependency to
+  install. Each file calls the kit's hook, so an update of the kit reaches it.
+- **Other clones**: `core.hooksPath` belongs to one clone. With a new
+  `.githooks/`, the command adds a `prepare` script to `package.json`, which
+  npm runs on install. With no `package.json`, each clone runs
+  `git config core.hooksPath .githooks` once.
+- **What you already have stays**: a hook file, a `prepare` script or a
+  settings file it cannot parse is left as it is, and the command prints the
+  line to add. It wires no commit hook when `.git/hooks` already runs one, or
+  when the kit sits below the root of the repository.
+- **To undo it**: delete the files it wrote, the `PreToolUse` entry and the
+  `prepare` script, and run `git config --unset core.hooksPath`.
+
+By hand, with husky:
 
 ```
 npm install --save-dev husky
@@ -942,6 +965,10 @@ Or ask your agent: "merge learned.md by union."
 
 ### Activate git-guard hook
 
+`npx spec-driven-guide hooks --yes` registers the hook of step 1 in
+`.claude/settings.json`, beside what the file already holds. The `ask`
+permission and the steps after it stay yours to add.
+
 The commit gate in `workflow.md` and the limits of an ai-driven run in
 `ai-driven.md` are advisory until a check outside the model holds them. These
 pieces make them enforced on Claude Code; take any of them.
@@ -961,7 +988,10 @@ pieces make them enforced on Claude Code; take any of them.
         "hooks": [
           {
             "type": "command",
-            "command": "node .ai/kit/tooling/hooks/git-guard.mjs"
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.ai/kit/tooling/hooks/git-guard.mjs"
+            ]
           }
         ]
       }
@@ -1037,8 +1067,8 @@ AGENTS.md               @your-team/governance
 .github/workflows/      @your-team/governance
 ```
 
-`init` never writes these files. Harness configuration is the developer's, and
-the hook runs from where the install already put it.
+`init` and `update` never write these files. Harness configuration is the
+developer's, so only the `hooks` command writes it, and only with `--yes`.
 
 ### Activate context-guard hook
 

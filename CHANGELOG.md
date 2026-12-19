@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Install**: `claude plugin marketplace add thiagocajadev/spec-driven-guide`, then `claude plugin install fast-lane@spec-driven-guide`.
   - **One source**: `npm run build:plugin` writes the skill from `fast-lane.md`, and a test fails when the two differ.
 
+- **One command wires `git-guard` and the commit hooks.** Each one was a recipe to follow by hand, so most projects ran without them. `npx spec-driven-guide hooks` shows what it would write, and `--yes` writes it.
+  - **`git-guard`**: one entry in `.claude/settings.json`, beside what the file already holds.
+  - **Commit hooks**: they go into `.husky/` where the project uses husky, and into a new `.githooks/` elsewhere, with no dependency to install. Each file calls the kit's hook, so an update reaches it.
+  - **What you already have stays**: the command never changes a hook, a `prepare` script or a settings file it cannot read. It prints the line for you to add.
+
 ### Changed
 
 - **A request with no prefix goes straight to its first stop.** The router told the agent to ask which prefix you meant, and in every measured run it picked one instead. Now the rule says so: the agent picks the prefix that fits and names it in the banner, and you correct it at the BRIEF or the SPEC. In doubt, it asks.

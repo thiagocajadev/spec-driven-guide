@@ -169,6 +169,14 @@ async function dispatchSubcommand(args) {
 
       return updateResult;
     }
+    case "hooks": {
+      const { HooksRunner } = await import("./lifecycle/hooks-bundle.mjs");
+      const hooksResult = HooksRunner.wire(args.targetDirectory, {
+        isApproved: args.isApproved,
+      });
+
+      return hooksResult;
+    }
     case "audit": {
       const { AuditRunner } = await import("./audit/audit-bundle.mjs");
       const auditResult = await AuditRunner.audit({
