@@ -100,54 +100,59 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
 
 - It lists the names a staged `package.json`, at any depth, adds to `dependencies`,
   `devDependencies`, `optionalDependencies` or `peerDependencies`, and asks
-  `npm view` about each. A staged `requirements*.txt`, a file of a
+  `npm view` about each. A staged `requirements*.txt`, a `.txt` file of a
   `requirements/` folder, or a `pyproject.toml` is read the same way, and PyPI is asked over HTTPS; a staged
   `Cargo.toml` asks crates.io, a `go.mod` the Go module proxy, a `pom.xml`
   Maven Central, and a `*.csproj` nuget.org. A name the registry does
-  not know is refused: an agent can write one, and anyone can register it
-  later. A package first
+  not know is refused, because an agent can write one and anyone can register
+  it later; a Go module only warns. A name that breaks the registry's naming
+  rule gets the same answer, with no question asked. A package first
   published less than 30 days ago warns. A private registry that refuses the
   question warns that it could not verify.
-- `npm` answers, so the project's `.npmrc` registry and auth apply, and only
-  names already in the manifest leave the machine. An npm alias is read by its
+- `npm` answers, so the registry and auth of the `.npmrc` it finds from the
+  folder the check runs in apply, and only names already in the manifest leave the
+  machine. An npm alias is read by its
   target; a path, git or workspace spec is named and not looked up.
 - Offline, it reports skipped and exits 0, so the network never blocks a
   commit. `--strict` fails instead, as it does on a `--base` ref git does not
   know; with `--base <ref>` it compares the working tree with a ref, which is
   how CI runs it after checkout, and a file reached through a link outside
-  the repository is not read. A manifest that does not parse is refused in
-  every mode.
+  the repository is not read. A manifest the check cannot read is refused
+  in every mode: JSON or TOML that does not parse, a `go.mod` with an open
+  block, or a `pom.xml` or `*.csproj` with no project element.
 - A name kept with a new target (`foo` moved to `npm:other@1` or to a git URL)
-  is looked up as added: the name is old, the code is not.
+  counts as added: the name is old, the code is not. The alias is looked up,
+  and the git URL is named.
 - Each finding names its manifest, and its line where the format keeps one. A
-  manifest the change deletes adds nothing. A registry that does not answer
-  is asked once per run, not once per name.
-- Python: a requirements line is read as pip reads it, an `-r` include
+  manifest the change deletes adds nothing. Once a registry does not
+  answer, the run stops asking it.
+- Python: a requirements line is read as one option or one name, an `-r` include
   inside the repository is followed and its lines named by their own file, and
   a URL, VCS, path or editable requirement is named and not looked up.
   `pyproject.toml` is read in `[project]`, `[dependency-groups]` and
-  Poetry's dependency tables, and uv's `dev-dependencies`. Names are compared
-  as PEP 503 says. An include with another name is read when the file that
+  Poetry's dependency tables, and uv's `dev-dependencies`. Each name is asked
+  in the form PEP 503 gives it. An include with another name is read when the file that
   names it changes, not on its own.
 - A manifest that routes its names to a private source is skipped with its
   reason, and none of its names leaves the machine: a requirements file with
-  `--index-url`, `--extra-index-url`, `--find-links` or `--no-index` (its
+  a line that starts with `--index-url`, `--extra-index-url`, `--find-links` or
+  `--no-index` (its
   includes too, and a file staged alone that such a file includes), a
   `pyproject.toml` that declares a Poetry, uv or PDM index, a `Cargo.toml`
   under a `.cargo/config.toml` (or `.cargo/config`) that replaces crates.io,
   in its folder, any folder above it, or `CARGO_HOME`, a `go.mod` read while
-  `GOPROXY` names another proxy first (its value is never printed), a
+  `GOPROXY` names another source first (its value is never printed), a
   `pom.xml` that declares `<repositories>` or `<pluginRepositories>`, or sits
   under a Maven settings file (`~/.m2/settings.xml`,
   `$MAVEN_HOME/conf/settings.xml`) that mirrors Maven Central or adds a
-  repository, a `*.csproj` that names a source in `<RestoreSources>` or
-  `<RestoreAdditionalProjectSources>`, or sits under a `nuget.config` that
-  names a source other than nuget.org, in its folder, any folder above it, or
+  repository, a `*.csproj` that names a source other than nuget.org in
+  `<RestoreSources>` or `<RestoreAdditionalProjectSources>`, or sits under a
+  `nuget.config` that names one, in its folder, any folder above it, or
   the user's own. A config in the repository counts whether git tracks it or
   ignores it. A Go module that `GOPRIVATE` or `GONOPROXY`
   matches is skipped on its own; each Go setting is read as `go` reads it,
   the environment first, then the file `go env -w` writes.
-  npm never needs this: it answers through the project's `.npmrc`.
+  npm is never skipped: it answers through the `.npmrc` above.
 - Rust: `Cargo.toml` is read in `[dependencies]`, `[dev-dependencies]`,
   `[build-dependencies]`, their `[target.<cfg>.*]` forms and
   `[workspace.dependencies]`. A crate renamed with `package` is asked by its
@@ -164,9 +169,9 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   time.
 - Maven: every `<dependency>` of a `pom.xml`, in `<dependencies>`,
   `<dependencyManagement>` or a plugin's list, is asked of Maven Central as
-  `groupId:artifactId`. A `${property}` is resolved from the same file
-  (`${project.groupId}` and `${project.version}` included); one it does not
-  define is named, not verified. A `system` dependency is a file on disk, and
+  `groupId:artifactId`. A `${property}` in either part is resolved
+  from the same file (`${project.groupId}` included); one it does not define
+  is named, not verified. A `system` dependency is a file on disk, and
   a module of this repository (another `pom.xml` here declares it) is built
   here, so neither is asked. Nor is an artifact in the project's own group or
   below it: a company's parent or settings may serve it, and Maven Central
@@ -175,8 +180,13 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   nuget.org, its version an attribute or a child; `Update` adds no reference,
   and an `Include` built from an MSBuild property or a wildcard is named, not
   verified.
-- Maven Central and NuGet give no first-publish time, so neither warns on
-  age.
+- The pages the check asks of Maven Central and NuGet give no first-publish
+  time, so neither warns on age.
+- Four cases it does not see yet, where a private name is asked of the public
+  registry: a pip index option that is not first on its line, an index set
+  outside the manifest (`pip.conf`, `PIP_INDEX_URL`, `uv.toml`), a package that
+  `[tool.uv.sources]` takes from a path, git or the workspace, and an npm
+  workspace sibling written as a version range.
 - A new dependency in an ai-driven run stays an impediment whatever this
   says (`ai-driven.md`): the check informs, the developer decides.
 

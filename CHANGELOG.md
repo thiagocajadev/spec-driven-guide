@@ -48,6 +48,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Old links**: a link to `README.pt-BR.md` at the root of the repository no longer opens.
   - **Your projects**: `writing-readme.md` tells the agent to keep translations in `docs/` when the project publishes on npm.
 
+- **The harness page and the `check-dependencies` text say only what their sources say.** Each harness row was read again on its vendor's page, and each sentence about the dependency check was matched to the code. What a page did not support left the text.
+  - **Claude Code**: a `.claude/CLAUDE.md` hides `AGENTS.md` too, and the setting `claude-md-and-agents-md`, in your personal settings, reads both files with no `@AGENTS.md` line.
+  - **`check-dependencies`**: the text now names the cases where a private name is still asked of the public registry, such as an npm workspace sibling or an index in `pip.conf`. It also says that a subfolder's own `.npmrc` does not apply.
+
 - **The concept guide has a Portuguese version.** The guardrails table had left the READMEs for a guide that existed only in English, so a Portuguese reader lost it. `docs/concepts/SPEC-DRIVEN-GUIDE.pt-BR.md` carries the whole guide, and the Portuguese README links to it. A test fails when only one of the two changes its sections, names or numbers.
 
 - **`update --auto` protects every file it writes.** An install can write `.gitattributes`, `.editorconfig` and the `eol` line of `.ai/backlog/context.md`, and the list of protected files left the three out. An uncommitted edit in one of them did not hold the update back, and a rollback did not restore it.
