@@ -22,6 +22,10 @@ The developer sets direction and approves decisions. The agent does the executio
 
 In the Spec Lane the agent stops four times: at SPEC and at PLAN for approval, on the TEST report, where the developer settles the last details, and before the commit, which the developer authorizes.
 
+<p align="center">
+  <img src="../img/spec-lane.gif" alt="Cadija takes a feat along a belt through SPEC, PLAN, CODE, TEST and END, waiting for Thiago's yes on the way, until it ships" width="600">
+</p>
+
 **Spec-Driven Guide (SDG)** keeps the core of spec-driven development: a specification agreed before code exists, and a verification checklist that says when the work is done.
 
 The spec is written in the conversation, at the size the request deserves. There is no directory of specification files to maintain and no template to fill for a typo.

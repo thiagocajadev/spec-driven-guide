@@ -13,9 +13,9 @@ A `feat:`, `fix:` or `docs:` request enters when all four hold. In doubt, it tak
 - **Routine**: a button, theme, color, copy, spacing, icon, a simple form field, a setting, a small bug whose cause the code shows.
 - **Small**: up to 8 files and about 200 changed lines, tests and changelog aside.
 - **Nothing critical**: no security (auth, secrets, permissions, input validation), performance (a hot path, a query, a loop over user data), stored or personal data, money, new or upgraded dependency, or public contract (API, schema, exported function).
-- **One reading**: two readings that would build different things take the Spec Lane.
+- **One reading**: no second reading would build something else.
 
-A file that defines a gate (a hook, CI, a lint config) enters only when the BRIEF names it and says what it stops checking. `land:` and `audit:` never enter.
+A file that defines a gate (a hook, CI, a lint config) enters only when the BRIEF names it and says what it stops checking. `land:` and `audit:` never enter. A stricter rule in `AGENTS.md` or `context.md` wins over this lane.
 
 </rule>
 
@@ -37,10 +37,10 @@ Close with: _"Reply ok to apply and commit it locally, or `spec` for the Spec La
 
 <rule name="FastLaneRun">
 
-1. **Scope**: write the paths under `## Changed` in `.ai/backlog/impact-map.md` and one `- [IN_PROGRESS] fast lane: <change>` line under `## Active` in `session.md`. `check-scope` reads both.
+1. **Scope**: write the paths under `## Changed` in `.ai/backlog/impact-map.md` and one `- [IN_PROGRESS] fast lane: <change>` line under `## Active` in `session.md`.
 2. **Code**: read the neighboring code and follow its pattern, components and tokens. From `.ai/kit/skills/`, load only what applies: `code-style.md` for new logic, `ui-ux.md` for a color or a component the project lacks, `writing-soul.md` and `checklist-soul.md` for public text longer than a label.
 3. **Test**: a bug gets a test that fails before the fix, and new logic gets one too.
-4. **Verify**: run the `lint` and `test` commands from `context.md`, and its `gate` where declared. A visual change is also looked at in the running app, at desktop and phone width, in light and dark where both exist, since lint sees no pixels. No reviewer runs.
+4. **Verify**: run the `lint` and `test` commands from `context.md`, and its `gate` where declared. A visual change is also looked at in the running app, at desktop and phone width, in light and dark where both exist. No reviewer runs.
 
 </rule>
 

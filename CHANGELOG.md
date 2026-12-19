@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Critical changes**: security, performance, stored data, money, a new dependency or a public contract take the Spec Lane, the new name of the five-phase cycle.
   - **Checks**: hooks, lint, tests, the gate and `check-scope` run as before, and the agent opens the app when the change is visual.
   - **Spec Lane every time**: a developer asks for it in chat, and the agent records it in that developer's local `session.md`.
+  - **Stricter projects**: a rule of the project that asks for more, such as a review for every change, wins over the lane.
   - **Instructions loaded**: `fast-lane.md` replaces `workflow.md`, the command file and the END skills. Under 8 KB, 20 KB when the change adds logic, or 32 KB when it writes public text. The Spec Lane loads about 67 KB.
 
 - **The kit warns when a conversation grows too long.** Every request sends the whole conversation again. In one that reached 880 thousand tokens, 94% of the rereading came after the first 300 thousand, and nothing had warned anyone.
@@ -45,7 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **The documentation lists the line-ending files `init` writes.** The README still said nothing outside `.ai/` but the router, `.gitignore` and the bump was touched. Since 12.1.0, a project that declares no line ending also gets `.gitattributes` and `.editorconfig`.
+- **The documentation lists the line-ending files `init` writes.** The README still said nothing outside `.ai/` but the router, `.gitignore` and the bump was touched. Since 12.1.0, a project that declares no line ending also gets `.gitattributes` and `.editorconfig`. `sdg-update.md` now lists them too.
 
 - **The documentation describes both lanes.** The READMEs, the quick reference and the npm description still said every task runs through the same five phases.
 
