@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Parallel code respects a service's limit with several users at once.** An agent asked for speed capped the calls inside the function, so each user got a cap of their own and two together passed the service's limit. `performance.md` now says that a limit belongs to the resource and is shared by every call, and asks for a test with three calls at once and one right after a failure. In 36 measured runs of one model on three small projects, the solutions that broke with three calls at once went from 12 of 18 to none.
+
 ### Fixed
 
 ## [13.1.0] - 2026-12-19
