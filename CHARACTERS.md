@@ -1,12 +1,14 @@
 # The characters
 
-The code and the guide in this repository are under the [ISC license](LICENSE): use them, change them and share them. The two characters who appear in them, Cadija, the agent, and Thiago, the developer, are not part of that license, starting with the first release that carries this file.
+The code and the guide in this repository are under the [ISC license](LICENSE): use them, change them and share them. The characters who appear in them are not part of that license, starting with the first release that carries this file.
+
+Today they are Cadija, the agent, and Thiago, the developer. This notice covers every character of the guide, and one who joins later is covered from their first appearance, even before this file names them.
 
 ## What stays outside the ISC license
 
-- The names Cadija and Thiago, as the names of these characters
-- Their images, in `docs/img/characters/`
-- The animations in `docs/img/` that show them
+- Their names, such as Cadija and Thiago, as the names of these characters
+- Their images, such as the ones in `docs/img/characters/`
+- The animations and any other material that show them, such as the ones in `docs/img/`
 - The characters themselves: their look and their way of speaking
 
 The code that makes Cadija speak, such as `greet.mjs`, stays under ISC.

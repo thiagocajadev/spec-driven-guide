@@ -254,7 +254,7 @@ Start with the [Quick Reference](docs/reference/CHEATSHEET.md), with every flag 
 
 Adjust the guide: clone it, fork it and change it to fit your team. Contributions are welcome.
 
-The code and the guide are under the [ISC license](LICENSE). The characters Cadija and Thiago are not: [CHARACTERS.md](CHARACTERS.md) says how you can use them.
+The code and the guide are under the [ISC license](LICENSE). The characters, such as Cadija and Thiago, are not: [CHARACTERS.md](CHARACTERS.md) says how you can use them.
 
 > [!NOTE]
 > The guide is maturing and keeps improving with each release. Review and adjust the installed rules to fit your team's standards before relying on them.

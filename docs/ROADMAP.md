@@ -157,7 +157,7 @@ See [Migration to v13](guides/MIGRATION-v13.md).
 - **A limit belongs to the resource.** Code that runs in parallel shares one cap across every call, so several users at once stay within a service's limit.
 - **No prefix needed.** The agent finds the cycle and the lane from a plain request, and says in one line how it read it. The prefixes stay as shortcuts.
 - **A greeting and a language.** In a new project, Cadija opens each conversation with a hello by name, and `language:` in `context.md` sets the language of docs, screen text and commits. A project installed before gets both by asking.
-- **The characters have their own terms.** Cadija and Thiago left the ISC license, which still covers the code and the guide. [CHARACTERS.md](../CHARACTERS.md) says what needs no permission.
+- **The characters have their own terms.** Cadija, Thiago and any character who joins them stay outside the ISC license, which still covers the code and the guide. [CHARACTERS.md](../CHARACTERS.md) says what needs no permission.
 - **An update blames only what it broke.** It exits 1 only when a check that passed before fails now, and names apart the gaps that were already there.
 
 ---
