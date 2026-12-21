@@ -29,7 +29,7 @@ A file that defines a gate (a hook, CI, a lint config) enters only when the BRIE
 2. **Files**: every path the change touches.
 3. **Check**: how it is verified, and the commit subject.
 
-A `#` heading names the change, with no emoji, and a blank line separates the three. Close with a `> [!NOTE]`: _"Reply ok to apply and commit it locally, or `spec` for the Spec Lane."_ Then stop. That ok approves this change and this commit message, never a push.
+A `#` heading names the change, with no emoji, and a blank line separates the three. Close with a `>` quote, with no `[!NOTE]` mark: _"Reply ok to apply and commit it locally, or `spec` for the Spec Lane."_ Then stop. That ok approves this change and this commit message, never a push.
 
 </rule>
 

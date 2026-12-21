@@ -7,7 +7,7 @@ spec-driven-guide adapts ideas from the open-source community and from the peopl
 ### [Caveman](https://github.com/JuliusBrussee/caveman)
 
 **Maximize technical density, minimize linguistic fluff.**
-Caveman philosophy (by Julius Brussee) advocates for a high-density, low-token interaction style that prioritizes conclusions and technical fragments over conversational filler, maximizing the agent's contextual efficiency. Since v11.1.0 SDG applies it to working notes only: a SPEC, a plan or a handoff is read later by someone without the context, and gets full sentences.
+Caveman philosophy (by Julius Brussee) advocates for a high-density, low-token interaction style that prioritizes conclusions and technical fragments over conversational filler, maximizing the agent's contextual efficiency. From v11.1.0 to v13 SDG applied it to working notes. Since v14 the developer reads full sentences everywhere, and what stays is the rule against filler and whole identifiers.
 
 ### [Context-mode](https://github.com/mksglu/context-mode)
 
@@ -70,6 +70,15 @@ The fresh-context review in `review.md`, with its two axes, fidelity to the SPEC
 
 **Write for the reader who was not there.**
 Anthropic's guides for the Claude 5 family and OpenAI's guide for its latest models both favor full sentences for anything a later reader depends on, and warn that current models read "never" as absolute. Terse Mode was scoped to working notes, and the unattended-run contract separates an ordinary obstacle from a deliberate blocker.
+
+In December 2026 the [guide for Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) went further: remove old rules that drop grammar for brevity, and ask for the plan in a sentence or two before the work. v14 took both, and Terse Mode left.
+
+### How people read an agent
+
+**Answer first, detail on demand.**
+[NN/g](https://www.nngroup.com/articles/less-chat-more-answer/) watched 9 people use 8 site chatbots: long answers put them off. It advises paragraphs of two or three sentences and the essential answer first.
+
+A study of [11,429 reviews of agent code](https://arxiv.org/abs/2606.22721) saw the same reviewers approve more over seven months, from 30 to 37 percent, with fewer comments. The authors read it as habit. So a stop carries few decisions, and a risk stands apart. Neither source measures how a developer reads a plan in chat.
 
 ### [mattpocock/skills](https://github.com/mattpocock/skills)
 
