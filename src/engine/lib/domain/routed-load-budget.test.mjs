@@ -116,14 +116,20 @@ import { LoadMeasure } from "./load-measure.mjs";
  * with the developer's approval by name. `writing-soul.md` says what follows
  * the language a project declares, and `land:` declares it when the greeting
  * is off: docs 47852, land 56144, each rounded up to the next ten.
+ *
+ * why: `docs`, `end` and `land` re-measured by the lean-readme run
+ * (2026-12-21), with the developer's approval by name. `writing-soul.md` sets
+ * three lines as the limit of a block and a shape for each content, and
+ * `sdg-end.md` holds a changelog entry to the same limit: docs 49146, end
+ * 30738, land 57438, each rounded up to the next ten.
  */
 const AUDIT_LOAD_BUDGET_BYTES = 23090;
-const DOCS_LOAD_BUDGET_BYTES = 47860;
-const END_LOAD_BUDGET_BYTES = 30660;
+const DOCS_LOAD_BUDGET_BYTES = 49150;
+const END_LOAD_BUDGET_BYTES = 30740;
 const FAST_LANE_LOAD_BUDGET_BYTES = 9390;
 const FEAT_LOAD_BUDGET_BYTES = 22160;
 const FIX_LOAD_BUDGET_BYTES = 22550;
-const LAND_LOAD_BUDGET_BYTES = 56150;
+const LAND_LOAD_BUDGET_BYTES = 57440;
 const UPDATE_LOAD_BUDGET_BYTES = 9270;
 
 const CYCLE_LOAD_BUDGETS = {
