@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The quick reference and the project structure page are shorter.** Both explained the lifecycle and each file at length, again. They now keep the exact syntax and the facts, and link to the concept guide for the rest.
 - **The concept guide is shorter, in both languages.** It opened with a sample conversation the README already shows, and said some rules twice. Each phase, lane and guardrail now has one short explanation.
+- **The README is shorter, in both languages.** It carried a table of prefixes and a block about Cadija that the quick reference already has. One line now names the shortcuts, and a link opens the rest.
+- **The Roadmap is one table.** Its second half told every release again in long paragraphs. Each row now says what the release brought in one line and links to its changelog entry or migration guide.
+- **The reference, evaluation and migration pages read in short blocks.** Paragraphs and table cells ran past 300 characters. They are split into blocks and lists, with every number, source and command in place.
 
 ## [14.1.0] - 2026-12-21
 
