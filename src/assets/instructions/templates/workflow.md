@@ -182,7 +182,7 @@ While working:
 - Steps in order: a numbered list, in groups past five.
 - Files and technical detail: one line, opened when someone asks.
 
-**Headings segment a SPEC, a PLAN or a report**: `#` with the subject, `##` per section, no emoji. What asks for attention, a risk or the reply you wait for, goes in a `>` quote. The `[!NOTE]` mark is for files GitHub shows: chat prints it raw.
+**Headings segment a SPEC, a PLAN or a report**: `#` with the subject, `##` per section, no emoji. A `---` line separates the groups, since a bold line alone opens no space. What asks for attention, a risk or the reply you wait for, goes in a `>` quote. The `[!NOTE]` mark is for files GitHub shows: chat prints it raw.
 
 What a phase, a gate or a report requires stays in view: the contract, the checklist, the assumptions, the files, each rule, test or ceiling by name, the git actions and the evidence. `writing-soul.md`, A shape for each content, owns the content shapes.
 

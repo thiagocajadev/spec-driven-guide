@@ -133,8 +133,11 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: raised from 38770 by the plain-chat run (2026-12-21), with the
  * developer's approval. The developer reads full sentences, and the agent says
  * its plan before it starts: 38958, rounded to the next ten.
+ *
+ * why: raised from 38960 by the divider between groups (2026-12-21), with the
+ * developer's approval: 39033, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 38960;
+const PHASE_CODE_BUDGET_BYTES = 39040;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

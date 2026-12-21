@@ -139,14 +139,18 @@ import { LoadMeasure } from "./load-measure.mjs";
  * approval. The rule that dropped articles left, and the agent says its plan
  * before it starts: audit 24212, docs 50438, end 31869, feat 23282,
  * fix 23681, land 58729, the lane 9506, each rounded up to the next ten.
+ *
+ * why: every cycle re-measured by the divider between groups (2026-12-21),
+ * with the developer's approval: audit 24287, docs 50513, end 31944, feat
+ * 23357, fix 23756, land 58804, each rounded up to the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 24220;
-const DOCS_LOAD_BUDGET_BYTES = 50440;
-const END_LOAD_BUDGET_BYTES = 31870;
+const AUDIT_LOAD_BUDGET_BYTES = 24290;
+const DOCS_LOAD_BUDGET_BYTES = 50520;
+const END_LOAD_BUDGET_BYTES = 31950;
 const FAST_LANE_LOAD_BUDGET_BYTES = 9510;
-const FEAT_LOAD_BUDGET_BYTES = 23290;
-const FIX_LOAD_BUDGET_BYTES = 23690;
-const LAND_LOAD_BUDGET_BYTES = 58730;
+const FEAT_LOAD_BUDGET_BYTES = 23360;
+const FIX_LOAD_BUDGET_BYTES = 23760;
+const LAND_LOAD_BUDGET_BYTES = 58810;
 const UPDATE_LOAD_BUDGET_BYTES = 9270;
 
 const CYCLE_LOAD_BUDGETS = {
