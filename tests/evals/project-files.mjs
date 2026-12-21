@@ -38,10 +38,31 @@ eol: \`lf\`, declared by \`.gitattributes\`.
 
 ## Partner
 
-Write to the developer in English.
+agent: Cadija
+
+Write to each developer in the language they write in.
 `;
 
-export const PROJECT_FILES = {
+const NAMED_SESSION = `# Session
+
+## Now
+
+## Developer
+
+name: Ana
+
+## Mode
+
+## Active
+
+## Decision Log
+`;
+
+/**
+ * why: with no name in the session and none in git, the agent has to ask, so
+ * this one is the project of a person it never met.
+ */
+export const UNNAMED_PROJECT_FILES = {
   "package.json": `${JSON.stringify(PACKAGE_MANIFEST, null, 2)}\n`,
   "README.md": "# task-board\n\nA task board rendered on the server.\n",
   "CHANGELOG.md":
@@ -98,6 +119,11 @@ it("lists every task", () => {
   ".ai/backlog/context.md": PROJECT_CONTEXT,
 };
 
+export const PROJECT_FILES = {
+  ...UNNAMED_PROJECT_FILES,
+  ".ai/backlog/session.md": NAMED_SESSION,
+};
+
 /**
  * why: `land:` opens a project nobody described yet, so this one has no
  * `context.md` and no code, and the install leaves its stack undeclared.
@@ -136,6 +162,10 @@ it("keeps the tasks still open", () => {
 ## Now
 
 \`feat:\` archive the done tasks of a board, so the list shows only what is left.
+
+## Developer
+
+name: Ana
 
 ## Mode
 

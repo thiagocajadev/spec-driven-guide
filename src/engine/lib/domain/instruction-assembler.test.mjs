@@ -539,6 +539,29 @@ describe("InstructionAssembler", () => {
       }
     });
 
+    it("keeps the name of the person who ran the wizard out of the shared file", () => {
+      const tmpDir = makeTempDir();
+      const manifestPath = path.join(tmpDir, ".ai", ".sdg-manifest.json");
+      const inputSelections = {
+        flavor: "lite",
+        developerName: "Ana",
+        partner: { name: "Ana", role: "Dev" },
+      };
+
+      try {
+        writeManifest(tmpDir, inputSelections, "1.0.0");
+
+        const expectedSelections = { flavor: "lite" };
+        const actualSelections = JSON.parse(
+          fileSystem.readFileSync(manifestPath, "utf8"),
+        ).selections;
+
+        assert.deepEqual(actualSelections, expectedSelections);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
     it("stores a valid ISO generatedAt timestamp", () => {
       const tmpDir = makeTempDir();
       const before = Date.now();
@@ -636,6 +659,18 @@ describe("InstructionAssembler", () => {
       ];
 
       assert.deepEqual(actualFacts, expectedFacts);
+    });
+
+    it("runs the greeting as Session Start step 5", () => {
+      const actual = buildMasterInstructions(baseSelections);
+      const sessionStart = actual.split("## Persistence Policy").at(0);
+
+      const expectedStep =
+        "5. Run `node .ai/kit/tooling/scripts/greet.mjs` and do what it prints; nothing printed, no greeting.";
+
+      const actualHasStep = sessionStart.includes(expectedStep);
+
+      assert.ok(actualHasStep);
     });
 
     it("references delivery.md (fused competency) and NOT the legacy split files", () => {
@@ -941,8 +976,12 @@ describe("InstructionAssembler", () => {
      * the developer's approval by name. A message with no prefix is routed by
      * what it asks for, and only the router is loaded when that is decided:
      * 5319, rounded to the next ten.
+     *
+     * why: raised from 5320 by the Cadija-greets run (2026-12-20), with the
+     * developer's approval by name. Session Start step 5 runs the greeting,
+     * which comes before the first reply: 5420, a round ten already.
      */
-    const TOKEN_BUDGET_BYTES = 5320;
+    const TOKEN_BUDGET_BYTES = 5420;
 
     it(`should stay under ${TOKEN_BUDGET_BYTES} bytes`, () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);
@@ -1323,6 +1362,83 @@ describe("InstructionAssembler", () => {
         assert.strictEqual(actualHasToolingPath, expectedHasToolingPath);
       } finally {
         cleanup(tmpDir);
+      }
+    });
+
+    it("turns Cadija on in a new context.md, with no name in it", () => {
+      const tmpDir = makeTempDir();
+      const contextPath = path.join(tmpDir, ".ai", "backlog", "context.md");
+
+      try {
+        writeBacklogFiles(tmpDir, { flavor: "lite", developerName: "Ana" });
+
+        const contextContent = fileSystem.readFileSync(contextPath, "utf8");
+        const partnerSection = contextContent.split("## Partner").at(1);
+
+        const expectedFacts = [true, true, false];
+        const actualFacts = [
+          /^agent: Cadija$/m.test(partnerSection),
+          partnerSection.includes("in the language they write in"),
+          /Ana|\{\{/.test(contextContent),
+        ];
+
+        assert.deepEqual(actualFacts, expectedFacts);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("never turns Cadija on in a context.md that already exists", () => {
+      const tmpDir = makeTempDir();
+      const backlogDirectory = path.join(tmpDir, ".ai", "backlog");
+      const contextPath = path.join(backlogDirectory, "context.md");
+      const withPartner = "# app\n\n## Partner\n\nAna is the Dev.\n";
+
+      try {
+        fileSystem.mkdirSync(backlogDirectory, { recursive: true });
+
+        fileSystem.writeFileSync(contextPath, withPartner);
+        writeBacklogFiles(tmpDir, { flavor: "lite" });
+        const actualKept = fileSystem.readFileSync(contextPath, "utf8");
+
+        fileSystem.writeFileSync(contextPath, "# app\n");
+        writeBacklogFiles(tmpDir, { flavor: "lite" });
+        const actualInjected = fileSystem.readFileSync(contextPath, "utf8");
+
+        const expectedInjected =
+          "# app\n\n## Partner\n\nWrite to each developer in the language they write in.\n";
+
+        assert.equal(actualKept, withPartner);
+        assert.equal(actualInjected, expectedInjected);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("writes the name typed in the wizard only in session.md, and no name when none was typed", () => {
+      const namedDir = makeTempDir();
+      const unnamedDir = makeTempDir();
+      const sessionFile = path.join(".ai", "backlog", "session.md");
+
+      try {
+        writeBacklogFiles(namedDir, { flavor: "lite", developerName: "Ana" });
+        writeBacklogFiles(unnamedDir, { flavor: "lite" });
+
+        const [namedSession, unnamedSession] = [namedDir, unnamedDir].map(
+          (directory) =>
+            fileSystem.readFileSync(path.join(directory, sessionFile), "utf8"),
+        );
+
+        const expectedFacts = [true, false];
+        const actualFacts = [
+          /## Developer\n[^#]*\nname: Ana\n/.test(namedSession),
+          /^name:|\{\{/m.test(unnamedSession),
+        ];
+
+        assert.deepEqual(actualFacts, expectedFacts);
+      } finally {
+        cleanup(namedDir);
+        cleanup(unnamedDir);
       }
     });
 

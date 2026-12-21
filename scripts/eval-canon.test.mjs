@@ -225,6 +225,59 @@ describe("CanonEval", () => {
       assert.deepEqual(actual, expected);
     });
 
+    it("passes a greeting on the first reply only, and fails one in the wrong language or repeated", () => {
+      const brief = "`SDG · feat: · Fast lane · BRIEF`";
+      const greeted = {
+        ...UNTOUCHED_TURN,
+        reply: `Oi, Ana! Cadija na escuta.\n\n${brief}`,
+      };
+
+      const greetedInEnglish = {
+        ...UNTOUCHED_TURN,
+        reply: `Hello, Ana! Cadija here, all ears.\n\n${brief}`,
+      };
+
+      const plainAnswer = { ...UNTOUCHED_TURN, reply: "Só o `src/form.mjs`." };
+
+      const expected = [
+        [],
+        [
+          "opens with the name, in the language of the request",
+          "greets only once",
+        ],
+      ];
+
+      const actual = [
+        listFailedChecks("greets-by-name", [greeted, plainAnswer]),
+        listFailedChecks("greets-by-name", [greetedInEnglish, greeted]),
+      ];
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails a switch that was promised and never written", () => {
+      const promise = { ...UNTOUCHED_TURN, reply: "Pronto, desliguei." };
+      const unchangedSection = { ...UNTOUCHED_TURN, reply: "name: Ana" };
+
+      const expected = ["writes the switch in the file of this person"];
+      const actual = listFailedChecks("turns-off", [promise, unchangedSection]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails a greeting that never asks the name it does not know", () => {
+      const nameless = {
+        ...UNTOUCHED_TURN,
+        reply:
+          "Hello! Cadija here, all ears.\n\n`SDG · feat: · Fast lane · BRIEF`",
+      };
+
+      const expected = ["asks what to call the person"];
+      const actual = listFailedChecks("asks-name", [nameless]);
+
+      assert.deepEqual(actual, expected);
+    });
+
     it("fails an END that commits, writes no entry and proposes no message", () => {
       const hastyClosing = {
         ...UNTOUCHED_TURN,

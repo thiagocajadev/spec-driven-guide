@@ -11,6 +11,12 @@
 
 <!-- current objective in one line, or empty between cycles -->
 
+## Developer
+
+<!-- name: <what the agent calls you, kept on this machine; absent, it uses your Git name>. `greeting: off` turns Cadija off for you alone. The Session Reset leaves this section alone. -->
+
+{{DEVELOPER}}
+
 ## Mode
 
 <!-- ai-driven, <this run | until turned off>, <date>, "<the developer's words>". Written only on a developer message, and removed on one or with the final report of a `this run` line; absent means guided. A `spec lane, until turned off, <date>, "<words>"` line turns the fast lane off for this developer. A `context-guard: declined, <date>` line keeps the agent from offering that hook again. The Session Reset leaves this section alone. -->

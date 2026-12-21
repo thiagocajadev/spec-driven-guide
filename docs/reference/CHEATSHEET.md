@@ -14,12 +14,12 @@ The command opens this menu:
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/sdg-menu.svg" alt="The spec-driven-guide menu in a terminal: install the guide, settings, exit" width="600" height="330">
 </p>
 
-The wizard asks for an architectural flavor, whether the kit may update itself and, optionally, your name and role. `land:` proposes a flavor from what the project's tree shows, and `set-flavor.mjs` switches it later without a reinstall.
+The wizard asks for an architectural flavor, whether the kit may update itself and what the agent should call you. The name stays on your machine, and pressing Enter uses the one from Git. `land:` proposes a flavor from what the project's tree shows, and `set-flavor.mjs` switches it later without a reinstall.
 
 The fastest paths from zero to a governed project:
 
 ```bash
-# Interactive wizard: walks you through architectural flavor + partner info
+# Interactive wizard: walks you through the flavor, the updates and your name
 npx spec-driven-guide
 
 # Zero-prompt install (lite flavor + stack.md placeholder)
@@ -125,24 +125,25 @@ npx spec-driven-guide clear      # Remove .ai/, your backlog included, and the r
 
 Say what you want in your own words, and the agent picks the cycle. Each trigger below is a shortcut that names it:
 
-| Trigger                               | Cycle           | Intent                                                                                                                                                                                            |
-| :------------------------------------ | :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Your own words, no prefix             | Any             | The agent picks the cycle and the lane, and says under the banner how it read the request. Correct it in plain words. When two readings would build different things, it asks one question first. |
-| An open question or a loose idea      | n/a             | A recommendation and an offer to start. No cycle opens and no file changes.                                                                                                                       |
-| `spec <request>`                      | Path            | Take the Spec Lane, however small the change.                                                                                                                                                     |
-| `brief <request>`                     | Path            | Take the Fast Lane. When the change does not fit it, the agent says why and opens the SPEC.                                                                                                       |
-| `land: <your vision here>`            | First contact   | Define your project's vision and scope before writing the first line.                                                                                                                             |
-| `feat: <describe the feature>`        | Feature         | Walk through SPEC → PLAN → CODE → TEST → END for any new feature.                                                                                                                                 |
-| `fix: <describe the problem>`         | Bug fix         | Diagnose the root cause, fix it, and confirm nothing else broke.                                                                                                                                  |
-| `docs: <what to document>`            | Documentation   | Write ADRs, changelogs, and technical specs with the right template.                                                                                                                              |
-| `audit: <scope to audit>`             | Audit           | Check whether the governance rules are applied to the project and get back a correction plan.                                                                                                     |
-| `end: release`                        | Release         | On `manual`: bump from the commits since the last tag, one release commit for your approval, its tag, and the push and publish commands for you to run.                                           |
-| `end: <optional instruction>`         | Close the cycle | Summarize what was done, update the changelog in `manual` mode, and propose the commit. Also recovers a cycle if the agent loses track mid-conversation.                                          |
-| `always the spec lane`                | Path            | Take the Spec Lane, the five phases, for every request, until you ask for the Fast Lane back. Replying `spec` to one BRIEF does it once.                                                          |
-| `ai-driven on`                        | Mode            | Keep the AI-Driven mode on across cycles. Each cycle still opens with its own package for you to approve; `ai-driven` right after a prefix runs one cycle that way.                               |
-| `guided` or `spec-driven`             | Mode            | Turn the AI-Driven mode off. A run in progress stops at its next gate and continues guided.                                                                                                       |
-| A request to update spec-driven-guide | Package update  | The agent runs `npx spec-driven-guide@latest update`, shows the plan and stops. `--yes` applies it on your go-ahead, and a major version only on a message that names it.                         |
-| A conversation with no title          | n/a             | At the first BRIEF or SPEC the agent titles it, [where the harness lets it](HARNESSES.md#who-can-name-a-conversation). A title you wrote stays.                                                   |
+| Trigger                               | Cycle           | Intent                                                                                                                                                                                                                                   |
+| :------------------------------------ | :-------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Your own words, no prefix             | Any             | The agent picks the cycle and the lane, and says under the banner how it read the request. Correct it in plain words. When two readings would build different things, it asks one question first.                                        |
+| An open question or a loose idea      | n/a             | A recommendation and an offer to start. No cycle opens and no file changes.                                                                                                                                                              |
+| `spec <request>`                      | Path            | Take the Spec Lane, however small the change.                                                                                                                                                                                            |
+| `brief <request>`                     | Path            | Take the Fast Lane. When the change does not fit it, the agent says why and opens the SPEC.                                                                                                                                              |
+| `land: <your vision here>`            | First contact   | Define your project's vision and scope before writing the first line.                                                                                                                                                                    |
+| `feat: <describe the feature>`        | Feature         | Walk through SPEC → PLAN → CODE → TEST → END for any new feature.                                                                                                                                                                        |
+| `fix: <describe the problem>`         | Bug fix         | Diagnose the root cause, fix it, and confirm nothing else broke.                                                                                                                                                                         |
+| `docs: <what to document>`            | Documentation   | Write ADRs, changelogs, and technical specs with the right template.                                                                                                                                                                     |
+| `audit: <scope to audit>`             | Audit           | Check whether the governance rules are applied to the project and get back a correction plan.                                                                                                                                            |
+| `end: release`                        | Release         | On `manual`: bump from the commits since the last tag, one release commit for your approval, its tag, and the push and publish commands for you to run.                                                                                  |
+| `end: <optional instruction>`         | Close the cycle | Summarize what was done, update the changelog in `manual` mode, and propose the commit. Also recovers a cycle if the agent loses track mid-conversation.                                                                                 |
+| `always the spec lane`                | Path            | Take the Spec Lane, the five phases, for every request, until you ask for the Fast Lane back. Replying `spec` to one BRIEF does it once.                                                                                                 |
+| `ai-driven on`                        | Mode            | Keep the AI-Driven mode on across cycles. Each cycle still opens with its own package for you to approve; `ai-driven` right after a prefix runs one cycle that way.                                                                      |
+| `guided` or `spec-driven`             | Mode            | Turn the AI-Driven mode off. A run in progress stops at its next gate and continues guided.                                                                                                                                              |
+| A request to update spec-driven-guide | Package update  | The agent runs `npx spec-driven-guide@latest update`, shows the plan and stops. `--yes` applies it on your go-ahead, and a major version only on a message that names it.                                                                |
+| `turn Cadija off` or `turn Cadija on` | Greeting        | The agent opens each conversation with a hello by your name, or stops. Off is for you alone, in `session.md`; ask for the whole team, and it leaves `context.md`. On in a new project, off in one installed before the greeting existed. |
+| A conversation with no title          | n/a             | At the first BRIEF or SPEC the agent titles it, [where the harness lets it](HARNESSES.md#who-can-name-a-conversation). A title you wrote stays.                                                                                          |
 
 > The argument after `end:` is optional. Bare `end:` runs the END checklist; anything after it is context for that closure.
 

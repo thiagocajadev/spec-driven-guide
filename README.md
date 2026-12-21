@@ -89,6 +89,8 @@ Cadija   Understood: a fix, with a full SPEC, because it touches the login
 Cadija   SPEC: the cause, the contract and the checklist   ⏸  you approve
 ```
 
+In a new project, she opens each conversation with a hello to you by name, in the language you write in. Prefer something more serious? Say "turn Cadija off", and only you stop seeing her.
+
 ### Prefixes are shortcuts
 
 Know exactly what you want? Start the message with a prefix, the way you write a commit message, and the agent skips the guess.

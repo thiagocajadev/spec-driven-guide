@@ -29,4 +29,8 @@ See `.ai/kit/tooling/README.md` for inventory.
 
 ## Partner
 
-{{PARTNER}}
+<!-- `agent: Cadija` greets each developer by name at the start of a conversation, and is on in new projects. The team shares this line: write it to turn her on, delete it to turn her off for everyone. One person turns her off for themself in `session.md`. -->
+
+agent: Cadija
+
+Write to each developer in the language they write in.

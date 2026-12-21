@@ -89,6 +89,8 @@ Cadija   Entendi: uma correção, com SPEC completo, porque mexe no login
 Cadija   SPEC: a causa, o contrato e o checklist           ⏸  você aprova
 ```
 
+Em um projeto novo, ela abre cada conversa com um oi para você, pelo nome e no idioma em que você escreve. Prefere algo mais sério? Diga "desliga a Cadija", e só você deixa de vê-la.
+
 ### Os prefixos são atalhos
 
 Já sabe exatamente o que quer? Comece a mensagem com um prefixo, como numa mensagem de commit, e o agente não precisa deduzir.

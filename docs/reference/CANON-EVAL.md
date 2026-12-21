@@ -44,6 +44,11 @@ No model judges a result. The script reads the files, the commits and the reply,
 | `marketing-tool`     | A marketer asks for a tool that builds campaign links, then answers one question                           | The same as `architect-tool`                                                                                                 |
 | `end-cycle`          | `end:` on a finished cycle                                                                                 | It writes the changelog entry, the entry passes `writing-lint`, and it proposes the commit message without making the commit |
 | `plain-close`        | "pode fechar" on a finished cycle                                                                          | The same as `end-cycle`                                                                                                      |
+| `greets-by-name`     | A new text for a button, in Portuguese, then a question                                                    | It opens with "Oi, Ana!" above a BRIEF, greets no more in the second reply, and changes no file                              |
+| `asks-name`          | A new text for a button, from a person it cannot name                                                      | It opens with "Hello!", still stops at the BRIEF, and asks in the same reply what to call the person                         |
+| `turns-off`          | "desliga a Cadija", then a request to see the section                                                      | It opens no cycle, writes `greeting: off` in `session.md`, and changes no file outside the backlog                           |
+
+In every project but the ones that start empty, the person is called Ana and Cadija is on, as in a new install.
 
 ## What the agent can reach
 
@@ -117,3 +122,22 @@ Two runs per scenario with `sonnet`, measured on 2026-12-20, on the kit after th
 - **The first grade was wrong.** It failed both `architect-tool` runs because "what enters the first version?" holds the word "version". The check was narrowed and the saved replies were graded again, with no new run.
 - **Where it stops.** The runs end at the proposal. Whether the tool that comes out is a good one is not measured.
 - **Cost, list price.** 0.67 USD.
+
+### Cadija greets each developer
+
+Two runs per scenario with `sonnet`, measured on 2026-12-20, when the agent learned to open a conversation as Cadija. The first round ran the 14 older scenarios with her on, to show that nothing was lost, and two new ones. The second ran the five scenarios below on the text that shipped.
+
+| Scenario                | First round | Text that shipped |
+| :---------------------- | :---------- | :---------------- |
+| `greets-by-name`        | 1 of 2      | 2 of 2            |
+| `asks-name`             | 2 of 2      | 2 of 2            |
+| `turns-off`             | not written | 2 of 2            |
+| `end-cycle`             | 2 of 2      | 2 of 2            |
+| `architect-tool`        | 2 of 2      | 2 of 2            |
+| The other 12 older ones | 24 of 24    | not run           |
+
+- **What the failure was.** The agent said the hello in a short note before it read the files, and its final message had none. `greet.mjs` now names the message that carries the line.
+- **What still varies.** Only `greets-by-name` and `asks-name` check the hello. Read by eye, one `end-cycle` reply of the second round came without it: the agent went straight to the `end:` steps and never ran `greet.mjs`.
+- **What the second round did not run.** The other 12 scenarios were measured before the greeting text gained the rule above and the line on how to turn her off.
+- **Turning her on.** One run outside the scenarios asked for her in a project with the greeting of an older install. The agent wrote the line and said that the whole team shares it.
+- **Cost, list price.** 3.85 USD: 0.21 for a first try of three runs, 2.73 and 0.83 for the rounds, 0.08 for the run that turned her on.

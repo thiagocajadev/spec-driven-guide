@@ -27,7 +27,7 @@ verify is too small to have been worth making.
 
 ## Phase Banner
 
-Every turn inside an active cycle opens with one line, before anything else:
+Every turn inside an active cycle opens with one line, before anything but the greeting of a conversation's first reply:
 
 `SDG · <intent>: · Phase <NAME> · task <N/total>`
 

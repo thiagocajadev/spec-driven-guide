@@ -105,15 +105,21 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: `update` re-measured by the fix to what an update reports (2026-12-20),
  * under the standing approval. `sdg-update.md` says how to read its last lines
  * and its exit code: 9169, rounded up to the next ten.
+ *
+ * why: every route re-measured by the Cadija-greets run (2026-12-20), with the
+ * developer's approval by name. The router runs the greeting at session start,
+ * and `workflow.md` puts it above the banner of the first reply: audit 23081,
+ * docs 47521, end 30652, feat 22151, fix 22550, land 55484, update 9270, the
+ * lane 9385, each rounded up to the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 22940;
-const DOCS_LOAD_BUDGET_BYTES = 47380;
-const END_LOAD_BUDGET_BYTES = 30510;
-const FAST_LANE_LOAD_BUDGET_BYTES = 9290;
-const FEAT_LOAD_BUDGET_BYTES = 22010;
-const FIX_LOAD_BUDGET_BYTES = 22410;
-const LAND_LOAD_BUDGET_BYTES = 55340;
-const UPDATE_LOAD_BUDGET_BYTES = 9170;
+const AUDIT_LOAD_BUDGET_BYTES = 23090;
+const DOCS_LOAD_BUDGET_BYTES = 47530;
+const END_LOAD_BUDGET_BYTES = 30660;
+const FAST_LANE_LOAD_BUDGET_BYTES = 9390;
+const FEAT_LOAD_BUDGET_BYTES = 22160;
+const FIX_LOAD_BUDGET_BYTES = 22550;
+const LAND_LOAD_BUDGET_BYTES = 55490;
+const UPDATE_LOAD_BUDGET_BYTES = 9270;
 
 const CYCLE_LOAD_BUDGETS = {
   audit: AUDIT_LOAD_BUDGET_BYTES,

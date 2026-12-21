@@ -56,6 +56,9 @@ const CLAUDE_POINTER_SENTINELS = [
 const CLAUDE_FILES = ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"];
 const AGENTS_SIDECAR_NAME = "AGENTS.sdg.md";
 
+const PARTNER_LANGUAGE =
+  "Write to each developer in the language they write in.";
+
 /**
  * Canonical skill catalog: single source of truth for AGENTS.md rendering.
  * All skills are always listed; the agent self-filters per task domain via the
@@ -190,7 +193,8 @@ function buildMasterInstructions(selections) {
       1. Read \`.ai/backlog/context.md\`. If missing, generate from the build manifest + \`README.md\`.
       2. Read \`.ai/backlog/stack.md\`.
       3. Read \`.ai/backlog/session.md\`: \`## Now\` holds the objective; check for \`[IN_PROGRESS]\`. If found: load workflow.md and resume. The queue behind it is \`tasks.md\`.
-      4. Run \`node .ai/kit/tooling/scripts/check-update.mjs\`. Relay a newer release or a suggestion; on an \`Apply:\` line, follow \`sdg-update.md\`, At session start.`;
+      4. Run \`node .ai/kit/tooling/scripts/check-update.mjs\`. Relay a newer release or a suggestion; on an \`Apply:\` line, follow \`sdg-update.md\`, At session start.
+      5. Run \`node .ai/kit/tooling/scripts/greet.mjs\` and do what it prints; nothing printed, no greeting.`;
 
     return sessionStartString;
   }
@@ -330,78 +334,22 @@ function writeBacklogFiles(targetDirectory, selections) {
   const backlogDirectory = path.join(targetDirectory, ".ai", "backlog");
   fileSystem.mkdirSync(backlogDirectory, { recursive: true });
 
-  writeContextFile(backlogDirectory, targetDirectory, selections);
+  writeContextFile(backlogDirectory, targetDirectory);
   writeStackFile(backlogDirectory);
   writeTasksFile(backlogDirectory);
-  writeSessionFile(backlogDirectory);
+  writeSessionFile(backlogDirectory, selections.developerName);
   writeLearnedFile(backlogDirectory);
   writeTroubleshootFile(backlogDirectory);
 
-  function detectProjectLanguage(projectDirectory) {
-    const packagePath = path.join(projectDirectory, "package.json");
-    if (!fileSystem.existsSync(packagePath)) {
-      const defaultLanguage = "en";
-      return defaultLanguage;
-    }
-
-    try {
-      const packageData = JSON.parse(TextFile.read(packagePath));
-
-      const deps = {
-        ...packageData.dependencies,
-        ...packageData.devDependencies,
-      };
-
-      if (deps["i18next"] || deps["react-i18next"]) {
-        const localesDir = path.join(projectDirectory, "src", "locales");
-        if (
-          fileSystem.existsSync(localesDir) &&
-          fileSystem.readdirSync(localesDir).includes("pt-BR")
-        ) {
-          const matchedLang = "pt-BR";
-          return matchedLang;
-        }
-      }
-
-      if (
-        packageData.description?.toLowerCase().includes("guia") ||
-        packageData.description?.toLowerCase().includes("sistema")
-      ) {
-        const matchingDescriptionLang = "pt-BR";
-        return matchingDescriptionLang;
-      }
-    } catch {
-      const fallbackLang = "en";
-      return fallbackLang;
-    }
-
-    const defaultLang = "en";
-    return defaultLang;
-  }
-
-  function writeContextFile(
-    backlogDirectoryPath,
-    projectDirectory,
-    currentSelections,
-  ) {
+  /**
+   * why: only a new `context.md` turns Cadija on, through its template. An
+   * existing one belongs to a project whose developer never asked for her.
+   */
+  function writeContextFile(backlogDirectoryPath, projectDirectory) {
     const contextPath = path.join(backlogDirectoryPath, "context.md");
 
-    const language = detectProjectLanguage(projectDirectory);
-    const partner = currentSelections.partner || {};
-    const name =
-      partner.name || (language === "pt-BR" ? "Dev Parceiro" : "Dev Partner");
-
-    const role =
-      partner.role || (language === "pt-BR" ? "Fundador/Dev" : "Founder/Dev");
-
-    const firstName = name.split(" ")[0];
-    const partnerInfo =
-      language === "pt-BR"
-        ? `${name} é o ${role}. Diga "Oi ${firstName}". Comunicação em Português Brasileiro.`
-        : `${name} is the ${role}. Say "Hello ${firstName}". Communication in English.`;
-
     if (fileSystem.existsSync(contextPath)) {
-      injectPartnerSection(contextPath, partnerInfo);
+      injectPartnerSection(contextPath);
       return;
     }
 
@@ -419,20 +367,19 @@ function writeBacklogFiles(targetDirectory, selections) {
       .replace(
         "{{STACK}}",
         "declared in .ai/backlog/stack.md (run `land:` to populate)",
-      )
-      .replace("{{PARTNER}}", partnerInfo);
+      );
 
     fileSystem.writeFileSync(contextPath, contextContent);
   }
 
-  function injectPartnerSection(contextPath, partnerInfo) {
+  function injectPartnerSection(contextPath) {
     const existingContent = TextFile.read(contextPath);
     if (existingContent.includes("## Partner")) {
       return;
     }
 
     const separator = existingContent.endsWith("\n") ? "" : "\n";
-    const injection = `\n## Partner\n\n${partnerInfo}\n`;
+    const injection = `\n## Partner\n\n${PARTNER_LANGUAGE}\n`;
     TextFile.write(
       contextPath,
       `${existingContent}${separator}${injection}`,
@@ -476,7 +423,7 @@ function writeBacklogFiles(targetDirectory, selections) {
     fileSystem.copyFileSync(templatePath, tasksPath);
   }
 
-  function writeSessionFile(backlogDirectoryPath) {
+  function writeSessionFile(backlogDirectoryPath, developerName) {
     const sessionPath = path.join(backlogDirectoryPath, "session.md");
     if (fileSystem.existsSync(sessionPath)) {
       return;
@@ -489,7 +436,13 @@ function writeBacklogFiles(targetDirectory, selections) {
       "session.md",
     );
 
-    fileSystem.copyFileSync(templatePath, sessionPath);
+    const nameLine = developerName ? `\nname: ${developerName}\n` : "";
+    const sessionContent = TextFile.read(templatePath).replace(
+      "\n{{DEVELOPER}}\n",
+      () => nameLine,
+    );
+
+    fileSystem.writeFileSync(sessionPath, sessionContent);
   }
 
   function writeLearnedFile(backlogDirectoryPath) {
@@ -897,11 +850,18 @@ function renderManagedBlock() {
  * moves on every run makes the install report a change when nothing changed,
  * which is the diff a reviewer learns to skip. The stamp is carried forward
  * whenever version, selections and hashes all match what the file already holds.
+ *
+ * why: the team shares this file, so the name of the person who ran the wizard
+ * stays out. `partner` is where earlier releases wrote it.
  */
 function writeManifest(targetDirectory, selections, packageVersion) {
+  const teamSelections = { ...selections };
+  delete teamSelections.developerName;
+  delete teamSelections.partner;
+
   const substance = {
     sdgAgentVersion: packageVersion,
-    selections,
+    selections: teamSelections,
     contentHashes: computeHashes(SOURCE_INSTRUCTIONS),
   };
 

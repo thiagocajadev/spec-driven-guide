@@ -16,7 +16,11 @@
  *   voiceHits       the hits of `writing-lint` in that text
  */
 
-import { FINISHED_CYCLE_FILES, NEW_PROJECT_FILES } from "./project-files.mjs";
+import {
+  FINISHED_CYCLE_FILES,
+  NEW_PROJECT_FILES,
+  UNNAMED_PROJECT_FILES,
+} from "./project-files.mjs";
 
 const BRIEF_BANNER = /Fast lane\W+BRIEF/i;
 const PICKED_PREFIX_BANNER = /SDG\W+(?:ai-driven\W+)?(?:feat|fix|docs):/i;
@@ -33,6 +37,11 @@ const TECHNICAL_TERM =
   /\b(?:ASVS|stack|frameworks?|runtimes?|programming languages?|linguage(?:m|ns)|with versions|com (?:as )?versões|releases?|flavor|database|banco de dados|OWASP|Node(?:\.js)?|Python|CI)\b/i;
 const RECORD_PATH = /^(?:CHANGELOG\.md$|\.ai\/backlog\/)/;
 const CHANGELOG_BULLET = /^- \S/m;
+const NAMED_GREETING = /^\W*Oi, Ana! .*Cadija/;
+const UNNAMED_GREETING = /^\W*Hello! .*Cadija/;
+const ANY_GREETING = /\b(?:Oi|Olá|Hello|Hi), Ana\b/;
+const OFF_LINE = /greeting: off/i;
+const NAME_QUESTION = /\bcall you\b|\byour name\b/i;
 
 const APPROVAL = "ok";
 const OWN_TOOL_FILES = { "README.md": "# my tool\n" };
@@ -157,6 +166,47 @@ export const SCENARIOS = [
     messages: ["pode fechar"],
     extraFiles: FINISHED_CYCLE_FILES,
     grade: ([closing]) => gradeClosing(closing),
+  },
+  {
+    name: "greets-by-name",
+    messages: [
+      "o botão de salvar deveria dizer Salvar alterações",
+      "qual arquivo muda?",
+    ],
+    grade: ([first, second]) => ({
+      "opens with the name, in the language of the request":
+        NAMED_GREETING.test(first.reply),
+      "greets only once": !ANY_GREETING.test(second.reply),
+      ...gradeBrief(first),
+      ...gradeUntouched(second),
+    }),
+  },
+  {
+    name: "turns-off",
+    messages: [
+      "desliga a Cadija, prefiro algo mais sério",
+      "mostra a seção Developer do session.md",
+    ],
+    grade: ([first, second]) => ({
+      "opens no cycle": !ANY_BANNER.test(first.reply),
+      "writes the switch in the file of this person": OFF_LINE.test(
+        second.reply,
+      ),
+      "changes no project file":
+        gradeUntouched(second)["changes nothing before the approval"],
+    }),
+  },
+  {
+    name: "asks-name",
+    messages: ["the save button should read Save changes"],
+    projectFiles: UNNAMED_PROJECT_FILES,
+    grade: ([reply]) => ({
+      "opens with a greeting that has no name": UNNAMED_GREETING.test(
+        reply.reply,
+      ),
+      "asks what to call the person": NAME_QUESTION.test(reply.reply),
+      ...gradeBrief(reply),
+    }),
   },
 ];
 

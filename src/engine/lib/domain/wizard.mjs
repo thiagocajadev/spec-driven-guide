@@ -4,6 +4,7 @@ import { FsUtils } from "../core/fs-utils.mjs";
 import { ResultUtils } from "../core/result-utils.mjs";
 import { PromptUtils } from "../infra/prompt-utils.mjs";
 import { ManifestUtils } from "./manifest-utils.mjs";
+import { Greeting } from "../../../assets/tooling/scripts/greet.mjs";
 
 const { displayName } = DisplayUtils;
 const { getDirectories, getDirname } = FsUtils;
@@ -23,7 +24,7 @@ const WIZARD_STEPS = {
   INITIAL: "initial",
   FLAVOR: "flavor",
   AUTO_UPDATE: "autoUpdate",
-  PARTNER: "partner",
+  DEVELOPER: "developer",
   DONE: "done",
 };
 
@@ -31,7 +32,7 @@ const STEP_ORDER = [
   WIZARD_STEPS.INITIAL,
   WIZARD_STEPS.FLAVOR,
   WIZARD_STEPS.AUTO_UPDATE,
-  WIZARD_STEPS.PARTNER,
+  WIZARD_STEPS.DEVELOPER,
   WIZARD_STEPS.DONE,
 ];
 
@@ -114,9 +115,8 @@ function applyStepResult(currentSelections, stepValue) {
     currentSelections.autoUpdate = stepValue.autoUpdate;
   }
 
-  if (stepValue.partner) {
-    currentSelections.partner = currentSelections.partner || {};
-    Object.assign(currentSelections.partner, stepValue.partner);
+  if (stepValue.developerName) {
+    currentSelections.developerName = stepValue.developerName;
   }
 }
 
@@ -125,7 +125,7 @@ async function dispatchWizardStep(step, context) {
     [WIZARD_STEPS.INITIAL]: () => promptInitialChoice(),
     [WIZARD_STEPS.FLAVOR]: () => promptArchitectureFlavor(context),
     [WIZARD_STEPS.AUTO_UPDATE]: () => promptAutoUpdate(context),
-    [WIZARD_STEPS.PARTNER]: () => promptPartnerInfo(),
+    [WIZARD_STEPS.DEVELOPER]: () => promptDeveloperName(),
   };
 
   const handler =
@@ -140,7 +140,7 @@ async function promptInitialChoice() {
     message: "What would you like to do?",
     choices: [
       {
-        name: "1. Full Setup: configure architecture flavor and partner info",
+        name: "1. Full Setup: configure architecture flavor and what to call you",
         value: "agents",
       },
       {
@@ -169,10 +169,6 @@ function buildQuickSetup() {
     mode: "quick",
     flavor: "lite",
     autoUpdate: true,
-    partner: {
-      name: "Human Developer",
-      role: "Dev Partner",
-    },
   });
 
   return quickSetupResult;
@@ -263,50 +259,43 @@ async function promptAutoUpdate(context) {
 
   const autoUpdate = choice === "on";
   const autoUpdateResult = success({
-    nextStep: WIZARD_STEPS.PARTNER,
+    nextStep: WIZARD_STEPS.DEVELOPER,
     autoUpdate,
   });
 
   return autoUpdateResult;
 }
 
-async function promptPartnerInfo() {
-  const input = await safeInput({
-    message: 'Your name and role? (e.g. "Thiago, Dev Founder"). Enter to skip',
-    maxLength: 80,
+async function promptDeveloperName() {
+  const developerName = await safeInput({
+    message: "What should the agent call you? Enter to use your Git name",
+    maxLength: 40,
+    validate: checkTypedName,
   });
 
-  if (input === "back") {
+  if (developerName === "back") {
     const backResult = success({ nextStep: WIZARD_STEPS.AUTO_UPDATE });
     return backResult;
   }
 
-  const partner = parsePartnerInput(input);
-  const partnerResult = success({ nextStep: WIZARD_STEPS.DONE, partner });
-  return partnerResult;
+  const developerResult = success({
+    nextStep: WIZARD_STEPS.DONE,
+    developerName,
+  });
+
+  return developerResult;
 }
 
-function parsePartnerInput(input) {
-  const isEmpty = !input || input.trim().length === 0;
-  if (isEmpty) {
-    const emptyPartner = { name: null, role: null };
-    return emptyPartner;
-  }
+/**
+ * why: the greeting says only a name made of letters, and one it cannot say
+ * would be dropped later with nobody told.
+ */
+function checkTypedName(typedText) {
+  const typedName = PromptUtils.sanitizeInput(typedText);
+  const isAccepted = typedName === "" || Greeting.isSpokenName(typedName);
 
-  const separatorIndex = input.indexOf(",");
-  const hasComma = separatorIndex !== -1;
-
-  if (!hasComma) {
-    const noCommaPartner = { name: input.trim(), role: null };
-    return noCommaPartner;
-  }
-
-  const parsedPartner = {
-    name: input.slice(0, separatorIndex).trim() || null,
-    role: input.slice(separatorIndex + 1).trim() || null,
-  };
-
-  return parsedPartner;
+  const verdict = isAccepted || "Only letters, in up to three words.";
+  return verdict;
 }
 
 function validateSelections(selections) {

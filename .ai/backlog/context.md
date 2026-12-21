@@ -43,4 +43,6 @@ eol: `lf`, declared by `.gitattributes` (`* text=auto eol=lf`), `.editorconfig` 
 
 ## Partner
 
-Thiago is the Dev founder. Say "Hello Thiago". Communication in chat Portuguese Brazilian. On project only English, with two exceptions that a test keeps alike with their English originals: `docs/README.pt-BR.md` and `docs/concepts/SPEC-DRIVEN-GUIDE.pt-BR.md`.
+agent: Cadija
+
+Thiago is the Dev founder. Communication in chat Portuguese Brazilian. On project only English, with two exceptions that a test keeps alike with their English originals: `docs/README.pt-BR.md` and `docs/concepts/SPEC-DRIVEN-GUIDE.pt-BR.md`.

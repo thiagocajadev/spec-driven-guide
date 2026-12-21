@@ -53,11 +53,10 @@ async function safeConfirm(options) {
 }
 
 /**
- * Robust sanitization for terminal inputs.
- * - Normalizes Unicode (NFKD) to decouple accents.
- * - Strips HTML/Script tags (anti-injection).
- * - Trims and limits length.
- * - Escapes Markdown breaking characters (\, `, *, _, {, }, [, ], (, ), #, +, -, ., !).
+ * why: what a person types here is their name, so the accents stay, and so does
+ * the hyphen: "João" is not "Joao". Composing the letters (NFC) gives the same
+ * text whichever way the keyboard sent it. A tag and a line break have no place
+ * in a name.
  */
 function sanitizeInput(value, maxLength = 200) {
   if (!value) {
@@ -65,17 +64,14 @@ function sanitizeInput(value, maxLength = 200) {
     return emptyInput;
   }
 
-  let sanitized = String(value)
-    .normalize("NFKD") // Resovle acentos estranhos / Unicode Normalization
-    .replace(/[\u0300-\u036f]/g, "") // Remove acentos remanescentes
-    .replace(/<[^>]*>?/gm, "") // Strip HTML tags
-    .trim();
+  const sanitizedInput = String(value)
+    .normalize("NFC")
+    .replace(/<[^>]*>?/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLength);
 
-  // Escaping Markdown characters to prevent breaking context.md structure
-  sanitized = sanitized.replace(/([\\`*_{}[\]()#+\-.!])/g, "\\$1");
-
-  const finalSanitizedInput = sanitized.slice(0, maxLength);
-  return finalSanitizedInput;
+  return sanitizedInput;
 }
 
 async function safeInput(options) {

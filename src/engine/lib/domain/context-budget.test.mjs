@@ -116,8 +116,13 @@ import { LoadMeasure } from "./load-measure.mjs";
  * developer's approval by name. The router reads a message with no prefix, and
  * every stop of `workflow.md` says what comes next:
  * 37682, rounded to the next ten.
+ *
+ * why: raised from 37690 by the Cadija-greets run (2026-12-20), with the
+ * developer's approval by name. The router runs the greeting at session start,
+ * and `workflow.md` puts it above the first banner: 37827, rounded to the next
+ * ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 37690;
+const PHASE_CODE_BUDGET_BYTES = 37830;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

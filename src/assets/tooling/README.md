@@ -376,6 +376,32 @@ machine, where `npx` runs the package's code, and the commit gate.
 | E      | A pull request edits `scripts/check-update.mjs` in the committed kit, the script Session Start runs and whose `Apply:` line the agent executes as printed | The audit compares every kit file with the pinned release, and `kit-audit.yml` reads the pin from the pull request's base branch and requires the check. A `CODEOWNERS` entry for `.ai/kit/` and the manifest puts the diff in front of an owner | A pull request that moves the pin forward to a real release from v12 on, with that release's kit, passes, as an update must; the owner's review of the manifest diff is what stops an unwanted one. A pull request that edits `.github/workflows/kit-audit.yml` runs its own copy, so the workflow needs the same `CODEOWNERS` entry. A repository that has not copied the workflow |
 | E      | An auto-update inside an AI-Driven run or a CI job                                                                                                        | Blocked by `[IN_PROGRESS]` and by `CI`, in the check and again in `update --auto`                                                                                                                                                                | A CI runner that does not set `CI`                                                                                                                                                                                                                                                                                                                                                  |
 
+### `scripts/greet.mjs`
+
+Gives the agent the line that opens a conversation: a hello to the developer by
+name, spoken by Cadija, the agent of the README. The router's Session Start runs
+it, and it takes no argument:
+
+```
+node .ai/kit/tooling/scripts/greet.mjs
+```
+
+- It speaks only while `context.md` holds `agent: Cadija` under
+  `## Partner`. `init` writes that line in a new project, and no update adds it
+  to an older one. Ask the agent to turn Cadija on, and it writes the
+  line, or deletes the `greeting: off` below.
+- Ask the agent to turn her off, and it writes `greeting: off` under
+  `## Developer` in `session.md`, which holds for you alone. Deleting
+  `agent: Cadija` turns her off for the whole team.
+- The name comes from `name:` under `## Developer` in `session.md`, which
+  stays on this machine, or from `git config user.name` when that reads as a
+  first name. With neither, the agent asks once.
+- The first conversation opens with the line that introduces her, and each later
+  one with a random line, never the last used, which is kept in
+  `tmp/sdg/greeting.json`. The agent uses the language the developer writes in,
+  and on bad news says only the hello.
+- The exit code is always 0: a greeting never blocks a session.
+
 ### `scripts/context-guard-suggestion.mjs`
 
 The line `check-update` adds at session start to offer the `context-guard`
