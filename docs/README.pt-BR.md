@@ -33,7 +33,7 @@ npx spec-driven-guide
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-spec.gif" alt="Cadija leva o kart da SPEC ao END, e o Thiago aprova em quatro portais" width="600">
 </p>
 
-Para funcionalidades novas e qualquer mudança em segurança, performance, dados guardados ou dinheiro. O agente para em cada aprovação e espera você.
+Para funcionalidades novas e qualquer mudança em segurança, performance, dados guardados ou dinheiro. O agente espera você em cada aprovação.
 
 <details>
 <summary><strong>Veja no chat</strong></summary>
@@ -69,7 +69,7 @@ Cadija   MAKE    a mudança, os testes, a tela conferida
 Cadija   END     changelog, commit local, resumo curto
 ```
 
-O **BRIEF** junta SPEC e PLAN, o **MAKE** junta CODE e TEST, e o **END** entrega o commit. Cabem até 8 arquivos e cerca de 200 linhas. Passou disso, ou é algo crítico, o agente abre a SPEC.
+O **BRIEF** junta SPEC e PLAN, o **MAKE** junta CODE e TEST, e o **END** entrega o commit. Cabem até 8 arquivos e cerca de 200 linhas. Passou disso ou é crítico, o agente abre a SPEC.
 
 [O que entra na Fast Lane](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#a-fast-lane-uma-parada-para-mudanças-de-rotina)
 
@@ -86,48 +86,24 @@ claude plugin marketplace add thiagocajadev/spec-driven-guide
 claude plugin install spec-driven-guide@spec-driven-guide
 ```
 
-Um projeto novo recebe o guia no primeiro pedido para construir algo. Um que já tem arquivos recebe quando você pedir.
+Um projeto novo recebe o guia no primeiro pedido para construir algo, e os outros, quando você pedir.
 
-Você precisa de um **Node.js LTS** atual e de um agente que leia o `AGENTS.md`, como Claude Code ou Codex. [Agentes confirmados](reference/HARNESSES.md) · [Flags de instalação](reference/CHEATSHEET.md#quick-setup)
+Você precisa do **Node.js LTS** atual e de um agente que leia `AGENTS.md`, como Claude Code ou Codex. [Agentes confirmados](reference/HARNESSES.md) · [Flags de instalação](reference/CHEATSHEET.md#quick-setup)
 
 ## Diga o que você quer
 
-Abra o chat do agente e escreva **com as suas palavras**. Ele conta como entendeu e para antes de mudar o seu código.
+Escreva no chat do agente, **com as suas palavras**. Ele conta como entendeu e para antes de mudar o código.
 
-| Você escreve                                         | O que o agente faz                                     |
-| :--------------------------------------------------- | :----------------------------------------------------- |
-| "vale a pena ter um modo escuro?"                    | Dá a opinião e não muda nada                           |
-| "o botão de salvar devia dizer Salvar alterações"    | Escreve um BRIEF, um resumo curto                      |
-| "o login aceita senha vazia"                         | Escreve uma SPEC: o login é crítico                    |
-| "quero criar um app de agendamento", em projeto novo | Pergunta pela visão e pela stack                       |
-| `spec <pedido>` ou `brief <pedido>`                  | Segue esse caminho. Mudança crítica sempre abre a SPEC |
+| Você escreve                                         | O que o agente faz                  |
+| :--------------------------------------------------- | :---------------------------------- |
+| "vale a pena ter um modo escuro?"                    | Dá a opinião e não muda nada        |
+| "o botão de salvar devia dizer Salvar alterações"    | Escreve um BRIEF, um resumo curto   |
+| "o login aceita senha vazia"                         | Escreve uma SPEC: o login é crítico |
+| "quero criar um app de agendamento", em projeto novo | Pergunta pela visão e pela stack    |
 
-<details>
-<summary><strong>Atalhos: os prefixos</strong></summary>
+`spec <pedido>` segue a Spec Lane, e `brief <pedido>`, a Fast Lane, salvo mudança crítica. Prefixos como `fix:` e `land: <sua visão>` dispensam a dedução. [Todos os gatilhos](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
-Comece com um prefixo, e o agente não precisa deduzir.
-
-| Você digita         | O que volta                                             |
-| :------------------ | :------------------------------------------------------ |
-| `land: <sua visão>` | A visão, a stack e as primeiras tarefas                 |
-| `feat:`             | Uma funcionalidade, nova ou alterada                    |
-| `fix:`              | A causa, a correção e o teste                           |
-| `docs:`             | Documentação                                            |
-| `audit:`            | O que falta para seguir as regras                       |
-| `end:`              | O changelog e o commit. `end: release` fecha uma versão |
-
-[Todos os gatilhos](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
-
-</details>
-
-<details>
-<summary><strong>A Cadija e o idioma do projeto</strong></summary>
-
-**Cadija** é a agente, e recebe você pelo nome em um projeto novo. Diga "liga a Cadija" ou "desliga" quando quiser.
-
-Documentação, textos de tela e commits seguem o idioma do projeto: peça para definir. O código fica em inglês.
-
-</details>
+**Cadija**, a agente, recebe você pelo nome em projeto novo e documenta no idioma dele. [Mude os dois](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
 <details>
 <summary><strong>Conceitos fundamentais</strong></summary>
@@ -136,7 +112,6 @@ Documentação, textos de tela e commits seguem o idioma do projeto: peça para 
 | :---------- | :----------------------------- |
 | **Ciclo**   | Uma unidade de trabalho        |
 | **Fase**    | SPEC, PLAN, CODE, TEST ou END  |
-| **Skill**   | Regras de um assunto           |
 | **Harness** | A ferramenta que roda o agente |
 
 </details>
@@ -147,7 +122,7 @@ Documentação, textos de tela e commits seguem o idioma do projeto: peça para 
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-ai-driven.gif" alt="Thiago aprova o pacote, a Cadija entrega dois épicos, deixa um parado, e ele lê o relatório" width="600">
 </p>
 
-Você aprova **um pacote** no começo, e o agente entrega os épicos sem parar no meio. Escreva `ai-driven` depois do prefixo. [Como funciona](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#o-modo-ai-driven-aprovações-no-começo)
+Você aprova **um pacote** no começo, e o agente entrega os épicos sem parar. Escreva `ai-driven` depois do prefixo. [Como funciona](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#o-modo-ai-driven-aprovações-no-começo)
 
 ## Guardrails
 
@@ -155,7 +130,7 @@ Você aprova **um pacote** no começo, e o agente entrega os épicos sem parar n
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-rails.gif" alt="Um guardrail de cada lado da pista segura o kart da Cadija quando ela desvia" width="600">
 </p>
 
-O que o agente afirma sobre o seu código traz o **arquivo e a linha** de origem. O que não conferiu, ele marca. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
+O que o agente afirma sobre o código traz **arquivo e linha**. O que não conferiu, ele marca. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
 
 > [!IMPORTANT]
 > O agente faz o commit do que você aprovou e nunca faz push. Push e release são seus.
@@ -170,7 +145,7 @@ seu-projeto/
     └── backlog/    o que você e o agente escrevem sobre o projeto
 ```
 
-Faça o commit com o projeto, e um clone já funciona. [Cada arquivo e quando ele carrega](reference/PROJECT-STRUCTURE.md)
+Faça o commit, e um clone já funciona. [Cada arquivo e quando ele carrega](reference/PROJECT-STRUCTURE.md)
 
 > [!WARNING]
 > A próxima instalação apaga edições em `.ai/kit/`. Suas regras ficam em `## Decisions`, no `.ai/backlog/context.md`.
@@ -199,9 +174,9 @@ npx spec-driven-guide audit
 
 ## Faça o seu
 
-Faça um fork e adapte à sua equipe. Revise as regras antes de depender delas.
+Faça um fork, revise as regras e adapte à sua equipe.
 
-O código e o guia estão sob a [licença ISC](../LICENSE). Os personagens não: eles têm [termos próprios](../CHARACTERS.md).
+O código e o guia usam a [licença ISC](../LICENSE). Os personagens têm [termos próprios](../CHARACTERS.md).
 
 <p align="center">
   <em>“Evite o complexo, prefira o simples e sofisticado.”</em><br>

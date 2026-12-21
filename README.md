@@ -33,7 +33,7 @@ npx spec-driven-guide
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-spec.gif" alt="Cadija drives a kart from SPEC to END, and Thiago approves at four of the five gates" width="600">
 </p>
 
-For new features, and any change to security, performance, stored data or money. The agent stops at each approval and waits for you.
+For new features, and any change to security, performance, stored data or money. The agent waits for you at each approval.
 
 <details>
 <summary><strong>See it in chat</strong></summary>
@@ -57,7 +57,7 @@ Cadija   END    changelog, backlog and commit          ⏸  you approve
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-fast.gif" alt="Cadija drives a faster kart through BRIEF, MAKE and END, and Thiago approves once" width="600">
 </p>
 
-For routine changes, such as a button, a text or a color. You approve once, on a summary of three lines.
+For routine changes, such as a button, text or color. You approve once, on a three-line summary.
 
 <details>
 <summary><strong>See it in chat</strong></summary>
@@ -86,48 +86,24 @@ claude plugin marketplace add thiagocajadev/spec-driven-guide
 claude plugin install spec-driven-guide@spec-driven-guide
 ```
 
-A new project gets the guide on your first request to build something. One that already has files gets it when you ask.
+A new project gets the guide on your first request to build something, and others when you ask.
 
 You need a current **Node.js LTS** and an agent that reads `AGENTS.md`, such as Claude Code or Codex. [Confirmed agents](docs/reference/HARNESSES.md) · [Install flags](docs/reference/CHEATSHEET.md#quick-setup)
 
 ## Say what you want
 
-Open the agent chat and write **in your own words**. The agent says how it read you, and stops before it changes your code.
+Write in the agent chat, **in your own words**. The agent says how it read you, and stops before changing your code.
 
-| You write                                         | What the agent does                                          |
-| :------------------------------------------------ | :----------------------------------------------------------- |
-| "would a dark mode be worth it?"                  | Gives its opinion and changes nothing                        |
-| "the save button should read Save changes"        | Writes a BRIEF, a short summary                              |
-| "the login accepts an empty password"             | Writes a SPEC: the login is critical                         |
-| "I want to build a booking app", in a new project | Asks about the vision and the stack first                    |
-| `spec <request>` or `brief <request>`             | Takes that lane, but a critical change always opens the SPEC |
+| You write                                         | What the agent does                       |
+| :------------------------------------------------ | :---------------------------------------- |
+| "would a dark mode be worth it?"                  | Gives its opinion and changes nothing     |
+| "the save button should read Save changes"        | Writes a BRIEF, a short summary           |
+| "the login accepts an empty password"             | Writes a SPEC: the login is critical      |
+| "I want to build a booking app", in a new project | Asks about the vision and the stack first |
 
-<details>
-<summary><strong>Shortcuts: prefixes</strong></summary>
+`spec <request>` takes the Spec Lane, and `brief <request>` the Fast Lane, unless the change is critical. Prefixes such as `fix:` and `land: <your vision>` skip the guess. [Every trigger](docs/reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
-Start with a prefix, and the agent skips the guess.
-
-| You type              | What comes back                                             |
-| :-------------------- | :---------------------------------------------------------- |
-| `land: <your vision>` | The vision, the stack and the first tasks                   |
-| `feat:`               | A new feature, or a change to one                           |
-| `fix:`                | The cause, the fix and the test                             |
-| `docs:`               | Documentation                                               |
-| `audit:`              | The gaps against the rules                                  |
-| `end:`                | The changelog and the commit. `end: release` cuts a version |
-
-[Every trigger](docs/reference/CHEATSHEET.md#instruction-triggers-ai-agent)
-
-</details>
-
-<details>
-<summary><strong>Cadija and the language of the project</strong></summary>
-
-**Cadija** is the agent, and she greets you by name in a new project. Say "turn Cadija on" or "off" at any time.
-
-Docs, screen text and commits follow the project's language: ask to set it. The code stays in English.
-
-</details>
+**Cadija**, the agent, greets you by name in a new project, and writes docs in its language. [Change either](docs/reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
 <details>
 <summary><strong>Fundamental concepts</strong></summary>
@@ -136,7 +112,6 @@ Docs, screen text and commits follow the project's language: ask to set it. The 
 | :---------- | :---------------------------- |
 | **Cycle**   | One unit of work              |
 | **Phase**   | SPEC, PLAN, CODE, TEST or END |
-| **Skill**   | Rules for one domain          |
 | **Harness** | The tool that runs the agent  |
 
 </details>
@@ -147,7 +122,7 @@ Docs, screen text and commits follow the project's language: ask to set it. The 
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-ai-driven.gif" alt="Thiago approves the package, Cadija delivers two epics and parks the third, and Thiago reads the report" width="600">
 </p>
 
-You approve **one package** at the start, and the agent delivers the epics without stopping in between. Write `ai-driven` after the prefix. [How it works](docs/concepts/SPEC-DRIVEN-GUIDE.md#the-ai-driven-mode-approvals-up-front)
+You approve **one package** at the start, and the agent delivers the epics without stopping. Write `ai-driven` after the prefix. [How it works](docs/concepts/SPEC-DRIVEN-GUIDE.md#the-ai-driven-mode-approvals-up-front)
 
 ## Guardrails
 
@@ -170,7 +145,7 @@ your-project/
     └── backlog/    what you and the agent write about the project
 ```
 
-Commit it with the project, and a clone works at once. [Each file, and when it loads](docs/reference/PROJECT-STRUCTURE.md)
+Commit it, and a clone works at once. [Each file, and when it loads](docs/reference/PROJECT-STRUCTURE.md)
 
 > [!WARNING]
 > The next install erases edits in `.ai/kit/`. Your rules go under `## Decisions` in `.ai/backlog/context.md`.
@@ -199,9 +174,9 @@ npx spec-driven-guide audit
 
 ## Make it yours
 
-Fork the guide and change it to fit your team. Review the installed rules before relying on them.
+Fork the guide and fit it to your team. Review its rules first.
 
-The code and the guide are under the [ISC license](LICENSE). The characters are not: they have [their own terms](CHARACTERS.md).
+The code and the guide use the [ISC license](LICENSE). The characters have [their own terms](CHARACTERS.md).
 
 <p align="center">
   <em>“Avoid the complex; prefer the simple and sophisticated.”</em><br>
