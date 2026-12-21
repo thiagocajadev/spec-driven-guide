@@ -1,7 +1,7 @@
 {
   "name": "spec-driven-guide",
   "displayName": "Spec-Driven Guide",
-  "version": "13.3.0",
+  "version": "14.0.0",
   "description": "Installs Spec-Driven Guide in each new project: you approve a short plan before any code, and routine changes take one approval.",
   "author": {
     "name": "thiagocajadev"

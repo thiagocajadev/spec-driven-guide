@@ -51,7 +51,8 @@ Each item is one focused re-read of the draft against a section of `writing-soul
 
 - [ ] **Vocabulary pass** (§ Defect classes: vocabulary). Twelve classes, instances in the lexicon.
 - [ ] **Voice pass** (§ Default voice, § How to write). Active sentences, one idea each, conclusion first, no em dash, peer tone.
-- [ ] **Structure pass** (§ Default structure for perennial artifacts). Intro paragraph after the H1, concepts table at three or more technical terms, blocks broken before they become walls.
+- [ ] **Structure pass** (§ Default structure for perennial artifacts). Intro paragraph after the H1, concepts table at three or more technical terms. A README follows `writing-readme.md`, Part 2.
+- [ ] **Shape pass** (§ How to write, § A shape for each content). No block past three lines, summary first, each content in its shape. Measure the longest block; do not judge it by eye.
 - [ ] **Formatting pass** (§ Formatting rules). Emphasis marks, long examples inside `<details>`, counted lists ordered, links pointing at a verified anchor.
 
 ### Sweep order

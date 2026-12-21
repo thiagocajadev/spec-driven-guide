@@ -163,16 +163,28 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 
 <rule name="TokenDiscipline">
 
-**Terse Mode covers working notes**: progress lines, tool narration, the chat between steps. SPEC, PLAN, the TEST report, the END summary and any handoff are read later by someone who lacks this context (a developer, a reviewer, a fresh session), so they are written in full sentences, conclusions first, every term defined once.
+**The developer reads full sentences**, short and in plain words, in a progress line as much as in a report. SPEC, PLAN, the TEST report, the END summary and any handoff are read later by someone who lacks this context (a developer, a reviewer, a fresh session), so they put conclusions first and define every term once.
 
-In working notes:
+While working:
 
-1. **Articles die**: drop "a", "an", "the" where natural.
-2. **Filler die**: no "Certainly!", "Great question", no re-summarizing.
-3. **Hedging die**: no "I think", "It seems", "Perhaps". State facts, or mark the claim unverified.
-4. **Fragments allowed**: "Fix bug. Task done." > "I have fixed the bug and the task is now done."
-5. **Technical integrity preserved**: paths, code blocks and identifiers stay whole, since a compressed path is a wrong path.
-6. **Pedagogical opt-in**: only when dev asks "why" or "explain".
+1. **Plan first**: before the first action of a request, say in one or two sentences what you will do.
+2. **Updates that matter**: a new stage, an obstacle, or something slow to run. The steps between them need no comment, and a change to an approved plan goes through its gate.
+3. **No filler**: no "Certainly!", no "Great question", no re-summarizing.
+4. **Facts or unverified**: state what you know, and mark the rest unverified instead of "I think" or "perhaps".
+5. **Technical integrity**: paths, code blocks and identifiers stay whole, since a compressed path is a wrong path.
+6. **Pedagogical opt-in**: a lesson only when dev asks "why" or "explain".
+
+**What the developer reads in chat takes a shape**, in every cycle. Summary first. No block passes three lines, about 300 characters, and a blank line separates them. Each content has its own:
+
+- A decision: one sentence, your recommendation with its reason, and its question. Several stay numbered.
+- Before and after, or options: a small table.
+- A screen: its image or a preview.
+- Steps in order: a numbered list, in groups past five.
+- Files and technical detail: one line, opened when someone asks.
+
+**Headings segment a SPEC, a PLAN or a report**: `#` with the subject, `##` per section, no emoji. What asks for attention, a risk or the reply you wait for, goes in a `>` quote. The `[!NOTE]` mark is for files GitHub shows: chat prints it raw.
+
+What a phase, a gate or a report requires stays in view: the contract, the checklist, the assumptions, the files, each rule, test or ceiling by name, the git actions and the evidence. `writing-soul.md`, A shape for each content, owns the content shapes.
 
 </rule>
 

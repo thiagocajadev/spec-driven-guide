@@ -1,16 +1,16 @@
 ---
 name: writing-readme
-description: The banner above a README's first paragraph. Load in any docs cycle that touches a README, alongside writing-soul.md and checklist-soul.md.
+description: The banner of a README and the order of what follows it. Load in any docs cycle that touches a README, alongside writing-soul.md and checklist-soul.md.
 ---
 
-# Writing README: the banner above the first paragraph
+# Writing README: the banner and the order below it
 
-> The soul governs every line of prose in the file. This skill governs the block above the first paragraph, which the soul does not describe.
+> The soul governs every line of prose in the file. This skill governs what the soul does not describe: the block above the first paragraph, and the order of what follows it.
 > The shape below was derived from repositories that already converge on it.
 
 ---
 
-A README opens with a centered HTML block that markdown alone cannot express. Part 1 states the rules for that block. Everything under it is prose, and every rule in the soul applies to that prose unchanged.
+A README opens with a centered HTML block that markdown alone cannot express. Part 1 states the rules for that block. Part 2 states the order below it, where every rule of voice in the soul applies unchanged.
 
 ## Fundamental concepts
 
@@ -34,7 +34,7 @@ A README opens with a centered HTML block that markdown alone cannot express. Pa
 <!-- prettier-ignore -->
 ```html
 <div align="center">
-  <img src="<logo-path>" alt="<Project>" width="360" height="360">
+  <img src="<logo-path>" alt="<Project>" width="200" height="200">
   <h1 align="center">Project Name</h1>
   <p align="center">
     One sentence saying what this is and who it serves.<br>
@@ -61,7 +61,7 @@ One badge per line, whatever the line length. A formatter that wraps the row bre
 
 | Element            | Rule                                                                                                                                                                                                                                                                                                                                             |
 | :----------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Logo               | Square, 360 to 640 px, with `width` and `height` both set. A missing dimension lets the page reflow while the image loads                                                                                                                                                                                                                        |
+| Logo               | Square, 200 to 640 px, with `width` and `height` both set. A missing dimension lets the page reflow while the image loads                                                                                                                                                                                                                        |
 | Title              | Inside the banner as `<h1 align="center">`. A markdown `#` above the block leaves the title outside the centering                                                                                                                                                                                                                                |
 | Tagline            | One sentence, then `<br>`, then the link to the translated README, all in one `<p align="center">`                                                                                                                                                                                                                                               |
 | Live link          | Its own `<p align="center">`, written only when the project is published somewhere                                                                                                                                                                                                                                                               |
@@ -104,18 +104,20 @@ The banner keeps the logo, the title and the tagline. Only the badge row moves i
 
 A project published on npm keeps the translation in `docs/` instead, with the banner links adjusted. npm shows the first root file that matches `README.*`, so `README.pt-BR.md` would take the package page from `README.md`, and `files` in `package.json` cannot leave it out.
 
-A translation carries the same banner with the tagline written in its language, and links back to `README.md` on the same line. The rules in `writing-soul.md` § Delivery in a language other than English apply to everything under the banner.
+A translation carries the same banner with the tagline written in its language, and links back to `README.md` on the same line. The rules in `writing-soul.md` § The language of the project apply to everything under the banner.
 
 ## Part 2: the content below the banner
 
-The soul applies with no exception. Three of its rules decide how a README reads, so they are restated here:
+A README shows before it explains. The reader decides in the first screen, so that screen carries the result:
 
-- **Intro paragraph right after the banner**, with no heading between them. It says what the project is and who it serves, in prose.
-- **The two readers named in the intro.** Write who reads what: the developer meeting the project for the first time reads from the top, and the contributor changing it reads from the local setup section down. Each one then knows which sections are theirs.
-- **Concepts table** at three or more technical terms, as `## Fundamental concepts`, before the narrative sections.
+1. **Intro right after the banner**, with no heading between them. One or two sentences: what the project does for the reader.
+2. **The command that starts it**, ready to copy.
+3. **The main feature on screen**: an animation, a screenshot or a short example, with at most 60 words of prose above it.
+4. **The sections the first use needs**, in the order the reader needs them. They follow the project: install and commands for a CLI, routes and local development for a site, a reading order for a guide.
+5. **The rest collapsed in `<details>` or behind a link**: options, shortcuts, the full index, and the concepts table once three technical terms appear. A term the visible text needs is explained where it appears.
 
-The sections after that follow the project: install and commands for a CLI, routes and local development for a site, a reading order for a guide.
+No block runs past three lines, about 300 characters (`writing-soul.md`, How to write). A project with nothing to show on screen opens with an example of its output.
 
 ## Quick checks before delivering
 
-Logo carries `width` and `height`? Title inside the banner as `<h1 align="center">`? Tagline one sentence, with the translation link after the `<br>`? Live link present only if the project is published? Every badge inside an `<a>` pointing at what it reports? Badge groups in the order identity, stack, meta? A bare `<br>` after `</div>`? First paragraph directly under the banner, no heading between? Both readers named? Concepts table there once three technical terms appear?
+Logo carries `width` and `height`? Title inside the banner as `<h1 align="center">`? Tagline one sentence, with the translation link after the `<br>`? Live link present only if the project is published? Every badge inside an `<a>` pointing at what it reports? Badge groups in the order identity, stack, meta? A bare `<br>` after `</div>`? First paragraph directly under the banner, no heading between? Main feature on screen within 60 words? Every block within three lines? Concepts table collapsed, there once three technical terms appear?
