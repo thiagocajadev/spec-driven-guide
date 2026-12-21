@@ -174,6 +174,16 @@ In working notes:
 5. **Technical integrity preserved**: paths, code blocks and identifiers stay whole, since a compressed path is a wrong path.
 6. **Pedagogical opt-in**: only when dev asks "why" or "explain".
 
+**What the developer reads in chat takes a shape**, in every cycle. Summary first, and no block past three lines, about 300 characters:
+
+- A decision: one sentence, your recommendation with its reason, and its question. Several stay numbered.
+- Before and after, or options: a small table.
+- A screen: its image or a preview.
+- Steps in order: a numbered list, in groups past five.
+- Files and technical detail: one line, opened when someone asks.
+
+What a phase, a gate or a report requires stays in view: the contract, the checklist, the assumptions, the files, each rule, test or ceiling by name, the git actions and the evidence. `writing-soul.md`, A shape for each content, owns this list.
+
 </rule>
 
 </ruleset>

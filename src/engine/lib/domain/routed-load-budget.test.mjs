@@ -122,14 +122,20 @@ import { LoadMeasure } from "./load-measure.mjs";
  * three lines as the limit of a block and a shape for each content, and
  * `sdg-end.md` holds a changelog entry to the same limit: docs 49146, end
  * 30738, land 57438, each rounded up to the next ten.
+ *
+ * why: every cycle re-measured by the chat-shapes run (2026-12-21), with the
+ * developer's approval by name. `workflow.md` carries the shape of what the
+ * developer reads, since the soul loads only with public text: audit 23776,
+ * docs 49842, end 31433, feat 22846, fix 23245, land 58133, each rounded up
+ * to the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 23090;
-const DOCS_LOAD_BUDGET_BYTES = 49150;
-const END_LOAD_BUDGET_BYTES = 30740;
+const AUDIT_LOAD_BUDGET_BYTES = 23780;
+const DOCS_LOAD_BUDGET_BYTES = 49850;
+const END_LOAD_BUDGET_BYTES = 31440;
 const FAST_LANE_LOAD_BUDGET_BYTES = 9390;
-const FEAT_LOAD_BUDGET_BYTES = 22160;
-const FIX_LOAD_BUDGET_BYTES = 22550;
-const LAND_LOAD_BUDGET_BYTES = 57440;
+const FEAT_LOAD_BUDGET_BYTES = 22850;
+const FIX_LOAD_BUDGET_BYTES = 23250;
+const LAND_LOAD_BUDGET_BYTES = 58140;
 const UPDATE_LOAD_BUDGET_BYTES = 9270;
 
 const CYCLE_LOAD_BUDGETS = {

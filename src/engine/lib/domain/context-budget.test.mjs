@@ -121,8 +121,12 @@ import { LoadMeasure } from "./load-measure.mjs";
  * developer's approval by name. The router runs the greeting at session start,
  * and `workflow.md` puts it above the first banner: 37827, rounded to the next
  * ten.
+ *
+ * why: raised from 37830 by the chat-shapes run (2026-12-21), under the
+ * standing approval in `context.md`. `workflow.md` carries the shape of what
+ * the developer reads: 38522, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 37830;
+const PHASE_CODE_BUDGET_BYTES = 38530;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

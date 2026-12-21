@@ -3,7 +3,7 @@
 Executing documentation for: $ARGUMENTS.
 
 > **Load now**: `.ai/kit/instructions/templates/workflow.md`, `.ai/kit/skills/writing-soul.md`, `.ai/kit/skills/checklist-soul.md`
-> **Load also**, when the cycle touches a README: `.ai/kit/skills/writing-readme.md`. It governs the banner above the first paragraph; the soul governs every line below it.
+> **Load also**, when the cycle touches a README: `.ai/kit/skills/writing-readme.md`. It governs the banner and the order below it; the soul governs the voice of every line.
 
 ## Phase: SPEC → MODE: PLANNING
 
