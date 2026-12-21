@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Fixed
+
+## [13.3.0] - 2026-12-21
+
+### Added
+
 - **You say what you want, and the guide finds the cycle.** The docs opened with a table of prefixes, so a newcomer thought one was required. A plain request in any language now gets its cycle and its lane, and one line under the banner says how the agent read it, which you correct in plain words. A question or a loose idea gets an answer and an offer to start, with no cycle opened. `spec <request>` and `brief <request>` name the lane, and a critical change asked as a `brief` still opens the SPEC. Every stop ends by saying what comes next and what to reply. The prefixes work as before, and the AI-Driven mode, a release and a push still start only when you ask.
 
 - **The agent opens each conversation with a hello, by your name.** A new project greets you as Cadija, the agent of the README, with "Oi" when you write in Portuguese and "Hello" in English, and with a different line each time. Your name comes from Git, or she asks once, and it stays on your machine. On bad news she says only the hello, and her name never enters code, commits or docs. A project you already have keeps its own greeting: ask the agent to turn Cadija on. Whoever prefers something more serious says "turn Cadija off", and only their machine stops greeting.
@@ -19,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The setup asks only what to call you, and your name stays out of the files the team shares.** It used to ask for a name and a role, wrote both in `context.md` and in the manifest, and guessed the language of the greeting from `package.json`. The name now goes to `session.md`, which Git ignores, and the agent writes to each person in the language they write in. It also keeps the accents, where "João" used to become "Joao", and says so when it cannot use what you typed. The next update takes the old name out of the manifest and leaves your `context.md` as it is.
 
-- **The characters Cadija and Thiago are no longer under the ISC license.** The code and the guide stay under ISC, and you can still talk with Cadija in any project, commercial ones included. Using the characters in another product or brand now needs permission. `CHARACTERS.md`, which also ships in the npm package, says what you can do without asking. Releases already published keep the license they came with.
+- **The characters are no longer under the ISC license.** That holds for Cadija, Thiago and any character who joins them later. The code and the guide stay under ISC, and you can still talk with Cadija in any project, commercial ones included. Using the characters in another product or brand now needs permission. `CHARACTERS.md`, which also ships in the npm package, says what you can do without asking. Releases already published keep the license they came with.
 
 ### Fixed
 
