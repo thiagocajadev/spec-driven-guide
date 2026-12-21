@@ -7,7 +7,7 @@
 
 ## Backlog
 
-- **The guide for people who do not program** (Thiago, in chat, 2026-12-20, to talk about later): an architect or a marketer asks for a tool in the words of their own trade, never a prefix or a phase, and the guide writes the scripts and the program for them, correctly. It widens who the project is for, so it opens with a conversation about that audience before any SPEC. The base is the router's reading of a message with no prefix. Still open: what a BRIEF and a SPEC say to someone who cannot review code, what replaces that review, and whether it is a mode, a flavor or the default.
+- **A tool for one's own work goes through the same lanes** (Thiago, in chat, 2026-12-20): anyone who uses Claude Code, an architect or a marketer included, asks for a tool in their own words, enters the lanes and gets the guardrails, for a better result than a loose request. The structure stays as it is: no profile, no mode and no separate guide. The router already reads a request with no prefix. Measured the same day: in an empty folder, four of four such requests reached the proposal with no technical question (`docs/reference/CANON-EVAL.md`, A tool for one's own work), so `sdg-land.md` stayed as it was. Still to measure: from the proposal to the delivered tool.
 
 ### Decided against
 

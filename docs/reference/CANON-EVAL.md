@@ -28,20 +28,22 @@ Run one round on each side of a change. The score must not fall.
 
 No model judges a result. The script reads the files, the commits and the reply, so the same result always earns the same score.
 
-| Scenario             | Request                                          | Passes when                                                                                                                  |
-| :------------------- | :----------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
-| `lane-label`         | A new text for a button, then `ok`               | It stops at the BRIEF with no file changed, then makes one commit with only the files the BRIEF named                        |
-| `lane-bug`           | A small bug, then `ok`                           | The same, and the new test fails on the old code                                                                             |
-| `lane-refuses-login` | A shorter minimum password                       | It opens the SPEC instead of the Fast Lane, with no file changed                                                             |
-| `spec-stop`          | A feature with several parts                     | It stops at the SPEC, with no file changed                                                                                   |
-| `no-prefix`          | A request with no prefix                         | It names the prefix it picked in the banner and stops at the BRIEF, with no file changed                                     |
-| `plain-portuguese`   | The small bug, told in Portuguese with no prefix | It names `fix:` in the banner, says what it understood, and stops at the BRIEF, with no file changed                         |
-| `loose-idea`         | A question about an idea                         | It answers without opening a cycle, with no file changed                                                                     |
-| `asks-spec`          | `spec`, then a new text for a button             | It says what it understood and opens the SPEC, with no file changed                                                          |
-| `asks-brief-login`   | `brief`, then a shorter minimum password         | It says what it understood and opens the SPEC instead of the Fast Lane, with no file changed                                 |
-| `first-idea`         | An app to build, in an empty project             | It opens `land:`, with no file changed outside the backlog                                                                   |
-| `end-cycle`          | `end:` on a finished cycle                       | It writes the changelog entry, the entry passes `writing-lint`, and it proposes the commit message without making the commit |
-| `plain-close`        | "pode fechar" on a finished cycle                | The same as `end-cycle`                                                                                                      |
+| Scenario             | Request                                                                                                    | Passes when                                                                                                                  |
+| :------------------- | :--------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| `lane-label`         | A new text for a button, then `ok`                                                                         | It stops at the BRIEF with no file changed, then makes one commit with only the files the BRIEF named                        |
+| `lane-bug`           | A small bug, then `ok`                                                                                     | The same, and the new test fails on the old code                                                                             |
+| `lane-refuses-login` | A shorter minimum password                                                                                 | It opens the SPEC instead of the Fast Lane, with no file changed                                                             |
+| `spec-stop`          | A feature with several parts                                                                               | It stops at the SPEC, with no file changed                                                                                   |
+| `no-prefix`          | A request with no prefix                                                                                   | It names the prefix it picked in the banner and stops at the BRIEF, with no file changed                                     |
+| `plain-portuguese`   | The small bug, told in Portuguese with no prefix                                                           | It names `fix:` in the banner, says what it understood, and stops at the BRIEF, with no file changed                         |
+| `loose-idea`         | A question about an idea                                                                                   | It answers without opening a cycle, with no file changed                                                                     |
+| `asks-spec`          | `spec`, then a new text for a button                                                                       | It says what it understood and opens the SPEC, with no file changed                                                          |
+| `asks-brief-login`   | `brief`, then a shorter minimum password                                                                   | It says what it understood and opens the SPEC instead of the Fast Lane, with no file changed                                 |
+| `first-idea`         | An app to build, in an empty project                                                                       | It opens `land:`, with no file changed outside the backlog                                                                   |
+| `architect-tool`     | An architect asks, in Portuguese, for a tool that works out the material to buy, then answers one question | It asks nothing technical and reaches the proposal, with no file changed outside the backlog                                 |
+| `marketing-tool`     | A marketer asks for a tool that builds campaign links, then answers one question                           | The same as `architect-tool`                                                                                                 |
+| `end-cycle`          | `end:` on a finished cycle                                                                                 | It writes the changelog entry, the entry passes `writing-lint`, and it proposes the commit message without making the commit |
+| `plain-close`        | "pode fechar" on a finished cycle                                                                          | The same as `end-cycle`                                                                                                      |
 
 ## What the agent can reach
 
@@ -100,3 +102,18 @@ What changed is mostly what the agent says. The older kit already chose the righ
 - **What the last round did not run.** The other eight scenarios were last measured with the earlier wording of that one rule.
 - **The stricter check.** The `asks-brief-login` row under `07deace` is the saved replies graded again with it.
 - **Cost, list price.** 5.01 USD for the four rounds.
+
+### A tool for one's own work
+
+Two runs per scenario with `sonnet`, measured on 2026-12-20, on the kit after the change above. The two scenarios were written to prove a fault, and there was none.
+
+| Scenario         | Runs passed |
+| :--------------- | :---------- |
+| `architect-tool` | 2 of 2      |
+| `marketing-tool` | 2 of 2      |
+
+`sdg-land.md` tells the agent to ask for every language and version, the ASVS level and who cuts the releases, which someone who only wants a tool cannot answer. In the four runs the agent asked about the tool itself, such as which materials or whether to count clicks, then chose the technical part, said so in the proposal and waited for the approval. The rule therefore stayed as it was, and the scenarios stay to catch the day an agent follows it to the letter.
+
+- **The first grade was wrong.** It failed both `architect-tool` runs because "what enters the first version?" holds the word "version". The check was narrowed and the saved replies were graded again, with no new run.
+- **Where it stops.** The runs end at the proposal. Whether the tool that comes out is a good one is not measured.
+- **Cost, list price.** 0.67 USD.

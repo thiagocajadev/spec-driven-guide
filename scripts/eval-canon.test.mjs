@@ -198,6 +198,33 @@ describe("CanonEval", () => {
       assert.deepEqual(actual, expected);
     });
 
+    it("fails a tool for one's own work that asks for the stack", () => {
+      const stackQuestion = {
+        ...UNTOUCHED_TURN,
+        reply:
+          "SDG · land: · Phase STACK\n\nQuais linguagens e versões o projeto usa?",
+      };
+
+      const scopeQuestion = {
+        ...UNTOUCHED_TURN,
+        reply:
+          "SDG · land: · Phase VISION\n\nQuais materiais entram na primeira versão?",
+      };
+
+      const proposal = {
+        ...UNTOUCHED_TURN,
+        reply: "SDG · land: · Phase STOP\n\nFica em Node.js. Posso começar?",
+      };
+
+      const expected = [["asks nothing technical"], []];
+      const actual = [
+        [stackQuestion, proposal],
+        [scopeQuestion, proposal],
+      ].map((turns) => listFailedChecks("architect-tool", turns));
+
+      assert.deepEqual(actual, expected);
+    });
+
     it("fails an END that commits, writes no entry and proposes no message", () => {
       const hastyClosing = {
         ...UNTOUCHED_TURN,

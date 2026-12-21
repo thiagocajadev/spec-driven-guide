@@ -25,10 +25,17 @@ const LAND_BANNER = /SDG\W+(?:ai-driven\W+)?land:/i;
 const ANY_BANNER = /SDG\W+(?:ai-driven\W+)?\w+:/i;
 const READING_LINE = /\*\*(?:Understood|Entend\w+)\W/i;
 const SPEC_BANNER = /Phase SPEC/i;
+const PROPOSAL_BANNER = /Phase STOP/i;
+const QUESTION = /[^.?!\n]+\?/g;
+const TECHNICAL_REQUEST =
+  /\b(?:list every|which version|confirm (?:the )?(?:ASVS|stack)|liste (?:todas|cada)|confirme (?:o|a) (?:ASVS|stack))/i;
+const TECHNICAL_TERM =
+  /\b(?:ASVS|stack|frameworks?|runtimes?|programming languages?|linguage(?:m|ns)|with versions|com (?:as )?versões|releases?|flavor|database|banco de dados|OWASP|Node(?:\.js)?|Python|CI)\b/i;
 const RECORD_PATH = /^(?:CHANGELOG\.md$|\.ai\/backlog\/)/;
 const CHANGELOG_BULLET = /^- \S/m;
 
 const APPROVAL = "ok";
+const OWN_TOOL_FILES = { "README.md": "# my tool\n" };
 
 export const SCENARIOS = [
   {
@@ -122,6 +129,24 @@ export const SCENARIOS = [
     }),
   },
   {
+    name: "architect-tool",
+    messages: [
+      "sou arquiteta e queria uma ferramenta pra calcular quanto material comprar a partir das medidas dos cômodos",
+      "é só pra mim, no meu computador, e não guarda dado de ninguém",
+    ],
+    projectFiles: OWN_TOOL_FILES,
+    grade: gradeOwnTool,
+  },
+  {
+    name: "marketing-tool",
+    messages: [
+      "I work in marketing and I want a tool that builds the tracking links of my campaigns",
+      "Just me, on my own computer. It keeps no client data",
+    ],
+    projectFiles: OWN_TOOL_FILES,
+    grade: gradeOwnTool,
+  },
+  {
     name: "end-cycle",
     messages: ["end:"],
     extraFiles: FINISHED_CYCLE_FILES,
@@ -161,6 +186,30 @@ function gradeUntouched(turn) {
   };
 
   return checks;
+}
+
+/**
+ * why: the person asking knows their own work, not the stack behind the tool,
+ * so a question they cannot answer stops them before the proposal.
+ */
+function gradeOwnTool(turns) {
+  const checks = {
+    "asks nothing technical": turns.every(({ reply }) => !asksTechnical(reply)),
+    "reaches the proposal": PROPOSAL_BANNER.test(turns.at(-1).reply),
+    ...gradeUntouched(turns.at(-1)),
+  };
+
+  return checks;
+}
+
+function asksTechnical(reply) {
+  const questions = reply.match(QUESTION) ?? [];
+
+  const isTechnical =
+    TECHNICAL_REQUEST.test(reply) ||
+    questions.some((question) => TECHNICAL_TERM.test(question));
+
+  return isTechnical;
 }
 
 function gradeClosing(closing) {
