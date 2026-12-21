@@ -70,6 +70,13 @@ const TRANSLATED_README_PATH = path.join(
   "README.pt-BR.md",
 );
 
+// why: `writing-soul.md` limits a block to three lines, about 300 characters,
+// and `writing-readme.md` puts the main feature on screen within 60 words. The
+// first rule existed with no check, and the README grew to 2011 words around it.
+const README_BLOCK_LIMIT = 300;
+const README_OPENING_WORD_LIMIT = 60;
+const README_WORD_LIMIT = 1100;
+
 /**
  * why: each rule below is written once in its canon file and restated in
  * another, because a different reader needs it there. The bump table drifted
@@ -248,6 +255,77 @@ describe("canon agreement", () => {
     assert.deepEqual(actualReadmes, expectedReadmes);
   });
 
+  for (const readmePath of [README_PATH, TRANSLATED_README_PATH]) {
+    const readmeName = path.basename(readmePath);
+
+    it(`keeps ${readmeName} lean, with the first animation near the top`, () => {
+      const readmeText = readText(readmePath);
+
+      const expectedGaps = [];
+      const actualGaps = findLeanGaps(readmeText);
+
+      assert.deepEqual(actualGaps, expectedGaps);
+    });
+  }
+
+  it("reports a long block of any kind, a late animation and a long README", () => {
+    const readmeText = readText(README_PATH);
+    const longText = "word ".repeat(README_BLOCK_LIMIT / 5 + 1).trim();
+    const shortBlocks = "word\n\n".repeat(README_OPENING_WORD_LIMIT);
+    const paragraph = "For routine changes,";
+
+    const plants = [
+      [
+        "a long paragraph",
+        paragraph,
+        `${longText}\n\n${paragraph}`,
+        /characters:/,
+      ],
+      [
+        "a long bullet",
+        paragraph,
+        `- ${longText}\n\n${paragraph}`,
+        /characters:/,
+      ],
+      [
+        "a long alert",
+        paragraph,
+        `> ${longText}\n\n${paragraph}`,
+        /characters:/,
+      ],
+      [
+        "a long table cell",
+        paragraph,
+        `| ${longText} | x |\n\n${paragraph}`,
+        /characters:/,
+      ],
+      [
+        "a late animation",
+        "## Spec Lane",
+        `${shortBlocks}## Spec Lane`,
+        /before the first/,
+      ],
+      ["no animation", /\.gif/g, ".png", /no animation/],
+      [
+        "a long README",
+        paragraph,
+        `${"word\n\n".repeat(README_WORD_LIMIT)}${paragraph}`,
+        /^\d+ words$/,
+      ],
+    ];
+
+    const expectedSilentPlants = [];
+    const actualSilentPlants = plants
+      .filter(([, original, planted, expectedGap]) => {
+        const plantedGaps = findLeanGaps(readmeText.replace(original, planted));
+        const isSilent = !plantedGaps.some((gap) => expectedGap.test(gap));
+        return isSilent;
+      })
+      .map(([name]) => name);
+
+    assert.deepEqual(actualSilentPlants, expectedSilentPlants);
+  });
+
   it("reports a command renamed in one README only", () => {
     const translatedText = readText(TRANSLATED_README_PATH);
     const plantedText = translatedText.replace("`.ai/kit/`", "`.ai/outro/`");
@@ -413,6 +491,59 @@ describe("canon agreement", () => {
     assert.deepEqual(actualLowercase, expectedLowercase);
   });
 });
+
+function findLeanGaps(markdown) {
+  const longBlocks = readProseBlocks(markdown)
+    .filter((block) => block.length > README_BLOCK_LIMIT)
+    .map((block) => `${block.length} characters: ${block.slice(0, 60)}`);
+
+  const [opening, ...afterAnimation] = markdown.split(/<img[^>]*\.gif"/);
+  const openingWords = countWords(readProseBlocks(opening).join(" "));
+  const totalWords = countWords(markdown);
+
+  const gaps = [...longBlocks];
+
+  if (afterAnimation.length === 0) {
+    gaps.push("no animation");
+  }
+
+  if (openingWords > README_OPENING_WORD_LIMIT) {
+    gaps.push(`${openingWords} words before the first animation`);
+  }
+
+  if (totalWords > README_WORD_LIMIT) {
+    gaps.push(`${totalWords} words`);
+  }
+
+  return gaps;
+}
+
+/**
+ * why: the limit is on what a reader sees, so tags, link targets and fenced
+ * examples do not count. A bullet and a table cell are blocks of their own.
+ */
+function readProseBlocks(markdown) {
+  const visibleText = markdown
+    .replace(/^```.*\n[\s\S]*?^```/gm, "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/^> ?/gm, "");
+
+  const blocks = visibleText
+    .split(/\n\s*\n|\n(?=\s*(?:[-*]|\d+\.) )|\n(?=\|)|\|/)
+    .map((block) => block.replace(/\s+/g, " ").trim())
+    .filter((block) => block !== "");
+
+  return blocks;
+}
+
+function countWords(text) {
+  const words = text.split(/\s+/).filter((word) => word !== "");
+
+  const wordCount = words.length;
+  return wordCount;
+}
 
 function listMarkdown(directory) {
   const markdownPaths = fileSystem

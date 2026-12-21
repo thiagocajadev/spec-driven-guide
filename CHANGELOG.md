@@ -9,17 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Install the guide once in Claude Code, and every new project gets it.** You had to run the installer in each project. The new `spec-driven-guide` plugin does it on your first request to build something in an empty folder or an empty repository, and tells you so. A question installs nothing, a project that already has files gets the guide only when you ask, and one that has it stays as it is. The guide still lives in the project, so whoever clones it gets it too. The plugin carries the installer inside and downloads nothing.
+- **Install the guide once in Claude Code, and every new project gets it.** You had to run the installer in each project. The `spec-driven-guide` plugin runs it on your first request to build something.
+  - A project that already has files gets the guide when you ask, and a question installs nothing.
+  - The guide still lives in the project, so whoever clones it gets it too.
 
 ### Changed
 
-- **The installer needs one package less.** `init --quick` asks nothing, and still it loaded the package that draws the questions and one that trims text. The first now loads only when a question appears, and the second left. The files it writes are the same.
+- **The installer needs one package less.** `init --quick` asks nothing, and still it loaded the package that draws the questions and one that trims text. The first now loads only when a question appears, and the second left.
 
 ### Removed
 
-- **The `fast-lane` plugin gives way to the whole guide.** Two plugins asked you to choose before you knew either, and the Fast Lane is already inside the guide. If you installed it, run `claude plugin uninstall fast-lane@spec-driven-guide`, `claude plugin marketplace update spec-driven-guide` and `claude plugin install spec-driven-guide@spec-driven-guide`. The lane alone, with no file in the project, is no longer offered.
+- **BREAKING: the `fast-lane` plugin gives way to the whole guide.** Two plugins asked you to choose before you knew either, and the Fast Lane is already inside the guide, no longer offered alone. If you installed it, switch:
+  - `claude plugin uninstall fast-lane@spec-driven-guide`
+  - `claude plugin marketplace update spec-driven-guide`
+  - `claude plugin install spec-driven-guide@spec-driven-guide`
 
 ### Fixed
+
+- **The agent writes in short blocks, and each content gets its shape.** The three-line limit left out changelog entries and chat, and long text turned into pages of bullets. It now covers both, and `writing-soul.md` says when to use a table, a list or an image.
+- **The README shows the Spec Lane before it explains it.** The first animation came after about 900 words. It now opens the page, the text fell from 2011 to under 1100 words, and a test keeps both languages that way.
 
 ## [13.3.0] - 2026-12-21
 
