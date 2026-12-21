@@ -128,14 +128,20 @@ import { LoadMeasure } from "./load-measure.mjs";
  * developer reads, since the soul loads only with public text: audit 23776,
  * docs 49842, end 31433, feat 22846, fix 23245, land 58133, each rounded up
  * to the next ten.
+ *
+ * why: every cycle and the lane re-measured by the chat-headings run
+ * (2026-12-21), under the standing approval in `context.md`. Both lanes say
+ * how headings and one note segment what the developer reads: audit
+ * 24024, docs 50090, end 31681, feat 23094, fix 23493, land 58381, the lane
+ * 9484, each rounded up to the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 23780;
-const DOCS_LOAD_BUDGET_BYTES = 49850;
-const END_LOAD_BUDGET_BYTES = 31440;
-const FAST_LANE_LOAD_BUDGET_BYTES = 9390;
-const FEAT_LOAD_BUDGET_BYTES = 22850;
-const FIX_LOAD_BUDGET_BYTES = 23250;
-const LAND_LOAD_BUDGET_BYTES = 58140;
+const AUDIT_LOAD_BUDGET_BYTES = 24030;
+const DOCS_LOAD_BUDGET_BYTES = 50090;
+const END_LOAD_BUDGET_BYTES = 31690;
+const FAST_LANE_LOAD_BUDGET_BYTES = 9490;
+const FEAT_LOAD_BUDGET_BYTES = 23100;
+const FIX_LOAD_BUDGET_BYTES = 23500;
+const LAND_LOAD_BUDGET_BYTES = 58390;
 const UPDATE_LOAD_BUDGET_BYTES = 9270;
 
 const CYCLE_LOAD_BUDGETS = {

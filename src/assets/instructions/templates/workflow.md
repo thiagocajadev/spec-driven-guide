@@ -174,7 +174,7 @@ In working notes:
 5. **Technical integrity preserved**: paths, code blocks and identifiers stay whole, since a compressed path is a wrong path.
 6. **Pedagogical opt-in**: only when dev asks "why" or "explain".
 
-**What the developer reads in chat takes a shape**, in every cycle. Summary first, and no block past three lines, about 300 characters:
+**What the developer reads in chat takes a shape**, in every cycle. Summary first. No block passes three lines, about 300 characters, and a blank line separates them. Each content has its own:
 
 - A decision: one sentence, your recommendation with its reason, and its question. Several stay numbered.
 - Before and after, or options: a small table.
@@ -182,7 +182,9 @@ In working notes:
 - Steps in order: a numbered list, in groups past five.
 - Files and technical detail: one line, opened when someone asks.
 
-What a phase, a gate or a report requires stays in view: the contract, the checklist, the assumptions, the files, each rule, test or ceiling by name, the git actions and the evidence. `writing-soul.md`, A shape for each content, owns this list.
+**Headings segment a SPEC, a PLAN or a report**: `#` with the subject, `##` per section, no emoji. What asks for attention, a risk or the reply you wait for, goes in a `> [!NOTE]`.
+
+What a phase, a gate or a report requires stays in view: the contract, the checklist, the assumptions, the files, each rule, test or ceiling by name, the git actions and the evidence. `writing-soul.md`, A shape for each content, owns the content shapes.
 
 </rule>
 

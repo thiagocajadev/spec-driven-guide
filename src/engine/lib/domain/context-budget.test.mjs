@@ -125,8 +125,12 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: raised from 37830 by the chat-shapes run (2026-12-21), under the
  * standing approval in `context.md`. `workflow.md` carries the shape of what
  * the developer reads: 38522, rounded to the next ten.
+ *
+ * why: raised from 38530 by the chat-headings run (2026-12-21), under the same
+ * approval. `workflow.md` says how headings and one note segment a SPEC:
+ * 38770, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 38530;
+const PHASE_CODE_BUDGET_BYTES = 38770;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {
