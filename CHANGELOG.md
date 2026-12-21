@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The quick reference and the project structure page are shorter.** Both explained the lifecycle and each file at length, again. They now keep the exact syntax and the facts, and link to the concept guide for the rest.
+
 ## [14.1.0] - 2026-12-21
 
 ### Fixed
