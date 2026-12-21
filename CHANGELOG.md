@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **The quick reference and the project structure page are shorter.** Both explained the lifecycle and each file at length, again. They now keep the exact syntax and the facts, and link to the concept guide for the rest.
+- **The concept guide is shorter, in both languages.** It opened with a sample conversation the README already shows, and said some rules twice. Each phase, lane and guardrail now has one short explanation.
 
 ## [14.1.0] - 2026-12-21
 
