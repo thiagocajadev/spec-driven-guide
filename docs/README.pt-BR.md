@@ -250,6 +250,8 @@ Comece pela [Referência Rápida](reference/CHEATSHEET.md), com todas as flags e
 
 Ajuste o guia: clone, faça um fork e altere para atender a sua equipe. Contribuições são bem-vindas.
 
+O código e o guia estão sob a [licença ISC](../LICENSE). Os personagens Cadija e Thiago não estão: o [CHARACTERS.md](../CHARACTERS.md) diz como você pode usá-los.
+
 > [!NOTE]
 > O guia está amadurecendo e segue em melhoria contínua. Revise e ajuste as regras instaladas aos padrões da sua equipe antes de depender delas.
 

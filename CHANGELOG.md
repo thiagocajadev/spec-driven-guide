@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The setup asks only what to call you, and your name stays out of the files the team shares.** It used to ask for a name and a role, wrote both in `context.md` and in the manifest, and guessed the language of the greeting from `package.json`. The name now goes to `session.md`, which Git ignores, and the agent writes to each person in the language they write in. It also keeps the accents, where "João" used to become "Joao", and says so when it cannot use what you typed. The next update takes the old name out of the manifest and leaves your `context.md` as it is.
 
+- **The characters Cadija and Thiago are no longer under the ISC license.** The code and the guide stay under ISC, and you can still talk with Cadija in any project, commercial ones included. Using the characters in another product or brand now needs permission. `CHARACTERS.md`, which also ships in the npm package, says what you can do without asking. Releases already published keep the license they came with.
+
 ### Fixed
 
 - **An update says it worked, and blames only what it broke.** In a project with a gap of its own, `update --yes` ended on "PROJECT DRIFT" and exited 1, so a good update looked broken. It now ends on "Updated to v" and the version, names the gaps that were already there, and exits 1 only when a check that passed before fails now. It no longer warns, halfway through, how to go back to the old release, nor welcomes you as a newcomer, and the menu names the command that updates the project instead of `npm install -g`.

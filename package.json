@@ -67,6 +67,7 @@
     "src/engine/",
     "src/assets/",
     "CHANGELOG.md",
+    "CHARACTERS.md",
     "docs/guides/",
     "npm-shrinkwrap.json",
     "!src/engine/**/*.test.mjs",
