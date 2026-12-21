@@ -35,6 +35,13 @@ npx spec-driven-guide
 
 Você precisa de um **Node.js LTS** atual. Um agente pode rodar `npx spec-driven-guide init --quick`, que não faz perguntas. [Quick Setup](reference/CHEATSHEET.md#quick-setup) lista as flags de instalação.
 
+No Claude Code, você pode instalar o guia uma vez só, como plugin. Cada projeto novo passa a recebê-lo no seu primeiro pedido para construir algo, e um projeto que já tem arquivos recebe quando você pedir:
+
+```bash
+claude plugin marketplace add thiagocajadev/spec-driven-guide
+claude plugin install spec-driven-guide@spec-driven-guide
+```
+
 Depois, abra o chat do agente e diga o que você quer construir, com as suas palavras. O atalho é `land: <sua visão>`. Funciona com qualquer harness que leia o `AGENTS.md`, como Claude Code, Codex e Antigravity. [Harnesses](reference/HARNESSES.md) lista os confirmados.
 
 Se é a sua primeira vez aqui, leia de cima para baixo: cada tópico traz um exemplo curto e um link para o documento completo. O guia de conceitos está em português, e os outros documentos, em inglês. Se veio alterar o conjunto de instruções, comece em [O que é instalado](#o-que-é-instalado).
@@ -151,8 +158,6 @@ Cabem até 8 arquivos e cerca de 200 linhas. Quando a mudança passa disso, ou m
 
 > [!TIP]
 > Responda `spec` a um BRIEF para seguir pela Spec Lane daquela vez, ou diga "sempre a spec lane" para ficar nela.
-
-No Claude Code, a lane também funciona sem o kit, como plugin: `claude plugin marketplace add thiagocajadev/spec-driven-guide` e depois `claude plugin install fast-lane@spec-driven-guide`.
 
 **Saiba mais:** [O que entra na Fast Lane](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#a-fast-lane-uma-parada-para-mudanças-de-rotina)
 

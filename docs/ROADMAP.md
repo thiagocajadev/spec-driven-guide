@@ -138,7 +138,7 @@ The release came out of the 2026-11-18 `audit:` of the agent-skills ecosystem an
 - **Updates that undo themselves.** The agent looks for a new release at session start. A patch or minor can apply on its own after a waiting period, and goes back if a check that passed before now fails. A major waits for the developer.
 - **Security and structure come first in `land:`.** It models the threats, then proposes the flavor from what the code shows. The guard hooks and `check-dependencies` cover more commands and package registries.
 - **One line ending everywhere.** `init` and `update` declare it for a project that has none.
-- **The Fast Lane.** A routine, small change that touches nothing critical takes one approval. In Claude Code, the lane also installs alone, as a plugin.
+- **The Fast Lane.** A routine, small change that touches nothing critical takes one approval.
 - **Text measured by its result.** The [canon evaluation](reference/CANON-EVAL.md) scores what an agent delivers under each version of the kit.
 
 See [Migration to v12](guides/MIGRATION-v12.md).
