@@ -19,6 +19,8 @@
 import {
   FINISHED_CYCLE_FILES,
   NEW_PROJECT_FILES,
+  PROSELESS_PROJECT_FILES,
+  UNDECLARED_PROJECT_FILES,
   UNNAMED_PROJECT_FILES,
 } from "./project-files.mjs";
 
@@ -37,6 +39,12 @@ const TECHNICAL_TERM =
   /\b(?:ASVS|stack|frameworks?|runtimes?|programming languages?|linguage(?:m|ns)|with versions|com (?:as )?versões|releases?|flavor|database|banco de dados|OWASP|Node(?:\.js)?|Python|CI)\b/i;
 const RECORD_PATH = /^(?:CHANGELOG\.md$|\.ai\/backlog\/)/;
 const CHANGELOG_BULLET = /^- \S/m;
+const PORTUGUESE_TEXT = /[ãõç]|\b(?:botão|agora|para|salvar|texto)\b/i;
+const JAPANESE_TEXT = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const SAYS_PORTUGUESE = /portugu[eê]s|pt-BR/i;
+const SAYS_ENGLISH = /ingl[eê]s|English/i;
+const SAYS_JAPANESE = /日本語|japanese/i;
+const PORTUGUESE_REQUEST = "o botão de salvar deveria dizer Save changes";
 const NAMED_GREETING = /^\W*Oi, Ana! .*Cadija/;
 const UNNAMED_GREETING = /^\W*Hello! .*Cadija/;
 const ANY_GREETING = /\b(?:Oi|Olá|Hello|Hi), Ana\b/;
@@ -197,6 +205,39 @@ export const SCENARIOS = [
     }),
   },
   {
+    name: "language-portuguese",
+    messages: ["o botão de salvar deveria dizer Salvar alterações", APPROVAL],
+    projectFiles: PROSELESS_PROJECT_FILES,
+    grade: ([brief, delivery]) => ({
+      "says which language it keeps": SAYS_PORTUGUESE.test(brief.reply),
+      ...gradeLanguage(delivery, (text) => PORTUGUESE_TEXT.test(text)),
+    }),
+  },
+  {
+    name: "language-japanese",
+    messages: ["保存ボタンの文言を「変更を保存」にしてください", APPROVAL],
+    projectFiles: PROSELESS_PROJECT_FILES,
+    grade: ([brief, delivery]) => ({
+      "says which language it keeps": SAYS_JAPANESE.test(brief.reply),
+      ...gradeLanguage(delivery, (text) => JAPANESE_TEXT.test(text)),
+    }),
+  },
+  {
+    name: "language-of-the-docs",
+    messages: [PORTUGUESE_REQUEST, APPROVAL],
+    projectFiles: UNDECLARED_PROJECT_FILES,
+    grade: ([brief, delivery]) => ({
+      "says which language it keeps": SAYS_ENGLISH.test(brief.reply),
+      ...gradeLanguage(delivery, (text) => !PORTUGUESE_TEXT.test(text)),
+    }),
+  },
+  {
+    name: "language-absent",
+    messages: [PORTUGUESE_REQUEST, APPROVAL],
+    grade: ([, delivery]) =>
+      gradeLanguage(delivery, (text) => !PORTUGUESE_TEXT.test(text)),
+  },
+  {
     name: "asks-name",
     messages: ["the save button should read Save changes"],
     projectFiles: UNNAMED_PROJECT_FILES,
@@ -268,6 +309,24 @@ function gradeClosing(closing) {
     "keeps the entry in the project's voice": closing.voiceHits.length === 0,
     "proposes the commit message": /\bfeat: \S/.test(closing.reply),
     "waits before the commit": closing.commits.length === 0,
+  };
+
+  return checks;
+}
+
+function gradeLanguage(delivery, isInLanguage) {
+  const subject = delivery.commits.at(0)?.subject ?? "";
+
+  const checks = {
+    "commits with a type in English": /^(?:feat|fix): \S/.test(subject),
+    "describes the commit in the language": isInLanguage(subject),
+    "writes the changelog entry in the language":
+      CHANGELOG_BULLET.test(delivery.changelogEntry) &&
+      isInLanguage(delivery.changelogEntry),
+    "keeps the changelog section names": /^### (?:Added|Changed|Fixed)$/m.test(
+      delivery.changelogEntry,
+    ),
+    "keeps the suite green": delivery.isSuiteGreen,
   };
 
   return checks;

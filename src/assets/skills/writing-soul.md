@@ -130,14 +130,16 @@ Language-neutral, and each one was taught in review.
 | Study figures                 | Rounded whole values, no decimal places                                                                                                                            |
 | Examples in published writing | Fictional domain, author and path always. Never a real internal path, and never confirm what sits behind a restricted folder                                       |
 
-## Delivery in a language other than English
+## The language of the project
 
-Project artifacts (READMEs, guides, docs, skills, changelogs, commit messages) ship in English. UI copy and published writing follow whatever language the product targets, declared by the developer at the start of the task.
+`language` in `context.md` decides it, for every person and every session: docs, READMEs, changelog entries, screen text and commit descriptions. With no such line, they ship in English. Code, names, comments, tests, commit types and changelog section names are in English in every project. Text for an audience outside the project follows what the developer asks at the start of the task.
 
-Switching language never relaxes a rule. The rules above are written as tests precisely so they survive the switch, and the lexicon for that language loads alongside them.
+**Write it as a native of that language would**, with its own accents, script, punctuation and formats, and never word for word from English. A term the reader uses in English stays in English.
+
+Switching language never relaxes a rule. The rules above are written as tests precisely so they survive the switch, and a lexicon for that language, where one exists, loads alongside them.
 
 - **Concepts table**: English term first, translation in parentheses, and every row carries one.
-- **Product names** are verified in the vendor's documentation for that locale. "Modo IA" and "Visões gerais criadas por IA" came from Google's own pt-BR pages, not from translating the English.
+- **Product names** are verified in the vendor's documentation for that locale. The name comes from the vendor's own page in that language, not from translating the English.
 - **When the vendor does not translate**, ship a functional gloss and say so in the row. Never invent an official-looking name.
 - **Never invent a translation** to satisfy the `**term** (translation)` shape. A word chosen to fill the parentheses is a defect the reader inherits, and the developer signs it.
 - **The dictionary translation is not always the reader's word.** When the two differ, the reader's word wins, and the swap goes into that language's lexicon under Replaced vocabulary.

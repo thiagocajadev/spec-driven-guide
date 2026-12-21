@@ -91,6 +91,8 @@ Cadija   SPEC: the cause, the contract and the checklist   ⏸  you approve
 
 In a new project, she opens each conversation with a hello to you by name, in the language you write in. Prefer something more serious? Say "turn Cadija off", and only you stop seeing her.
 
+In that first conversation she also says which **language** the project keeps for its docs, screen text and commits, and writes it in one line of `context.md`. It can be any language, and you change it by asking. The code stays in English.
+
 ### Prefixes are shortcuts
 
 Know exactly what you want? Start the message with a prefix, the way you write a commit message, and the agent skips the guess.

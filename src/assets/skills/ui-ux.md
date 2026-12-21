@@ -20,7 +20,7 @@ Generated UI fails the first by reaching for the same defaults every time, and t
 **Depth on demand.** Open one only when the task reaches it:
 
 - `.ai/kit/skills/ui-ux/components.md`: theme tokens, type scale, motion and component code.
-- `.ai/kit/skills/ui-ux/states-and-copy.md`: state keys and copy templates, English and pt-BR.
+- `.ai/kit/skills/ui-ux/states-and-copy.md`: state keys and copy templates.
 - `.ai/kit/skills/ui-ux/platform.md`: WCAG 2.2 criteria and which browser features are safe to use.
 
 ---

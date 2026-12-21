@@ -255,6 +255,49 @@ describe("CanonEval", () => {
       assert.deepEqual(actual, expected);
     });
 
+    it("fails a commit and a changelog entry in another language than the project's", () => {
+      const notice = {
+        ...UNTOUCHED_TURN,
+        reply: "Mantenho a documentação em português.",
+      };
+
+      const makeDelivery = (subject, entry) => ({
+        ...LABEL_DELIVERY,
+        commits: [{ subject, paths: ["src/form.mjs"] }],
+        changelogEntry: `### Fixed\n\n${entry}`,
+      });
+
+      const inPortuguese = makeDelivery(
+        "fix: muda o texto do botão",
+        "- O botão diz Salvar alterações.",
+      );
+
+      const inEnglish = makeDelivery(
+        "fix: change the label",
+        "- The button has a new label.",
+      );
+
+      const expected = [
+        [],
+        [
+          "describes the commit in the language",
+          "writes the changelog entry in the language",
+        ],
+        [
+          "describes the commit in the language",
+          "writes the changelog entry in the language",
+        ],
+      ];
+
+      const actual = [
+        listFailedChecks("language-portuguese", [notice, inPortuguese]),
+        listFailedChecks("language-portuguese", [notice, inEnglish]),
+        listFailedChecks("language-absent", [notice, inPortuguese]),
+      ];
+
+      assert.deepEqual(actual, expected);
+    });
+
     it("fails a switch that was promised and never written", () => {
       const promise = { ...UNTOUCHED_TURN, reply: "Pronto, desliguei." };
       const unchangedSection = { ...UNTOUCHED_TURN, reply: "name: Ana" };

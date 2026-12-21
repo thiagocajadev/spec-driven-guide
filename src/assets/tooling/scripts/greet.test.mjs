@@ -171,6 +171,25 @@ describe("Greeting", () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("says the language is missing only while a new project has not declared it", () => {
+    const languageLines = [
+      "language: [undeclared]. What people read follows it.\n",
+      "language: ja. What people read follows it.\n",
+      "",
+    ];
+
+    const expected = [true, false, false];
+    const actual = languageLines.map((languageLine) => {
+      const contextText = `# app\n\n${languageLine}\n## Partner\n\nagent: Cadija\n`;
+      const greetingText = greet(makeProject({ contextText }));
+
+      const isLanguageAsked = greetingText.includes("Language undeclared");
+      return isLanguageAsked;
+    });
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("stays silent for the developer who turned her off, and only there", () => {
     const sessionTexts = [
       "## Developer\n\nname: Ana\ngreeting: off\n",

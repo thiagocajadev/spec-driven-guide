@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The agent opens each conversation with a hello, by your name.** A new project greets you as Cadija, the agent of the README, with "Oi" when you write in Portuguese and "Hello" in English, and with a different line each time. Your name comes from Git, or she asks once, and it stays on your machine. On bad news she says only the hello, and her name never enters code, commits or docs. A project you already have keeps its own greeting: ask the agent to turn Cadija on. Whoever prefers something more serious says "turn Cadija off", and only their machine stops greeting.
 
+- **A project keeps one language, whatever it is, and declares it in one line.** The guide wrote every project in English unless you asked for another language in each task. In a new project the agent now says, in the first conversation, which language docs, screen text and commits stay in, and writes `language:` in `context.md`, so the whole team follows it. It takes the language the project's docs already use, or yours when there are none. Code stays in English. A project you already have stays as it is until you ask, for example with "this project is in Japanese".
+
 ### Changed
 
 - **The setup asks only what to call you, and your name stays out of the files the team shares.** It used to ask for a name and a role, wrote both in `context.md` and in the manifest, and guessed the language of the greeting from `package.json`. The name now goes to `session.md`, which Git ignores, and the agent writes to each person in the language they write in. It also keeps the accents, where "João" used to become "Joao", and says so when it cannot use what you typed. The next update takes the old name out of the manifest and leaves your `context.md` as it is.
@@ -23,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **An update says it worked, and blames only what it broke.** In a project with a gap of its own, `update --yes` ended on "PROJECT DRIFT" and exited 1, so a good update looked broken. It now ends on "Updated to v" and the version, names the gaps that were already there, and exits 1 only when a check that passed before fails now. It no longer warns, halfway through, how to go back to the old release, nor welcomes you as a newcomer, and the menu names the command that updates the project instead of `npm install -g`.
 
-- **The interface skill gives its instructions in English only.** In the table of Portuguese screen texts, seven lines told the agent what to do in Portuguese. Those instructions are now in English, and the texts a screen shows stay in Portuguese.
+- **The guide's own instructions are in English only.** The interface skill carried a table of Portuguese screen texts, with part of the instructions in Portuguese too. One rule that holds in any language takes its place.
 
 ## [13.2.0] - 2026-12-20
 

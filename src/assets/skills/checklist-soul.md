@@ -72,10 +72,10 @@ Three process rules, each one earned by shipping the defect first.
 
 The hook matches instances. The classes below are shape, so they need eyes. One focused re-read each, and the first five are the ones that survived a banlist sweep that came back clean on the first pass.
 
-- [ ] **Dramatic turn.** A sentence that exists to create a reversal. "Só que hoje existem dois topos", "uma safra de receitas", "é o mais interessante dos dois". Test: does the fact it delivers fit in the previous sentence?
+- [ ] **Dramatic turn.** A sentence that exists to create a reversal. "Except that today there are two headers", "and it is the more interesting of the two". Test: does the fact it delivers fit in the previous sentence?
 - [ ] **Binary contrast.** "Not X. Because Y." Appeared three times in one cycle, two of them in prose written after the first was fixed.
-- [ ] **Coined jargon.** "vizinhos da pergunta", "caminho feliz", both invented while writing. Test: search the repository and the docs. Absent means invented. Defining it in the concepts table does not legitimize it.
-- [ ] **Announcing clause.** "e o motivo é honesto", "o mal-entendido aqui é comum", "repare que". Names that a reason follows without being the reason.
+- [ ] **Coined jargon.** "question neighbors", "session copy", both invented while writing. Test: search the repository and the docs. Absent means invented. Defining it in the concepts table does not legitimize it.
+- [ ] **Announcing clause.** "and the reason is honest", "the misunderstanding here is common", "notice that". Names that a reason follows without being the reason.
 - [ ] **One concept explained three times.** `query fan-out` defined in the concepts table, re-explained in the callout, re-explained in the list item. **A concept is explained once**: definition in the table, plain use afterwards. Re-explaining reads as reinforcement while writing and as padding while reading.
 - [ ] **Fresh metaphor.** Ask of each new paragraph: does this sentence inform, or does it only sound good? An unseen metaphor is exactly the one no lexicon holds.
 - [ ] **False agency and personification.** A decision that emerges, code that speaks, a manual that builds itself. Name the actor and the mechanism.
@@ -95,4 +95,4 @@ The hook matches instances. The classes below are shape, so they need eyes. One 
 
 ## Language
 
-Project artifacts ship in English: skills, guides, READMEs, changelogs, commit messages. The developer asks for another language explicitly, per task. Switching language changes the words and the lexicon that loads, and nothing else, because every rule in the soul and every pass above applies unchanged.
+What people read ships in the `language` of `context.md`, or in English with no such line (`writing-soul.md`, The language of the project). Switching language changes the words and the lexicon that loads, and nothing else, because every rule in the soul and every pass above applies unchanged.

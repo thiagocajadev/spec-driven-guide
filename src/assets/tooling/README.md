@@ -396,6 +396,10 @@ node .ai/kit/tooling/scripts/greet.mjs
 - The name comes from `name:` under `## Developer` in `session.md`, which
   stays on this machine, or from `git config user.name` when that reads as a
   first name. With neither, the agent asks once.
+- In a new project, `language:` in `context.md` reads `[undeclared]`. The script
+  then tells the agent to take the language of the docs the project has, else
+  the one the developer writes in, write it there and say so. A project with no
+  such line stays in English.
 - The first conversation opens with the line that introduces her, and each later
   one with a random line, never the last used, which is kept in
   `tmp/sdg/greeting.json`. The agent uses the language the developer writes in,

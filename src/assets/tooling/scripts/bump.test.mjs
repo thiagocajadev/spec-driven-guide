@@ -184,7 +184,7 @@ describe("bump.mjs", () => {
 
   describe("detectBumpType()", () => {
     it("returns patch for fix and docs commits", () => {
-      const inputMessages = ["fix: corrige typo", "docs: corrige o readme"];
+      const inputMessages = ["fix: correct a typo", "docs: correct the readme"];
 
       const expectedTypes = ["patch", "patch"];
       const actualTypes = inputMessages.map(detectBumpType);
@@ -238,7 +238,7 @@ describe("bump.mjs", () => {
 
     it("returns major for a chore that breaks a contract", () => {
       const inputMessage =
-        "chore: remove o script legado\n\nBREAKING CHANGE: sem bump-version.mjs";
+        "chore: remove the legacy script\n\nBREAKING CHANGE: no bump-version.mjs";
 
       const expectedType = "major";
       const actualType = detectBumpType(inputMessage);

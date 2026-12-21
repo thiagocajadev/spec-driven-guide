@@ -147,6 +147,10 @@ Default to `manual` when the answer is unclear: it needs no infrastructure, and 
 - **It warns that this working copy differs** → tell the developer the refresh it names, run on a clean tree, since `git reset --hard` drops uncommitted work.
 - **The project must keep a legacy ending** → the developer declares it outside the markers, such as `* text=auto eol=crlf`; the next `update` removes the kit's block and records it.
 
+### 7. Keep one language
+
+`language` in `context.md` still reads `[undeclared]` when the greeting is off. Take the language the project's docs are written in, else the one the developer writes in, put its code in place of `[undeclared]`, and say so in the proposal. Inform, never ask: a developer who wants another one says it.
+
 ## Phase: ARCHITECTURE → MODE: PLANNING
 
 Propose the flavor from evidence, and let the developer decide. The flavors are the folders of `.ai/kit/instructions/flavors/`; each `principles.md` says what it fits.

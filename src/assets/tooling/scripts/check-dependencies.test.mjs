@@ -750,8 +750,8 @@ describe(
     const COMMITTED_FILES = {
       "package.json": JSON.stringify({ dependencies: { kept: "^1.0.0" } }),
       "packages/lib/package.json": JSON.stringify({ name: "@acme/lib" }),
-      "pacotes/ação/package.json": JSON.stringify({ name: "acme-tool" }),
-      "pacotes/own/package.json": JSON.stringify({ name: "own-alias" }),
+      "packages/ação/package.json": JSON.stringify({ name: "acme-tool" }),
+      "packages/own/package.json": JSON.stringify({ name: "own-alias" }),
       "packages/broken/package.json": "{",
     };
 

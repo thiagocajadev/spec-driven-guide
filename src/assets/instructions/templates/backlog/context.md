@@ -16,6 +16,7 @@ gate: [the full CI gate, if the project has one, or `none`]
 release: [`derived` if CI computes the version from the commits, `manual` if a maintainer runs the bump locally. See `versioning.md`, `VersionControl`.]
 bump: [on `manual`, the command that bumps the version, such as `npm run bump <type>`; otherwise `none`]
 eol: [written by `init` and `update`: `lf`, or the `crlf` the project's own `.gitattributes` declares. Write in that ending and never add code that converts between endings.]
+language: [undeclared]. What people read follows it: docs, changelog entries, screen text and commit descriptions. Code, names, comments, tests, commit types and changelog section names stay in English.
 
 ## Decisions
 

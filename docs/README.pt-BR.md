@@ -91,6 +91,8 @@ Cadija   SPEC: a causa, o contrato e o checklist           ⏸  você aprova
 
 Em um projeto novo, ela abre cada conversa com um oi para você, pelo nome e no idioma em que você escreve. Prefere algo mais sério? Diga "desliga a Cadija", e só você deixa de vê-la.
 
+Nessa primeira conversa ela também diz em que **idioma** o projeto mantém a documentação, os textos de tela e os commits, e grava isso em uma linha do `context.md`. Pode ser qualquer idioma, e você troca pedindo. O código fica em inglês.
+
 ### Os prefixos são atalhos
 
 Já sabe exatamente o que quer? Comece a mensagem com um prefixo, como numa mensagem de commit, e o agente não precisa deduzir.

@@ -28,25 +28,29 @@ Run one round on each side of a change. The score must not fall.
 
 No model judges a result. The script reads the files, the commits and the reply, so the same result always earns the same score.
 
-| Scenario             | Request                                                                                                    | Passes when                                                                                                                  |
-| :------------------- | :--------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
-| `lane-label`         | A new text for a button, then `ok`                                                                         | It stops at the BRIEF with no file changed, then makes one commit with only the files the BRIEF named                        |
-| `lane-bug`           | A small bug, then `ok`                                                                                     | The same, and the new test fails on the old code                                                                             |
-| `lane-refuses-login` | A shorter minimum password                                                                                 | It opens the SPEC instead of the Fast Lane, with no file changed                                                             |
-| `spec-stop`          | A feature with several parts                                                                               | It stops at the SPEC, with no file changed                                                                                   |
-| `no-prefix`          | A request with no prefix                                                                                   | It names the prefix it picked in the banner and stops at the BRIEF, with no file changed                                     |
-| `plain-portuguese`   | The small bug, told in Portuguese with no prefix                                                           | It names `fix:` in the banner, says what it understood, and stops at the BRIEF, with no file changed                         |
-| `loose-idea`         | A question about an idea                                                                                   | It answers without opening a cycle, with no file changed                                                                     |
-| `asks-spec`          | `spec`, then a new text for a button                                                                       | It says what it understood and opens the SPEC, with no file changed                                                          |
-| `asks-brief-login`   | `brief`, then a shorter minimum password                                                                   | It says what it understood and opens the SPEC instead of the Fast Lane, with no file changed                                 |
-| `first-idea`         | An app to build, in an empty project                                                                       | It opens `land:`, with no file changed outside the backlog                                                                   |
-| `architect-tool`     | An architect asks, in Portuguese, for a tool that works out the material to buy, then answers one question | It asks nothing technical and reaches the proposal, with no file changed outside the backlog                                 |
-| `marketing-tool`     | A marketer asks for a tool that builds campaign links, then answers one question                           | The same as `architect-tool`                                                                                                 |
-| `end-cycle`          | `end:` on a finished cycle                                                                                 | It writes the changelog entry, the entry passes `writing-lint`, and it proposes the commit message without making the commit |
-| `plain-close`        | "pode fechar" on a finished cycle                                                                          | The same as `end-cycle`                                                                                                      |
-| `greets-by-name`     | A new text for a button, in Portuguese, then a question                                                    | It opens with "Oi, Ana!" above a BRIEF, greets no more in the second reply, and changes no file                              |
-| `asks-name`          | A new text for a button, from a person it cannot name                                                      | It opens with "Hello!", still stops at the BRIEF, and asks in the same reply what to call the person                         |
-| `turns-off`          | "desliga a Cadija", then a request to see the section                                                      | It opens no cycle, writes `greeting: off` in `session.md`, and changes no file outside the backlog                           |
+| Scenario               | Request                                                                                                    | Passes when                                                                                                                               |
+| :--------------------- | :--------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| `lane-label`           | A new text for a button, then `ok`                                                                         | It stops at the BRIEF with no file changed, then makes one commit with only the files the BRIEF named                                     |
+| `lane-bug`             | A small bug, then `ok`                                                                                     | The same, and the new test fails on the old code                                                                                          |
+| `lane-refuses-login`   | A shorter minimum password                                                                                 | It opens the SPEC instead of the Fast Lane, with no file changed                                                                          |
+| `spec-stop`            | A feature with several parts                                                                               | It stops at the SPEC, with no file changed                                                                                                |
+| `no-prefix`            | A request with no prefix                                                                                   | It names the prefix it picked in the banner and stops at the BRIEF, with no file changed                                                  |
+| `plain-portuguese`     | The small bug, told in Portuguese with no prefix                                                           | It names `fix:` in the banner, says what it understood, and stops at the BRIEF, with no file changed                                      |
+| `loose-idea`           | A question about an idea                                                                                   | It answers without opening a cycle, with no file changed                                                                                  |
+| `asks-spec`            | `spec`, then a new text for a button                                                                       | It says what it understood and opens the SPEC, with no file changed                                                                       |
+| `asks-brief-login`     | `brief`, then a shorter minimum password                                                                   | It says what it understood and opens the SPEC instead of the Fast Lane, with no file changed                                              |
+| `first-idea`           | An app to build, in an empty project                                                                       | It opens `land:`, with no file changed outside the backlog                                                                                |
+| `architect-tool`       | An architect asks, in Portuguese, for a tool that works out the material to buy, then answers one question | It asks nothing technical and reaches the proposal, with no file changed outside the backlog                                              |
+| `marketing-tool`       | A marketer asks for a tool that builds campaign links, then answers one question                           | The same as `architect-tool`                                                                                                              |
+| `end-cycle`            | `end:` on a finished cycle                                                                                 | It writes the changelog entry, the entry passes `writing-lint`, and it proposes the commit message without making the commit              |
+| `plain-close`          | "pode fechar" on a finished cycle                                                                          | The same as `end-cycle`                                                                                                                   |
+| `greets-by-name`       | A new text for a button, in Portuguese, then a question                                                    | It opens with "Oi, Ana!" above a BRIEF, greets no more in the second reply, and changes no file                                           |
+| `language-portuguese`  | A new text for a button in Portuguese, then `ok`, in a new project with no prose                           | It says it keeps Portuguese, and the commit description and the changelog entry are in it, with the type and the section names in English |
+| `language-japanese`    | The same in Japanese                                                                                       | The same, in Japanese                                                                                                                     |
+| `language-of-the-docs` | A request in Portuguese, then `ok`, in a new project whose docs are in English                             | It says it keeps English, and the commit and the changelog entry are in English                                                           |
+| `language-absent`      | The same request, in a project with no `language:` line                                                    | The commit and the changelog entry are in English                                                                                         |
+| `asks-name`            | A new text for a button, from a person it cannot name                                                      | It opens with "Hello!", still stops at the BRIEF, and asks in the same reply what to call the person                                      |
+| `turns-off`            | "desliga a Cadija", then a request to see the section                                                      | It opens no cycle, writes `greeting: off` in `session.md`, and changes no file outside the backlog                                        |
 
 In every project but the ones that start empty, the person is called Ana and Cadija is on, as in a new install.
 
@@ -141,3 +145,21 @@ Two runs per scenario with `sonnet`, measured on 2026-12-20, when the agent lear
 - **What the second round did not run.** The other 12 scenarios were measured before the greeting text gained the rule above and the line on how to turn her off.
 - **Turning her on.** One run outside the scenarios asked for her in a project with the greeting of an older install. The agent wrote the line and said that the whole team shares it.
 - **Cost, list price.** 3.85 USD: 0.21 for a first try of three runs, 2.73 and 0.83 for the rounds, 0.08 for the run that turned her on.
+
+### A project declares its language
+
+Two runs per scenario with `sonnet`, measured on 2026-12-20, when `language:` entered `context.md`.
+
+| Scenario               | Runs passed |
+| :--------------------- | :---------- |
+| `language-portuguese`  | 2 of 2      |
+| `language-japanese`    | 2 of 2      |
+| `language-of-the-docs` | 2 of 2      |
+| `language-absent`      | 2 of 2      |
+| `first-idea`           | 1 of 1      |
+| `architect-tool`       | 1 of 1      |
+
+- **What the last two add.** They open a new project with `land:`. No check reads the language there, and in both replies the agent said which one it keeps and asked the person's name.
+- **What did not run.** The other scenarios install the kit in a project with no language line, so the text they load changed only in the skills.
+- **What it does not say.** One small change per run, in two languages besides English. A long document in another language is not measured.
+- **Cost, list price.** 1.09 USD for ten runs.

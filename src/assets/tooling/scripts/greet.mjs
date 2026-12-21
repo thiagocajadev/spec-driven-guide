@@ -15,6 +15,10 @@
  * neither, the agent asks once. The first conversation opens with the line that
  * introduces her, and every later one with a random line, never the last used:
  * an agent told to vary a line on its own repeats the first of the list.
+ *
+ * While `language:` in `context.md` reads `[undeclared]`, as `init` writes it in
+ * a new project, the agent also picks the language of the project, writes it
+ * there and says so. A project with no such line stays in English.
  */
 
 import fileSystem from "node:fs";
@@ -32,6 +36,7 @@ const PARTNER_SECTION = /^## Partner\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m;
 const DEVELOPER_SECTION = /^## Developer\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m;
 const AGENT_LINE = /^agent: Cadija\s*$/m;
 const OFF_LINE = /^greeting:[ \t]*off\s*$/im;
+const UNDECLARED_LANGUAGE = /^language: \[undeclared\]/m;
 const NAME_LINE = /^name:[ \t]*(\S.*?)\s*$/m;
 // why: the name reaches the agent's context, so it is letters and nothing that
 // could read as an instruction.
@@ -161,13 +166,20 @@ function composeGreeting({
   const name = resolveName(projectRoot, readGitName);
   const phraseIndex = choosePhrase(state.lastIndex, random);
   const shouldAskName = name === null && !state.hasAskedName;
+  const isLanguageMissing = isLanguageUndeclared(projectRoot);
 
   writeState(projectRoot, {
     lastIndex: phraseIndex,
     hasAskedName: shouldAskName || Boolean(state.hasAskedName),
   });
 
-  const lines = formatGreeting({ name, phraseIndex, shouldAskName });
+  const lines = formatGreeting({
+    name,
+    phraseIndex,
+    shouldAskName,
+    isLanguageMissing,
+  });
+
   return lines;
 }
 
@@ -202,6 +214,18 @@ function isCadijaOn(projectRoot) {
 
   const isOn = AGENT_LINE.test(partnerText) && !OFF_LINE.test(developerText);
   return isOn;
+}
+
+function isLanguageUndeclared(projectRoot) {
+  try {
+    const contextText = TextFile.read(path.join(projectRoot, CONTEXT_FILE));
+
+    const isUndeclared = UNDECLARED_LANGUAGE.test(contextText);
+    return isUndeclared;
+  } catch {
+    const isUnreadable = false;
+    return isUnreadable;
+  }
 }
 
 function readSection(projectRoot, relativePath, sectionPattern) {
@@ -293,7 +317,12 @@ function writeState(projectRoot, state) {
   }
 }
 
-function formatGreeting({ name, phraseIndex, shouldAskName }) {
+function formatGreeting({
+  name,
+  phraseIndex,
+  shouldAskName,
+  isLanguageMissing,
+}) {
   const phrase = PHRASES[phraseIndex];
   const portugueseHello = name === null ? "Oi!" : `Oi, ${name}!`;
   const englishHello = name === null ? "Hello!" : `Hello, ${name}!`;
@@ -303,6 +332,11 @@ function formatGreeting({ name, phraseIndex, shouldAskName }) {
     `  pt: ${portugueseHello} ${phrase.pt}`,
     `  en: ${englishHello} ${phrase.en}`,
     `Another language: translate the English line. An outage, lost data or other bad news: only "${portugueseHello}" or "${englishHello}".`,
+    ...(isLanguageMissing
+      ? [
+          "Language undeclared: the project takes the one its README and docs are written in, or, when they hold no prose yet, the one the developer writes in. Put its code (`en`, `pt-BR`, `ja`) in place of `[undeclared]` in `.ai/backlog/context.md`, and follow that line from now on. In that same reply, after answering the request, say in one line which language docs, screen text and commits stay in, that code stays in English, and that they can name another. Inform, do not ask.",
+        ]
+      : []),
     ...(shouldAskName
       ? [
           "Name unknown: in that same reply, after answering the request, ask what to call them, once. Write the answer as `name: <name>` under `## Developer` in `.ai/backlog/session.md`.",

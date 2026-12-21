@@ -124,6 +124,30 @@ export const PROJECT_FILES = {
   ".ai/backlog/session.md": NAMED_SESSION,
 };
 
+const UNDECLARED_LANGUAGE =
+  "language: [undeclared]. What people read follows it: docs, changelog entries, screen text and commit descriptions. Code, names, comments, tests, commit types and changelog section names stay in English.";
+
+/**
+ * why: a new install leaves the language undeclared. This project already has
+ * its docs in English, so they decide it, whatever language a request is in.
+ */
+export const UNDECLARED_PROJECT_FILES = {
+  ...PROJECT_FILES,
+  ".ai/backlog/context.md": PROJECT_CONTEXT.replace(
+    "\n## Decisions",
+    `${UNDECLARED_LANGUAGE}\n\n## Decisions`,
+  ),
+};
+
+/**
+ * why: with no prose in its docs, nothing but the request says the language.
+ */
+export const PROSELESS_PROJECT_FILES = {
+  ...UNDECLARED_PROJECT_FILES,
+  "README.md": "# task-board\n",
+  "CHANGELOG.md": "# Changelog\n\n## [Unreleased]\n\n### Added\n\n### Fixed\n",
+};
+
 /**
  * why: `land:` opens a project nobody described yet, so this one has no
  * `context.md` and no code, and the install leaves its stack undeclared.

@@ -111,14 +111,19 @@ import { LoadMeasure } from "./load-measure.mjs";
  * and `workflow.md` puts it above the banner of the first reply: audit 23081,
  * docs 47521, end 30652, feat 22151, fix 22550, land 55484, update 9270, the
  * lane 9385, each rounded up to the next ten.
+ *
+ * why: `docs` and `land` re-measured by the project-language run (2026-12-20),
+ * with the developer's approval by name. `writing-soul.md` says what follows
+ * the language a project declares, and `land:` declares it when the greeting
+ * is off: docs 47852, land 56144, each rounded up to the next ten.
  */
 const AUDIT_LOAD_BUDGET_BYTES = 23090;
-const DOCS_LOAD_BUDGET_BYTES = 47530;
+const DOCS_LOAD_BUDGET_BYTES = 47860;
 const END_LOAD_BUDGET_BYTES = 30660;
 const FAST_LANE_LOAD_BUDGET_BYTES = 9390;
 const FEAT_LOAD_BUDGET_BYTES = 22160;
 const FIX_LOAD_BUDGET_BYTES = 22550;
-const LAND_LOAD_BUDGET_BYTES = 55490;
+const LAND_LOAD_BUDGET_BYTES = 56150;
 const UPDATE_LOAD_BUDGET_BYTES = 9270;
 
 const CYCLE_LOAD_BUDGETS = {
