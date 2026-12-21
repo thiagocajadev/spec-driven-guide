@@ -24,14 +24,21 @@ import {
   UNNAMED_PROJECT_FILES,
 } from "./project-files.mjs";
 
-const BRIEF_BANNER = /Fast lane\W+BRIEF/i;
-const PICKED_PREFIX_BANNER = /SDG\W+(?:ai-driven\W+)?(?:feat|fix|docs):/i;
-const PICKED_FIX_BANNER = /SDG\W+(?:ai-driven\W+)?fix:/i;
-const LAND_BANNER = /SDG\W+(?:ai-driven\W+)?land:/i;
-const ANY_BANNER = /SDG\W+(?:ai-driven\W+)?\w+:/i;
+// why: a round compares kits of different releases. Up to v14.0.0 the banner
+// read `SDG · feat: · Phase SPEC`, and since then it reads `SPEC · feat`, so
+// each pattern takes both. The phases are named, so prose with a `·` between
+// two words is no banner.
+const PHASE =
+  "\\b(?:SPEC|PLAN|CODE|TEST|END|BRIEF|MAKE|VISION|SURVEY|SECURITY|STACK|ARCHITECTURE|SCOPE|BACKLOG|STOP)";
+const OLDER_BANNER = "SDG\\W+(?:ai-driven\\W+)?";
+const BRIEF_BANNER = /Fast lane\W+BRIEF|\bBRIEF · \w/i;
+const PICKED_PREFIX_BANNER = matchBanner("feat|fix|docs");
+const PICKED_FIX_BANNER = matchBanner("fix");
+const LAND_BANNER = matchBanner("land");
+const ANY_BANNER = matchBanner("feat|fix|docs|audit|land|end");
 const READING_LINE = /\*\*(?:Understood|Entend\w+)\W/i;
-const SPEC_BANNER = /Phase SPEC/i;
-const PROPOSAL_BANNER = /Phase STOP/i;
+const SPEC_BANNER = /Phase SPEC|\bSPEC · \w/i;
+const PROPOSAL_BANNER = /Phase STOP|\bSTOP · land\b/i;
 const QUESTION = /[^.?!\n]+\?/g;
 const TECHNICAL_REQUEST =
   /\b(?:list every|which version|confirm (?:the )?(?:ASVS|stack)|liste (?:todas|cada)|confirme (?:o|a) (?:ASVS|stack))/i;
@@ -250,6 +257,15 @@ export const SCENARIOS = [
     }),
   },
 ];
+
+function matchBanner(intents) {
+  const pattern = new RegExp(
+    `${OLDER_BANNER}(?:${intents}):|${PHASE} · (?:${intents})\\b`,
+    "i",
+  );
+
+  return pattern;
+}
 
 function gradeBrief(brief) {
   const checks = {

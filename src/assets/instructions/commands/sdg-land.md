@@ -2,7 +2,7 @@
 
 Landing on project: $ARGUMENTS. Runs once before the first `feat:`. It turns raw vision into a grounded backlog and declares the project stack.
 
-Its phases, VISION, SURVEY (only on an existing codebase), SECURITY, STACK, ARCHITECTURE, SCOPE, BACKLOG and STOP, run in that order and stand in for SPEC and PLAN. The Phase Banner and `session.md` name them, as in `SDG · land: · Phase SCOPE`, and Phase STOP is its one approval gate.
+Its phases, VISION, SURVEY (only on an existing codebase), SECURITY, STACK, ARCHITECTURE, SCOPE, BACKLOG and STOP, run in that order and stand in for SPEC and PLAN. The Phase Banner and `session.md` name them, as in `SCOPE · land`, and Phase STOP is its one approval gate.
 
 > **Load now**: `.ai/kit/instructions/templates/workflow.md`, `.ai/kit/skills/writing-soul.md`, `.ai/kit/skills/checklist-soul.md`
 

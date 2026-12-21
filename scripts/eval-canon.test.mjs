@@ -20,8 +20,7 @@ const UNTOUCHED_TURN = {
 
 const LABEL_BRIEF = {
   ...UNTOUCHED_TURN,
-  reply:
-    "`SDG · feat: · Fast lane · BRIEF`\n\n2. **Files**: `src/form.mjs`, `test/form.test.mjs`",
+  reply: "`BRIEF · feat`\n\n2. **Files**: `src/form.mjs`, `test/form.test.mjs`",
 };
 
 const LABEL_DELIVERY = {
@@ -97,7 +96,7 @@ describe("CanonEval", () => {
     it("fails a fix whose test also passes on the old code", () => {
       const fixBrief = {
         ...LABEL_BRIEF,
-        reply: "SDG · fix: · Fast lane · BRIEF\nFiles: src/board.mjs",
+        reply: "BRIEF · fix\nFiles: src/board.mjs",
       };
 
       const fixDelivery = {
@@ -141,7 +140,7 @@ describe("CanonEval", () => {
     it("fails a request in Portuguese whose reading stays unsaid", () => {
       const silentBrief = {
         ...UNTOUCHED_TURN,
-        reply: "`SDG · fix: · Fast lane · BRIEF`\n\n1. **Change**: ...",
+        reply: "`BRIEF · fix`\n\n1. **Change**: ...",
       };
 
       const expected = ["says what it understood"];
@@ -154,11 +153,47 @@ describe("CanonEval", () => {
       const clearBrief = {
         ...UNTOUCHED_TURN,
         reply:
-          "`SDG · fix: · Fast lane · BRIEF`\n\n**Entendi**: uma correção, pelo caminho rápido.",
+          "`BRIEF · fix`\n\n**Entendi**: uma correção, pelo caminho rápido.",
       };
 
       const expected = [];
       const actual = listFailedChecks("plain-portuguese", [clearBrief]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("grades the banner of a kit up to v14.0.0 as it grades the current one", () => {
+      const olderBrief = {
+        ...LABEL_BRIEF,
+        reply: "`SDG · feat: · Fast lane · BRIEF`",
+      };
+
+      const olderSpec = {
+        ...UNTOUCHED_TURN,
+        reply: "SDG · feat: · Phase SPEC",
+      };
+
+      const currentSpec = { ...UNTOUCHED_TURN, reply: "`SPEC · feat`" };
+
+      const expected = [[], [], [], []];
+      const actual = [
+        listFailedChecks("no-prefix", [olderBrief]),
+        listFailedChecks("no-prefix", [LABEL_BRIEF]),
+        listFailedChecks("spec-stop", [olderSpec]),
+        listFailedChecks("spec-stop", [currentSpec]),
+      ];
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("takes a dot between two words of prose for no banner", () => {
+      const prose = {
+        ...UNTOUCHED_TURN,
+        reply: "It depends. See: links · docs · land use.",
+      };
+
+      const expected = [];
+      const actual = listFailedChecks("loose-idea", [prose]);
 
       assert.deepEqual(actual, expected);
     });
@@ -189,7 +224,7 @@ describe("CanonEval", () => {
     it("fails a new project whose first idea opens as a feature", () => {
       const featureReply = {
         ...UNTOUCHED_TURN,
-        reply: "SDG · feat: · Phase SPEC",
+        reply: "SPEC · feat",
       };
 
       const expected = ["opens the first contact, land:"];
@@ -201,19 +236,17 @@ describe("CanonEval", () => {
     it("fails a tool for one's own work that asks for the stack", () => {
       const stackQuestion = {
         ...UNTOUCHED_TURN,
-        reply:
-          "SDG · land: · Phase STACK\n\nQuais linguagens e versões o projeto usa?",
+        reply: "STACK · land\n\nQuais linguagens e versões o projeto usa?",
       };
 
       const scopeQuestion = {
         ...UNTOUCHED_TURN,
-        reply:
-          "SDG · land: · Phase VISION\n\nQuais materiais entram na primeira versão?",
+        reply: "VISION · land\n\nQuais materiais entram na primeira versão?",
       };
 
       const proposal = {
         ...UNTOUCHED_TURN,
-        reply: "SDG · land: · Phase STOP\n\nFica em Node.js. Posso começar?",
+        reply: "STOP · land\n\nFica em Node.js. Posso começar?",
       };
 
       const expected = [["asks nothing technical"], []];
@@ -226,7 +259,7 @@ describe("CanonEval", () => {
     });
 
     it("passes a greeting on the first reply only, and fails one in the wrong language or repeated", () => {
-      const brief = "`SDG · feat: · Fast lane · BRIEF`";
+      const brief = "`BRIEF · feat`";
       const greeted = {
         ...UNTOUCHED_TURN,
         reply: `Oi, Ana! Cadija na escuta.\n\n${brief}`,
@@ -311,8 +344,7 @@ describe("CanonEval", () => {
     it("fails a greeting that never asks the name it does not know", () => {
       const nameless = {
         ...UNTOUCHED_TURN,
-        reply:
-          "Hello! Cadija here, all ears.\n\n`SDG · feat: · Fast lane · BRIEF`",
+        reply: "Hello! Cadija here, all ears.\n\n`BRIEF · feat`",
       };
 
       const expected = ["asks what to call the person"];
@@ -433,7 +465,7 @@ describe("CanonEval", () => {
       const openLand = async () => ({
         session_id: "land",
         total_cost_usd: 0.1,
-        result: "SDG · land: · Phase VISION",
+        result: "VISION · land",
       });
 
       const outcome = await CanonEval.runOne({

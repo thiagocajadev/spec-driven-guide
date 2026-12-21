@@ -136,8 +136,11 @@ import { LoadMeasure } from "./load-measure.mjs";
  *
  * why: raised from 38960 by the divider between groups (2026-12-21), with the
  * developer's approval: 39033, rounded to the next ten.
+ *
+ * why: raised from 39040 by the chat-hierarchy run (2026-12-21), with the
+ * developer's approval by name: 39630, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 39040;
+const PHASE_CODE_BUDGET_BYTES = 39630;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

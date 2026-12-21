@@ -32,7 +32,7 @@ const SESSION_TEMPLATE_PATH = path.join(
   "backlog",
   "session.md",
 );
-const AI_DRIVEN_BANNER = "`SDG · ai-driven · fix: · Phase CODE`";
+const AI_DRIVEN_BANNER = "`CODE · fix · ai-driven`";
 const CODE_OR_COMMENT = /```[\s\S]*?```|`[^`]*`|<!--[\s\S]*?-->/g;
 const LOWERCASE_MODE_NAME = /(?<![\w/#.-])ai-driven(?![\w/-]|\.(?:md|gif))/;
 const COMMANDS_DIRECTORY = path.join(ASSETS, "instructions", "commands");

@@ -143,14 +143,20 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: every cycle re-measured by the divider between groups (2026-12-21),
  * with the developer's approval: audit 24287, docs 50513, end 31944, feat
  * 23357, fix 23756, land 58804, each rounded up to the next ten.
+ *
+ * why: every cycle re-measured by the chat-hierarchy run (2026-12-21), with
+ * the developer's approval by name. The banner got shorter, and a SPEC got
+ * three levels: audit 24884, docs 51110, end 32541, feat 23954, fix
+ * 24353, land 59387, the lane 9535, each rounded up to the
+ * next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 24290;
-const DOCS_LOAD_BUDGET_BYTES = 50520;
-const END_LOAD_BUDGET_BYTES = 31950;
-const FAST_LANE_LOAD_BUDGET_BYTES = 9510;
-const FEAT_LOAD_BUDGET_BYTES = 23360;
-const FIX_LOAD_BUDGET_BYTES = 23760;
-const LAND_LOAD_BUDGET_BYTES = 58810;
+const AUDIT_LOAD_BUDGET_BYTES = 24890;
+const DOCS_LOAD_BUDGET_BYTES = 51110;
+const END_LOAD_BUDGET_BYTES = 32550;
+const FAST_LANE_LOAD_BUDGET_BYTES = 9540;
+const FEAT_LOAD_BUDGET_BYTES = 23960;
+const FIX_LOAD_BUDGET_BYTES = 24360;
+const LAND_LOAD_BUDGET_BYTES = 59390;
 const UPDATE_LOAD_BUDGET_BYTES = 9270;
 
 const CYCLE_LOAD_BUDGETS = {
