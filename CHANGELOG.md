@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The README is shorter, in both languages.** It carried a table of prefixes and a block about Cadija that the quick reference already has. One line now names the shortcuts, and a link opens the rest.
 - **The Roadmap is one table.** Its second half told every release again in long paragraphs. Each row now says what the release brought in one line and links to its changelog entry or migration guide.
 - **The reference, evaluation and migration pages read in short blocks.** Paragraphs and table cells ran past 300 characters. They are split into blocks and lists, with every number, source and command in place.
+- **The README says what you need before how to install.** Node.js and the agent came after the commands. Cadija is now the logo and has her own section, and push and release read as a default you can change. In Portuguese, the agent is now "a agente".
+- **Cadija's pocket square stays on one side.** The logo pose and the guardrails animation showed it on the other side of her jacket. The logo also shows her name badge.
 
 ## [14.1.0] - 2026-12-21
 

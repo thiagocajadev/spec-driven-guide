@@ -2,7 +2,7 @@
 
 [Read in English](SPEC-DRIVEN-GUIDE.md)
 
-Esta página explica a Spec Lane, o ciclo de cinco fases, depois [a Fast Lane](#a-fast-lane-uma-parada-para-mudanças-de-rotina), e mostra onde o agente para. É para quem vai mandar o primeiro pedido.
+Esta página explica a Spec Lane, o ciclo de cinco fases, depois [a Fast Lane](#a-fast-lane-uma-parada-para-mudanças-de-rotina), e mostra onde a agente para. É para quem vai mandar o primeiro pedido.
 
 As regras em si estão em [`workflow.md`](../../src/assets/instructions/templates/workflow.md), instalado como `.ai/kit/instructions/templates/workflow.md`.
 
@@ -12,45 +12,45 @@ As regras em si estão em [`workflow.md`](../../src/assets/instructions/template
 | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
 | **Cycle** (ciclo)                | Uma unidade de trabalho, nomeada no banner pelo prefixo dela (`feat:`, `fix:`, `docs:`, `audit:`, `land:`)                      |
 | **Phase** (fase)                 | Um dos cinco passos de um ciclo: SPEC, PLAN, CODE, TEST, END                                                                    |
-| **Gate** (ponto de parada)       | Um ponto em que o agente para e espera pelo desenvolvedor antes de seguir                                                       |
+| **Gate** (ponto de parada)       | Um ponto em que a agente para e espera pelo desenvolvedor antes de seguir                                                       |
 | **Wave** (onda)                  | Num ciclo que recebe um pedido amplo, um grupo de tarefas do PLAN que mexem nos mesmos arquivos, fechado com os testes passando |
 | **Impact map** (mapa de impacto) | `.ai/backlog/impact-map.md`, os arquivos que o plano vai mudar e o que importa cada um, escrito no PLAN                         |
-| **Circuit Breaker** (disjuntor)  | A regra que para o agente depois de três tentativas que falharam, em vez de deixar que ele repita sem fim                       |
+| **Circuit Breaker** (disjuntor)  | A regra que para a agente depois de três tentativas que falharam, em vez de deixar que ela repita sem fim                       |
 | **Harness**                      | O programa em volta do modelo, como Claude Code, Codex ou Antigravity. O SDG é a camada que você leva de um para outro          |
 
 ## Como o modelo funciona
 
-O desenvolvedor dá a direção e aprova as decisões. O agente lê o código, escreve as mudanças e roda os testes.
+O desenvolvedor dá a direção e aprova as decisões. A agente lê o código, escreve as mudanças e roda os testes.
 
-Na Spec Lane ele para quatro vezes: na SPEC e no PLAN, para aprovação; no relatório do TEST, em que o desenvolvedor acerta os últimos detalhes; e antes do commit, que o desenvolvedor autoriza.
+Na Spec Lane ela para quatro vezes: na SPEC e no PLAN, para aprovação; no relatório do TEST, em que o desenvolvedor acerta os últimos detalhes; e antes do commit, que o desenvolvedor autoriza.
 
 <p align="center">
   <img src="../img/spec-lane.gif" alt="Cadija leva um feat por uma esteira que passa por SPEC, PLAN, CODE, TEST e END, e espera o sim do Thiago no caminho, até a entrega" width="600">
 </p>
 
-**A especificação é combinada antes de o código existir**, e um checklist de verificação diz quando o trabalho terminou. O agente escreve a especificação na conversa, então não há arquivos de especificação para manter.
+**A especificação é combinada antes de o código existir**, e um checklist de verificação diz quando o trabalho terminou. A agente escreve a especificação na conversa, então não há arquivos de especificação para manter.
 
 **A especificação cresce com a demanda. Os pontos de parada, não.** Um erro de digitação ganha três linhas de SPEC; um domínio novo ganha um contrato, seus estados e seus modos de falha. Uma mudança de rotina responde às aprovações numa parada só, na [Fast Lane](#a-fast-lane-uma-parada-para-mudanças-de-rotina).
 
-**SPEC e PLAN pesam mais.** Sem as duas, o agente preenche as lacunas com a leitura dele, e você só encontra essa leitura na revisão, com o código pronto. Vista numa das duas paradas, uma leitura errada se corrige editando um parágrafo.
+**SPEC e PLAN pesam mais.** Sem as duas, a agente preenche as lacunas com a leitura dela, e você só encontra essa leitura na revisão, com o código pronto. Vista numa das duas paradas, uma leitura errada se corrige editando um parágrafo.
 
 Os mesmos dois passos servem fora do código, num processo de negócio ou num plano de produção.
 
 ## Como abrir um ciclo
 
-Escreva para o agente com as suas palavras. O prefixo é um atalho para quando você já sabe qual ciclo quer:
+Escreva para a agente com as suas palavras. O prefixo é um atalho para quando você já sabe qual ciclo quer:
 
 | Como você pede                  | O que você digita                                              | O que volta                                                                                                                                                                                                           |
 | :------------------------------ | :------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ✅ As suas palavras             | o título do quadro conta as tarefas concluídas                 | O agente mostra o prefixo que escolheu e diz como entendeu o pedido, qual caminho segue e por quê. Você corrige na SPEC ou no BRIEF. Quando duas leituras levariam a trabalhos diferentes, ele faz uma pergunta antes |
+| ✅ As suas palavras             | o título do quadro conta as tarefas concluídas                 | A agente mostra o prefixo que escolheu e diz como entendeu o pedido, qual caminho segue e por quê. Você corrige na SPEC ou no BRIEF. Quando duas leituras levariam a trabalhos diferentes, ela faz uma pergunta antes |
 | Uma dúvida em aberto            | vale a pena ter um modo escuro?                                | Uma recomendação e a oferta de começar. Nenhum ciclo abre e nenhum arquivo muda                                                                                                                                       |
 | Um caminho pelo nome            | `spec` ou `brief`, e depois o pedido                           | `spec` sempre abre a SPEC. `brief` abre o BRIEF, ou diz por que a mudança não cabe e abre a SPEC                                                                                                                      |
 | Um prefixo                      | `fix:` o login aceita senha vazia                              | A SPEC, uma parada para a sua aprovação, e depois o resto do ciclo                                                                                                                                                    |
-| Uma especificação escrita à mão | contrato, critérios de aceite e casos de borda, escritos à mão | Funciona bem, e o agente pode escrever esse detalhe com você                                                                                                                                                          |
+| Uma especificação escrita à mão | contrato, critérios de aceite e casos de borda, escritos à mão | Funciona bem, e a agente pode escrever esse detalhe com você                                                                                                                                                          |
 
-O agente deduz o tipo de trabalho, nunca uma permissão: o modo AI-Driven, uma release e um push só começam quando o desenvolvedor pede.
+A agente deduz o tipo de trabalho, nunca uma permissão: o modo AI-Driven, uma release e um push só começam quando o desenvolvedor pede.
 
-Onde há risco, dê mais detalhe. Na primeira parada o agente também dá título a uma conversa que você deixou sem nome, [onde o harness permite](../reference/HARNESSES.md#who-can-name-a-conversation).
+Onde há risco, dê mais detalhe. Na primeira parada a agente também dá título a uma conversa que você deixou sem nome, [onde o harness permite](../reference/HARNESSES.md#who-can-name-a-conversation).
 
 **A performance também entra pelo ciclo:**
 
@@ -62,18 +62,18 @@ Onde há risco, dê mais detalhe. Na primeira parada o agente também dá títul
 
 ## Fase SPEC: o contrato
 
-O agente não escreve código nesta fase.
+A agente não escreve código nesta fase.
 
 1. **Intenção**: o prefixo, digitado ou escolhido, leva o ciclo ao arquivo dele, em `.ai/kit/commands/`. Ele é texto comum, não um comando de barra, então funciona em qualquer harness.
 2. **Objetivo**: uma frase que diz o que será construído e por quê.
 3. **Domínio e contratos**: Backend, Frontend ou Fullstack, com as entradas e as saídas. Um `feat:` modela primeiro o domínio e os contratos; um `fix:` faz uma análise de causa raiz que nomeia a camada, o arquivo e a linha em que o contrato quebra.
 4. **Checklist de verificação**: até cinco perguntas de sim ou não que decidem se o trabalho terminou.
-5. **Suposições e perguntas**: o agente resolve o que puder lendo o repositório, e declara cada leitura aberta como uma decisão tomada. Quando duas leituras dariam trabalhos diferentes, ele pergunta, com a resposta recomendada e o motivo.
-6. **Parada para aprovação**: o agente para até o desenvolvedor aprovar.
+5. **Suposições e perguntas**: a agente resolve o que puder lendo o repositório, e declara cada leitura aberta como uma decisão tomada. Quando duas leituras dariam trabalhos diferentes, ela pergunta, com a resposta recomendada e o motivo.
+6. **Parada para aprovação**: a agente para até o desenvolvedor aprovar.
 
 ## Fase PLAN: a estratégia
 
-O agente transforma a SPEC aprovada em tarefas.
+A agente transforma a SPEC aprovada em tarefas.
 
 - **Tarefas** começam com um verbo de ação, e cada uma nomeia o que produz (uma função, um contrato, um schema, um arquivo) e o que consome.
   - As tarefas rodam na ordem dessas ligações, então nenhuma consome o que outra ainda vai produzir.
@@ -82,11 +82,11 @@ O agente transforma a SPEC aprovada em tarefas.
 - **Ondas**, só em pedidos amplos: as tarefas que mexem nos mesmos arquivos ficam juntas, então cada arquivo é editado uma vez. As ondas levam letras (A1, A2, B1), rodam na ordem das dependências, e cada uma termina com o comando de teste passando.
 - **Registro na sessão**: o plano vai para `.ai/backlog/session.md`, que é local de cada desenvolvedor. O `tasks.md`, que a equipe compartilha, só muda no END, ou quando um épico do modo AI-Driven fica parado.
 - **Mapa de impacto**: `impact-map.md` lista os arquivos que as tarefas vão mudar, depois o que importa cada um, os testes em risco e o que está seguro.
-- **Parada para aprovação**: o agente para até o desenvolvedor aprovar.
+- **Parada para aprovação**: a agente para até o desenvolvedor aprovar.
 
 ## Fase CODE: a execução
 
-O agente segue o plano e nada além dele.
+A agente segue o plano e nada além dele.
 
 - **Carga de contexto**: `code-style.md` e as skills do domínio em que a tarefa mexe. O TEST confere os itens Form do Work Checklist dele em cada arquivo alterado. As versões das linguagens vêm de `.ai/backlog/stack.md`.
 - **Só o que está no plano**: nenhuma funcionalidade a mais e nenhum refactor que ninguém pediu.
@@ -95,14 +95,14 @@ O agente segue o plano e nada além dele.
 
 ## Fase TEST: a verificação
 
-O agente confere o resultado contra a SPEC.
+A agente confere o resultado contra a SPEC.
 
 - **Checklist**: PASS ou FAIL para cada item, com a evidência: o comando rodado e o que ele imprimiu, ou a captura de tela. Um item sem ela é relatado como não verificado. Num `fix:`, o caso que reproduz o bug falha antes da correção e passa depois dela.
 - **Testes, lint e Form**: os comandos `test` e `lint` declarados em `context.md`, e os itens Form de `code-style.md` em cada arquivo alterado.
 - **Circuit Breaker**: a terceira tentativa que falha termina num relatório de falha.
   - Um obstáculo comum, como um teste que falha ou um caminho errado, é diagnosticado e corrigido.
-  - Um bloqueio proposital, como uma permissão negada, a recusa de um hook ou uma decisão que a SPEC deixou aberta, é uma parada. O agente pergunta, porque contornar o bloqueio desfaz o motivo de ele existir.
-- **Parada para revisão**: o agente para. O desenvolvedor lê o relatório e manda o ciclo de volta ao CODE ou manda fechar, com as palavras dele ou com `end:`.
+  - Um bloqueio proposital, como uma permissão negada, a recusa de um hook ou uma decisão que a SPEC deixou aberta, é uma parada. A agente pergunta, porque contornar o bloqueio desfaz o motivo de ele existir.
+- **Parada para revisão**: a agente para. O desenvolvedor lê o relatório e manda o ciclo de volta ao CODE ou manda fechar, com as palavras dele ou com `end:`.
   - Uma revisão de contexto limpo roda antes em três casos: a mudança é `[M]` ou `[L]`, mexe com autenticação, dados ou dinheiro, ou deixa o autor em dúvida.
   - Esse segundo leitor recebe a SPEC e o diff, mas não a conversa, e relata em separado a fidelidade à SPEC e a qualidade do código.
 
@@ -114,12 +114,12 @@ O END só roda com `end:` ou com um sinal verde explícito.
 - **Changelog**: depende de `release` em `context.md`. Em `manual`, uma entrada por tarefa em `## [Unreleased]` no `CHANGELOG.md`, no formato do [Keep a Changelog](https://keepachangelog.com/). Em `derived`, o CI gera o arquivo com os corpos dos commits.
 - **Idioma**: a entrada do changelog e a descrição do commit seguem `language` em `context.md`, ou ficam em inglês sem essa linha.
 - **Backlog em dia**: o item do ciclo sai de `## Backlog` no `tasks.md`, e `session.md` e `impact-map.md` voltam ao estado vazio. Uma lição que vale guardar vai para `learned.md`, e uma falha com a sua causa, para `troubleshoot.md`.
-- **Commit**: o agente põe no commit só os arquivos que o ciclo mudou, propõe a mensagem e para. Ele nunca faz push.
+- **Commit**: a agente põe no commit só os arquivos que o ciclo mudou, propõe a mensagem e para. Ela só faz push se você pedir, e o hook `git-guard`, onde estiver ligado, recusa.
 
 **Release.** O desenvolvedor decide quando fechar uma versão. Em `derived`, o CI fecha a versão. Em `manual`, o desenvolvedor envia `end: release`:
 
 1. O bump calcula a versão com os commits feitos desde a última tag.
-2. O desenvolvedor aprova o commit de release, e o agente cria a tag.
+2. O desenvolvedor aprova o commit de release, e a agente cria a tag.
 3. O desenvolvedor faz o push e publica, num passo só.
 
 As mudanças que quebram compatibilidade esperam no backlog, para que os usuários migrem uma vez por várias delas.
@@ -203,7 +203,7 @@ graph TD
 
 ## A Fast Lane: uma parada para mudanças de rotina
 
-Cerca de metade das mudanças num projeto pequeno é rotina: 52% de 636 commits antigos, em sete projetos, cabem no tamanho deste caminho. O agente confere cada `feat:`, `fix:` e `docs:` contra a Fast Lane primeiro.
+Cerca de metade das mudanças num projeto pequeno é rotina: 52% de 636 commits antigos, em sete projetos, cabem no tamanho deste caminho. A agente confere cada `feat:`, `fix:` e `docs:` contra a Fast Lane primeiro.
 
 Ela combina as cinco fases em três passos, e a especificação, o plano e os testes continuam:
 
@@ -241,7 +241,7 @@ O ciclo guiado para quatro vezes. Com `ai-driven` logo depois do prefixo, o dese
 - **Quando algo não foi previsto**: um obstáculo comum passa pelo Circuit Breaker.
   - Um passo que precisa de uma decisão fora do pacote deixa o épico parado na hora. Os épicos que não consomem o que ele produz seguem.
   - Áreas sensíveis que a SPEC não previu, dependências novas, operações destrutivas e mudanças de governança que o desenvolvedor não aprovou pelo nome sempre deixam o épico parado.
-- **Depois da execução**: um relatório com o commit, as evidências e os achados de revisão de cada épico, o Decision Log e o que ficou parado. A execução termina avançando a branch principal até a dela, o único merge que o agente faz. O push e a release continuam com o desenvolvedor.
+- **Depois da execução**: um relatório com o commit, as evidências e os achados de revisão de cada épico, o Decision Log e o que ficou parado. A execução termina avançando a branch principal até a dela, o único merge que a agente faz. O push e a release continuam com o desenvolvedor.
 - **Sempre ligado**: diga `ai-driven on` para manter o modo em todo ciclo; `guided` ou `spec-driven` desliga.
   - Cada ciclo ainda abre com o próprio pacote para aprovar, e o banner de fase mostra o nome do modo em toda mensagem.
   - Ligar o modo no meio de um ciclo só vale no seguinte. Desligar vale na hora: uma execução em andamento para no próximo ponto de parada e continua guiada.
@@ -256,14 +256,14 @@ A maioria dos guardrails é orientação, texto que o modelo lê e segue. Os out
 | :---------------------------- | :----------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
 | **Prefixo nomeado**           | Um ciclo adivinhado em silêncio                                                                        | orientação                                                            |
 | **Mensagem no meio do ciclo** | Uma mensagem de continuação que reabre o ciclo como se fosse novo, sem aviso                           | orientação                                                            |
-| **Suposições declaradas**     | Uma leitura não declarada entregue como se fosse o pedido. Quando duas leituras divergem, ele pergunta | orientação                                                            |
+| **Suposições declaradas**     | Uma leitura não declarada entregue como se fosse o pedido. Quando duas leituras divergem, ela pergunta | orientação                                                            |
 | **Paradas na SPEC e no PLAN** | Código escrito antes de você concordar com o contrato                                                  | orientação                                                            |
 | **Checagem de Form**          | Código fora dos padrões que chega à revisão                                                            | o Code Style do `audit` (`.mjs`) e as regras do ESLint                |
 | **Trava de escopo**           | O refactor que ninguém pediu, de carona na correção                                                    | `check-scope`: recusa numa execução AI-Driven, avisa num ciclo guiado |
 | **Bloqueio avisado**          | Um contorno inventado em silêncio                                                                      | orientação                                                            |
-| **Circuit Breaker**           | A repetição sem fim: 3 TESTs que falham, 3 erros idênticos ou 3 turnos sem progresso, e o agente para  | orientação; um hook Stop pode limitar as continuações                 |
+| **Circuit Breaker**           | A repetição sem fim: 3 TESTs que falham, 3 erros idênticos ou 3 turnos sem progresso, e a agente para  | orientação; um hook Stop pode limitar as continuações                 |
 | **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                         | o hook `git-guard` e uma permissão `ask`, se configurada              |
-| **Evidência**                 | Uma afirmação sobre o seu código feita de memória, e não de um arquivo que ele leu                     | orientação; `check-citations` confere se um `file:line` citado existe |
+| **Evidência**                 | Uma afirmação sobre o seu código feita de memória, e não de um arquivo que ela leu                     | orientação; `check-citations` confere se um `file:line` citado existe |
 
 O `init` não liga o `git-guard`, os hooks de commit, o `check-scope` nem a permissão. `npx spec-driven-guide hooks --yes` liga os dois primeiros, e a receita do resto está em [`tooling/README.md`](../../src/assets/tooling/README.md), instalado como `.ai/kit/tooling/README.md`.
 

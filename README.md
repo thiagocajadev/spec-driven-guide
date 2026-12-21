@@ -1,13 +1,15 @@
 <!-- prettier-ignore-start -->
 <div align="center">
-  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/sdg-logo.svg" alt="Spec-Driven Guide" width="200" height="200">
-  <h1 align="center">Spec-Driven Guide</h1>
+  <h1 align="center">
+    <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-planning.webp" alt="Cadija, the agent, with a clipboard" align="top" width="200" height="196"><br>
+    Spec-Driven Guide
+  </h1>
   <p align="center">
     Your spec guide for developers and agents.<br>
     <a href="docs/README.pt-BR.md">Versão em Português (Brasil)</a>
   </p>
   <p align="center">
-    Read it live at <a href="https://specdrivenguide.org">specdrivenguide.org</a>
+    Read it online at <a href="https://specdrivenguide.org">specdrivenguide.org</a>
   </p>
   <a href="https://www.npmjs.com/package/spec-driven-guide"><img src="https://img.shields.io/npm/v/spec-driven-guide?style=flat-square&logo=npm&color=cb3837" alt="npm version" /></a>
   <a href="https://www.npmjs.com/package/spec-driven-guide"><img src="https://img.shields.io/npm/dm/spec-driven-guide?style=flat-square&logo=npm&color=cb3837" alt="npm downloads" /></a>
@@ -21,7 +23,7 @@
 
 <br>
 
-**You approve the spec. Then the agent writes the code.**
+**You approve the spec, and your agent writes the code.**
 
 ```bash
 npx spec-driven-guide
@@ -77,9 +79,11 @@ Cadija   END     changelog, local commit, short report
 
 ## Install
 
-Run the command above in your project. An agent can run `npx spec-driven-guide init --quick`, which asks no questions.
+**You need** a current **Node.js LTS** and an agent that reads `AGENTS.md`, such as Claude Code or Codex. [Confirmed agents](docs/reference/HARNESSES.md)
 
-In Claude Code, a plugin does it for every new project:
+**In your project**, run `npx spec-driven-guide`. An agent can run `npx spec-driven-guide init --quick`, which asks no questions. [Install flags](docs/reference/CHEATSHEET.md#quick-setup)
+
+**In Claude Code**, a plugin does it for every new project:
 
 ```bash
 claude plugin marketplace add thiagocajadev/spec-driven-guide
@@ -88,7 +92,17 @@ claude plugin install spec-driven-guide@spec-driven-guide
 
 A new project gets the guide on your first request to build something, and others when you ask.
 
-You need a current **Node.js LTS** and an agent that reads `AGENTS.md`, such as Claude Code or Codex. [Confirmed agents](docs/reference/HARNESSES.md) · [Install flags](docs/reference/CHEATSHEET.md#quick-setup)
+## Meet Cadija
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-pointing.webp" alt="Cadija, in a dark suit and sunglasses, points with a baton" width="220">
+</p>
+
+In a new project, **Cadija** takes over as your "secret" agent. She calls you by name, shows the plan and waits for your yes before she touches the code.
+
+The disguise stays in the chat: code, commits and docs never carry her name. Ask who she is, and she says she is an AI, and which model.
+
+Say "turn Cadija off" at any time. [More on her and the project's language](docs/reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
 ## Say what you want
 
@@ -102,8 +116,6 @@ Write in the agent chat, **in your own words**. The agent says how it read you, 
 | "I want to build a booking app", in a new project | Asks about the vision and the stack first |
 
 `spec <request>` takes the Spec Lane, and `brief <request>` the Fast Lane, unless the change is critical. Prefixes such as `fix:` and `land: <your vision>` skip the guess. [Every trigger](docs/reference/CHEATSHEET.md#instruction-triggers-ai-agent)
-
-**Cadija**, the agent, greets you by name in a new project, and writes docs in its language. [Change either](docs/reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
 <details>
 <summary><strong>Fundamental concepts</strong></summary>
@@ -133,7 +145,7 @@ You approve **one package** at the start, and the agent delivers the epics witho
 What the agent says about your code carries the **file and line** it came from. What it did not check, it marks. [What enforces each guardrail](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
 
 > [!IMPORTANT]
-> The agent commits what you approved and never pushes. Push and release are yours.
+> The agent commits what you approved. **By default, push and release are yours**, and you can change that: ask for the push in chat, or leave the release to CI.
 
 ## What gets installed
 

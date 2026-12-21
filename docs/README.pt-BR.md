@@ -1,13 +1,15 @@
 <!-- prettier-ignore-start -->
 <div align="center">
-  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/sdg-logo.svg" alt="Spec-Driven Guide" width="200" height="200">
-  <h1 align="center">Spec-Driven Guide</h1>
+  <h1 align="center">
+    <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-planning.webp" alt="Cadija, a agente, com uma prancheta" align="top" width="200" height="196"><br>
+    Spec-Driven Guide
+  </h1>
   <p align="center">
     Seu guia de especificação para desenvolvedores e agentes.<br>
     <a href="../README.md">Read in English</a>
   </p>
   <p align="center">
-    Leia ao vivo em <a href="https://specdrivenguide.org">specdrivenguide.org</a>
+    Leia online em <a href="https://specdrivenguide.org">specdrivenguide.org</a>
   </p>
   <a href="https://www.npmjs.com/package/spec-driven-guide"><img src="https://img.shields.io/npm/v/spec-driven-guide?style=flat-square&logo=npm&color=cb3837" alt="versão npm" /></a>
   <a href="https://www.npmjs.com/package/spec-driven-guide"><img src="https://img.shields.io/npm/dm/spec-driven-guide?style=flat-square&logo=npm&color=cb3837" alt="downloads npm" /></a>
@@ -21,7 +23,7 @@
 
 <br>
 
-**Você aprova a SPEC. Depois o agente escreve o código.**
+**Você aprova a SPEC e sua agente escreve o código.**
 
 ```bash
 npx spec-driven-guide
@@ -33,7 +35,7 @@ npx spec-driven-guide
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-spec.gif" alt="Cadija leva o kart da SPEC ao END, e o Thiago aprova em quatro portais" width="600">
 </p>
 
-Para funcionalidades novas e qualquer mudança em segurança, performance, dados guardados ou dinheiro. O agente espera você em cada aprovação.
+Para funcionalidades novas e qualquer mudança em segurança, performance, dados guardados ou dinheiro. A agente espera você em cada aprovação.
 
 <details>
 <summary><strong>Veja no chat</strong></summary>
@@ -69,7 +71,7 @@ Cadija   MAKE    a mudança, os testes, a tela conferida
 Cadija   END     changelog, commit local, resumo curto
 ```
 
-O **BRIEF** junta SPEC e PLAN, o **MAKE** junta CODE e TEST, e o **END** entrega o commit. Cabem até 8 arquivos e cerca de 200 linhas. Passou disso ou é crítico, o agente abre a SPEC.
+O **BRIEF** junta SPEC e PLAN, o **MAKE** junta CODE e TEST, e o **END** entrega o commit. Cabem até 8 arquivos e cerca de 200 linhas. Passou disso ou é crítico, a agente abre a SPEC.
 
 [O que entra na Fast Lane](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#a-fast-lane-uma-parada-para-mudanças-de-rotina)
 
@@ -77,9 +79,11 @@ O **BRIEF** junta SPEC e PLAN, o **MAKE** junta CODE e TEST, e o **END** entrega
 
 ## Instalar
 
-Rode o comando acima no seu projeto. Um agente pode rodar `npx spec-driven-guide init --quick`, que não faz perguntas.
+**Você precisa** do **Node.js LTS** atual e de um agente que leia `AGENTS.md`, como Claude Code ou Codex. [Agentes confirmados](reference/HARNESSES.md)
 
-No Claude Code, um plugin faz isso em todo projeto novo:
+**No seu projeto**, rode `npx spec-driven-guide`. Um agente pode rodar `npx spec-driven-guide init --quick`, que não faz perguntas. [Flags de instalação](reference/CHEATSHEET.md#quick-setup)
+
+**No Claude Code**, um plugin faz isso em todo projeto novo:
 
 ```bash
 claude plugin marketplace add thiagocajadev/spec-driven-guide
@@ -88,13 +92,23 @@ claude plugin install spec-driven-guide@spec-driven-guide
 
 Um projeto novo recebe o guia no primeiro pedido para construir algo, e os outros, quando você pedir.
 
-Você precisa do **Node.js LTS** atual e de um agente que leia `AGENTS.md`, como Claude Code ou Codex. [Agentes confirmados](reference/HARNESSES.md) · [Flags de instalação](reference/CHEATSHEET.md#quick-setup)
+## Conheça a Cadija
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-pointing.webp" alt="Cadija, de terno escuro e óculos de sol, aponta com uma vareta" width="220">
+</p>
+
+Em um projeto novo, a **Cadija** assume como agente "secreta". Ela chama você pelo nome, mostra o plano e espera o seu sim antes de mexer no código.
+
+O disfarce é só no chat: código, commits e documentação não levam o nome dela. Se você perguntar quem ela é, ela conta que é uma IA e qual é o modelo.
+
+Diga "desliga a Cadija" quando quiser. [Mais sobre ela e o idioma do projeto](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
 ## Diga o que você quer
 
-Escreva no chat do agente, **com as suas palavras**. Ele conta como entendeu e para antes de mudar o código.
+Escreva no chat da agente, **com as suas palavras**. Ela conta como entendeu e para antes de mudar o código.
 
-| Você escreve                                         | O que o agente faz                  |
+| Você escreve                                         | O que a agente faz                  |
 | :--------------------------------------------------- | :---------------------------------- |
 | "vale a pena ter um modo escuro?"                    | Dá a opinião e não muda nada        |
 | "o botão de salvar devia dizer Salvar alterações"    | Escreve um BRIEF, um resumo curto   |
@@ -103,8 +117,6 @@ Escreva no chat do agente, **com as suas palavras**. Ele conta como entendeu e p
 
 `spec <pedido>` segue a Spec Lane, e `brief <pedido>`, a Fast Lane, salvo mudança crítica. Prefixos como `fix:` e `land: <sua visão>` dispensam a dedução. [Todos os gatilhos](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
-**Cadija**, a agente, recebe você pelo nome em projeto novo e documenta no idioma dele. [Mude os dois](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
-
 <details>
 <summary><strong>Conceitos fundamentais</strong></summary>
 
@@ -112,7 +124,7 @@ Escreva no chat do agente, **com as suas palavras**. Ele conta como entendeu e p
 | :---------- | :----------------------------- |
 | **Ciclo**   | Uma unidade de trabalho        |
 | **Fase**    | SPEC, PLAN, CODE, TEST ou END  |
-| **Harness** | A ferramenta que roda o agente |
+| **Harness** | A ferramenta que roda a agente |
 
 </details>
 
@@ -122,7 +134,7 @@ Escreva no chat do agente, **com as suas palavras**. Ele conta como entendeu e p
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-ai-driven.gif" alt="Thiago aprova o pacote, a Cadija entrega dois épicos, deixa um parado, e ele lê o relatório" width="600">
 </p>
 
-Você aprova **um pacote** no começo, e o agente entrega os épicos sem parar. Escreva `ai-driven` depois do prefixo. [Como funciona](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#o-modo-ai-driven-aprovações-no-começo)
+Você aprova **um pacote** no começo, e a agente entrega os épicos sem parar. Escreva `ai-driven` depois do prefixo. [Como funciona](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#o-modo-ai-driven-aprovações-no-começo)
 
 ## Guardrails
 
@@ -130,10 +142,10 @@ Você aprova **um pacote** no começo, e o agente entrega os épicos sem parar. 
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-rails.gif" alt="Um guardrail de cada lado da pista segura o kart da Cadija quando ela desvia" width="600">
 </p>
 
-O que o agente afirma sobre o código traz **arquivo e linha**. O que não conferiu, ele marca. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
+O que a agente afirma sobre o código traz **arquivo e linha**. O que não conferiu, ela marca. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
 
 > [!IMPORTANT]
-> O agente faz o commit do que você aprovou e nunca faz push. Push e release são seus.
+> A agente faz o commit do que você aprovou. **Por padrão, push e release são seus**, e você pode mudar: peça o push no chat, ou deixe a release com o CI.
 
 ## O que é instalado
 
@@ -142,7 +154,7 @@ seu-projeto/
 ├── AGENTS.md       o roteador, lido em toda sessão
 └── .ai/
     ├── kit/        as instruções, reescritas a cada instalação
-    └── backlog/    o que você e o agente escrevem sobre o projeto
+    └── backlog/    o que você e a agente escrevem sobre o projeto
 ```
 
 Faça o commit, e um clone já funciona. [Cada arquivo e quando ele carrega](reference/PROJECT-STRUCTURE.md)
@@ -152,7 +164,7 @@ Faça o commit, e um clone já funciona. [Cada arquivo e quando ele carrega](ref
 
 ## Manutenção
 
-Peça ao agente para atualizar o spec-driven-guide. Ele mostra o plano e espera por você.
+Peça à agente para atualizar o spec-driven-guide. Ela mostra o plano e espera por você.
 
 Por padrão, versões **patch** e **minor** entram sozinhas, e você aprova o commit. Uma **major** espera uma mensagem que a nomeie. Para conferir o projeto:
 

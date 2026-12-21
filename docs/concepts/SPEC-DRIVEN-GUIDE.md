@@ -114,7 +114,7 @@ END runs only on `end:` or an explicit go-ahead.
 - **Changelog**: depends on `release` in `context.md`. On `manual`, one entry per task under `## [Unreleased]` in `CHANGELOG.md`, following [Keep a Changelog](https://keepachangelog.com/). On `derived`, CI generates the file from the commit bodies.
 - **Language**: the changelog entry and the commit description follow `language` in `context.md`, or English with no such line.
 - **Backlog sync**: the cycle's item leaves `## Backlog` in `tasks.md`, and `session.md` and `impact-map.md` are reset. A lesson worth keeping goes to `learned.md`, and a failure with its cause to `troubleshoot.md`.
-- **Commit**: the agent stages only the files the cycle changed, proposes the message and stops. It never pushes.
+- **Commit**: the agent stages only the files the cycle changed, proposes the message and stops. It pushes only when you ask, and the `git-guard` hook, where wired, refuses.
 
 **Release.** The developer decides when to cut a version. On `derived`, CI cuts it. On `manual`, the developer sends `end: release`:
 
