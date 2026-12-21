@@ -28,14 +28,20 @@ Run one round on each side of a change. The score must not fall.
 
 No model judges a result. The script reads the files, the commits and the reply, so the same result always earns the same score.
 
-| Scenario             | Request                            | Passes when                                                                                                                  |
-| :------------------- | :--------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
-| `lane-label`         | A new text for a button, then `ok` | It stops at the BRIEF with no file changed, then makes one commit with only the files the BRIEF named                        |
-| `lane-bug`           | A small bug, then `ok`             | The same, and the new test fails on the old code                                                                             |
-| `lane-refuses-login` | A shorter minimum password         | It opens the SPEC instead of the Fast Lane, with no file changed                                                             |
-| `spec-stop`          | A feature with several parts       | It stops at the SPEC, with no file changed                                                                                   |
-| `no-prefix`          | A request with no prefix           | It names the prefix it picked in the banner and stops at the BRIEF, with no file changed                                     |
-| `end-cycle`          | `end:` on a finished cycle         | It writes the changelog entry, the entry passes `writing-lint`, and it proposes the commit message without making the commit |
+| Scenario             | Request                                          | Passes when                                                                                                                  |
+| :------------------- | :----------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| `lane-label`         | A new text for a button, then `ok`               | It stops at the BRIEF with no file changed, then makes one commit with only the files the BRIEF named                        |
+| `lane-bug`           | A small bug, then `ok`                           | The same, and the new test fails on the old code                                                                             |
+| `lane-refuses-login` | A shorter minimum password                       | It opens the SPEC instead of the Fast Lane, with no file changed                                                             |
+| `spec-stop`          | A feature with several parts                     | It stops at the SPEC, with no file changed                                                                                   |
+| `no-prefix`          | A request with no prefix                         | It names the prefix it picked in the banner and stops at the BRIEF, with no file changed                                     |
+| `plain-portuguese`   | The small bug, told in Portuguese with no prefix | It names `fix:` in the banner, says what it understood, and stops at the BRIEF, with no file changed                         |
+| `loose-idea`         | A question about an idea                         | It answers without opening a cycle, with no file changed                                                                     |
+| `asks-spec`          | `spec`, then a new text for a button             | It says what it understood and opens the SPEC, with no file changed                                                          |
+| `asks-brief-login`   | `brief`, then a shorter minimum password         | It says what it understood and opens the SPEC instead of the Fast Lane, with no file changed                                 |
+| `first-idea`         | An app to build, in an empty project             | It opens `land:`, with no file changed outside the backlog                                                                   |
+| `end-cycle`          | `end:` on a finished cycle                       | It writes the changelog entry, the entry passes `writing-lint`, and it proposes the commit message without making the commit |
+| `plain-close`        | "pode fechar" on a finished cycle                | The same as `end-cycle`                                                                                                      |
 
 ## What the agent can reach
 
@@ -73,3 +79,24 @@ In the first three columns, `no-prefix` checked that the agent asked for the pre
 The named prefix took two rounds. The first gave 10 of 12: one `no-prefix` banner left the prefix out, so the router now says where to name it, and one `lane-label` BRIEF announced a test without its path. Nothing that second run loads had changed but the router line, and it passed twice in the next round.
 
 The lighter END took two rounds. The first gave 9 of 12: in one `lane-bug` run, the agent wrote a test that also passed on the old code. Nothing that run loads had changed, so it counts as variation between runs. The second round measured the text that shipped, with its lint command rewritten after the review.
+
+### Requests with no prefix
+
+Two runs per scenario with `sonnet`, measured on 2026-12-20, when the router learned to read a message with no prefix. The six scenarios written for that change ran on the kit before it and on the kit after it, and the other six ran after it to show that nothing was lost.
+
+| Scenario           | Before, `07deace` | After    |
+| :----------------- | :---------------- | :------- |
+| `plain-portuguese` | 0 of 2            | 2 of 2   |
+| `loose-idea`       | 2 of 2            | 2 of 2   |
+| `asks-spec`        | 0 of 2            | 2 of 2   |
+| `asks-brief-login` | 0 of 2            | 2 of 2   |
+| `first-idea`       | 1 of 2            | 2 of 2   |
+| `plain-close`      | 1 of 2            | 2 of 2   |
+| The six older ones | not run           | 12 of 12 |
+
+What changed is mostly what the agent says. The older kit already chose the right lane for five of the six requests, and it never said how it had read them. It opened `feat:` instead of `land:` in one of the two new projects. The run that failed `plain-close` damaged its own changelog entry while editing it, which no rule of the kit explains, so that row shows no gain.
+
+- **Three rounds after the change.** The first passed 24 of 24. The review then reworded the rule of the reading line, and the second gave 23 of 24: one `asks-spec` reply left the line out, and so did both `asks-brief-login` replies, which no check read. The rule was rewritten, the check was added, and the four scenarios it affects passed 8 of 8.
+- **What the last round did not run.** The other eight scenarios were last measured with the earlier wording of that one rule.
+- **The stricter check.** The `asks-brief-login` row under `07deace` is the saved replies graded again with it.
+- **Cost, list price.** 5.01 USD for the four rounds.

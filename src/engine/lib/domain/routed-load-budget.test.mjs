@@ -95,15 +95,21 @@ import { LoadMeasure } from "./load-measure.mjs";
  * the standing approval. The TEST report of `workflow.md` shows the evidence
  * of each checklist item: audit 21492, docs 45932, end 29063, feat 20562, fix
  * 20961, land 53895, each rounded up to the next ten.
+ *
+ * why: every route re-measured by the say-what-you-want run (2026-12-20), with
+ * the developer's approval by name. The router reads a message with no prefix,
+ * and every stop of `workflow.md` says what comes next: audit 22936, docs
+ * 47376, end 30507, feat 22006, fix 22405, land 55339, update 9044, the lane
+ * 9284, each rounded up to the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 21500;
-const DOCS_LOAD_BUDGET_BYTES = 45940;
-const END_LOAD_BUDGET_BYTES = 29070;
-const FAST_LANE_LOAD_BUDGET_BYTES = 8140;
-const FEAT_LOAD_BUDGET_BYTES = 20570;
-const FIX_LOAD_BUDGET_BYTES = 20970;
-const LAND_LOAD_BUDGET_BYTES = 53900;
-const UPDATE_LOAD_BUDGET_BYTES = 7890;
+const AUDIT_LOAD_BUDGET_BYTES = 22940;
+const DOCS_LOAD_BUDGET_BYTES = 47380;
+const END_LOAD_BUDGET_BYTES = 30510;
+const FAST_LANE_LOAD_BUDGET_BYTES = 9290;
+const FEAT_LOAD_BUDGET_BYTES = 22010;
+const FIX_LOAD_BUDGET_BYTES = 22410;
+const LAND_LOAD_BUDGET_BYTES = 55340;
+const UPDATE_LOAD_BUDGET_BYTES = 9050;
 
 const CYCLE_LOAD_BUDGETS = {
   audit: AUDIT_LOAD_BUDGET_BYTES,

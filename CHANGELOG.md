@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **You say what you want, and the guide finds the cycle.** The docs opened with a table of prefixes, so a newcomer thought one was required. A plain request in any language now gets its cycle and its lane, and one line under the banner says how the agent read it, which you correct in plain words. A question or a loose idea gets an answer and an offer to start, with no cycle opened. `spec <request>` and `brief <request>` name the lane, and a critical change asked as a `brief` still opens the SPEC. Every stop ends by saying what comes next and what to reply. The prefixes work as before, and the AI-Driven mode, a release and a push still start only when you ask.
+
 ### Fixed
 
 ## [13.2.0] - 2026-12-20

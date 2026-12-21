@@ -35,7 +35,7 @@ npx spec-driven-guide
 
 You need a current **Node.js LTS**. An agent can run `npx spec-driven-guide init --quick`, which asks no questions. [Quick Setup](docs/reference/CHEATSHEET.md#quick-setup) lists the install flags.
 
-Then open the agent chat and write `land: <your vision>`. It works with any harness that reads `AGENTS.md`, such as Claude Code, Codex and Antigravity. [Harnesses](docs/reference/HARNESSES.md) lists the confirmed ones.
+Then open the agent chat and say what you want to build, in your own words. The shortcut is `land: <your vision>`. It works with any harness that reads `AGENTS.md`, such as Claude Code, Codex and Antigravity. [Harnesses](docs/reference/HARNESSES.md) lists the confirmed ones.
 
 If this is your first time here, read from the top: each topic has a short example. If you came to change the instruction set, start at [What gets installed](#what-gets-installed).
 
@@ -59,21 +59,39 @@ If this is your first time here, read from the top: each topic has a short examp
 <details>
 <summary><strong>Fundamental concepts</strong></summary>
 
-| Concept     | What it is                                                                                                                       |
-| :---------- | :------------------------------------------------------------------------------------------------------------------------------- |
-| **Cycle**   | One unit of work, named by a prefix such as `feat:`. `end:` closes it in the Spec Lane, and the Fast Lane closes with its commit |
-| **Phase**   | One of the five steps of a cycle: SPEC, PLAN, CODE, TEST, END                                                                    |
-| **Skill**   | A ruleset for one domain, loaded only when the cycle needs it                                                                    |
-| **Flavor**  | The architectural shape of the project, chosen at install                                                                        |
-| **Kit**     | `.ai/kit/`, the instructions the CLI installs                                                                                    |
-| **Backlog** | `.ai/backlog/`, what you and the agent write about the project                                                                   |
-| **Harness** | The tool that runs the agent, such as Claude Code or Codex                                                                       |
+| Concept     | What it is                                                                                                                                     |
+| :---------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cycle**   | One unit of work, such as a feature or a fix. You close it by saying so (or `end:`) in the Spec Lane, and the Fast Lane closes with its commit |
+| **Phase**   | One of the five steps of a cycle: SPEC, PLAN, CODE, TEST, END                                                                                  |
+| **Skill**   | A ruleset for one domain, loaded only when the cycle needs it                                                                                  |
+| **Flavor**  | The architectural shape of the project, chosen at install                                                                                      |
+| **Kit**     | `.ai/kit/`, the instructions the CLI installs                                                                                                  |
+| **Backlog** | `.ai/backlog/`, what you and the agent write about the project                                                                                 |
+| **Harness** | The tool that runs the agent, such as Claude Code or Codex                                                                                     |
 
 </details>
 
-## Start with a prefix
+## Say what you want
 
-Write to the agent the way you write a **commit message**. The prefix tells it which cycle to open. With no prefix, the agent picks one and names it in the banner, and you correct it at the first stop.
+Write to the agent **in your own words**. It works out what kind of work you mean, tells you how it read the request, and stops before it changes your code. If it read you wrong, say so in plain words.
+
+| You write                                         | What the agent does                                                               |
+| :------------------------------------------------ | :-------------------------------------------------------------------------------- |
+| "would a dark mode be worth it?"                  | Gives you its opinion and offers to start. No file changes                        |
+| "the save button should read Save changes"        | Writes a BRIEF, the summary of three lines you approve                            |
+| "the login accepts an empty password"             | Writes a SPEC, the full specification, because the login is critical              |
+| "I want to build a booking app", in a new project | Gets to know the project first: the vision, the stack and the first tasks         |
+| `spec <request>` or `brief <request>`             | Takes the lane you named. A critical change asked as a BRIEF still opens the SPEC |
+
+```text
+You      the login accepts an empty password
+Cadija   Understood: a fix, with a full SPEC, because it touches the login
+Cadija   SPEC: the cause, the contract and the checklist   ⏸  you approve
+```
+
+### Prefixes are shortcuts
+
+Know exactly what you want? Start the message with a prefix, the way you write a commit message, and the agent skips the guess.
 
 | You type | What comes back                                                                |
 | :------- | :----------------------------------------------------------------------------- |
@@ -83,11 +101,6 @@ Write to the agent the way you write a **commit message**. The prefix tells it w
 | `docs:`  | Documentation                                                                  |
 | `audit:` | The gaps between the project and its rules, as tasks                           |
 | `end:`   | The changelog and the commit, for your approval. `end: release` cuts a version |
-
-```text
-You      fix: login accepts an empty password
-Cadija   SPEC: the cause, the contract and the checklist   ⏸  you approve
-```
 
 **Learn more:** [Starting a cycle](docs/concepts/SPEC-DRIVEN-GUIDE.md#starting-a-cycle) · [Every trigger](docs/reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
@@ -104,7 +117,7 @@ You      feat: sign in with Google
 Cadija   SPEC   goal, contract and checklist           ⏸  you approve
 Cadija   PLAN   three small tasks, in order            ⏸  you approve
 Cadija   CODE   task by task, following the plan
-Cadija   TEST   checklist, tests and lint pass         ⏸  you review, then end:
+Cadija   TEST   checklist, tests and lint pass         ⏸  you review, then say "close it"
 Cadija   END    changelog, backlog and commit          ⏸  you approve
 ```
 

@@ -35,7 +35,7 @@ npx spec-driven-guide
 
 Você precisa de um **Node.js LTS** atual. Um agente pode rodar `npx spec-driven-guide init --quick`, que não faz perguntas. [Quick Setup](reference/CHEATSHEET.md#quick-setup) lista as flags de instalação.
 
-Depois, abra o chat do agente e escreva `land: <sua visão>`. Funciona com qualquer harness que leia o `AGENTS.md`, como Claude Code, Codex e Antigravity. [Harnesses](reference/HARNESSES.md) lista os confirmados.
+Depois, abra o chat do agente e diga o que você quer construir, com as suas palavras. O atalho é `land: <sua visão>`. Funciona com qualquer harness que leia o `AGENTS.md`, como Claude Code, Codex e Antigravity. [Harnesses](reference/HARNESSES.md) lista os confirmados.
 
 Se é a sua primeira vez aqui, leia de cima para baixo: cada tópico traz um exemplo curto e um link para o documento completo. O guia de conceitos está em português, e os outros documentos, em inglês. Se veio alterar o conjunto de instruções, comece em [O que é instalado](#o-que-é-instalado).
 
@@ -59,21 +59,39 @@ Se é a sua primeira vez aqui, leia de cima para baixo: cada tópico traz um exe
 <details>
 <summary><strong>Conceitos fundamentais</strong></summary>
 
-| Conceito    | O que é                                                                                                                                    |
-| :---------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ciclo**   | Uma unidade de trabalho, nomeada por um prefixo como `feat:`. Na Spec Lane, `end:` fecha o ciclo, e a Fast Lane fecha com o próprio commit |
-| **Fase**    | Um dos cinco passos do ciclo: SPEC, PLAN, CODE, TEST, END                                                                                  |
-| **Skill**   | Um conjunto de regras sobre um assunto, carregado só quando o ciclo precisa                                                                |
-| **Flavor**  | O formato arquitetural do projeto, escolhido na instalação                                                                                 |
-| **Kit**     | `.ai/kit/`, as instruções que o CLI instala                                                                                                |
-| **Backlog** | `.ai/backlog/`, o que você e o agente escrevem sobre o projeto                                                                             |
-| **Harness** | A ferramenta que roda o agente, como Claude Code ou Codex                                                                                  |
+| Conceito    | O que é                                                                                                                                                        |
+| :---------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ciclo**   | Uma unidade de trabalho, como uma funcionalidade ou uma correção. Na Spec Lane, você manda fechar (ou digita `end:`), e a Fast Lane fecha com o próprio commit |
+| **Fase**    | Um dos cinco passos do ciclo: SPEC, PLAN, CODE, TEST, END                                                                                                      |
+| **Skill**   | Um conjunto de regras sobre um assunto, carregado só quando o ciclo precisa                                                                                    |
+| **Flavor**  | O formato arquitetural do projeto, escolhido na instalação                                                                                                     |
+| **Kit**     | `.ai/kit/`, as instruções que o CLI instala                                                                                                                    |
+| **Backlog** | `.ai/backlog/`, o que você e o agente escrevem sobre o projeto                                                                                                 |
+| **Harness** | A ferramenta que roda o agente, como Claude Code ou Codex                                                                                                      |
 
 </details>
 
-## Comece por um prefixo
+## Diga o que você quer
 
-Escreva para o agente como você escreve uma **mensagem de commit**. O prefixo diz qual ciclo abrir. Sem prefixo, o agente escolhe um e mostra a escolha no banner, e você corrige na primeira parada.
+Escreva para o agente **com as suas palavras**. Ele descobre que tipo de trabalho você quer, conta como entendeu o pedido e para antes de mudar o seu código. Se ele entendeu errado, é só dizer.
+
+| Você escreve                                         | O que o agente faz                                                              |
+| :--------------------------------------------------- | :------------------------------------------------------------------------------ |
+| "vale a pena ter um modo escuro?"                    | Dá a opinião dele e oferece começar. Nenhum arquivo muda                        |
+| "o botão de salvar devia dizer Salvar alterações"    | Escreve um BRIEF, o resumo de três linhas que você aprova                       |
+| "o login aceita senha vazia"                         | Escreve um SPEC, a especificação completa, porque o login é crítico             |
+| "quero criar um app de agendamento", em projeto novo | Conhece o projeto primeiro: a visão, a stack e as primeiras tarefas             |
+| `spec <pedido>` ou `brief <pedido>`                  | Segue o caminho que você nomeou. Mudança crítica pedida como BRIEF abre um SPEC |
+
+```text
+Você     o login aceita senha vazia
+Cadija   Entendi: uma correção, com SPEC completo, porque mexe no login
+Cadija   SPEC: a causa, o contrato e o checklist           ⏸  você aprova
+```
+
+### Os prefixos são atalhos
+
+Já sabe exatamente o que quer? Comece a mensagem com um prefixo, como numa mensagem de commit, e o agente não precisa deduzir.
 
 | Você digita | O que volta                                                                |
 | :---------- | :------------------------------------------------------------------------- |
@@ -83,11 +101,6 @@ Escreva para o agente como você escreve uma **mensagem de commit**. O prefixo d
 | `docs:`     | Documentação                                                               |
 | `audit:`    | O que falta entre o projeto e as regras dele, em tarefas                   |
 | `end:`      | O changelog e o commit, para você aprovar. `end: release` fecha uma versão |
-
-```text
-Você     fix: o login aceita senha vazia
-Cadija   SPEC: a causa, o contrato e o checklist           ⏸  você aprova
-```
 
 **Saiba mais:** [Como abrir um ciclo](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#como-abrir-um-ciclo) · [Todos os gatilhos](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
@@ -104,7 +117,7 @@ Você     feat: entrar com o Google
 Cadija   SPEC   objetivo, contrato e checklist         ⏸  você aprova
 Cadija   PLAN   três tarefas pequenas, em ordem        ⏸  você aprova
 Cadija   CODE   tarefa por tarefa, seguindo o plano
-Cadija   TEST   checklist, testes e lint passam        ⏸  você revisa, depois end:
+Cadija   TEST   checklist, testes e lint passam        ⏸  você revisa, depois diz "pode fechar"
 Cadija   END    changelog, backlog e commit            ⏸  você aprova
 ```
 

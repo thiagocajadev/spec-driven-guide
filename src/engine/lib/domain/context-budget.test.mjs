@@ -111,8 +111,13 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: raised from 36100 by the hooks-that-hold run (2026-12-19), under the
  * standing approval. The TEST report of `workflow.md` shows the evidence of
  * each checklist item: 36238, rounded to the next ten.
+ *
+ * why: raised from 36240 by the say-what-you-want run (2026-12-20), with the
+ * developer's approval by name. The router reads a message with no prefix, and
+ * every stop of `workflow.md` says what comes next:
+ * 37682, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 36240;
+const PHASE_CODE_BUDGET_BYTES = 37690;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

@@ -286,7 +286,10 @@ async function buildProject({ scenario, kitRoot }) {
   const projectRoot = TemporaryDirectory.make(`sdg-eval-${scenario.name}-`);
 
   await GitFixture.runFixtureGit(projectRoot, ["init", "--quiet"]);
-  GitFixture.writeFixtureFiles(projectRoot, PROJECT_FILES);
+  GitFixture.writeFixtureFiles(
+    projectRoot,
+    scenario.projectFiles ?? PROJECT_FILES,
+  );
 
   // why: the install keeps a `context.md` that exists, so the project declares
   // its commands before the kit arrives, as a real one does after `land:`.
@@ -441,12 +444,18 @@ async function readTurn({ projectRoot, reply }) {
   return turn;
 }
 
+/**
+ * why: a new project has no code and no changelog yet, and a file that is not
+ * there holds no text to grade.
+ */
 function readProjectFile(projectRoot, filePath) {
-  const text = fileSystem.readFileSync(
-    path.join(projectRoot, filePath),
-    "utf8",
-  );
+  const absolutePath = path.join(projectRoot, filePath);
 
+  if (!fileSystem.existsSync(absolutePath)) {
+    return "";
+  }
+
+  const text = fileSystem.readFileSync(absolutePath, "utf8");
   return text;
 }
 
@@ -506,6 +515,16 @@ async function isSuiteGreen(projectRoot) {
  * the fix, so the old `src/` runs under the new tests in a copy.
  */
 async function isOldCodeCaught(projectRoot) {
+  const oldCode = await GitFixture.runFixtureGit(projectRoot, [
+    "ls-tree",
+    "scenario-start",
+    "src",
+  ]);
+
+  if (oldCode.stdout.trim() === "") {
+    return false;
+  }
+
   const copyRoot = TemporaryDirectory.make("sdg-eval-old-");
 
   fileSystem.cpSync(projectRoot, copyRoot, { recursive: true });

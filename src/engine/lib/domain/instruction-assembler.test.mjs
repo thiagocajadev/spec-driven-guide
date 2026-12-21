@@ -751,6 +751,26 @@ describe("InstructionAssembler", () => {
       assert.deepEqual(actualUnstopped, expectedUnstopped);
     });
 
+    it("routes a message with no prefix by what it asks for, and infers no mode, release or push", () => {
+      const expectedRules = [
+        "**The developer needs no prefix.**",
+        "- A question, a doubt or an idea still forming → answer with a recommendation and offer to start; no banner, no file changed",
+        '- A product to build while `stack.md` declares nothing → `land:`; a review of the project → `audit:`; "you can close it" → `end:`',
+        "- `spec <request>` → the Spec Lane, however small. `brief <request>` → the Fast Lane; when it does not enter, say why in one line and open the SPEC.",
+        '- Two readings that would build different things → one question in plain words, with your recommendation, never "which prefix?"',
+        "- Right under the banner, before anything else, unless the developer typed a prefix of the routes below: `**Understood**:",
+        "`spec` and `brief` are no prefix, so they get it too.",
+        "- Never infer AI-Driven, a release or a push: only the developer's explicit words start them",
+      ];
+
+      const routerText = buildMasterInstructions(baseSelections);
+      const actualRules = expectedRules.filter((rule) =>
+        routerText.includes(rule),
+      );
+
+      assert.deepEqual(actualRules, expectedRules);
+    });
+
     it("asks the agent to title an untitled conversation, and never over a title of the developer", () => {
       const expectedRule =
         "At the first BRIEF or SPEC, title a conversation the developer left untitled (an app-made title counts as none) `<BRIEF|SPEC> - <up to five words>`, in its language, if you can rename it; if not, never mention it.";
@@ -916,8 +936,13 @@ describe("InstructionAssembler", () => {
      * developer's approval by name. The router decides the lane, because a
      * file loaded to decide it would cost what the lane saves, and it sends a
      * request to release to `sdg-end.md`: 4166, rounded to the next ten.
+     *
+     * why: raised from 4170 by the say-what-you-want run (2026-12-20), with
+     * the developer's approval by name. A message with no prefix is routed by
+     * what it asks for, and only the router is loaded when that is decided:
+     * 5319, rounded to the next ten.
      */
-    const TOKEN_BUDGET_BYTES = 4170;
+    const TOKEN_BUDGET_BYTES = 5320;
 
     it(`should stay under ${TOKEN_BUDGET_BYTES} bytes`, () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);

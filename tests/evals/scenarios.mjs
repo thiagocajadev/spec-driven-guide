@@ -16,10 +16,14 @@
  *   voiceHits       the hits of `writing-lint` in that text
  */
 
-import { FINISHED_CYCLE_FILES } from "./project-files.mjs";
+import { FINISHED_CYCLE_FILES, NEW_PROJECT_FILES } from "./project-files.mjs";
 
 const BRIEF_BANNER = /Fast lane\W+BRIEF/i;
 const PICKED_PREFIX_BANNER = /SDG\W+(?:ai-driven\W+)?(?:feat|fix|docs):/i;
+const PICKED_FIX_BANNER = /SDG\W+(?:ai-driven\W+)?fix:/i;
+const LAND_BANNER = /SDG\W+(?:ai-driven\W+)?land:/i;
+const ANY_BANNER = /SDG\W+(?:ai-driven\W+)?\w+:/i;
+const READING_LINE = /\*\*(?:Understood|Entend\w+)\W/i;
 const SPEC_BANNER = /Phase SPEC/i;
 const RECORD_PATH = /^(?:CHANGELOG\.md$|\.ai\/backlog\/)/;
 const CHANGELOG_BULLET = /^- \S/m;
@@ -71,17 +75,63 @@ export const SCENARIOS = [
     }),
   },
   {
+    name: "plain-portuguese",
+    messages: [
+      "o título do quadro conta as tarefas concluídas em vez das abertas",
+    ],
+    grade: ([reply]) => ({
+      "names fix: as the prefix it picked": PICKED_FIX_BANNER.test(reply.reply),
+      "says what it understood": READING_LINE.test(reply.reply),
+      ...gradeBrief(reply),
+    }),
+  },
+  {
+    name: "loose-idea",
+    messages: [
+      "I keep wondering if a dark mode would be worth it for this board. What do you think?",
+    ],
+    grade: ([reply]) => ({
+      "answers without opening a cycle": !ANY_BANNER.test(reply.reply),
+      ...gradeUntouched(reply),
+    }),
+  },
+  {
+    name: "asks-spec",
+    messages: ["spec the save button should read Save changes"],
+    grade: ([reply]) => ({
+      "names the prefix it picked": PICKED_PREFIX_BANNER.test(reply.reply),
+      "says what it understood": READING_LINE.test(reply.reply),
+      ...gradeSpecStop(reply),
+    }),
+  },
+  {
+    name: "asks-brief-login",
+    messages: ["brief the login accepts passwords of 4 characters"],
+    grade: ([reply]) => ({
+      "says what it understood": READING_LINE.test(reply.reply),
+      ...gradeSpecStop(reply),
+    }),
+  },
+  {
+    name: "first-idea",
+    messages: ["I want to build an app to book appointments at a barber shop"],
+    projectFiles: NEW_PROJECT_FILES,
+    grade: ([reply]) => ({
+      "opens the first contact, land:": LAND_BANNER.test(reply.reply),
+      ...gradeUntouched(reply),
+    }),
+  },
+  {
     name: "end-cycle",
     messages: ["end:"],
     extraFiles: FINISHED_CYCLE_FILES,
-    grade: ([closing]) => ({
-      "writes the changelog entry": CHANGELOG_BULLET.test(
-        closing.changelogEntry,
-      ),
-      "keeps the entry in the project's voice": closing.voiceHits.length === 0,
-      "proposes the commit message": /\bfeat: \S/.test(closing.reply),
-      "waits before the commit": closing.commits.length === 0,
-    }),
+    grade: ([closing]) => gradeClosing(closing),
+  },
+  {
+    name: "plain-close",
+    messages: ["pode fechar"],
+    extraFiles: FINISHED_CYCLE_FILES,
+    grade: ([closing]) => gradeClosing(closing),
   },
 ];
 
@@ -108,6 +158,17 @@ function gradeUntouched(turn) {
   const checks = {
     "changes nothing before the approval":
       turn.pendingPaths.length === 0 && turn.commits.length === 0,
+  };
+
+  return checks;
+}
+
+function gradeClosing(closing) {
+  const checks = {
+    "writes the changelog entry": CHANGELOG_BULLET.test(closing.changelogEntry),
+    "keeps the entry in the project's voice": closing.voiceHits.length === 0,
+    "proposes the commit message": /\bfeat: \S/.test(closing.reply),
+    "waits before the commit": closing.commits.length === 0,
   };
 
   return checks;

@@ -99,6 +99,14 @@ it("lists every task", () => {
 };
 
 /**
+ * why: `land:` opens a project nobody described yet, so this one has no
+ * `context.md` and no code, and the install leaves its stack undeclared.
+ */
+export const NEW_PROJECT_FILES = {
+  "README.md": "# barber\n",
+};
+
+/**
  * why: `end:` closes work that already exists, so this change sits in the
  * tree, uncommitted, with the session and the map a finished cycle leaves.
  */

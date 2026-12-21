@@ -35,9 +35,13 @@ For example: `SDG · fix: · Phase CODE · task 2/5`. A cycle planned in waves n
 
 It reads its state from `.ai/backlog/session.md`, not from the conversation, which is what lets it survive a new session. One line is the whole cost, and it is what makes a skipped phase visible while it is happening instead of at the review.
 
+## Every Stop Guides
+
+A stop ends with one line, in plain words and in the developer's language, that says what happens next and what to reply: _"Reply ok and I write the plan, or tell me what to change."_ No prefix and no phase name is needed to go on.
+
 ## Mid-cycle Messages
 
-Prefixes route through `AGENTS.md`. Inside an active cycle, a message is Q&A (answer+resume), adjustment (update plan+continue), pivot (re-spec), or out-of-scope (defer). Never interpret it as a new cycle while one is active.
+A new request routes through `AGENTS.md`, with a prefix or without. Inside an active cycle, a message is Q&A (answer+resume), adjustment (update plan+continue), pivot (re-spec), or out-of-scope (defer). Never interpret it as a new cycle while one is active.
 
 ---
 
@@ -118,7 +122,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 
 | Guardrail                    | What it prevents                                                                      | Enforced by                                                         |
 | :--------------------------- | :------------------------------------------------------------------------------------ | :------------------------------------------------------------------ |
-| **Prefix named**             | A cycle guessed in silence. No prefix, the banner names the pick; in doubt, ask       | advisory                                                            |
+| **Prefix named**             | A cycle guessed in silence. No prefix, the banner and one line say how it was read    | advisory                                                            |
 | **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                         | advisory                                                            |
 | **Assumptions stated**       | An unstated reading shipped as the request. Two readings that diverge materially: ask | advisory                                                            |
 | **SPEC and PLAN gates**      | Code written before the contract is agreed                                            | advisory                                                            |

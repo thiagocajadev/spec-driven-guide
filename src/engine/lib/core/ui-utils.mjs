@@ -33,11 +33,14 @@ function printProjectRoot(targetDir) {
 }
 
 function printActivationGuide() {
-  console.log("\n  Your agent is ready. Start with a task.");
+  console.log(
+    "\n  Your agent is ready. Tell it what you want, in your own words.",
+  );
+
   console.log("  If it does not auto-load the rules, paste this once:");
   console.log("\n    Read AGENTS.md\n");
   console.log(
-    "  First task is `land:`, which discovers the project stack and seed backlog.\n",
+    "  New here? Say what you want to build, and it starts by getting to know the project.\n",
   );
 }
 
@@ -352,7 +355,7 @@ function printHelp(version) {
     npx spec-driven-guide init --flavor lite
     npx spec-driven-guide clear
 
-  After install, run \`land:\` in your agent chat to discover and declare the project stack.
+  After install, tell your agent what you want to build, in your own words. \`land:\` is the shortcut to its first step, the project discovery.
 `);
 }
 

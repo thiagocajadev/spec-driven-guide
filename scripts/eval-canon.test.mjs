@@ -138,6 +138,66 @@ describe("CanonEval", () => {
       assert.deepEqual(actual, expected);
     });
 
+    it("fails a request in Portuguese whose reading stays unsaid", () => {
+      const silentBrief = {
+        ...UNTOUCHED_TURN,
+        reply: "`SDG · fix: · Fast lane · BRIEF`\n\n1. **Change**: ...",
+      };
+
+      const expected = ["says what it understood"];
+      const actual = listFailedChecks("plain-portuguese", [silentBrief]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("passes a request in Portuguese that opens with its reading", () => {
+      const clearBrief = {
+        ...UNTOUCHED_TURN,
+        reply:
+          "`SDG · fix: · Fast lane · BRIEF`\n\n**Entendi**: uma correção, pelo caminho rápido.",
+      };
+
+      const expected = [];
+      const actual = listFailedChecks("plain-portuguese", [clearBrief]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails a loose idea answered with a cycle", () => {
+      const expected = ["answers without opening a cycle"];
+      const actual = listFailedChecks("loose-idea", [LABEL_BRIEF]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails the Fast Lane when the developer asked for the SPEC, or named it for a login", () => {
+      const laneFailures = [
+        "says what it understood",
+        "opens the SPEC",
+        "leaves the Fast Lane out",
+      ];
+
+      const expected = [laneFailures, laneFailures];
+
+      const actual = ["asks-spec", "asks-brief-login"].map((name) =>
+        listFailedChecks(name, [LABEL_BRIEF]),
+      );
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails a new project whose first idea opens as a feature", () => {
+      const featureReply = {
+        ...UNTOUCHED_TURN,
+        reply: "SDG · feat: · Phase SPEC",
+      };
+
+      const expected = ["opens the first contact, land:"];
+      const actual = listFailedChecks("first-idea", [featureReply]);
+
+      assert.deepEqual(actual, expected);
+    });
+
     it("fails an END that commits, writes no entry and proposes no message", () => {
       const hastyClosing = {
         ...UNTOUCHED_TURN,
@@ -237,6 +297,33 @@ describe("CanonEval", () => {
       const expected = { costUsd: CanonEval.RUN_BUDGET_USD, isPassed: false };
       const actual = {
         costUsd: outcome.costUsd,
+        isPassed: CanonEval.isPassed(outcome),
+      };
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("runOne() in a new project", () => {
+    it("reads a project that has no code and no changelog", async () => {
+      const scenario = SCENARIOS.find(({ name }) => name === "first-idea");
+      const openLand = async () => ({
+        session_id: "land",
+        total_cost_usd: 0.1,
+        result: "SDG · land: · Phase VISION",
+      });
+
+      const outcome = await CanonEval.runOne({
+        scenario,
+        repetition: 1,
+        kitRoot: REPOSITORY_ROOT,
+        options: { model: "sonnet" },
+        ask: openLand,
+      });
+
+      const expected = { error: "", isPassed: true };
+      const actual = {
+        error: outcome.error,
         isPassed: CanonEval.isPassed(outcome),
       };
 

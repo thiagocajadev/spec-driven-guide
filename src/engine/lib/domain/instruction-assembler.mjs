@@ -216,6 +216,17 @@ function buildMasterInstructions(selections) {
       > **Token gate**: load ONLY what's triggered. Never preload skills.
       > All cycle triggers load \`.ai/kit/instructions/templates/workflow.md\` first (SPEC → PLAN → CODE → TEST → END).
 
+      **The developer needs no prefix.** Read what the message asks for and route it as the prefix that fits. Inside an active cycle, \`workflow.md\`, Mid-cycle Messages, comes first.
+
+      - A question, a doubt or an idea still forming → answer with a recommendation and offer to start; no banner, no file changed
+      - A product to build while \`stack.md\` declares nothing → \`land:\`; a review of the project → \`audit:\`; "you can close it" → \`end:\`
+      - \`spec <request>\` → the Spec Lane, however small. \`brief <request>\` → the Fast Lane; when it does not enter, say why in one line and open the SPEC. Each names the lane of that request alone, over a standing \`spec lane\`
+      - Two readings that would build different things → one question in plain words, with your recommendation, never "which prefix?"
+      - Right under the banner, before anything else, unless the developer typed a prefix of the routes below: \`**Understood**: <the request as you read it, the lane and why>\`, in their language. \`spec\` and \`brief\` are no prefix, so they get it too. A correction in plain words re-routes it
+      - Never infer AI-Driven, a release or a push: only the developer's explicit words start them
+
+      The routes, for a prefix typed or picked:
+
       - A routine \`feat:\`, \`fix:\` or \`docs:\` (button, theme, copy, spacing, simple field, setting, small clear bug), nothing critical (security, performance, data, money, contracts) → \`.ai/kit/instructions/templates/fast-lane.md\` alone, unless \`## Mode\` says \`spec lane\` → STOP
       - \`feat:\` → \`.ai/kit/commands/sdg-feat.md\` → Execute Phase SPEC → STOP
       - \`fix:\` → \`.ai/kit/commands/sdg-fix.md\` → Execute Phase SPEC → STOP
@@ -225,7 +236,6 @@ function buildMasterInstructions(selections) {
       - \`end:\` → \`.ai/kit/commands/sdg-end.md\` → Execute Phase END, or its Release on a request to release
       - \`ai-driven\` after a prefix, or a request to turn the mode on or off, in the developer's own message → also load \`.ai/kit/instructions/templates/ai-driven.md\`
       - A request to update the spec-driven-guide package (also "sdg", "spec-driven") → \`.ai/kit/commands/sdg-update.md\` → STOP
-      - No prefix → Pick one, named in the banner; unsure, ask
 
       At the first BRIEF or SPEC, title a conversation the developer left untitled (an app-made title counts as none) \`<BRIEF|SPEC> - <up to five words>\`, in its language, if you can rename it; if not, never mention it.`;
 

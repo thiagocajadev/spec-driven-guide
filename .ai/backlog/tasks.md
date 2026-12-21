@@ -7,6 +7,8 @@
 
 ## Backlog
 
+- **The guide for people who do not program** (Thiago, in chat, 2026-12-20, to talk about later): an architect or a marketer asks for a tool in the words of their own trade, never a prefix or a phase, and the guide writes the scripts and the program for them, correctly. It widens who the project is for, so it opens with a conversation about that audience before any SPEC. The base is the router's reading of a message with no prefix. Still open: what a BRIEF and a SPEC say to someone who cannot review code, what replaces that review, and whether it is a mode, a flavor or the default.
+
 ### Decided against
 
 > Kept so the next reader does not propose them again. The full reasoning is in git history.

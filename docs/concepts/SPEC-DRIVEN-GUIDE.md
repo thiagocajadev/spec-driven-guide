@@ -2,21 +2,21 @@
 
 [Leia em português](SPEC-DRIVEN-GUIDE.pt-BR.md)
 
-This page describes the Spec Lane, the five-phase cycle, then [the Fast Lane](#the-fast-lane-one-stop-for-routine-changes), and shows where the agent stops for the developer. It is for the developer who wants to know what to expect before typing the first prefix.
+This page describes the Spec Lane, the five-phase cycle, then [the Fast Lane](#the-fast-lane-one-stop-for-routine-changes), and shows where the agent stops for the developer. It is for the developer who wants to know what to expect before sending the first request.
 
 The agent follows the rules in [`workflow.md`](../../src/assets/instructions/templates/workflow.md), installed as `.ai/kit/instructions/templates/workflow.md`. This page explains them.
 
 ## Fundamental concepts
 
-| Concept             | What it is                                                                                                                                                                                                        |
-| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Cycle**           | One unit of work, named by a prefix (`feat:`, `fix:`, `docs:`, `audit:`, `land:`). `end:` closes it in the Spec Lane, and the Fast Lane closes with its commit                                                    |
-| **Phase**           | One of the five steps of a cycle: SPEC, PLAN, CODE, TEST, END                                                                                                                                                     |
-| **Gate**            | A point where the agent stops and waits for the developer before going on                                                                                                                                         |
-| **Wave**            | In a cycle that takes a broad request, a group of PLAN tasks that touch the same files, closed with tests green                                                                                                   |
-| **Impact map**      | `.ai/backlog/impact-map.md`, the files the plan will touch and what imports them, written at PLAN                                                                                                                 |
-| **Circuit Breaker** | The rule that stops the agent after three failed attempts instead of letting it loop                                                                                                                              |
-| **Harness**         | Everything around the model: the guides that steer it before it acts, the checks that read its work after, and the memory it carries. SDG is the portable layer; Claude Code, Codex or Antigravity is the runtime |
+| Concept             | What it is                                                                                                                                                                                                           |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cycle**           | One unit of work, named in the banner by its prefix (`feat:`, `fix:`, `docs:`, `audit:`, `land:`). In the Spec Lane the developer closes it, in plain words or with `end:`, and the Fast Lane closes with its commit |
+| **Phase**           | One of the five steps of a cycle: SPEC, PLAN, CODE, TEST, END                                                                                                                                                        |
+| **Gate**            | A point where the agent stops and waits for the developer before going on                                                                                                                                            |
+| **Wave**            | In a cycle that takes a broad request, a group of PLAN tasks that touch the same files, closed with tests green                                                                                                      |
+| **Impact map**      | `.ai/backlog/impact-map.md`, the files the plan will touch and what imports them, written at PLAN                                                                                                                    |
+| **Circuit Breaker** | The rule that stops the agent after three failed attempts instead of letting it loop                                                                                                                                 |
+| **Harness**         | Everything around the model: the guides that steer it before it acts, the checks that read its work after, and the memory it carries. SDG is the portable layer; Claude Code, Codex or Antigravity is the runtime    |
 
 ## How the model works
 
@@ -46,17 +46,21 @@ The same two steps work outside code, in a business process or a production plan
 
 ## Starting a cycle
 
-The developer writes to the agent the way they write a commit message. The prefix opens the cycle:
+The developer writes to the agent in their own words. A prefix is a shortcut for the developer who already knows which cycle they want:
 
-| How you ask         | What you type                                                     | What comes back                                                                                                                                                           |
-| :------------------ | :---------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| ✅ A prefix         | `fix:` login accepts an empty password                            | The agent writes the spec, stops for your approval, then plans, codes and tests inside the same cycle                                                                     |
-| A hand-written spec | contract, acceptance criteria and edge cases, written out by hand | It works well. Detail helps, and the agent can write that detail with you                                                                                                 |
-| A loose ask         | fix the login                                                     | The agent picks a prefix, names it in the banner and stops at the SPEC or the BRIEF, where you correct it. Unsure, it asks. A prefix and some detail save that correction |
+| How you ask         | What you type                                                     | What comes back                                                                                                                                                                                                                                                                   |
+| :------------------ | :---------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ✅ Your own words   | the board title counts the done tasks                             | The agent picks the prefix, names it in the banner, and says in one line how it read the request, which lane it takes and why. It stops at the SPEC or the BRIEF, where you correct it in plain words. When two readings would build different things, it asks one question first |
+| An open question    | would a dark mode be worth it?                                    | A recommendation and an offer to start. No cycle opens and no file changes                                                                                                                                                                                                        |
+| A lane by name      | `spec` or `brief`, then the request                               | `spec` always opens the SPEC. `brief` opens the BRIEF, unless the change does not fit the Fast Lane: the agent then says why and opens the SPEC                                                                                                                                   |
+| A prefix            | `fix:` login accepts an empty password                            | The agent writes the spec, stops for your approval, then plans, codes and tests inside the same cycle                                                                                                                                                                             |
+| A hand-written spec | contract, acceptance criteria and edge cases, written out by hand | It works well. Detail helps, and the agent can write that detail with you                                                                                                                                                                                                         |
+
+The agent infers the kind of work, never a permission: the AI-Driven mode, a release and a push start only when the developer asks for them.
 
 The agent writes the SPEC from the context it already holds about the project. Where there is risk, spell out as much detail as you can. At the first stop it also titles a conversation you left without a name, [where the harness lets it](../reference/HARNESSES.md#who-can-name-a-conversation).
 
-**Performance enters through the prefix too:**
+**Performance enters through the cycle too:**
 
 - A `feat:` names its hot path and its budget in the SPEC.
 - A `fix:` lists the slowness it meets on the path as findings for a cycle of their own, and the fix stays minimal.
@@ -91,7 +95,7 @@ The agent writes the SPEC from the context it already holds about the project. W
 
 The agent defines what will be built and why, and writes no code.
 
-1. **Intent**: the prefix routes the cycle to its command file in `.ai/kit/commands/`. The prefixes are plain message text, not slash commands, so the same protocol works in any harness.
+1. **Intent**: the prefix, typed or picked by the agent, routes the cycle to its command file in `.ai/kit/commands/`. The prefixes are plain message text, not slash commands, so the same protocol works in any harness.
 2. **Goal**: one sentence saying what will be built and why.
 3. **Domain and contracts**: Backend, Frontend or Fullstack, with the inputs and outputs. A `feat:` models the domain and its contracts first; a `fix:` runs a root cause analysis that names the layer, file and line where the contract breaks.
 4. **Verification checklist**: up to five yes/no checks that decide whether the work is done.
@@ -130,7 +134,7 @@ The agent checks the result against the SPEC, then stops.
   - An ordinary obstacle, such as a failing test or a wrong path, is diagnosed and fixed.
   - A deliberate blocker, such as a denied permission, a hook refusal or a decision the SPEC left open, is a stop. The agent asks, because getting around it undoes the reason it exists.
 - **Report**: the result per checklist item with its evidence, plus lint and audit status, grouped by wave when the plan has waves. Evidence is the command run and what it printed, or the screenshot. An item without it is reported as not verified.
-- **Review gate**: the agent stops. The developer reads the report and either sends the cycle back to CODE or types `end:`.
+- **Review gate**: the agent stops. The developer reads the report and either sends the cycle back to CODE or closes it, by saying so or with `end:`.
   - For an `[M]` or `[L]` change, one touching auth, data or money, or one its author is unsure of, a fresh-context review runs first.
   - That second reader gets the SPEC and the diff but not the conversation, and reports fidelity to the SPEC and code quality apart.
 
@@ -162,7 +166,7 @@ Breaking changes wait in the backlog, so that users migrate once for several of 
 
 ```mermaid
 graph TD
-    Trigger((Prefixed request)) --> SPEC
+    Trigger((Request)) --> SPEC
 
     subgraph SPEC [1. SPEC: the contract]
         S1[Intent] --> S2[Goal]
@@ -286,18 +290,18 @@ The rules in full: [`ai-driven.md`](../../src/assets/instructions/templates/ai-d
 
 The protocol guards these points of the cycle, so the developer is not the one catching them in review. Most are advisory, text the model reads and follows. The rest have a check outside the model that refuses, named in the last column.
 
-| Guardrail                    | What it prevents                                                                                               | Enforced by                                                         |
-| :--------------------------- | :------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| **Prefix named**             | A cycle guessed in silence. No prefix, the banner names the agent's pick, and you correct it at the first stop | advisory                                                            |
-| **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                                                  | advisory                                                            |
-| **Assumptions stated**       | An unstated reading shipped as the request. Where two readings diverge, it asks                                | advisory                                                            |
-| **SPEC and PLAN gates**      | Code written before you agreed to the contract                                                                 | advisory                                                            |
-| **Form check**               | Code that drifts from the standards reaching review                                                            | `audit` Code Style (`.mjs`) and the ESLint rules                    |
-| **Scope lock**               | The refactor nobody asked for, riding along with the fix                                                       | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle |
-| **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                                          | advisory                                                            |
-| **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop                           | advisory; a Stop hook can cap continuations                         |
-| **Commit gate**              | A commit you never approved, or a push nobody reviewed                                                         | `git-guard` hook and an `ask` permission, if set                    |
-| **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read                                | advisory; `check-citations` checks that a cited `file:line` exists  |
+| Guardrail                    | What it prevents                                                                                                               | Enforced by                                                         |
+| :--------------------------- | :----------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| **Prefix named**             | A cycle guessed in silence. No prefix, the banner and one line say how the agent read it, and you correct it at the first stop | advisory                                                            |
+| **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                                                                  | advisory                                                            |
+| **Assumptions stated**       | An unstated reading shipped as the request. Where two readings diverge, it asks                                                | advisory                                                            |
+| **SPEC and PLAN gates**      | Code written before you agreed to the contract                                                                                 | advisory                                                            |
+| **Form check**               | Code that drifts from the standards reaching review                                                                            | `audit` Code Style (`.mjs`) and the ESLint rules                    |
+| **Scope lock**               | The refactor nobody asked for, riding along with the fix                                                                       | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle |
+| **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                                                          | advisory                                                            |
+| **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop                                           | advisory; a Stop hook can cap continuations                         |
+| **Commit gate**              | A commit you never approved, or a push nobody reviewed                                                                         | `git-guard` hook and an `ask` permission, if set                    |
+| **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read                                                | advisory; `check-citations` checks that a cited `file:line` exists  |
 
 `init` does not wire `git-guard`, the commit hooks, `check-scope` or the permission. `npx spec-driven-guide hooks --yes` wires the first two, and the recipe for the rest is in [`tooling/README.md`](../../src/assets/tooling/README.md), installed as `.ai/kit/tooling/README.md`.
 
