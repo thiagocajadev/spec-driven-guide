@@ -51,18 +51,18 @@ A state has a stable key, `<component>.<state>`. The same key names the test, th
 - **Terms the reader uses in English stay in English** (token, log, API, dashboard). The rest takes the word the reader would say.
 - **Verbs**: Salvar, Cancelar, Excluir (not "Deletar"), Remover (from a list; the thing still exists), Editar, Adicionar, Criar, Enviar, Copiar, Baixar, Entrar, Sair, Tentar de novo, Desfazer, Concluir, Voltar, Continuar, Fechar, Ativar, Desativar.
 
-| Key                | Template                                                                                                |
-| :----------------- | :------------------------------------------------------------------------------------------------------ |
-| `list.empty`       | "Nenhum [item] ainda", uma frase sobre para que serve, ação "Adicionar [item]"                          |
-| `list.noResults`   | `Nenhum [item] corresponde a "[busca]"`, ação "Limpar filtros"                                          |
-| `list.error`       | "Não foi possível carregar [os itens].", ação "Tentar de novo"                                          |
-| `field.invalid`    | Como corrigir: "Digite um e-mail como nome@exemplo.com", "Use pelo menos 12 caracteres"                 |
-| `action.disabled`  | "[Requisito] para usar esta opção": "Ative a sincronização para usar esta opção"                        |
-| `setting.failed`   | "Não foi possível alterar [configuração]. Ela continua [estado]. Tente de novo."                        |
-| `action.undo`      | "[Item] excluído.", ação "Desfazer"                                                                     |
-| `form.submitError` | "[N] campos precisam de atenção.", e o foco vai para o primeiro                                         |
-| `page.forbidden`   | "Você não tem acesso a [lugar]. Peça acesso a [responsável]."                                           |
-| Confirmar exclusão | Título "Excluir [nome]?", texto com o que se perde e se dá para desfazer, "Cancelar" e "Excluir [item]" |
+| Key                | Template                                                                                                      |
+| :----------------- | :------------------------------------------------------------------------------------------------------------ |
+| `list.empty`       | "Nenhum [item] ainda", one sentence on what an [item] is for, action "Adicionar [item]"                       |
+| `list.noResults`   | `Nenhum [item] corresponde a "[busca]"`, action "Limpar filtros"                                              |
+| `list.error`       | "Não foi possível carregar [os itens].", action "Tentar de novo"                                              |
+| `field.invalid`    | The fix: "Digite um e-mail como nome@exemplo.com", "Use pelo menos 12 caracteres"                             |
+| `action.disabled`  | "[Requisito] para usar esta opção": "Ative a sincronização para usar esta opção"                              |
+| `setting.failed`   | "Não foi possível alterar [configuração]. Ela continua [estado]. Tente de novo."                              |
+| `action.undo`      | "[Item] excluído.", action "Desfazer"                                                                         |
+| `form.submitError` | "[N] campos precisam de atenção.", then focus the first                                                       |
+| `page.forbidden`   | "Você não tem acesso a [lugar]. Peça acesso a [responsável]."                                                 |
+| Confirm deletion   | Title "Excluir [nome]?", text with what is lost and whether it can be undone, "Cancelar" and "Excluir [item]" |
 
 ## Before shipping the text
 
