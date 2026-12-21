@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+- **The installer needs one package less.** `init --quick` asks nothing, and still it loaded the package that draws the questions and one that trims text. The first now loads only when a question appears, and the second left. The files it writes are the same.
+
 ### Fixed
 
 ## [13.3.0] - 2026-12-21

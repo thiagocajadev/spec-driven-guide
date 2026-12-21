@@ -1,7 +1,15 @@
 import fileSystem from "node:fs";
 import path from "node:path";
-import { select, checkbox, confirm, input } from "@inquirer/prompts";
 import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
+
+/**
+ * why: `init --quick` asks nothing, and the plugin runs it from a folder with
+ * no node_modules, so the prompts load only when a question is asked.
+ */
+async function loadPrompts() {
+  const prompts = await import("@inquirer/prompts");
+  return prompts;
+}
 
 function isExitError(error) {
   const isExit =
@@ -12,6 +20,7 @@ function isExitError(error) {
 
 async function safeSelect(options) {
   try {
+    const { select } = await loadPrompts();
     const selection = await select(options);
     return selection;
   } catch (error) {
@@ -26,6 +35,7 @@ async function safeSelect(options) {
 
 async function safeCheckbox(options) {
   try {
+    const { checkbox } = await loadPrompts();
     const selection = await checkbox(options);
     return selection;
   } catch (error) {
@@ -40,6 +50,7 @@ async function safeCheckbox(options) {
 
 async function safeConfirm(options) {
   try {
+    const { confirm } = await loadPrompts();
     const isConfirmed = await confirm(options);
     return isConfirmed;
   } catch (error) {
@@ -78,6 +89,8 @@ async function safeInput(options) {
   const { minLength = 0, maxLength = 200, ...inquirerOptions } = options;
 
   try {
+    const { input } = await loadPrompts();
+
     while (true) {
       const response = await input(inquirerOptions);
       if (response === "back") {

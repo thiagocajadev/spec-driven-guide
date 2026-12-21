@@ -83,8 +83,7 @@
   },
   "homepage": "https://specdrivenguide.org",
   "dependencies": {
-    "@inquirer/prompts": "^8.5.2",
-    "dedent": "^1.7.2"
+    "@inquirer/prompts": "^8.5.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

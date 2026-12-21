@@ -5,15 +5,16 @@
 
 import fileSystem from "node:fs";
 import path from "node:path";
-import dedent from "dedent";
 
 import { DisplayUtils } from "../core/display-utils.mjs";
 import { ManifestUtils } from "./manifest-utils.mjs";
 import { FsUtils } from "../core/fs-utils.mjs";
+import { TextDedent } from "../core/text-dedent.mjs";
 import { KitEmission } from "./kit-emission.mjs";
 import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 
 const { displayName } = DisplayUtils;
+const { dedent } = TextDedent;
 const { computeHashes, isPackageOnlyAsset, loadManifest } = ManifestUtils;
 const { getDirname, writeJsonAtomic, safeReadJson } = FsUtils;
 const { resolveKitPath } = KitEmission;
