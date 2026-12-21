@@ -93,6 +93,8 @@ In a new project, she opens each conversation with a hello to you by name, in th
 
 In that first conversation she also says which **language** the project keeps for its docs, screen text and commits, and writes it in one line of `context.md`. It can be any language, and you change it by asking. The code stays in English.
 
+Already use the guide in a project? It gets both by asking: say "turn Cadija on" and "this project is in Japanese".
+
 ### Prefixes are shortcuts
 
 Know exactly what you want? Start the message with a prefix, the way you write a commit message, and the agent skips the guess.

@@ -144,6 +144,7 @@ END runs only on `end:` or an explicit go-ahead.
 
 - **Summary**: one sentence per completed task.
 - **Changelog**: depends on the `release` mode in `context.md`. On `manual`, one entry per task under `## [Unreleased]` in `CHANGELOG.md`, following [Keep a Changelog](https://keepachangelog.com/). On `derived`, `CHANGELOG.md` is left alone, because CI generates it from the commit bodies.
+- **Language**: the changelog entry and the commit description follow `language` in `context.md`. With no such line, they are in English.
 - **Backlog sync**: the cycle's item leaves `## Backlog` in `tasks.md` if it came from the queue. The CHANGELOG entry and the commit are the record.
   - A lesson worth keeping goes to `learned.md`, and a failure with its cause to `troubleshoot.md`.
   - `session.md` and `impact-map.md` are reset.

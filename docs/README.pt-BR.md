@@ -93,6 +93,8 @@ Em um projeto novo, ela abre cada conversa com um oi para você, pelo nome e no 
 
 Nessa primeira conversa ela também diz em que **idioma** o projeto mantém a documentação, os textos de tela e os commits, e grava isso em uma linha do `context.md`. Pode ser qualquer idioma, e você troca pedindo. O código fica em inglês.
 
+Já usa o guia em um projeto? É só pedir os dois: diga "liga a Cadija" e "este projeto é em japonês".
+
 ### Os prefixos são atalhos
 
 Já sabe exatamente o que quer? Comece a mensagem com um prefixo, como numa mensagem de commit, e o agente não precisa deduzir.

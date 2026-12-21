@@ -144,6 +144,7 @@ O END só roda com `end:` ou com um sinal verde explícito.
 
 - **Resumo**: uma frase por tarefa concluída.
 - **Changelog**: depende do modo `release` em `context.md`. Em `manual`, uma entrada por tarefa em `## [Unreleased]` no `CHANGELOG.md`, no formato do [Keep a Changelog](https://keepachangelog.com/). Em `derived`, ninguém mexe no `CHANGELOG.md`, porque o CI gera o arquivo com os corpos dos commits.
+- **Idioma**: a entrada do changelog e a descrição do commit seguem `language` em `context.md`. Sem essa linha, ficam em inglês.
 - **Backlog em dia**: o item do ciclo sai de `## Backlog` no `tasks.md`, se veio da fila. O registro é a entrada do CHANGELOG e o commit.
   - Uma lição que vale guardar vai para `learned.md`, e uma falha com a sua causa, para `troubleshoot.md`.
   - `session.md` e `impact-map.md` voltam ao estado vazio.

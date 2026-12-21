@@ -19,6 +19,7 @@ eval: `npm run eval:canon` (scores the kit by what an agent delivers; spends the
 release: `manual`. Single maintainer. Entries gather under `[Unreleased]`, and the bump runs locally only when Thiago asks for a release, whose commit carries the version. `npm publish` shows `README.md` on the package page, because it is the only README at the root: the Portuguese one lives in `docs/`. See `versioning.md`, `VersionControl`.
 bump: `npm run bump <type>`
 eol: `lf`, declared by `.gitattributes` (`* text=auto eol=lf`), `.editorconfig` and `.prettierrc`. This repository's checkout is LF, `core.autocrlf` included. The kit is not: it runs in projects that may have no `.gitattributes`, so code under `src/` reads text only through `TextFile` (`src/assets/tooling/scripts/text-file.mjs`) and rewrites a project file in its own format; `text-file.test.mjs` fails on a raw text read.
+language: en. What people read follows it: docs, changelog entries, screen text and commit descriptions. Code, names, comments, tests, commit types and changelog section names stay in English. The two documents in Portuguese are named under `## Partner`.
 
 ## Decisions
 
