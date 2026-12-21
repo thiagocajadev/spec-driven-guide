@@ -407,6 +407,55 @@ describe(
       }
     });
 
+    it("says it worked, and names a gap the project already had as its own", async () => {
+      const projectDirectory = seedOutdatedProject();
+      fileSystem.mkdirSync(path.join(projectDirectory, "src"));
+      fileSystem.writeFileSync(
+        path.join(projectDirectory, "src", "total.mjs"),
+        "export const total = 1;\n",
+      );
+
+      try {
+        const applyRun = await runCliAsync(projectDirectory, [
+          "update",
+          "--yes",
+        ]);
+
+        const expectedMentions = [
+          `✅ Updated to v${packageJson.version}.`,
+          "Already failing before the update, not caused by it: Code Style Compliance.",
+        ];
+
+        const unexpectedMentions = [
+          "Reproduce that tree",
+          "Quick setup",
+          "New here?",
+        ];
+
+        const actualMentions = expectedMentions.filter((mention) =>
+          applyRun.stdout.includes(mention),
+        );
+
+        const actualUnexpected = unexpectedMentions.filter((mention) =>
+          applyRun.stdout.includes(mention),
+        );
+
+        const expectedUnexpected = [];
+        const expectedAudits = 1;
+        const actualAudits = applyRun.stdout.split("AUDIT SUMMARY").length - 1;
+
+        const expectedStatus = 0;
+        const actualStatus = applyRun.status;
+
+        assert.deepEqual(actualMentions, expectedMentions);
+        assert.deepEqual(actualUnexpected, expectedUnexpected);
+        assert.equal(actualAudits, expectedAudits);
+        assert.equal(actualStatus, expectedStatus);
+      } finally {
+        fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+      }
+    });
+
     it("refuses without a manifest and writes nothing", async () => {
       const projectDirectory = fileSystem.mkdtempSync(
         path.join(os.tmpdir(), "sdg-update-"),
@@ -543,18 +592,57 @@ function buildAuditSequence(failingChecksPerRun) {
 }
 
 async function runAutoUpdate(projectDirectory, tools) {
-  const previousExitCode = process.exitCode;
-  const updateResult = await Updater.update(projectDirectory, {
+  const autoRun = await runUpdate(projectDirectory, {
     isAuto: true,
     dependencies: tools,
   });
 
+  return autoRun;
+}
+
+async function runUpdate(projectDirectory, options) {
+  const previousExitCode = process.exitCode;
+  const updateResult = await Updater.update(projectDirectory, options);
   const exitCode = process.exitCode;
   process.exitCode = previousExitCode;
 
-  const autoRun = { ...updateResult, exitCode };
-  return autoRun;
+  const updateRun = { ...updateResult, exitCode };
+  return updateRun;
 }
+
+describe("Updater --yes", () => {
+  const verdictCases = [
+    { name: "a check it broke", audits: [[], ["Kit Sync"]], expected: 1 },
+    {
+      name: "a gap it found",
+      audits: [["Kit Sync"], ["Kit Sync"]],
+      expected: 0,
+    },
+    { name: "a gap it closed", audits: [["Kit Sync"], []], expected: 0 },
+  ];
+
+  for (const { name, audits, expected } of verdictCases) {
+    it(`exits ${expected} on ${name}`, async () => {
+      const projectDirectory = seedOutdatedProject();
+      const { tools } = buildAutoTools(projectDirectory, {
+        runAudit: buildAuditSequence(audits),
+      });
+
+      try {
+        const updateRun = await runUpdate(projectDirectory, {
+          isApproved: true,
+          dependencies: tools,
+        });
+
+        const actual = updateRun.exitCode;
+
+        assert.equal(actual, expected);
+      } finally {
+        fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
+      }
+    });
+  }
+});
 
 describe("Updater --auto", () => {
   it(

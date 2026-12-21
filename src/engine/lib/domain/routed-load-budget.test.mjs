@@ -101,6 +101,10 @@ import { LoadMeasure } from "./load-measure.mjs";
  * and every stop of `workflow.md` says what comes next: audit 22936, docs
  * 47376, end 30507, feat 22006, fix 22405, land 55339, update 9044, the lane
  * 9284, each rounded up to the next ten.
+ *
+ * why: `update` re-measured by the fix to what an update reports (2026-12-20),
+ * under the standing approval. `sdg-update.md` says how to read its last lines
+ * and its exit code: 9169, rounded up to the next ten.
  */
 const AUDIT_LOAD_BUDGET_BYTES = 22940;
 const DOCS_LOAD_BUDGET_BYTES = 47380;
@@ -109,7 +113,7 @@ const FAST_LANE_LOAD_BUDGET_BYTES = 9290;
 const FEAT_LOAD_BUDGET_BYTES = 22010;
 const FIX_LOAD_BUDGET_BYTES = 22410;
 const LAND_LOAD_BUDGET_BYTES = 55340;
-const UPDATE_LOAD_BUDGET_BYTES = 9050;
+const UPDATE_LOAD_BUDGET_BYTES = 9170;
 
 const CYCLE_LOAD_BUDGETS = {
   audit: AUDIT_LOAD_BUDGET_BYTES,

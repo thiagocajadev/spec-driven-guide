@@ -77,7 +77,14 @@ async function orchestrateBuild(targetDirectory, options) {
 }
 
 async function buildNonInteractive(targetDirectory, options) {
-  const { isDryRun = false } = options;
+  const { isDryRun = false, isUpdate = false } = options;
+
+  // why: an update moves the release on purpose, so naming the command that
+  // brings the old one back would argue with the plan the developer approved.
+  if (!isUpdate) {
+    printVersionDivergence(targetDirectory);
+  }
+
   const selections = applyRecordedSelections(
     targetDirectory,
     options.selections,
@@ -94,7 +101,7 @@ async function buildNonInteractive(targetDirectory, options) {
     selections.bump = true;
   }
 
-  const state = { step: "execute", userSelections: selections };
+  const state = { step: "execute", userSelections: selections, isUpdate };
   const result = await finalizeExecutionPhase(state, targetDirectory, {
     isDryRun,
     skipConfirm: true,
@@ -222,8 +229,6 @@ function applyRecordedSelections(targetDirectory, selections) {
   mergedSelections.autoUpdate =
     mergedSelections.autoUpdate ?? recordedSelections.autoUpdate;
 
-  printVersionDivergence(targetDirectory);
-
   return mergedSelections;
 }
 
@@ -254,13 +259,20 @@ async function buildQuickMode(state, targetDirectory, { isDryRun }) {
     return dryRunResult;
   }
 
-  printQuickSetupStart();
+  if (!state.isUpdate) {
+    printQuickSetupStart();
+  }
+
   const configOutcome = applyQuickPipeline(
     targetDirectory,
     state.userSelections,
   );
 
-  printQuickSuccess(targetDirectory);
+  // why: the update says itself how it went, to a project that knows the kit.
+  if (!state.isUpdate) {
+    printQuickSuccess(targetDirectory);
+  }
+
   printAgentConfigWarnings(configOutcome);
   state.step = "done";
 
@@ -283,7 +295,10 @@ async function buildAgentsMode(
   printProjectRoot(targetDirectory);
   const configOutcome = applyAgentsPipeline(targetDirectory, selections);
 
-  printSuccessAgents(targetDirectory);
+  if (!state.isUpdate) {
+    printSuccessAgents(targetDirectory);
+  }
+
   printAgentConfigWarnings(configOutcome);
   state.step = "done";
 

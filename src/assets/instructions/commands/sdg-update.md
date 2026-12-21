@@ -10,7 +10,7 @@ Run `npx spec-driven-guide@latest update`. It writes nothing and prints the plan
 
 ## 2. Apply on the developer's word
 
-On a go-ahead, run the command the plan run printed last, `npx spec-driven-guide@<version> update --yes`, which pins the version the developer read. It installs that release with the selections the manifest recorded, then runs the audit. Report the audit summary and every failing check.
+On a go-ahead, run the command the plan run printed last, `npx spec-driven-guide@<version> update --yes`, which pins the version the developer read. It installs that release with the selections the manifest recorded, then runs the audit. Report its last lines first: the update worked, what was already failing before it, and what it broke. It exits 1 only on what it broke; an older gap is no reason to undo it.
 
 **A major version applies only on a message that names it**, such as "update to v12". A plain "update" or "yes" stops after the plan, because a major changes what the rules ask of the project, and its migration guide lists the steps an install cannot take alone. Read that guide and list its manual steps before applying.
 

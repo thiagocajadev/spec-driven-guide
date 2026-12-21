@@ -298,7 +298,7 @@ function printHeader(version) {
 function printUpdateNotification(current, latest) {
   const headline = `\n  🚀 New version available: v${latest} (current: v${current})`;
   console.log(headline);
-  console.log("  Update with: npm install -g spec-driven-guide\n");
+  console.log("  Update with: npx spec-driven-guide@latest update\n");
 }
 
 function printFooter() {

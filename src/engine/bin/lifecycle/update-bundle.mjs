@@ -84,7 +84,7 @@ async function orchestrateUpdate(
       targetDirectory,
       manifest,
       plan,
-      tools: resolveAutoTools(dependencies),
+      tools: resolveTools(dependencies),
     });
 
     return autoOutcome;
@@ -97,7 +97,13 @@ async function orchestrateUpdate(
     return plannedOnly;
   }
 
-  const appliedUpdate = await applyUpdate(targetDirectory, manifest, plan);
+  const appliedUpdate = await applyUpdate({
+    targetDirectory,
+    manifest,
+    plan,
+    tools: resolveTools(dependencies),
+  });
+
   return appliedUpdate;
 }
 
@@ -320,13 +326,20 @@ function describeMigrationGuides(migrationGuides) {
   return guideLines;
 }
 
-async function applyUpdate(targetDirectory, manifest, plan) {
-  const { SDG: SpecDrivenGuide } = await import("../init/build-bundle.mjs");
-  await SpecDrivenGuide.run(targetDirectory, {
-    selections: manifest.selections,
-  });
+async function applyUpdate({ targetDirectory, manifest, plan, tools }) {
+  // why: the audit reads the folder the process runs in, so its verdict counts
+  // only when that is the project just updated.
+  const isAudited = isSameFolder(targetDirectory, tools.cwd);
+  const baseline = isAudited ? await auditSilently(tools.runAudit) : null;
 
-  await auditWhereItReads(targetDirectory);
+  await tools.installKit(targetDirectory, manifest.selections);
+
+  if (isAudited) {
+    const after = await tools.runAudit();
+    reportAppliedUpdate({ plan, baseline, after });
+  } else {
+    printUnauditedUpdate(targetDirectory, plan);
+  }
 
   if (!isKitIgnored(targetDirectory)) {
     console.log(KIT_COMMIT_REMINDER);
@@ -334,6 +347,69 @@ async function applyUpdate(targetDirectory, manifest, plan) {
 
   const appliedPlan = success(plan);
   return appliedPlan;
+}
+
+/**
+ * why: the audit prints its whole report, and one from before the update,
+ * beside the one after it, reads as a failure of the update. Only its verdict
+ * is needed here, to tell what was already failing.
+ */
+async function auditSilently(runAudit) {
+  const { log, error } = console;
+  console.log = () => {};
+  console.error = () => {};
+
+  try {
+    const auditSummary = await runAudit();
+    return auditSummary;
+  } finally {
+    console.log = log;
+    console.error = error;
+  }
+}
+
+/**
+ * why: a gap the project already had is not the update's failure, and an
+ * update that ended on it looked broken. The exit code answers one question:
+ * did this update break a check that passed before it.
+ */
+function reportAppliedUpdate({ plan, baseline, after }) {
+  const brokenChecks = listRegressions(baseline, after);
+  const olderGaps = after.failingChecks.filter(
+    (check) => !brokenChecks.includes(check),
+  );
+
+  const lines = [
+    `  ✅ Updated to v${plan.targetVersion}.`,
+    ...(olderGaps.length > 0
+      ? [
+          `      Already failing before the update, not caused by it: ${olderGaps.join(", ")}.`,
+        ]
+      : []),
+    ...(brokenChecks.length > 0
+      ? [
+          `  ❌ Passed before the update and fails now: ${brokenChecks.join(", ")}. The audit above says why.`,
+        ]
+      : []),
+  ];
+
+  console.log(lines.join("\n"));
+  process.exitCode = brokenChecks.length > 0 ? 1 : 0;
+}
+
+function listRegressions(baseline, after) {
+  const regressions = after.failingChecks.filter(
+    (check) => !baseline.failingChecks.includes(check),
+  );
+
+  return regressions;
+}
+
+function printUnauditedUpdate(targetDirectory, plan) {
+  console.log(`\n  ✅ Updated to v${plan.targetVersion}, not audited yet.`);
+  console.log(
+    `      Run the audit in the updated project: cd ${targetDirectory} && npx spec-driven-guide audit\n`,
+  );
 }
 
 /**
@@ -355,26 +431,6 @@ function isKitIgnored(targetDirectory) {
     const isIgnored = false;
     return isIgnored;
   }
-}
-
-/**
- * why: the audit reads the folder the process runs in, so it runs here only
- * when that is the project just updated; otherwise the command that runs it
- * there is printed instead of a verdict about the wrong folder.
- */
-async function auditWhereItReads(targetDirectory) {
-  const isCurrentFolder = isSameFolder(targetDirectory, process.cwd());
-
-  if (!isCurrentFolder) {
-    console.log(
-      `\n  Run the audit in the updated project: cd ${targetDirectory} && npx spec-driven-guide audit\n`,
-    );
-
-    return;
-  }
-
-  const { AuditRunner } = await import("../audit/audit-bundle.mjs");
-  await AuditRunner.audit();
 }
 
 /**
@@ -432,7 +488,7 @@ async function applyAutomatically({ targetDirectory, manifest, plan, tools }) {
   return appliedResult;
 }
 
-function resolveAutoTools(dependencies) {
+function resolveTools(dependencies) {
   const tools = {
     env: process.env,
     fetchUrl: fetch,
@@ -456,7 +512,7 @@ async function runProjectAudit() {
 
 async function installRecordedKit(targetDirectory, selections) {
   const { SDG: SpecDrivenGuide } = await import("../init/build-bundle.mjs");
-  await SpecDrivenGuide.run(targetDirectory, { selections });
+  await SpecDrivenGuide.run(targetDirectory, { selections, isUpdate: true });
 }
 
 async function findAutoRefusal({ targetDirectory, manifest, plan, tools }) {
@@ -615,10 +671,7 @@ async function installAndCompare({
     console.log("\n  Audit after the update:");
     const after = await tools.runAudit();
 
-    const regressions = after.failingChecks.filter(
-      (check) => !baseline.failingChecks.includes(check),
-    );
-
+    const regressions = listRegressions(baseline, after);
     return regressions;
   } catch (error) {
     const installFailure = [`the install stopped: ${error.message}`];

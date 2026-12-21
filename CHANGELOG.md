@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An update says it worked, and blames only what it broke.** In a project with a gap of its own, `update --yes` ended on "PROJECT DRIFT" and exited 1, so a good update looked broken. It now ends on "Updated to v" and the version, names the gaps that were already there, and exits 1 only when a check that passed before fails now. It no longer warns, halfway through, how to go back to the old release, nor welcomes you as a newcomer, and the menu names the command that updates the project instead of `npm install -g`.
+
 ## [13.2.0] - 2026-12-20
 
 ### Added
