@@ -29,15 +29,15 @@ verify is too small to have been worth making.
 
 Every turn inside an active cycle opens with one line, before anything but the greeting of a conversation's first reply:
 
-`SDG · <intent>: · Phase <NAME> · task <N/total>`
+`<PHASE> · <intent> · task <N/total>`
 
-For example: `SDG · fix: · Phase CODE · task 2/5`. A cycle planned in waves names the wave too: `SDG · feat: · Phase CODE · wave B · task 1/2`. While `## Mode` holds the AI-Driven mode, the banner names it after `SDG`: `SDG · ai-driven · fix: · Phase CODE`.
+For example: `SPEC · feat`, and `CODE · fix · task 2/5` once the plan has tasks. The phase says the lane, since BRIEF and MAKE belong to the Fast Lane alone. A cycle planned in waves names the wave too: `CODE · feat · wave B · task 1/2`. While `## Mode` holds the AI-Driven mode, the banner ends with it: `CODE · fix · ai-driven`.
 
 It reads its state from `.ai/backlog/session.md`, not from the conversation, which is what lets it survive a new session. One line is the whole cost, and it is what makes a skipped phase visible while it is happening instead of at the review.
 
 ## Every Stop Guides
 
-A stop ends with one line, in plain words and in the developer's language, that says what happens next and what to reply: _"Reply ok and I write the plan, or tell me what to change."_ No prefix and no phase name is needed to go on.
+A stop ends with one line, in plain words and in the developer's language, that says what happens next and what to reply: _"Reply ok and I write the plan, or tell me what to change."_ No prefix and no phase name is needed to go on. Where the app shows that question itself, with buttons, the message ends without it, and what the ok covers is said above.
 
 ## Mid-cycle Messages
 
@@ -182,9 +182,15 @@ While working:
 - Steps in order: a numbered list, in groups past five.
 - Files and technical detail: one line, opened when someone asks.
 
-**Headings segment a SPEC, a PLAN or a report**: `#` with the subject, `##` per section, no emoji. What asks for attention, a risk or the reply you wait for, goes in a `>` quote. The `[!NOTE]` mark is for files GitHub shows: chat prints it raw.
+**A SPEC, a PLAN or a report has three levels**, in this order:
 
-What a phase, a gate or a report requires stays in view: the contract, the checklist, the assumptions, the files, each rule, test or ceiling by name, the git actions and the evidence. `writing-soul.md`, A shape for each content, owns the content shapes.
+1. The conclusion, in up to two sentences.
+2. What the developer needs to understand, one short section each.
+3. The detail to check, last. For the files, their count and a link to a current list: `.ai/backlog/impact-map.md` from PLAN on, the commit after END. In a SPEC with no map yet, the areas it touches.
+
+A `#` heading opens each section and a `---` line closes it, because chat shows `##` about as large as bold text. At most one bold per section, and no emoji. No device repeats in a row: lines that open alike become a table or a block. A `>` quote is for a risk alone, without the `[!NOTE]` mark, which chat prints raw.
+
+What a phase, a gate or a report requires stays in view: the contract, the checklist, the assumptions, the files as their count and link, each rule, gate, test or ceiling it touches by name, the git actions and the evidence. `writing-soul.md`, A shape for each content, owns the content shapes.
 
 </rule>
 

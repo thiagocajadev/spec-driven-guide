@@ -1,6 +1,6 @@
 # Fast Lane: a routine change in one stop
 
-A routine change takes one approval and this file, in place of `workflow.md`, the command file and the END skills. Three steps: **BRIEF** (SPEC and PLAN), **MAKE** (CODE and TEST) and **END** (END and DELIVERY, the commit). The banner names the step: `SDG · <intent>: · Fast lane · MAKE`.
+A routine change takes one approval and this file, in place of `workflow.md`, the command file and the END skills. Three steps: **BRIEF** (SPEC and PLAN), **MAKE** (CODE and TEST) and **END** (END and DELIVERY, the commit). The banner names the step: `MAKE · <intent>`.
 
 <ruleset name="FastLane">
 
@@ -23,13 +23,13 @@ A file that defines a gate (a hook, CI, a lint config) enters only when the BRIE
 
 <rule name="FastLaneSpec">
 
-`SDG · <intent>: · Fast lane · BRIEF`
+`BRIEF · <intent>`
 
 1. **Change**: what changes and why, in one sentence.
 2. **Files**: every path the change touches.
 3. **Check**: how it is verified, and the commit subject.
 
-A `#` heading names the change, with no emoji, and a blank line separates the three. Close with a `>` quote, with no `[!NOTE]` mark: _"Reply ok to apply and commit it locally, or `spec` for the Spec Lane."_ Then stop. That ok approves this change and this commit message, never a push.
+A `#` heading names the change, with no emoji, and a blank line separates the three. Close with this line, or, where the app shows the question itself with buttons, say above it that the ok also commits: _"Reply ok to apply and commit it locally, or `spec` for the Spec Lane."_ Then stop. That ok approves this change and this commit message, never a push.
 
 </rule>
 

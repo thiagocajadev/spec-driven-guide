@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+## [14.1.0] - 2026-12-21
+
+### Fixed
+
 - **A divider separates the groups of a long answer.** Two topics split only by a bold line ran together in chat. Each group now has a real heading and a line before the next one.
 - **The line above each answer is shorter.** It read `SDG · feat: · Fast lane · BRIEF`, and now reads `BRIEF · feat`: the step comes first and already says the lane.
 - **A SPEC has a visual hierarchy.** Every part had the same weight in chat. The conclusion now comes first, then short sections, and last the file count, with a link to the full list. Where the app asks the question, the message no longer repeats it.
