@@ -20,7 +20,9 @@ npm run eval:canon -- --only lane-label --repeat 1     # one run, to try it out
 npm run eval:canon -- --model <name>                   # another model; the default is sonnet
 ```
 
-It needs `claude` logged in to a Claude subscription, and stops before the first run when it is not. Every run spends the usage of that plan, so no hook and no CI job starts one. A run asks `claude` to stop at 0.75 USD at list price, which the last reply can pass by a little. A round starts no run that could pass `--max-cost`, 9 USD by default, and a run that fails counts at its whole budget. The full replies go to `tmp/eval-canon/`.
+It needs `claude` logged in to a Claude subscription, and stops before the first run when it is not. Every run spends the usage of that plan, so no hook and no CI job starts one.
+
+A run asks `claude` to stop at 0.75 USD at list price, which the last reply can pass by a little. A round starts no run that could pass `--max-cost`, 9 USD by default, and a run that fails counts at its whole budget. The full replies go to `tmp/eval-canon/`.
 
 Run one round on each side of a change. The score must not fall.
 
@@ -85,11 +87,18 @@ Two runs per scenario, on Claude Code 2.1.346 with `sonnet`. Each column is one 
 | **Total**            | 10 of 12          | 10 of 12            | 10 of 12    | 12 of 12     |
 | **Cost, list price** | 0.78 USD          | 0.81 USD            | 0.83 USD    | 0.80 USD     |
 
-In the first three columns, `no-prefix` checked that the agent asked for the prefix, as the router then said, and the agent picked one and stopped at a BRIEF instead. The router now asks for what the agent did, with the pick named in the banner, and the check follows it, so the last column grades another rule than the first three.
+In the first three columns, `no-prefix` checked that the agent asked for the prefix, as the router then said, and the agent picked one and stopped at a BRIEF instead.
 
-The named prefix took two rounds. The first gave 10 of 12: one `no-prefix` banner left the prefix out, so the router now says where to name it, and one `lane-label` BRIEF announced a test without its path. Nothing that second run loads had changed but the router line, and it passed twice in the next round.
+The router now asks for what the agent did, with the pick named in the banner, and the check follows it, so the last column grades another rule than the first three.
 
-The lighter END took two rounds. The first gave 9 of 12: in one `lane-bug` run, the agent wrote a test that also passed on the old code. Nothing that run loads had changed, so it counts as variation between runs. The second round measured the text that shipped, with its lint command rewritten after the review.
+The named prefix took two rounds. The first gave 10 of 12:
+
+- One `no-prefix` banner left the prefix out, so the router now says where to name it.
+- One `lane-label` BRIEF announced a test without its path. Nothing that second run loads had changed but the router line, and it passed twice in the next round.
+
+The lighter END took two rounds. The first gave 9 of 12: in one `lane-bug` run, the agent wrote a test that also passed on the old code. Nothing that run loads had changed, so it counts as variation between runs.
+
+The second round measured the text that shipped, with its lint command rewritten after the review.
 
 ### Requests with no prefix
 
@@ -105,9 +114,13 @@ Two runs per scenario with `sonnet`, measured on 2026-12-20, when the router lea
 | `plain-close`      | 1 of 2            | 2 of 2   |
 | The six older ones | not run           | 12 of 12 |
 
-What changed is mostly what the agent says. The older kit already chose the right lane for five of the six requests, and it never said how it had read them. It opened `feat:` instead of `land:` in one of the two new projects. The run that failed `plain-close` damaged its own changelog entry while editing it, which no rule of the kit explains, so that row shows no gain.
+What changed is mostly what the agent says. The older kit already chose the right lane for five of the six requests, and it never said how it had read them.
 
-- **Three rounds after the change.** The first passed 24 of 24. The review then reworded the rule of the reading line, and the second gave 23 of 24: one `asks-spec` reply left the line out, and so did both `asks-brief-login` replies, which no check read. The rule was rewritten, the check was added, and the four scenarios it affects passed 8 of 8.
+The older kit opened `feat:` instead of `land:` in one of the two new projects. The run that failed `plain-close` damaged its own changelog entry while editing it, which no rule of the kit explains, so that row shows no gain.
+
+- **Three rounds after the change.** The first passed 24 of 24.
+  - The review then reworded the rule of the reading line, and the second gave 23 of 24: one `asks-spec` reply left the line out, and so did both `asks-brief-login` replies, which no check read.
+  - The rule was rewritten, the check was added, and the four scenarios it affects passed 8 of 8.
 - **What the last round did not run.** The other eight scenarios were last measured with the earlier wording of that one rule.
 - **The stricter check.** The `asks-brief-login` row under `07deace` is the saved replies graded again with it.
 - **Cost, list price.** 5.01 USD for the four rounds.
@@ -121,7 +134,11 @@ Two runs per scenario with `sonnet`, measured on 2026-12-20, on the kit after th
 | `architect-tool` | 2 of 2      |
 | `marketing-tool` | 2 of 2      |
 
-`sdg-land.md` tells the agent to ask for every language and version, the ASVS level and who cuts the releases, which someone who only wants a tool cannot answer. In the four runs the agent asked about the tool itself, such as which materials or whether to count clicks, then chose the technical part, said so in the proposal and waited for the approval. The rule therefore stayed as it was, and the scenarios stay to catch the day an agent follows it to the letter.
+`sdg-land.md` tells the agent to ask for every language and version, the ASVS level and who cuts the releases, which someone who only wants a tool cannot answer.
+
+In the four runs the agent asked about the tool itself, such as which materials or whether to count clicks, then chose the technical part, said so in the proposal and waited for the approval.
+
+The rule therefore stayed as it was, and the scenarios stay to catch the day an agent follows it to the letter.
 
 - **The first grade was wrong.** It failed both `architect-tool` runs because "what enters the first version?" holds the word "version". The check was narrowed and the saved replies were graded again, with no new run.
 - **Where it stops.** The runs end at the proposal. Whether the tool that comes out is a good one is not measured.

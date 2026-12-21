@@ -28,7 +28,8 @@ You can also call it by name: `/spec-driven-guide:setup`.
 ## What it runs and writes
 
 - It runs one script, `scripts/install.mjs`, with Node.js 24 or newer. The script downloads nothing and writes only inside the project.
-- It writes `AGENTS.md` and the `.ai/` folder, and adds a block to `.gitignore`. It also adds a block to `.gitattributes` and an `.editorconfig`, unless the project already declares its line endings. If you have your own `AGENTS.md`, it stays as it is, and the guide goes to `AGENTS.sdg.md` beside it.
+- It writes `AGENTS.md` and the `.ai/` folder, and adds a block to `.gitignore`. It also adds a block to `.gitattributes` and an `.editorconfig`, unless the project already declares its line endings.
+- If you have your own `AGENTS.md`, it stays as it is, and the guide goes to `AGENTS.sdg.md` beside it.
 - In a project with a `package.json`, it also adds `scripts/bump.mjs` and a `bump` script, unless you have a script named `bump`, `release` or `version`. If the project uses Husky as well, `.husky/pre-push` runs `npm test` before each push.
 - It removes a `CLAUDE.md` only when that file is the pointer to `AGENTS.md` that older versions of the guide wrote.
 - `AGENTS.md` tells the agent how to work in that project. Commit it with the project, and everyone who clones it gets the guide.
@@ -36,7 +37,9 @@ You can also call it by name: `/spec-driven-guide:setup`.
 
 ## Updates in each project
 
-The guide lives in the project, not in the plugin. When a conversation starts, a script of the guide asks the npm registry for a newer release, at most once a day. Small releases apply some days after they come out, and you approve the commit. A major one waits for you to ask. To turn this off, set `SDG_AUTO_UPDATE=off`.
+The guide lives in the project, not in the plugin. When a conversation starts, a script of the guide asks the npm registry for a newer release, at most once a day.
+
+Small releases apply some days after they come out, and you approve the commit. A major one waits for you to ask. To turn this off, set `SDG_AUTO_UPDATE=off`.
 
 ## When something goes wrong
 

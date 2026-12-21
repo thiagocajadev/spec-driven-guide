@@ -13,7 +13,9 @@ v11 stops writing `CLAUDE.md`. `AGENTS.md` is the only file the CLI puts at the 
 
 ## Why the pointer had to go
 
-Claude Code reads `AGENTS.md` only while no `CLAUDE.md` exists in the working directory or above it. Once it reads `AGENTS.md` directly, the pointer stops helping and starts deciding: any `CLAUDE.md` in the project or above it takes precedence, so the one file SDG wrote to reach Claude Code became the file standing between them.
+Claude Code reads `AGENTS.md` only while no `CLAUDE.md` exists in the working directory or above it.
+
+Once it reads `AGENTS.md` directly, the pointer stops helping and starts deciding: any `CLAUDE.md` in the project or above it takes precedence, so the one file SDG wrote to reach Claude Code became the file standing between them.
 
 ## Steps
 
@@ -23,4 +25,8 @@ Claude Code reads `AGENTS.md` only while no `CLAUDE.md` exists in the working di
 
 ## If your Claude Code cannot read `AGENTS.md`
 
-Older Claude Code releases, and sessions where the built-in `AGENTS.md` support is turned off, read `CLAUDE.md` only. Run `claude --version` and update, or keep a one-line `CLAUDE.md` holding `@AGENTS.md`: Claude Code never loads the same `AGENTS.md` twice, so the import is harmless where native support exists. The [Claude Code memory docs](https://code.claude.com/docs/en/memory) list the version that added native support and the cases where it is unavailable.
+Older Claude Code releases, and sessions where the built-in `AGENTS.md` support is turned off, read `CLAUDE.md` only.
+
+Run `claude --version` and update, or keep a one-line `CLAUDE.md` holding `@AGENTS.md`: Claude Code never loads the same `AGENTS.md` twice, so the import is harmless where native support exists.
+
+The [Claude Code memory docs](https://code.claude.com/docs/en/memory) list the version that added native support and the cases where it is unavailable.

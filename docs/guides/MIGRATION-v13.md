@@ -23,7 +23,10 @@ Your own npm script called `gate`, or the `gate` command declared in `context.md
 git grep -nE "SDG_GATE_LLM|gate --prompt"
 ```
 
-3. In `.husky/pre-commit`, delete everything from the line `# Review command. Uncomment one line` to the end of the file. A hook copied before v6.2.2 has no such line: replace the whole file with `.ai/kit/tooling/husky/pre-commit`. The two checks above it stay. If you wrote lines of your own below the review, keep them: with the review off they never ran, because the hook ended before them, and from now on they do.
+3. In `.husky/pre-commit`, delete everything from the line `# Review command. Uncomment one line` to the end of the file. A hook copied before v6.2.2 has no such line: replace the whole file with `.ai/kit/tooling/husky/pre-commit`. The two checks above it stay.
+
+   If you wrote lines of your own below the review, keep them: with the review off they never ran, because the hook ended before them, and from now on they do.
+
 4. Remove `SDG_GATE_LLM` from your shell profile and from CI.
 5. Remove any call to `spec-driven-guide gate` from your scripts and CI. It exits 1 now.
 

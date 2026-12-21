@@ -7,12 +7,16 @@ spec-driven-guide adapts ideas from the open-source community and from the peopl
 ### [Caveman](https://github.com/JuliusBrussee/caveman)
 
 **Maximize technical density, minimize linguistic fluff.**
-Caveman philosophy (by Julius Brussee) advocates for a high-density, low-token interaction style that prioritizes conclusions and technical fragments over conversational filler, maximizing the agent's contextual efficiency. From v11.1.0 to v13 SDG applied it to working notes. Since v14 the developer reads full sentences everywhere, and what stays is the rule against filler and whole identifiers.
+Caveman philosophy (by Julius Brussee) advocates for a high-density, low-token interaction style that prioritizes conclusions and technical fragments over conversational filler, maximizing the agent's contextual efficiency.
+
+From v11.1.0 to v13 SDG applied it to working notes. Since v14 the developer reads full sentences everywhere, and what stays is the rule against filler and whole identifiers.
 
 ### [Context-mode](https://github.com/mksglu/context-mode)
 
 **Treat the context window as a finite resource.**
-Under context-mode, instructions load at the moment a task needs them, and memory lives outside the context window. SDG applies it through `.ai/backlog/`, which holds what the project learned across sessions, and `impact-map.md`, which names the files a plan touches and what imports them.
+Under context-mode, instructions load at the moment a task needs them, and memory lives outside the context window.
+
+SDG applies it through `.ai/backlog/`, which holds what the project learned across sessions, and `impact-map.md`, which names the files a plan touches and what imports them.
 
 ### [Writing Soul](https://github.com/hardikpandya/stop-slop)
 
@@ -22,7 +26,9 @@ Inspired by [stop-slop](https://github.com/hardikpandya/stop-slop) (by Hardik Pa
 ### [code-review-graph](https://github.com/tirth8205/code-review-graph)
 
 **Give the agent the blast radius, not the repository.**
-The tool builds a knowledge graph from Tree-sitter syntax trees and serves it over MCP, so an agent reads only the code a change can reach. `impact-map.md` takes the idea without the tooling: at Phase PLAN the agent lists the files the tasks will touch and traces their imports by hand, with no parser and no server.
+The tool builds a knowledge graph from Tree-sitter syntax trees and serves it over MCP, so an agent reads only the code a change can reach.
+
+`impact-map.md` takes the idea without the tooling: at Phase PLAN the agent lists the files the tasks will touch and traces their imports by hand, with no parser and no server.
 
 ---
 
@@ -33,22 +39,42 @@ The v7 alignment cycle checked SDG against what practitioners were publishing du
 ### [Clean Code for AI Agents](https://akitaonrails.com/2026/04/20/clean-code-para-agentes-de-ia/)
 
 **Names are searched, not read.**
-Fabio Akita's list of agent-facing rules mostly matched `code-style.md` already: files under 500 lines, banned generic nouns, explicit types, injected dependencies, structured JSON logging, F.I.R.S.T tests. Two items had no counterpart here and were adopted. A new identifier returns under five `grep` hits across the repository, which catches the generic names no banlist knows about yet. And a sound `// why:` survives refactor, because it records the constraint the code cannot show, so deleting it discards the only copy.
+Fabio Akita's list of agent-facing rules mostly matched `code-style.md` already: files under 500 lines, banned generic nouns, explicit types, injected dependencies, structured JSON logging, F.I.R.S.T tests.
+
+Two items had no counterpart here and were adopted:
+
+- A new identifier returns under five `grep` hits across the repository, which catches the generic names no banlist knows about yet.
+- A sound `// why:` survives refactor, because it records the constraint the code cannot show, so deleting it discards the only copy.
 
 ### [Four rules for AGENTS.md](https://aridanemartin.dev/blog/karpathy-4-lines-claude-md/)
 
 **State the assumption or ask.**
-Andrej Karpathy's four behavioural rules were already answered by the working protocol: Simplicity First by the Lite flavor and Prägnanz, Surgical Changes by the minimal-surface rule of the `fix:` cycle, Goal-Driven Execution by the verification checklist. Think Before Coding was covered only in part, since the protocol raised blockers and said nothing about assumptions. Phase SPEC now carries an assumptions line where `none` is a valid answer and silence is not.
+The working protocol already answered three of Andrej Karpathy's four behavioural rules:
+
+- **Simplicity First**, by the Lite flavor and Prägnanz.
+- **Surgical Changes**, by the minimal-surface rule of the `fix:` cycle.
+- **Goal-Driven Execution**, by the verification checklist.
+
+The fourth, Think Before Coding, was covered only in part, since the protocol raised blockers and said nothing about assumptions. Phase SPEC now carries an assumptions line where `none` is a valid answer and silence is not.
 
 ### [Effective context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)
 
 **Load names first, bodies on demand.**
-Progressive disclosure names what SDG has done since v3: `AGENTS.md` is a registry of skills and one-line descriptions, and the bodies load per cycle phase. The check confirmed the model rather than changing it. The router carries a byte budget with a test behind it for the same reason, and this cycle hit that budget and shortened a description rather than raising the limit.
+Progressive disclosure names what SDG has done since v3: `AGENTS.md` is a registry of skills and one-line descriptions, and the bodies load per cycle phase. The check confirmed the model rather than changing it.
+
+The router carries a byte budget with a test behind it for the same reason, and this cycle hit that budget and shortened a description rather than raising the limit.
 
 ### Instruction files, measured
 
 **Content decides whether the file helps or costs.**
-Two 2026 studies reached opposite conclusions on `AGENTS.md`. One measured roughly 20 percent higher inference cost when context was added without curation. The other measured roughly 29 percent shorter runtime and 17 percent fewer output tokens across 10 repositories and 124 pull requests. The rule that reconciles them: an instruction earns its place only when it changes a command, a limit, a risk, a patch style or an acceptance criterion. SDG passed as a router and failed on one count, since it named no commands. `context.md` now declares `test`, `lint`, `build` and `release`, so Phase TEST stops rediscovering the build every cycle.
+Two 2026 studies reached opposite conclusions on `AGENTS.md`:
+
+- One measured roughly 20 percent higher inference cost when context was added without curation.
+- The other measured roughly 29 percent shorter runtime and 17 percent fewer output tokens across 10 repositories and 124 pull requests.
+
+The rule that reconciles them: an instruction earns its place only when it changes a command, a limit, a risk, a patch style or an acceptance criterion.
+
+SDG passed as a router and failed on one count, since it named no commands. `context.md` now declares `test`, `lint`, `build` and `release`, so Phase TEST stops rediscovering the build every cycle.
 
 ---
 
@@ -59,17 +85,25 @@ The 2026-11-18 `audit:` read the skill ecosystem and current vendor guidance for
 ### [Claude Code best practices](https://code.claude.com/docs/en/best-practices) and [memory](https://code.claude.com/docs/en/memory)
 
 **If something has to happen every time, make it a hook.**
-The "What you can stop doing" table lists emphasis, recited checklists and delegation for its own sake as advice current models no longer need. The Work Checklist stopped being recited, absolute rules now carry a scope and a reason instead of capital letters, and the commit gate gained an enforced half in the `git-guard` hook. The memory page set the frame for the `AGENTS.md` byte budget and named the `/doctor prompt-audit` that `audit:` now runs when a model ships. The [goal](https://code.claude.com/docs/en/goal) page shaped the contract for unattended runs.
+The "What you can stop doing" table lists emphasis, recited checklists and delegation for its own sake as advice current models no longer need.
+
+v11.1.0 made three changes: the Work Checklist stopped being recited, absolute rules now carry a scope and a reason instead of capital letters, and the commit gate gained an enforced half in the `git-guard` hook.
+
+The memory page set the frame for the `AGENTS.md` byte budget and named the `/doctor prompt-audit` that `audit:` now runs when a model ships. The [goal](https://code.claude.com/docs/en/goal) page shaped the contract for unattended runs.
 
 ### [Solving code review at Anthropic](https://claude.dev/blog/solving-code-review-at-anthropic)
 
 **A second reader helps only when it reads fresh.**
-The fresh-context review in `review.md`, with its two axes, fidelity to the SPEC and code quality, follows this account. So does the rule that every `troubleshoot.md` entry names the regression test that pins it, which turns past incidents into cases the suite runs on every change. Its risk-tiered approval was weighed and decided against, with the reasoning under Decided against in the backlog.
+The fresh-context review in `review.md`, with its two axes, fidelity to the SPEC and code quality, follows this account.
+
+So does the rule that every `troubleshoot.md` entry names the regression test that pins it, which turns past incidents into cases the suite runs on every change. Its risk-tiered approval was weighed and decided against, with the reasoning under Decided against in the backlog.
 
 ### Vendor prompting guides
 
 **Write for the reader who was not there.**
-Anthropic's guides for the Claude 5 family and OpenAI's guide for its latest models both favor full sentences for anything a later reader depends on, and warn that current models read "never" as absolute. Terse Mode was scoped to working notes, and the unattended-run contract separates an ordinary obstacle from a deliberate blocker.
+Anthropic's guides for the Claude 5 family and OpenAI's guide for its latest models both favor full sentences for anything a later reader depends on, and warn that current models read "never" as absolute.
+
+Terse Mode was scoped to working notes, and the unattended-run contract separates an ordinary obstacle from a deliberate blocker.
 
 In December 2026 the [guide for Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) went further: remove old rules that drop grammar for brevity, and ask for the plan in a sentence or two before the work. v14 took both, and Terse Mode left.
 
@@ -88,7 +122,9 @@ Matt Pocock's `git-guardrails-claude-code` is the model for `git-guard`, and his
 ### [akitaonrails/ai-memory](https://github.com/akitaonrails/ai-memory) and [ai-jail](https://github.com/akitaonrails/ai-jail)
 
 **Memory informs; it never authorizes.**
-Fabio Akita's design notes on rule promotion and poisoned memory gave `learned.md` its entry rules: one lesson, its origin, pruned when untrue, promoted only by a developer. The `ai-jail` principle that untrusted repository config may only tighten became the precedence line in the Persistence Policy. Both projects keep memory or isolation outside the repository, which SDG declined; their review rules were what it took.
+Fabio Akita's design notes on rule promotion and poisoned memory gave `learned.md` its entry rules: one lesson, its origin, pruned when untrue, promoted only by a developer.
+
+The `ai-jail` principle that untrusted repository config may only tighten became the precedence line in the Persistence Policy. Both projects keep memory or isolation outside the repository, which SDG declined; their review rules were what it took.
 
 ### [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)
 
@@ -108,13 +144,26 @@ superpowers (two-stage review, brainstorming), gstack (labels that mark a gate a
 
 ## Autonomy with approvals up front, December 2026
 
-**The one who writes the code does not decide when it is done.** The [goal](https://code.claude.com/docs/en/goal) page hands the completion check to a separate model after every turn, and [anthropics/cwc-long-running-agents](https://github.com/anthropics/cwc-long-running-agents) uses a fresh-context evaluator without write tools, starts every feature as failing, works one feature per session and keeps a progress file. [Cursor's agent guide](https://cursor.com/blog/agent-best-practices) approves a detailed plan before any build. The AI-Driven mode takes all of this: a package approved up front, a fresh-context review per epic, checklists that start failing, one epic per session, `session.md` as the progress file, and `/goal` with auto mode as the engine where the harness has them.
+**The one who writes the code does not decide when it is done.** Three sources shaped this:
+
+- The [goal](https://code.claude.com/docs/en/goal) page hands the completion check to a separate model after every turn.
+- [anthropics/cwc-long-running-agents](https://github.com/anthropics/cwc-long-running-agents) uses a fresh-context evaluator without write tools, starts every feature as failing, works one feature per session and keeps a progress file.
+- [Cursor's agent guide](https://cursor.com/blog/agent-best-practices) approves a detailed plan before any build.
+
+The AI-Driven mode takes all of this: a package approved up front, a fresh-context review per epic, checklists that start failing, one epic per session, `session.md` as the progress file, and `/goal` with auto mode as the engine where the harness has them.
 
 ---
 
 ## Hooks that hold, December 2026
 
-**A hook that cannot refuse is advice.** A second reading of [Claude Code best practices](https://code.claude.com/docs/en/best-practices), checked against the [hooks](https://code.claude.com/docs/en/hooks) page, found two recipes that promised more than they did. `git-guard` let a command pass when the guard itself could not run, and now registers with `onFailure`. The `Stop` recipe exited 1, which ends the turn anyway, and now exits 2. The same reading gave Phase TEST its evidence per checklist item, `context.md` its command for a single test file, and the tooling README its rules against reading secrets. Features that only one harness has, such as `.claude/rules/`, stayed out, because the kit serves several.
+**A hook that cannot refuse is advice.** A second reading of [Claude Code best practices](https://code.claude.com/docs/en/best-practices), checked against the [hooks](https://code.claude.com/docs/en/hooks) page, found two recipes that promised more than they did:
+
+- `git-guard` let a command pass when the guard itself could not run, and now registers with `onFailure`.
+- The `Stop` recipe exited 1, which ends the turn anyway, and now exits 2.
+
+The same reading gave Phase TEST its evidence per checklist item, `context.md` its command for a single test file, and the tooling README its rules against reading secrets.
+
+Features that only one harness has, such as `.claude/rules/`, stayed out, because the kit serves several.
 
 ---
 

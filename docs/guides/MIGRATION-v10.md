@@ -44,7 +44,9 @@ existing `tasks.md` keeps its `## Now` and `## Active`. Move those two sections 
 
 **Repoint anything that invoked the tooling by path.** If your `package.json` runs
 `node .ai/tooling/scripts/<script>.mjs`, the path is now
-`node .ai/kit/tooling/scripts/<script>.mjs`. The same applies to husky hooks you wired and to
+`node .ai/kit/tooling/scripts/<script>.mjs`.
+
+The same applies to husky hooks you wired and to
 any CI step that reads a skill file. The CLI cannot rewrite your scripts, so it names the change
 instead.
 
@@ -65,7 +67,9 @@ names the one to use), rebuilds the tree, and verifies every file against the re
 ## Why the kit left git
 
 An update used to produce a diff nobody read, and a diff nobody reads is a diff that gets approved
-blind. What the reviewer needs is not 66 rewritten markdown files: it is the version and the hashes,
+blind.
+
+What the reviewer needs is not 66 rewritten markdown files: it is the version and the hashes,
 which is one file. The kit is regenerable from that file, so keeping it under version control bought
 nothing the manifest does not already prove.
 

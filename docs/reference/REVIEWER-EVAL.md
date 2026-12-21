@@ -1,6 +1,8 @@
 # Reviewer evaluation
 
-This page records how the fresh-context reviewer of `review.md` was tested before it shipped. Read it if you want to know whether the reviewer finds real defects, how much a review costs, and why the Claude Code adapter runs on `sonnet` and not `haiku`. It is a dated record (2026-11-27). Rerun it before you lean on its numbers for another model.
+This page records how the fresh-context reviewer of `review.md` was tested before it shipped. Read it if you want to know whether the reviewer finds real defects, how much a review costs, and why the Claude Code adapter runs on `sonnet` and not `haiku`.
+
+It is a dated record (2026-11-27). Rerun it before you lean on its numbers for another model.
 
 ## Fundamental concepts
 
@@ -14,7 +16,9 @@ This page records how the fresh-context reviewer of `review.md` was tested befor
 
 ## How the cases were built
 
-Each case is a small Node.js repository with a base commit, an approved SPEC and a change on top of it. The diff goes to `tmp/review.diff`, as `review.md` prescribes, and the new files are listed by path. Every case keeps its own tests green, as it would after Phase TEST. The tests were written to miss the defects, the way a real author's tests miss what the author did not think of.
+Each case is a small Node.js repository with a base commit, an approved SPEC and a change on top of it. The diff goes to `tmp/review.diff`, as `review.md` prescribes, and the new files are listed by path.
+
+Every case keeps its own tests green, as it would after Phase TEST. The tests were written to miss the defects, the way a real author's tests miss what the author did not think of.
 
 Each planted defect was run before the review and its wrong output recorded, so the answer key holds behavior that was observed, not guessed.
 
@@ -43,7 +47,11 @@ Each case ran once on the Claude Code `reviewer` agent with its own model (`sonn
 
 Haiku also reported two real bugs outside the key: a `limit` of 0 crashes in case B, and case C never normalizes the root.
 
-**Cost.** The harness reported about 10,000 tokens per review on either model, in 3 or 4 tool calls and 11 to 19 seconds. An earlier run that sent the same instructions to a general-purpose agent took about 61,000 tokens per review. The difference comes from the agent definition: three read-only tools and no `CLAUDE.md` (`omitClaudeMd`). At the list prices of that date, a Haiku token cost about one twentieth of a Sonnet token.
+**Cost.** The harness reported about 10,000 tokens per review on either model, in 3 or 4 tool calls and 11 to 19 seconds.
+
+An earlier run that sent the same instructions to a general-purpose agent took about 61,000 tokens per review. The difference comes from the agent definition: three read-only tools and no `CLAUDE.md` (`omitClaudeMd`).
+
+At the list prices of that date, a Haiku token cost about one twentieth of a Sonnet token.
 
 **Format.** Both models restated fidelity defects under code quality at least once, and Haiku closed one report with a verdict paragraph, which the instructions forbid.
 
@@ -52,7 +60,9 @@ Haiku also reported two real bugs outside the key: a `limit` of 0 crashes in cas
 1. **The model.** The Claude Code adapter stays on `sonnet`. The one defect Haiku missed is a silent unit error that tests did not catch, the kind that reaches production. A false blocking costs one declined finding at the Review Gate.
 2. **The classification rule.** The instructions now reserve `blocking` for an unmet SPEC item, a correctness bug or a security hole, make a default parameter, a style choice or an unraised risk `optional`, and tell the reviewer to report each finding once, under fidelity when it breaks the SPEC.
 
-A rerun of cases A and C on `sonnet` after that change kept recall at 4 of 4 and moved the default-parameter finding to `optional`. Two findings the reviewer itself called "acceptable" or "minor" stayed `blocking`, and case C still restated one defect under both axes. The rule reduced the noise without removing it, which is why `review.md` asks for an answer to every finding instead of trusting the label.
+A rerun of cases A and C on `sonnet` after that change kept recall at 4 of 4 and moved the default-parameter finding to `optional`. Two findings the reviewer itself called "acceptable" or "minor" stayed `blocking`, and case C still restated one defect under both axes.
+
+The rule reduced the noise without removing it, which is why `review.md` asks for an answer to every finding instead of trusting the label.
 
 ## Limits of this record
 

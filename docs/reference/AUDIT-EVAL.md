@@ -1,6 +1,8 @@
 # Audit evaluation
 
-This page keeps the SSOT audit of 2026-12-11 as an evaluation anyone can run again. Four fresh agents, each given one brief and none told what was fixed, read the repository and report where a restated rule disagrees with its source. It is a dated record: the counts below describe that run, not the repository today.
+This page keeps the SSOT audit of 2026-12-11 as an evaluation anyone can run again. Four fresh agents, each given one brief and none told what was fixed, read the repository and report where a restated rule disagrees with its source.
+
+It is a dated record: the counts below describe that run, not the repository today.
 
 ## Fundamental concepts
 
@@ -15,11 +17,17 @@ This page keeps the SSOT audit of 2026-12-11 as an evaluation anyone can run aga
 
 ## When to run it, and what it costs
 
-Run a round before a release that changes the canon, and after a package of fixes to confirm it held. Each round costs about 600k subagent tokens across the four agents. Dispatch the four briefs at once, each to a new agent on the model its heading names, and tell none of them what the last round found or what was fixed since. A round is worth running only when something it can find has changed: a round on a canon with open decisions re-finds those decisions and nothing else.
+Run a round before a release that changes the canon, and after a package of fixes to confirm it held. Each round costs about 600k subagent tokens across the four agents.
+
+Dispatch the four briefs at once, each to a new agent on the model its heading names, and tell none of them what the last round found or what was fixed since.
+
+A round is worth running only when something it can find has changed: a round on a canon with open decisions re-finds those decisions and nothing else.
 
 ## The briefs
 
-Every brief opens with the same preamble, verbatim: "Read-only audit task in the repository D:\DEV\git\spec-driven-guide (a Node.js CLI that installs AI-agent governance markdown into projects). Do NOT edit any file." Replace the path with your checkout. The bodies follow, verbatim, so the scores of different rounds stay comparable.
+Every brief opens with the same preamble, verbatim: "Read-only audit task in the repository D:\DEV\git\spec-driven-guide (a Node.js CLI that installs AI-agent governance markdown into projects). Do NOT edit any file."
+
+Replace the path with your checkout. The bodies follow, verbatim, so the scores of different rounds stay comparable.
 
 ### Brief R (READMEs), model sonnet
 
@@ -93,7 +101,11 @@ Ground every claim in a `file:line`. Report a ranked list with severity, evidenc
 
 ## How to score a round
 
-Read every finding on both sides before counting it; an agent's finding is a lead, not a result. Count each verified finding once, by category, and record it as new, still open or fixed. List any regression the run introduced. A round is satisfactory when it finds no contradiction inside the canon, no new prose-only safety rule and no regression, and every remaining item is a nit the developer can accept.
+Read every finding on both sides before counting it; an agent's finding is a lead, not a result.
+
+Count each verified finding once, by category, and record it as new, still open or fixed. List any regression the run introduced.
+
+A round is satisfactory when it finds no contradiction inside the canon, no new prose-only safety rule and no regression, and every remaining item is a nit the developer can accept.
 
 The categories, defined for this page from what the rounds of 2026-12-11 found:
 

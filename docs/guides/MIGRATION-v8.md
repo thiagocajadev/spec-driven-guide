@@ -2,7 +2,14 @@
 
 v8.0.0 changed the published name and nothing else. This page is for a project still installed under `sdg-agents`, the name the CLI carried through v7.0.1. The deprecation notice npm prints for `sdg-agents` points here.
 
-Installing today brings the latest release, not v8, so the later majors apply on the same run. Read [MIGRATION-v10.md](MIGRATION-v10.md), [MIGRATION-v11.md](MIGRATION-v11.md), [MIGRATION-v12.md](MIGRATION-v12.md) and [MIGRATION-v13.md](MIGRATION-v13.md) after this page: v10 moved the installed files under `.ai/kit/`, v11 stopped writing `CLAUDE.md`, v12 commits the kit with the project, and v13 took the LLM review out of the commit hook. The structural changes of v3 through v6 are recorded in [the changelog archive](../CHANGELOG-archive.md).
+Installing today brings the latest release, not v8, so the later majors apply on the same run. Read these after this page:
+
+- [MIGRATION-v10.md](MIGRATION-v10.md): v10 moved the installed files under `.ai/kit/`.
+- [MIGRATION-v11.md](MIGRATION-v11.md): v11 stopped writing `CLAUDE.md`.
+- [MIGRATION-v12.md](MIGRATION-v12.md): v12 commits the kit with the project.
+- [MIGRATION-v13.md](MIGRATION-v13.md): v13 took the LLM review out of the commit hook.
+
+The structural changes of v3 through v6 are recorded in [the changelog archive](../CHANGELOG-archive.md).
 
 ## TL;DR
 
@@ -25,7 +32,9 @@ npx spec-driven-guide@latest init    # installs the latest release under the new
 
 ## Why the name moved
 
-`SDG` reads as the UN Sustainable Development Goals to every search engine, and the field this project works in is spelled out as _spec-driven_. The old name carried neither the brand nor a term anyone searches. `spec-driven-guide` matches the site at [specdrivenguide.org](https://specdrivenguide.org), and its hyphens let a search for `spec driven` find it: search engines split on hyphens, never inside a compound word.
+`SDG` reads as the UN Sustainable Development Goals to every search engine, and the field this project works in is spelled out as _spec-driven_. The old name carried neither the brand nor a term anyone searches.
+
+`spec-driven-guide` matches the site at [specdrivenguide.org](https://specdrivenguide.org), and its hyphens let a search for `spec driven` find it: search engines split on hyphens, never inside a compound word.
 
 `SDG` stays as the internal acronym. The cycle commands are still `sdg-feat.md`, `sdg-fix.md` and their siblings, and the phase banner still opens with `SDG ·`. Agents read those names inside your repository; no search index does.
 
