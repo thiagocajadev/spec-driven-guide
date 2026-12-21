@@ -264,7 +264,7 @@ The Fast Lane is spec-driven too. It combines the five phases into three steps, 
 
 The rules in full: [`fast-lane.md`](../../src/assets/instructions/templates/fast-lane.md).
 
-In Claude Code the lane also installs alone, [as a plugin](../../README.md). When a change outgrows the lane there, the agent stops and names `npx spec-driven-guide init`, which installs the Spec Lane.
+In Claude Code, [a plugin](../../README.md#install) installs the whole guide in each new project, with both lanes.
 
 ## The AI-Driven mode: approvals up front
 

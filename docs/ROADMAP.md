@@ -28,6 +28,7 @@ This document traces the evolution of **spec-driven-guide** from its foundation 
 | **v12.x**          | **A Committed Kit and Two Lanes**: the kit is versioned with the project and audited against the release it pins, patches and minors can apply on their own, and a routine change takes one approval in the Fast Lane.                                                                                                                            | ✅ Shipped |
 | **v13.0**          | **No LLM in the Commit Hook**: the review of the staged diff and the CLI command `gate` left the package, and the CLI exits 1 on a command it does not know.                                                                                                                                                                                      | ✅ Shipped |
 | **v13.1 to v13.3** | **In Your Own Words**: a request needs no prefix, the agent greets each developer by name, a project keeps the language it declares, and each checklist item in the TEST report shows its evidence.                                                                                                                                               | ✅ Shipped |
+| **v14.0**          | **One Plugin for the Whole Guide**: in Claude Code, one plugin installs the guide in each new project, and the guide writes in short blocks, each content in its shape.                                                                                                                                                                           | ✅ Shipped |
 
 > **Core is closed.** The CLI, the 5-phase protocol, the narrative heuristics, the audit suite, and the `land:`-driven stack context together are the finished product.
 
@@ -159,6 +160,13 @@ See [Migration to v13](guides/MIGRATION-v13.md).
 - **A greeting and a language.** In a new project, Cadija opens each conversation with a hello by name, and `language:` in `context.md` sets the language of docs, screen text and commits. A project installed before gets both by asking.
 - **The characters have their own terms.** Cadija, Thiago and any character who joins them stay outside the ISC license, which still covers the code and the guide. [CHARACTERS.md](../CHARACTERS.md) says what needs no permission.
 - **An update blames only what it broke.** It exits 1 only when a check that passed before fails now, and names apart the gaps that were already there.
+
+### v14.0: One Plugin for the Whole Guide
+
+- **One plugin.** Installed once in Claude Code, it brings the guide to each new project on the first request to build something. The `fast-lane` plugin left.
+- **Short blocks.** Three lines is the limit in documents, changelog entries and chat, and each content takes the shape that shows it best.
+
+See [Migration to v14](guides/MIGRATION-v14.md).
 
 ---
 
