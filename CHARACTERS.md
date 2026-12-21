@@ -14,13 +14,13 @@ The code that makes Cadija speak, such as `greet.mjs`, stays under ISC.
 ## What you can do without asking
 
 - Use the guide in any project, commercial ones included, and talk with Cadija as the kit ships her
-- Keep the characters in a copy or fork of the guide that your team uses
+- Keep the characters in a copy or fork of the guide, private or public, as long as it says it is a fork of this guide
 - Show them when you talk about the guide, in an article, a video or a class
 
 ## What needs permission
 
 - Using their names, their images or the characters in another product, service or brand
-- Keeping them in a fork that you publish as a product of your own
+- Keeping them in a project published under its own name, free or paid, even if it started as a fork. It can say it is based on this guide
 - Selling anything that shows them
 
 To ask, [open an issue](https://github.com/thiagocajadev/spec-driven-guide/issues).
