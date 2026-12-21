@@ -17,6 +17,10 @@ const PORTUGUESE_CONTENT = {
   "docs/CHANGELOG-archive.md": "history, kept as it was written",
   "docs/concepts/SPEC-DRIVEN-GUIDE.pt-BR.md": "the translated concept guide",
   "src/assets/skills/lexicon/pt-BR.md": "the terms the writing check looks for",
+  "plugins/spec-driven-guide/kit/src/assets/skills/lexicon/pt-BR.md":
+    "the same terms, in the copy the plugin ships",
+  "plugins/spec-driven-guide/kit/src/assets/tooling/scripts/greet.mjs":
+    "the same lines, in the copy the plugin ships",
   "src/assets/tooling/hooks/fixtures/padded-text.pt-BR.md":
     "the padded text that check is tested on",
   "src/assets/tooling/scripts/greet.mjs": "what Cadija says in Portuguese",

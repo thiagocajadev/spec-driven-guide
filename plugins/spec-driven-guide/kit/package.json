@@ -1,0 +1,10 @@
+{
+  "name": "spec-driven-guide",
+  "version": "13.3.0",
+  "private": true,
+  "type": "module",
+  "license": "ISC",
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

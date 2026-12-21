@@ -1,0 +1,13 @@
+{
+  "name": "spec-driven-guide",
+  "displayName": "Spec-Driven Guide",
+  "version": "13.3.0",
+  "description": "Installs Spec-Driven Guide in each new project: you approve a short plan before any code, and routine changes take one approval.",
+  "author": {
+    "name": "thiagocajadev"
+  },
+  "homepage": "https://specdrivenguide.org",
+  "repository": "https://github.com/thiagocajadev/spec-driven-guide",
+  "license": "ISC",
+  "keywords": ["spec-driven-development", "agents-md", "planning", "governance"]
+}

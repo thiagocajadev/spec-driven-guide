@@ -1,0 +1,20 @@
+#!/usr/bin/env sh
+# Checks what is being committed, before it enters the history.
+#
+# why: husky runs every hook through `sh -e`, which stops at the first failure.
+# `|| exit 1` makes each check refuse the commit under a plain `sh` too.
+#
+# Skip a single commit with: git commit --no-verify
+
+# why: a credential that reaches a commit stays in the history after it is
+# removed. A project without the kit skips the line.
+if [ -f .ai/kit/tooling/scripts/check-secrets.mjs ]; then
+  node .ai/kit/tooling/scripts/check-secrets.mjs || exit 1
+fi
+
+# why: an agent can write a package name that does not exist, and anyone can
+# register that name later. Every staged manifest is read, and an
+# unreachable registry skips with a note instead of blocking the commit.
+if [ -f .ai/kit/tooling/scripts/check-dependencies.mjs ]; then
+  node .ai/kit/tooling/scripts/check-dependencies.mjs || exit 1
+fi

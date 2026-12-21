@@ -1,14 +1,14 @@
 {
   "name": "spec-driven-guide",
-  "description": "The Fast Lane of Spec-Driven Guide, for projects that do not install the kit.",
+  "description": "Spec-Driven Guide for Claude Code: install it once, and each new project starts with it.",
   "owner": {
     "name": "thiagocajadev"
   },
   "plugins": [
     {
-      "name": "fast-lane",
-      "source": "./plugins/fast-lane",
-      "description": "Routine code changes in one approval: BRIEF, MAKE, END."
+      "name": "spec-driven-guide",
+      "source": "./plugins/spec-driven-guide",
+      "description": "Installs Spec-Driven Guide in each new project: you approve a short plan before any code, and routine changes take one approval."
     }
   ]
 }
