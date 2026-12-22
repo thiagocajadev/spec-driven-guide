@@ -6,16 +6,23 @@
  */
 
 import { createRequire } from "node:module";
-import os from "node:os";
 import path from "node:path";
 
 import { FsUtils } from "../lib/core/fs-utils.mjs";
 import { CliParser } from "../lib/infra/cli-parser.mjs";
 import { BundleUI } from "../lib/core/ui-utils.mjs";
+import { InstallTarget } from "../lib/domain/install-target.mjs";
 import { ManifestUtils } from "../lib/domain/manifest-utils.mjs";
 
-const { bootstrapIfDirect, isSamePath } = FsUtils;
+const { bootstrapIfDirect } = FsUtils;
 const { parseCliArgs } = CliParser;
+const {
+  findProjectRoot,
+  isSharedFolder,
+  isNewProject,
+  findRouterPath,
+  findForeignFolder,
+} = InstallTarget;
 
 const require = createRequire(import.meta.url);
 const packageJson = require("../../../package.json");
@@ -79,7 +86,12 @@ function warnUnknownFlags(unknownFlags) {
 
 function prepareExecutionContext(args) {
   const targetPath = path.resolve(args.targetDirectory || process.cwd());
-  const context = { ...args, targetDirectory: targetPath };
+  const context = {
+    ...args,
+    targetDirectory: targetPath,
+    isTargetStated: args.targetDirectory !== null,
+  };
+
   return context;
 }
 
@@ -87,35 +99,71 @@ function prepareExecutionContext(args) {
  * why: the first run is one command, so it installs. A second one writes
  * nothing, and neither does a run in a home folder or a drive root, where
  * someone only looking would find an `AGENTS.md` over every project below.
+ * A folder with a guide of its own answers for itself, inside a larger
+ * repository too.
  */
 async function installOnce(args) {
-  const manifest = ManifestUtils.loadManifest(args.targetDirectory);
+  const { manifest, projectRoot } = locateInstall(args);
 
   if (manifest) {
     BundleUI.printInstalledStatus({
       installedVersion: manifest.sdgAgentVersion,
       currentVersion: packageJson.version,
       flavor: manifest.selections?.flavor ?? "lite",
+      routerPath: findRouterPath(projectRoot),
     });
 
     return;
   }
 
-  if (isSharedFolder(args.targetDirectory)) {
-    BundleUI.printSharedFolderRefusal(args.targetDirectory);
+  if (isSharedFolder(projectRoot)) {
+    BundleUI.printSharedFolderRefusal(projectRoot);
     process.exitCode = 1;
     return;
   }
 
-  await installGuide(args);
+  const foreignFolder = findForeignFolder(projectRoot);
+
+  if (foreignFolder) {
+    BundleUI.printForeignFolderRefusal(foreignFolder);
+    process.exitCode = 1;
+    return;
+  }
+
+  // why: the plugin runs on a request to build something, so an agent that
+  // misjudged the folder must not bring the guide to a project nobody named.
+  if (args.isNewOnly && !isNewProject(projectRoot)) {
+    BundleUI.printExistingProjectRefusal(projectRoot);
+    process.exitCode = 1;
+    return;
+  }
+
+  if (projectRoot !== args.targetDirectory) {
+    BundleUI.printRootNotice(projectRoot);
+  }
+
+  await installGuide({ ...args, targetDirectory: projectRoot });
 }
 
-function isSharedFolder(folder) {
-  const driveRoot = path.parse(folder).root;
-  const isShared =
-    isSamePath(folder, os.homedir()) || isSamePath(folder, driveRoot);
+function locateInstall({ targetDirectory, isTargetStated }) {
+  const ownInstall = ManifestUtils.inspectManifest(targetDirectory);
+  const hasOwnInstall =
+    ownInstall.state !== ManifestUtils.MANIFEST_STATE.absent;
 
-  return isShared;
+  if (hasOwnInstall || isTargetStated) {
+    const statedInstall = {
+      manifest: ownInstall.manifest,
+      projectRoot: targetDirectory,
+    };
+
+    return statedInstall;
+  }
+
+  const projectRoot = findProjectRoot(targetDirectory);
+  const manifest = ManifestUtils.loadManifest(projectRoot);
+
+  const locatedInstall = { manifest, projectRoot };
+  return locatedInstall;
 }
 
 async function installGuide(args) {

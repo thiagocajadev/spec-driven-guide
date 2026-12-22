@@ -7,6 +7,7 @@ import path from "node:path";
 
 import { InstallSelections } from "../../lib/domain/install-selections.mjs";
 import { InstallPreview } from "../../lib/domain/install-preview.mjs";
+import { InstallTarget } from "../../lib/domain/install-target.mjs";
 import { RulesetInjector } from "../../lib/domain/ruleset-injector.mjs";
 import { KitEmission } from "../../lib/domain/kit-emission.mjs";
 import { ManifestUtils } from "../../lib/domain/manifest-utils.mjs";
@@ -17,6 +18,7 @@ import { BundleUI } from "../../lib/core/ui-utils.mjs";
 
 const { resolveSelections } = InstallSelections;
 const { previewInstall } = InstallPreview;
+const { hasForeignSidecar } = InstallTarget;
 const { prepareProjectStructure, injectRulesets } = RulesetInjector;
 const { clearKit, migrateLegacyTree } = KitEmission;
 const { loadManifest, findManifestProblem } = ManifestUtils;
@@ -63,6 +65,13 @@ async function orchestrateBuild(
   }
 
   const manifest = loadManifest(targetDirectory);
+
+  if (!manifest && hasForeignSidecar(targetDirectory)) {
+    refuseInstall(
+      "This project has its own AGENTS.sdg.md, which the guide did not write and installing would replace. No file was written.\n      Rename it and run this again.",
+    );
+  }
+
   const resolution = resolveSelections(statedSelections, manifest?.selections);
 
   if (resolution.isFailure) {

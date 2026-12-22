@@ -27,17 +27,18 @@ You can also call it by name: `/spec-driven-guide:setup`.
 
 ## What it runs and writes
 
-- It runs one script, `scripts/install.mjs`, with Node.js 24 or newer. The script downloads nothing and writes only inside the project.
+- The plugin is text: one skill, with no script. The skill has the agent run the npm package `spec-driven-guide` with `npx`, at the exact version of the plugin. It needs Node.js 24 or newer and writes only inside the project.
 - It writes `AGENTS.md` and the `.ai/` folder, and adds a block to `.gitignore`. It also adds a block to `.gitattributes`, unless that file already declares the line endings. A project with no `.editorconfig` gets one with that block.
 - If you have your own `AGENTS.md`, it stays as it is, and the guide goes to `AGENTS.sdg.md` beside it. The agent does not read that file on its own: merge it into yours, or add a line there that points at it.
 - In a project with a `package.json`, it also adds `scripts/bump.mjs` and a `bump` script, unless you have a script named `bump`, `release` or `version`. If the project uses Husky as well, `.husky/pre-push` runs `npm test` before each push.
 - It removes a `CLAUDE.md` only when that file is the pointer to `AGENTS.md` that older versions of the guide wrote.
 - `AGENTS.md` tells the agent how to work in that project. Commit it with the project, and everyone who clones it gets the guide.
-- It refuses your home folder, the root of a drive, and a project with an `.ai/` folder or an `AGENTS.sdg.md` it did not write. It changes nothing in a project that already has the guide.
+- Run in a folder inside a repository, it installs at the root of that repository.
+- It refuses your home folder, the root of a drive, and a project with an `AGENTS.sdg.md` or a folder it would replace inside `.ai/`, such as `.ai/commands/`, that it did not write. Without your request, it also refuses a project that has files or commits. It changes nothing in a project that already has the guide.
 
 ## What leaves your machine
 
-The plugin itself sends nothing. In a project with the guide, two scripts use the network, and neither sends your code or your files:
+The install downloads one package from the npm registry and sends nothing about your project. In a project with the guide, two scripts use the network, and neither sends your code or your files:
 
 - **The update check** asks the npm registry which releases of `spec-driven-guide` exist, and downloads one when it applies.
 - **The dependency check** is off until you turn on the guide's `pre-commit` hook or run it yourself. It sends the name of each package you add to the registry of that language: npm, PyPI, crates.io, the Go module proxy, Maven Central or nuget.org. npm is asked through your own npm settings, login included. A name that does not exist is refused.
@@ -58,7 +59,7 @@ claude plugin uninstall spec-driven-guide@spec-driven-guide
 
 ## When something goes wrong
 
-The installer prints the reason when it refuses, and writes no file. For anything else, [open an issue](https://github.com/thiagocajadev/spec-driven-guide/issues).
+The installer prints the reason when it refuses, and writes no file. With no connection to npm, it cannot install. For anything else, [open an issue](https://github.com/thiagocajadev/spec-driven-guide/issues).
 
 ## License
 

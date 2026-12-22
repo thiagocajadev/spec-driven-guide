@@ -15,6 +15,10 @@ const SWITCHES = [
   "--with-backlog",
 ];
 
+// why: a command that took this one in silence would install where the caller
+// asked it not to, so beside a command it is named as not an option.
+const BARE_SWITCH = "--new-only";
+
 function parseCliArgs(argv) {
   const isDryRun = argv.some(isDryRunFlag);
   const subcommand = argv[0] && !argv[0].startsWith("-") ? argv[0] : null;
@@ -26,9 +30,10 @@ function parseCliArgs(argv) {
       argv.slice(subcommand ? 1 : 0).filter(isPositionalArg)[0] || null,
     help: argv.includes("--help") || argv.includes("-h"),
     version: argv.includes("--version") || argv.includes("-v"),
-    unknownFlags: listUnknownFlags(argv),
+    unknownFlags: listUnknownFlags(argv, subcommand),
     quick: argv.includes("--quick"),
     isDryRun,
+    isNewOnly: argv.includes(BARE_SWITCH),
     flavor: getArgValue(argv, "--flavor"),
     mode: getArgValue(argv, "--mode"),
     track: getArgValue(argv, "--track"),
@@ -56,10 +61,11 @@ function isDryRunFlag(argument) {
   return isDryRun;
 }
 
-function listUnknownFlags(argv) {
+function listUnknownFlags(argv, subcommand) {
   const unknownFlags = argv
     .filter((argument) => argument.startsWith("-"))
     .filter((argument) => !SWITCHES.includes(argument))
+    .filter((argument) => argument !== BARE_SWITCH || subcommand !== null)
     .filter((argument) => !isDryRunFlag(argument))
     .filter((argument) => !VALUE_FLAGS.includes(argument.split("=").at(0)));
 

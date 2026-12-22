@@ -14,6 +14,9 @@ The install asks nothing. [`land:`](#stack-declaration-land) proposes the flavor
 # Install in a project that has no guide; anywhere else it writes nothing and says why
 npx spec-driven-guide
 
+# The same, only where there are no files and no commits yet
+npx spec-driven-guide --new-only
+
 # Name every file it would create, change or remove, and write nothing
 npx spec-driven-guide init --dry-run
 
@@ -26,6 +29,8 @@ npx spec-driven-guide init --no-bump
 # Keep the update reports, never let the kit apply a release on its own
 npx spec-driven-guide init --no-auto-update
 ```
+
+In a folder inside a repository, `npx spec-driven-guide` installs at the root of that repository, and `init` installs in the folder itself. On a first install, both stop before they replace an `AGENTS.sdg.md` the guide did not write.
 
 `init` installs again over a kit that is there, with the choices the last install recorded. `init --quick` does the same: it is the name from when the install had a menu.
 

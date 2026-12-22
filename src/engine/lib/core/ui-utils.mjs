@@ -196,11 +196,17 @@ function printPreviewGroup(title, filePaths) {
  * why: the command with no argument installs once. In a project that has the
  * guide it writes nothing, since moving to a release is a plan to approve.
  */
-function printInstalledStatus({ installedVersion, currentVersion, flavor }) {
+function printInstalledStatus({
+  installedVersion,
+  currentVersion,
+  flavor,
+  routerPath,
+}) {
   console.log(
     `\n  This project already has the guide: v${installedVersion}, ${displayName(flavor)} flavor. Nothing was written.`,
   );
 
+  console.log(`  Your agent reads ${routerPath}`);
   console.log("  Tell your agent what you want, in your own words.\n");
   console.log(
     `  npx spec-driven-guide@latest update   See the plan to move to a new release`,
@@ -221,6 +227,37 @@ function printSharedFolderRefusal(targetDirectory) {
   );
 
   console.error("      Run this inside your project.\n");
+}
+
+function printForeignFolderRefusal(foreignFolder) {
+  console.error(
+    `\n  ❌ This project has its own ${foreignFolder}/, which installing would delete. No file was written.`,
+  );
+
+  console.error("      Rename it and run this again.");
+  console.error(
+    "      If an old release of the guide wrote it, run `npx spec-driven-guide init`.\n",
+  );
+}
+
+function printExistingProjectRefusal(projectRoot) {
+  console.error(
+    `\n  ❌ ${projectRoot} already has files or commits, so nothing was written.`,
+  );
+
+  console.error(
+    "      To install the guide in it, run this without --new-only.\n",
+  );
+}
+
+function printRootNotice(projectRoot) {
+  console.log(
+    `\n  This folder is inside a repository, so the guide goes to its root: ${projectRoot}`,
+  );
+
+  console.log(
+    "  To install in this folder instead, run `npx spec-driven-guide init` here.",
+  );
 }
 
 function printHelp(version) {
@@ -245,6 +282,9 @@ function printHelp(version) {
   Global Options:
     -h, --help       Show this help
     -v, --version    Show version
+
+  Options with no command:
+    --new-only           Install only where there are no files and no commits yet
 
   Init Options:
     --quick              The default since the menu left; kept so older scripts still work
@@ -293,5 +333,8 @@ export const BundleUI = {
   printInstallPreview,
   printInstalledStatus,
   printSharedFolderRefusal,
+  printForeignFolderRefusal,
+  printExistingProjectRefusal,
+  printRootNotice,
   printHelp,
 };

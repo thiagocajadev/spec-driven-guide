@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 const CLI_PATH = path.join(import.meta.dirname, "index.mjs");
 const PACKAGE_PATH = path.join(import.meta.dirname, "../../../package.json");
 const MANIFEST_PATH = path.join(".ai", ".sdg-manifest.json");
+const ROUTER_LINE = /Your agent reads .*[\\/]AGENTS\.md/;
 
 let projectRoot;
 
@@ -19,6 +20,16 @@ function callCli(cliArguments, options = {}) {
   });
 
   return outcome;
+}
+
+function initRepository(directory) {
+  spawnSync("git", ["init", "--quiet"], { cwd: directory });
+}
+
+function commitNothing(directory) {
+  const identity = ["-c", "user.name=Demo", "-c", "user.email=demo@invalid"];
+  const commit = ["commit", "--quiet", "--allow-empty", "--message", "demo"];
+  spawnSync("git", [...identity, ...commit], { cwd: directory });
 }
 
 function listProject() {
@@ -95,6 +106,238 @@ describe("the CLI", () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("installs at the root of the repository when run in a folder below it, and here on init", () => {
+    initRepository(projectRoot);
+    const innerFolder = path.join(projectRoot, "inner");
+    fileSystem.mkdirSync(innerFolder);
+
+    const bareRun = callCli([], { cwd: innerFolder });
+    const entriesAfterBare = fileSystem.readdirSync(innerFolder);
+    const initRun = callCli(["init"], { cwd: innerFolder });
+
+    const expected = {
+      statuses: [0, 0],
+      isRootNamed: true,
+      hasRootRouter: true,
+      entriesAfterBare: [],
+      hasInnerRouter: true,
+    };
+
+    const actual = {
+      statuses: [bareRun.status, initRun.status],
+      isRootNamed: bareRun.stdout.includes("so the guide goes to its root"),
+      hasRootRouter: listProject().includes("AGENTS.md"),
+      entriesAfterBare,
+      hasInnerRouter: fileSystem.existsSync(
+        path.join(innerFolder, "AGENTS.md"),
+      ),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("finds the guide of a folder inside a larger repository, and that of the repository", () => {
+    initRepository(projectRoot);
+    const innerFolder = path.join(projectRoot, "inner");
+    const guidedFolder = path.join(projectRoot, "app");
+    fileSystem.mkdirSync(innerFolder);
+    fileSystem.mkdirSync(guidedFolder);
+    callCli(["init"], { cwd: guidedFolder });
+    const runInGuided = callCli([], { cwd: guidedFolder });
+    const entriesAfterGuided = listProject();
+    callCli([]);
+    const runInInner = callCli([], { cwd: innerFolder });
+
+    const expected = {
+      isGuidedFound: true,
+      entriesAfterGuided: [".git", "app", "inner"],
+      isRootFound: true,
+      isRouterNamed: true,
+    };
+
+    const actual = {
+      isGuidedFound: runInGuided.stdout.includes("already has the guide"),
+      entriesAfterGuided,
+      isRootFound: runInInner.stdout.includes("already has the guide"),
+      isRouterNamed: ROUTER_LINE.test(runInInner.stdout),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("installs in a folder below a home folder kept in git, not in the home", () => {
+    initRepository(projectRoot);
+    const application = path.join(projectRoot, "new-app");
+    fileSystem.mkdirSync(application);
+    const homeVariables = { HOME: projectRoot, USERPROFILE: projectRoot };
+
+    const outcome = callCli([], {
+      cwd: application,
+      env: { ...process.env, ...homeVariables },
+    });
+
+    const expected = {
+      status: 0,
+      homeEntries: [".git", "new-app"],
+      hasRouter: true,
+    };
+
+    const actual = {
+      status: outcome.status,
+      homeEntries: listProject(),
+      hasRouter: fileSystem.existsSync(path.join(application, "AGENTS.md")),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  // why: releases before v10 kept the kit in these folders, so the install
+  // removed the commands of a project it had never entered.
+  it("never deletes an .ai/commands/ or an .ai/kit/ it did not write", () => {
+    const folders = ["commands", "kit"];
+
+    const expected = folders.map(() => ({
+      status: 1,
+      isNamed: true,
+      entries: [".ai"],
+      note: "# Mine\n",
+    }));
+
+    const actual = folders.map((folder) => {
+      const folderPath = path.join(projectRoot, ".ai", folder);
+      const notePath = path.join(folderPath, "note.md");
+      fileSystem.mkdirSync(folderPath, { recursive: true });
+      fileSystem.writeFileSync(notePath, "# Mine\n");
+      const { status, stderr } = callCli([]);
+
+      const refusal = {
+        status,
+        isNamed: stderr.includes(`.ai/${folder}/`),
+        entries: listProject(),
+        note: fileSystem.readFileSync(notePath, "utf8"),
+      };
+
+      fileSystem.rmSync(folderPath, { recursive: true });
+      return refusal;
+    });
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("rebuilds its own kit when the manifest was lost", () => {
+    callCli([]);
+    fileSystem.rmSync(path.join(projectRoot, MANIFEST_PATH));
+
+    const expected = 0;
+    const actual = callCli([]).status;
+
+    assert.equal(actual, expected);
+  });
+
+  it("stays in a folder whose own manifest does not parse, inside a repository", () => {
+    initRepository(projectRoot);
+    const application = path.join(projectRoot, "app");
+    fileSystem.mkdirSync(path.join(application, ".ai"), { recursive: true });
+    fileSystem.writeFileSync(path.join(application, MANIFEST_PATH), "{broken");
+    const { status } = callCli([], { cwd: application });
+
+    const expected = { status: 1, entries: [".git", "app"] };
+    const actual = { status, entries: listProject() };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("installs with --new-only in an empty folder and an empty repository", () => {
+    const plainFolder = path.join(projectRoot, "plain");
+    const repository = path.join(projectRoot, "repository");
+    fileSystem.mkdirSync(path.join(plainFolder, ".claude"), {
+      recursive: true,
+    });
+
+    fileSystem.mkdirSync(repository);
+    initRepository(repository);
+
+    const expected = [0, 0];
+    const actual = [plainFolder, repository].map(
+      (cwd) => callCli(["--new-only"], { cwd }).status,
+    );
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("writes nothing with --new-only where there are files, or commits on another branch", () => {
+    const filledFolder = path.join(projectRoot, "filled");
+    const innerFolder = path.join(filledFolder, "new-tool");
+    const orphanRepository = path.join(projectRoot, "orphan");
+    fileSystem.mkdirSync(innerFolder, { recursive: true });
+    fileSystem.mkdirSync(orphanRepository);
+    fileSystem.writeFileSync(path.join(filledFolder, "app.js"), "start();\n");
+    initRepository(filledFolder);
+    initRepository(orphanRepository);
+    commitNothing(orphanRepository);
+    spawnSync("git", ["checkout", "--quiet", "--orphan", "blank"], {
+      cwd: orphanRepository,
+    });
+
+    const folders = [filledFolder, innerFolder, orphanRepository];
+
+    const expected = folders.map(() => ({ status: 1, isExplained: true }));
+    const actual = folders.map((cwd) => {
+      const { status, stderr } = callCli(["--new-only"], { cwd });
+      const isExplained = stderr.includes("already has files or commits");
+
+      const refusal = { status, isExplained };
+      return refusal;
+    });
+
+    const expectedEntries = [".git", "app.js", "new-tool"];
+    const actualEntries = fileSystem.readdirSync(filledFolder).sort();
+
+    assert.deepEqual(actual, expected);
+    assert.deepEqual(actualEntries, expectedEntries);
+  });
+
+  it("never replaces an AGENTS.sdg.md it did not write, on init too", () => {
+    const sidecarPath = path.join(projectRoot, "AGENTS.sdg.md");
+    fileSystem.writeFileSync(path.join(projectRoot, "AGENTS.md"), "# Mine\n");
+    fileSystem.writeFileSync(sidecarPath, "# Notes\n");
+    const commands = [[], ["init"], ["init", "--dry-run"]];
+
+    const expected = commands.map(() => ({
+      status: 1,
+      isNamed: true,
+      entries: ["AGENTS.md", "AGENTS.sdg.md"],
+      sidecar: "# Notes\n",
+    }));
+
+    const actual = commands.map((command) => {
+      const { status, stderr } = callCli(command);
+      const refusal = {
+        status,
+        isNamed: stderr.includes("its own AGENTS.sdg.md"),
+        entries: listProject(),
+        sidecar: fileSystem.readFileSync(sidecarPath, "utf8"),
+      };
+
+      return refusal;
+    });
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("writes its own AGENTS.sdg.md again, with the manifest or without it", () => {
+    fileSystem.writeFileSync(path.join(projectRoot, "AGENTS.md"), "# Mine\n");
+    callCli(["init"]);
+    const withManifest = callCli(["init"]).status;
+    fileSystem.rmSync(path.join(projectRoot, MANIFEST_PATH));
+    const withoutManifest = callCli(["init"]).status;
+
+    const expected = [0, 0];
+    const actual = [withManifest, withoutManifest];
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("refuses a flavor that does not exist, writes nothing and exits 1", () => {
     const attempts = [
       ["init", "--quick", "--flavor", "bogus"],
@@ -161,10 +404,10 @@ describe("the CLI", () => {
   });
 
   it("says which option it ignored", () => {
-    const { status, stderr } = callCli(["init", "--flaver", "mvc"]);
+    const { status, stderr } = callCli(["init", "--flaver", "--new-only"]);
 
     const expected = { status: 0, isNamed: true };
-    const actual = { status, isNamed: stderr.includes("--flaver") };
+    const actual = { status, isNamed: stderr.includes("--flaver, --new-only") };
 
     assert.deepEqual(actual, expected);
   });

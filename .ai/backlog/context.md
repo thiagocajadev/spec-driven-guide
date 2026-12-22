@@ -14,7 +14,7 @@ lint: `npm run lint` (`npm run lint:fix` to auto-fix)
 build: `npm run build`
 ssot: `npm run ssot` (the canon agreement tests plus the self-audit: every rule restated outside its source, held to it)
 gate: `npm run gate` (npm audit + lint + test + self-audit; CI adds the dependency check, a clean re-install diff and `--strict`)
-plugin: `npm run build:plugin` (copies the installer and the canon into `plugins/spec-driven-guide/kit/`). Run it in the release commit, right after the bump: the plugin carries releases only, and a test fails while its version is not the package's.
+plugin: `npm run build:plugin` (pins `plugins/spec-driven-guide/` to the package's version, in `plugin.json` and in its skill). Run it in the release commit, right after the bump: a test fails while the two differ. The folder holds text only, since the Claude directory refuses a script there. Publish on npm before the push: the plugin on `main` runs the version it names.
 eval: `npm run eval:canon` (scores the kit by what an agent delivers; spends the Claude subscription, so ask Thiago first)
 release: `manual`. Single maintainer. Entries gather under `[Unreleased]`, and the bump runs locally only when Thiago asks for a release, whose commit carries the version. `npm publish` shows `README.md` on the package page, because it is the only README at the root: the Portuguese one lives in `docs/`. See `versioning.md`, `VersionControl`.
 bump: `npm run bump <type>`

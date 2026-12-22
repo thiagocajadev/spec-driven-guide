@@ -1094,6 +1094,7 @@ function writeToolingAssets(targetDirectory) {
 }
 
 export const InstructionAssembler = {
+  AGENTS_SIDECAR_NAME,
   buildMasterInstructions,
   writeAgentConfig,
   findManagedRootFiles,

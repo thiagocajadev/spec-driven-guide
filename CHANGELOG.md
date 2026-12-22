@@ -10,8 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **The plugin page says what leaves your machine.** It named only the npm registry. It now also names the registries the optional dependency check asks, and what it sends: the name of each package you add.
+- **`--new-only` installs only in a new project.** With it, `npx spec-driven-guide` writes nothing where there are files or commits. The plugin uses it, so it never enters a project you did not name.
+
+### Changed
+
+- **The Claude Code plugin is text only.** It carried a copy of the kit and a script, and the Claude directory takes scripts from verified companies alone. Its skill now has the agent run the npm package at the plugin's exact version. The install needs a connection to npm, and the plugin fell from 116 files to 6.
+- **`npx spec-driven-guide` installs at the root of the repository.** Run in a folder below it, it wrote `AGENTS.md` there, where an agent opened at the root does not read it. `init` still installs in the folder you run it in.
 
 ### Fixed
+
+- **`npx spec-driven-guide` no longer deletes files it did not write.** In a project new to the guide, it removed your own `.ai/commands/`, `.ai/skills/` or `.ai/kit/`, and wrote over your own `AGENTS.sdg.md`. It now refuses and names what is in the way.
+- **A second run says which file your agent reads.** From a folder below the root, it said the guide was there and not where.
 
 ## [14.2.0] - 2026-12-22
 

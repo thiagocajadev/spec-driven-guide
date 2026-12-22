@@ -257,6 +257,7 @@ function toEmittedRelativePath(manifestKey) {
 }
 
 export const KitEmission = {
+  LEGACY_DIRECTORY_NAMES,
   resolveKitDirectory,
   resolveKitPath,
   clearKit,
