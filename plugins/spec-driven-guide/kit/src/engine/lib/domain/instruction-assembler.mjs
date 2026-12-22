@@ -230,6 +230,8 @@ function buildMasterInstructions(selections) {
       - Right under the banner, before anything else, unless the developer typed a prefix of the routes below: \`**Understood**: <the request as you read it, the lane and why>\`, in their language. \`spec\` and \`brief\` are no prefix, so they get it too. A correction in plain words re-routes it
       - Never infer AI-Driven, a release or a push: only the developer's explicit words start them
 
+      **Resolve first.** Solve now what the approved work allows. The BRIEF or the SPEC names each page, copy or test the change makes untrue. Missing only the developer's word, prepare up to it. Impossible, bring alternatives: \`workflow.md\`, Resolve First.
+
       The routes, for a prefix typed or picked:
 
       - A routine \`feat:\`, \`fix:\` or \`docs:\` (button, theme, copy, spacing, simple field, setting, small clear bug), nothing critical (security, performance, data, money, contracts) → \`.ai/kit/instructions/templates/fast-lane.md\` alone, unless \`## Mode\` says \`spec lane\` → STOP
@@ -331,14 +333,14 @@ function buildMasterInstructions(selections) {
  * Writes `.ai/backlog/{context,stack,tasks,learned,troubleshoot}.md` at the project root.
  * Only writes each file if it does not already exist, and never overwrites user content.
  */
-function writeBacklogFiles(targetDirectory, selections) {
+function writeBacklogFiles(targetDirectory) {
   const backlogDirectory = path.join(targetDirectory, ".ai", "backlog");
   fileSystem.mkdirSync(backlogDirectory, { recursive: true });
 
   writeContextFile(backlogDirectory, targetDirectory);
   writeStackFile(backlogDirectory);
   writeTasksFile(backlogDirectory);
-  writeSessionFile(backlogDirectory, selections.developerName);
+  writeSessionFile(backlogDirectory);
   writeLearnedFile(backlogDirectory);
   writeTroubleshootFile(backlogDirectory);
 
@@ -424,7 +426,7 @@ function writeBacklogFiles(targetDirectory, selections) {
     fileSystem.copyFileSync(templatePath, tasksPath);
   }
 
-  function writeSessionFile(backlogDirectoryPath, developerName) {
+  function writeSessionFile(backlogDirectoryPath) {
     const sessionPath = path.join(backlogDirectoryPath, "session.md");
     if (fileSystem.existsSync(sessionPath)) {
       return;
@@ -437,13 +439,7 @@ function writeBacklogFiles(targetDirectory, selections) {
       "session.md",
     );
 
-    const nameLine = developerName ? `\nname: ${developerName}\n` : "";
-    const sessionContent = TextFile.read(templatePath).replace(
-      "\n{{DEVELOPER}}\n",
-      () => nameLine,
-    );
-
-    fileSystem.writeFileSync(sessionPath, sessionContent);
+    fileSystem.copyFileSync(templatePath, sessionPath);
   }
 
   function writeLearnedFile(backlogDirectoryPath) {
@@ -852,12 +848,11 @@ function renderManagedBlock() {
  * which is the diff a reviewer learns to skip. The stamp is carried forward
  * whenever version, selections and hashes all match what the file already holds.
  *
- * why: the team shares this file, so the name of the person who ran the wizard
- * stays out. `partner` is where earlier releases wrote it.
+ * why: the team shares this file, so the name of a person stays out.
+ * `partner` is where earlier releases wrote it.
  */
 function writeManifest(targetDirectory, selections, packageVersion) {
   const teamSelections = { ...selections };
-  delete teamSelections.developerName;
   delete teamSelections.partner;
 
   const substance = {

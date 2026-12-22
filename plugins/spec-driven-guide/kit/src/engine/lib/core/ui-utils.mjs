@@ -1,50 +1,19 @@
 /**
- * Bundle UI: All console output and user confirmation for the bundle lifecycle.
- * Single responsibility: presentation and interaction only, no file I/O.
+ * Bundle UI: all console output of the install. Presentation only, no file I/O.
  */
 
 import { DisplayUtils } from "./display-utils.mjs";
-import { RulesetInjector } from "../domain/ruleset-injector.mjs";
-import { PromptUtils } from "../infra/prompt-utils.mjs";
+import { InstallPreview } from "../domain/install-preview.mjs";
 
 const { displayName } = DisplayUtils;
-const { collectOutputSummary } = RulesetInjector;
-const { safeConfirm } = PromptUtils;
+const { groupKitFiles } = InstallPreview;
 
 function printWelcome() {
   console.log("\n  Installing instruction set...");
   console.log(`  ${"─".repeat(55)}`);
 }
 
-function printStep(step, total, message) {
-  console.log(`[${step}/${total}] ${message}`);
-}
-
-function printAborted() {
-  console.log("\n  Aborted. No files were written.\n");
-}
-
-function printQuickSetupStart() {
-  console.log(`\n  ⚡ Quick setup, installing with defaults...`);
-}
-
-function printProjectRoot(targetDir) {
-  console.log(`\n  Project Root: ${targetDir}`);
-}
-
-function printActivationGuide() {
-  console.log(
-    "\n  Your agent is ready. Tell it what you want, in your own words.",
-  );
-
-  console.log("  If it does not auto-load the rules, paste this once:");
-  console.log("\n    Read AGENTS.md\n");
-  console.log(
-    "  New here? Say what you want to build, and it starts by getting to know the project.\n",
-  );
-}
-
-function printSuccessAgents(targetDir) {
+function printInstallSuccess(targetDir) {
   console.log("\n  ✅ Done.");
   console.log(`  ${"─".repeat(55)}`);
   console.log(`  Project: ${targetDir}\n`);
@@ -63,23 +32,16 @@ function printSuccessAgents(targetDir) {
   printActivationGuide();
 }
 
-function printQuickSuccess(targetDir) {
-  console.log("\n  ⚡ Done.");
-  console.log(`  ${"─".repeat(55)}`);
-  console.log(`  Project: ${targetDir}\n`);
+function printActivationGuide() {
   console.log(
-    "  AGENTS.md                (canonical governance at the repo root)",
+    "\n  Your agent is ready. Tell it what you want, in your own words.",
   );
 
+  console.log("  If it does not auto-load the rules, paste this once:");
+  console.log("\n    Read AGENTS.md\n");
   console.log(
-    "  .ai/kit/                 (skills, commands and templates, committed)",
+    "  New here? Say what you want to build, and it starts by getting to know the project.\n",
   );
-
-  console.log(
-    "  .ai/backlog/             (team knowledge, versioned; session state gitignored)",
-  );
-
-  printActivationGuide();
 }
 
 /**
@@ -204,105 +166,61 @@ function printLegacyCustomFiles(customFiles) {
   }
 }
 
-function printQuickDryRun(targetDir) {
-  console.log(`\n  ⚡ [DRY RUN] Quick setup, nothing will be written.`);
+function printInstallPreview(targetDirectory, { created, changed, removed }) {
+  console.log("\n  📋 DRY RUN: nothing was written.");
   console.log(`  ${"─".repeat(55)}`);
-  console.log(`  Project: ${targetDir}\n`);
-  console.log(`  [1/5] Would prepare .ai/ structure`);
-  console.log(`  [2/5] Would inject rules → .ai/`);
-  console.log(`  [3/5] Would assemble AGENTS.md`);
-  console.log(
-    `  [4/5] Would write agent config and backlog (stack.md placeholder)`,
-  );
+  console.log(`  Project: ${targetDirectory}`);
 
-  console.log(`  [5/5] Would finalize manifest`);
+  printPreviewGroup("Would create", groupKitFiles(created));
+  // why: an edit or a file of the developer inside the kit is lost here, so
+  // these are named one by one instead of counted.
+  printPreviewGroup("Would change", changed);
+  printPreviewGroup("Would remove", removed);
+
   console.log("\n  Run without --dry-run to apply.\n");
 }
 
-function printDryRunPreview(selections, targetDir) {
-  const summary = collectOutputSummary(selections);
+function printPreviewGroup(title, filePaths) {
+  if (filePaths.length === 0) {
+    return;
+  }
 
-  renderPreviewHeader(targetDir);
-  renderPreviewDirectories(summary.directories);
-  renderPreviewInstructionSet();
-  renderPreviewManifest(selections.mode);
-  renderPreviewFooter();
-}
+  console.log(`\n  ${title}:`);
 
-function renderPreviewHeader(targetDir) {
-  console.log("\n  📋 DRY RUN: Preview of files that would be created:");
-  console.log(`  ${"─".repeat(55)}`);
-  console.log(`  Project Root: ${targetDir}\n`);
-}
-
-function renderPreviewDirectories(directories) {
-  console.log("  Instruction directories:");
-  for (const directoryName of directories) {
-    console.log(`    📁 ${directoryName}`);
+  for (const filePath of filePaths) {
+    console.log(`    ${filePath}`);
   }
 }
 
-function renderPreviewInstructionSet() {
-  console.log(`    📄 AGENTS.md                (canonical governance, root)`);
+/**
+ * why: the command with no argument installs once. In a project that has the
+ * guide it writes nothing, since moving to a release is a plan to approve.
+ */
+function printInstalledStatus({ installedVersion, currentVersion, flavor }) {
   console.log(
-    `    📄 .ai/backlog/stack.md     (placeholder, populated by \`land:\`)`,
+    `\n  This project already has the guide: v${installedVersion}, ${displayName(flavor)} flavor. Nothing was written.`,
+  );
+
+  console.log("  Tell your agent what you want, in your own words.\n");
+  console.log(
+    `  npx spec-driven-guide@latest update   See the plan to move to a new release`,
+  );
+
+  console.log(
+    "  npx spec-driven-guide audit           Check the installed files",
+  );
+
+  console.log(
+    `  npx spec-driven-guide --help          Every command of v${currentVersion}\n`,
   );
 }
 
-function renderPreviewManifest(mode) {
-  if (mode === "agents") {
-    console.log("    📄 .ai/.sdg-manifest.json");
-  }
-}
+function printSharedFolderRefusal(targetDirectory) {
+  console.error(
+    `\n  ❌ ${targetDirectory} is not a project folder, so nothing was written.`,
+  );
 
-function renderPreviewFooter() {
-  console.log(`\n  ${"─".repeat(55)}`);
-  console.log("  Run without --dry-run to apply.\n");
-}
-
-async function printBuildSummary(selections) {
-  renderSummaryHeader();
-  renderSummaryRows(selections);
-  renderSummaryFooter();
-
-  const isConfirmed = await safeConfirm({
-    message: "  Proceed?",
-    default: true,
-  });
-
-  return isConfirmed;
-}
-
-function renderSummaryHeader() {
-  console.log("\n  ┌─ Build Summary ──────────────────────────────────────┐");
-}
-
-function renderSummaryRows(selections) {
-  const { flavor } = selections;
-  const flavorLabel = displayName(flavor);
-  console.log(`  │  Flavor:  ${flavorLabel.padEnd(43)}│`);
-  console.log(`  │  Stack:   ${"declared by `land:` in stack.md".padEnd(43)}│`);
-}
-
-function renderSummaryFooter() {
-  console.log("  └──────────────────────────────────────────────────────┘");
-}
-
-function printHeader(version) {
-  console.log(`\n  Spec-Driven Guide v${version}`);
-  console.log(`  ${"─".repeat(50)}`);
-  console.log("  Your spec guide for developers and agents.");
-  console.log("  Press Ctrl+C to exit.\n");
-}
-
-function printUpdateNotification(current, latest) {
-  const headline = `\n  🚀 New version available: v${latest} (current: v${current})`;
-  console.log(headline);
-  console.log("  Update with: npx spec-driven-guide@latest update\n");
-}
-
-function printFooter() {
-  console.log("\n  See you.\n");
+  console.error("      Run this inside your project.\n");
 }
 
 function printHelp(version) {
@@ -311,16 +229,17 @@ function printHelp(version) {
   Your spec guide for developers and agents: one cycle for every project.
 
   Usage:
+    npx spec-driven-guide                       Install in a project that has no guide yet
     npx spec-driven-guide [command] [options]
 
   Commands:
-    init         Install the instruction set (interactive or via flags)
+    init         Install the guide with the defaults, or with the options below; asks nothing
     restore      Repair .ai/kit/ to the release the manifest pins
     update       Plan the move to this release; --yes applies it
     hooks        Plan the wiring of git-guard and the commit hooks; --yes applies it
-    clear        Remove .ai/, your backlog included, and the router
+    clear        List what the guide wrote; --yes removes it and keeps your backlog
     audit        Detect drift and governance gaps
-    review       List the instruction files this release changes
+    review       Same as update: print the plan and write nothing
     narrative    Check the code style of this package's own .mjs files
 
   Global Options:
@@ -328,9 +247,9 @@ function printHelp(version) {
     -v, --version    Show version
 
   Init Options:
-    --quick              Install with defaults (lite flavor, stack.md placeholder), no prompts
-    --flavor <name>      Architecture (lite, vertical-slice, mvc, hexagonal, legacy)
-    --dry-run            Preview without writing files
+    --quick              The default since the menu left; kept so older scripts still work
+    --flavor <name>      Architecture (lite by default, vertical-slice, mvc, hexagonal, legacy)
+    --dry-run            Name every file it would create, change or remove, and write nothing
     --no-bump            Skip adding scripts/bump.mjs and the bump script to package.json
     --no-auto-update     Record that the kit only reports new releases, never applies them
 
@@ -343,6 +262,10 @@ function printHelp(version) {
   Hooks Options:
     --yes                Write the plan (without it, nothing is written); what the project already has stays
 
+  Clear Options:
+    --yes                Remove the listed files (without it, nothing is removed)
+    --with-backlog       With --yes, remove .ai/backlog/ too
+
   Audit Options:
     --skip-hygiene       Skip lint and tests (when the caller already ran them)
     --strict             Fail every check that skipped (the hygiene --skip-hygiene asked to skip aside)
@@ -350,9 +273,9 @@ function printHelp(version) {
 
   Examples:
     npx spec-driven-guide
-    npx spec-driven-guide init --quick
+    npx spec-driven-guide init --dry-run
     npx spec-driven-guide@latest update
-    npx spec-driven-guide init --flavor lite
+    npx spec-driven-guide init --flavor mvc
     npx spec-driven-guide clear
 
   After install, tell your agent what you want to build, in your own words. \`land:\` is the shortcut to its first step, the project discovery.
@@ -361,23 +284,14 @@ function printHelp(version) {
 
 export const BundleUI = {
   printWelcome,
-  printStep,
-  printAborted,
-  printQuickSetupStart,
-  printProjectRoot,
-  printActivationGuide,
-  printSuccessAgents,
-  printQuickSuccess,
+  printInstallSuccess,
   printAgentConfigWarnings,
   printOffCanonRemovals,
   printDeadKitScripts,
-  printLegacyMigration,
   printVersionNotice,
-  printQuickDryRun,
-  printDryRunPreview,
-  printBuildSummary,
-  printHeader,
-  printUpdateNotification,
-  printFooter,
+  printLegacyMigration,
+  printInstallPreview,
+  printInstalledStatus,
+  printSharedFolderRefusal,
   printHelp,
 };

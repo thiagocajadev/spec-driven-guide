@@ -32,15 +32,6 @@ const ROUTER_FILE = "AGENTS.md";
 const SIDECAR_FILE = "AGENTS.sdg.md";
 const EXISTING_FLAG = "--existing";
 
-// why: what `init --quick` passes, so the manifest comes out the same.
-const QUICK_SELECTIONS = {
-  mode: "quick",
-  flavor: null,
-  track: null,
-  bump: true,
-  autoUpdate: null,
-};
-
 // why: git, Claude Code and file managers leave these in a folder nobody has
 // written in yet.
 const IGNORED_ENTRIES = new Set([
@@ -223,7 +214,7 @@ async function writeGuide(projectRoot) {
     const installerUrl = pathToFileURL(INSTALLER_PATH).href;
     const { SDG: SpecDrivenGuide } = await import(installerUrl);
 
-    await SpecDrivenGuide.run(projectRoot, { selections: QUICK_SELECTIONS });
+    await SpecDrivenGuide.run(projectRoot);
   } catch (error) {
     console.error(
       `The install stopped midway: ${error.message}. Tell the developer. Before another try, fix the cause and remove the .ai/ folder it had started to write.`,

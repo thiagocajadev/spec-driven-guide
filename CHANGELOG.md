@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Fixed
+
+## [14.2.0] - 2026-12-22
+
+### Added
+
 - **The agent solves now what it can.** It used to report a problem and leave it for later. The Resolve First rule has it solve what the approved work allows, and prepare the rest up to your yes.
   - When something cannot be done, it says what blocks it and brings up to three ways forward.
   - The approvals, the scope and the stop at the third failure still hold.

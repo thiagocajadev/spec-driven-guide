@@ -44,25 +44,7 @@ function smartTruncate(content, headLimit = 100, tailLimit = 50) {
   return truncatedOutput;
 }
 
-/**
- * Generates a Reference Snapshot for a large file.
- * Used in Impact Maps to prevent context bloat.
- */
-function createReference(targetFile, contextSummary) {
-  const timestamp = new Date().toISOString().split("T")[0];
-
-  const reference = [
-    `REF: ${targetFile}`,
-    `STATUS: Contextual Snapshot (${timestamp})`,
-    `REASON: ${contextSummary}`,
-    `ACTION: Use 'view_file' or 'grep' to access full content if needed.`,
-  ].join("\n");
-
-  return reference;
-}
-
 export const DisplayUtils = {
   displayName,
   smartTruncate,
-  createReference,
 };
