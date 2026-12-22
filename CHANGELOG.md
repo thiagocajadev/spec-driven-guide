@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+### Fixed
+
+## [14.4.0] - 2026-12-22
+
 ### Changed
 
 - **The Claude Code plugin teaches the method and installs nothing.** It ran the npm package in each new project, which the Claude directory's rules do not fit. Its skill, `plan-first`, now shows a plan and waits for your yes, in any project.
