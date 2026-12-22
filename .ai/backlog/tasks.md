@@ -9,12 +9,10 @@
 
 - **A tool for one's own work goes through the same lanes** (Thiago, in chat, 2026-12-20): anyone who uses Claude Code, an architect or a marketer included, asks for a tool in their own words, enters the lanes and gets the guardrails, for a better result than a loose request. The structure stays as it is: no profile, no mode and no separate guide. The router already reads a request with no prefix. Measured the same day: in an empty folder, four of four such requests reached the proposal with no technical question (`docs/reference/CANON-EVAL.md`, A tool for one's own work), so `sdg-land.md` stayed as it was. Still to measure: from the proposal to the delivered tool.
 
-- **The plugin in the Claude directory** (Thiago, in chat, 2026-12-21: "eu queria so aparecer la"): submit `plugins/spec-driven-guide`, which teaches the two lanes in text since its version 15.
+- **The plugin in the Claude directory** (Thiago, in chat, 2026-12-21: "eu queria so aparecer la"): submitted for review on 2026-12-21, from `main` at 15b2584, plugin 15.0.0. Waiting for the security scan and the review.
+  - **Next**: once approved, Thiago publishes the first version from `claude.ai/directory/manage`. With auto-publish on, a later version may go live on its own or wait for a reviewer, so what reaches `main` under `plugins/spec-driven-guide` can reach the directory in hours. Repository and folder can no longer change.
   - **Why it installs nothing**: the installer it was passed the automatic checks, but the form has the developer declare that the plugin runs no code outside its MCP servers, and it ran `npx`. The Directory Policy (support.claude.com, article 13145358) also refuses instructions pulled from outside (2.F) and changes to how Claude behaves across sessions (1.G).
-  - **How**: `claude.ai/directory/manage`, "Plugin bundle", folder `plugins/spec-driven-guide`, branch left empty. The contact email, the acknowledgements and the last button are his. Repository and folder cannot change after the submission.
-  - **What a reviewer may question**: the line that mentions `npx spec-driven-guide` after a larger delivery (2.D and 4.C). Refused for it, the line leaves the skill and stays in the README.
-  - **With the push**: the site still says the plugin installs the guide (install section, FAQ, PDF manual, both llms files), in `spec-driven-guide-website`.
-  - **After the submission**: delete the branch `plugin-directory` on GitHub.
+  - **What a reviewer may question**: the line that mentions `npx spec-driven-guide` after a larger delivery (2.D and 4.C). If they refuse the plugin for that line, it leaves the skill and stays in the README.
 
 - **Fewer steps to update many projects** (Thiago, in chat, 2026-12-20: "assim nao preciso ficar atualizando projeto por projeto"): auto-update already applies a release at session start in each project, and what is left per project is one `chore:` commit, and a major by name. Ask first which part bothers him: the commit, the major, or a project not opened for a while.
 
