@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Fixed
+
+## [14.3.0] - 2026-12-22
+
+### Added
+
 - **The plugin page says what leaves your machine.** It named only the npm registry. It now also names the registries the optional dependency check asks, and what it sends: the name of each package you add.
 - **`--new-only` installs only in a new project.** With it, `npx spec-driven-guide` writes nothing where there are files or commits. The plugin uses it, so it never enters a project you did not name.
 

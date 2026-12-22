@@ -8,7 +8,7 @@ description: Installs Spec-Driven Guide (AGENTS.md and the .ai/ folder) in the c
 1. Run the installer from the project folder. It is the npm package `spec-driven-guide`, at the version this plugin was released with:
 
    ```bash
-   npx --yes spec-driven-guide@14.2.0 --new-only
+   npx --yes spec-driven-guide@14.3.0 --new-only
    ```
 
    With `--new-only` it writes nothing in a project that already has files or commits. Leave that option out only when the developer asked for the guide in such a project.
