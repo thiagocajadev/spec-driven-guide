@@ -8,7 +8,7 @@ Every CLI command and agent trigger, for whoever needs the exact syntax. New to 
 
 The CLI needs a current **Node.js LTS**. The minimum is `engines.node` in `package.json`, the line it is built and tested on.
 
-The install asks nothing. [`land:`](#stack-declaration-land) proposes the flavor from what it finds in the project, and the agent asks what to call you. The name stays on your machine.
+The install asks nothing. [`land:`](#stack-declaration-land) proposes the flavor from what it finds in the project, and the agent asks what to call you. The name is saved only on your machine, and your agent reads it to greet you, so the company behind your agent receives it.
 
 ```bash
 # Install in a project that has no guide; anywhere else it writes nothing and says why

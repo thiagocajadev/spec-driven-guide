@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - If you have the plugin, new projects stop getting the guide on their own. Run `npx spec-driven-guide` in each one. Projects that have the guide keep it.
   - The plugin has its own version now, starting at 15.0.0, and a [privacy page](plugins/spec-driven-guide/PRIVACY.md).
 
+### Fixed
+
+- **The install page says who receives your name.** It said the name stays on your machine. It is saved only there, and your agent reads it to greet you, so the company behind your agent receives it.
+
 ## [14.3.0] - 2026-12-22
 
 ### Added
