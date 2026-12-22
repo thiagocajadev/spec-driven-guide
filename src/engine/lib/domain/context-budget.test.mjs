@@ -139,8 +139,12 @@ import { LoadMeasure } from "./load-measure.mjs";
  *
  * why: raised from 39040 by the chat-hierarchy run (2026-12-21), with the
  * developer's approval by name: 39630, rounded to the next ten.
+ *
+ * why: raised from 39630 by the resolve-first run (2026-12-21), with the
+ * developer's approval by name. `workflow.md` gains the rule and its Guardrails
+ * row, and the router one line: 41102, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 39630;
+const PHASE_CODE_BUDGET_BYTES = 41110;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

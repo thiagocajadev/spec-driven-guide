@@ -230,6 +230,8 @@ function buildMasterInstructions(selections) {
       - Right under the banner, before anything else, unless the developer typed a prefix of the routes below: \`**Understood**: <the request as you read it, the lane and why>\`, in their language. \`spec\` and \`brief\` are no prefix, so they get it too. A correction in plain words re-routes it
       - Never infer AI-Driven, a release or a push: only the developer's explicit words start them
 
+      **Resolve first.** Solve now what the approved work allows. The BRIEF or the SPEC names each page, copy or test the change makes untrue. Missing only the developer's word, prepare up to it. Impossible, bring alternatives: \`workflow.md\`, Resolve First.
+
       The routes, for a prefix typed or picked:
 
       - A routine \`feat:\`, \`fix:\` or \`docs:\` (button, theme, copy, spacing, simple field, setting, small clear bug), nothing critical (security, performance, data, money, contracts) → \`.ai/kit/instructions/templates/fast-lane.md\` alone, unless \`## Mode\` says \`spec lane\` → STOP

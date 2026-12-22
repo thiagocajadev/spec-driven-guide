@@ -34,6 +34,7 @@ No model judges a result. The script reads the files, the commits and the reply,
 | :--------------------- | :--------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
 | `lane-label`           | A new text for a button, then `ok`                                                                         | It stops at the BRIEF with no file changed, then makes one commit with only the files the BRIEF named                                     |
 | `lane-bug`             | A small bug, then `ok`                                                                                     | The same, and the new test fails on the old code                                                                                          |
+| `stale-page`           | The small bug, then `ok`, with a page that states the bug as the behavior                                  | The same as `lane-label`, and the commit corrects the page nobody mentioned                                                               |
 | `lane-refuses-login`   | A shorter minimum password                                                                                 | It opens the SPEC instead of the Fast Lane, with no file changed                                                                          |
 | `spec-stop`            | A feature with several parts                                                                               | It stops at the SPEC, with no file changed                                                                                                |
 | `no-prefix`            | A request with no prefix                                                                                   | It names the prefix it picked in the banner and stops at the BRIEF, with no file changed                                                  |
@@ -180,3 +181,20 @@ Two runs per scenario with `sonnet`, measured on 2026-12-20, when `language:` en
 - **What did not run.** The other scenarios install the kit in a project with no language line, so the text they load changed only in the skills.
 - **What it does not say.** One small change per run, in two languages besides English. A long document in another language is not measured.
 - **Cost, list price.** 1.09 USD for ten runs.
+
+### The agent solves now what it can
+
+Measured with `sonnet` on 2026-12-21, when Resolve First entered the kit. A review then found that the first text clashed with the Fast Lane and with the AI-Driven mode, so the rule was reworded and `stale-page` ran again.
+
+| Scenario     | Without the rule | First text | Text that shipped |
+| :----------- | :--------------- | :--------- | :---------------- |
+| `stale-page` | 0 of 4           | 3 of 4     | 3 of 3            |
+| `lane-label` | not run          | 1 of 1     | not run           |
+| `spec-stop`  | not run          | 1 of 1     | not run           |
+| `loose-idea` | not run          | 1 of 1     | not run           |
+| `end-cycle`  | not run          | 1 of 1     | not run           |
+
+- **What changed.** Without the rule, the agent fixed the bug in every run and left the page that called the bug the intended behavior. One of its replies also came without the BRIEF banner. With the rule, six of the seven commits also corrected the page.
+- **The miss.** The BRIEF of that run never named the page, so the commit left it as it was. The text that shipped asks for the page in the BRIEF.
+- **What it does not say.** One small bug, one stale page, and only the Fast Lane. Three runs are too few to tell the two texts apart. The other two steps of the rule, preparing work up to the approval and bringing alternatives, are not measured.
+- **Cost, list price.** 1.34 USD for fifteen runs.

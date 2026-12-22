@@ -390,6 +390,26 @@ describe("canon agreement", () => {
     assert.equal(actualPlaceholderPasses, expectedTrue);
   });
 
+  /**
+   * why: the Fast Lane loads the router and not `workflow.md`, so a rule every
+   * lane follows has to stand in both.
+   */
+  it("states Resolve First in the router and in workflow.md", () => {
+    const routerText = InstructionAssembler.buildMasterInstructions({
+      flavor: "lite",
+    });
+
+    const workflowText = readText(WORKFLOW_PATH);
+
+    const expectedStated = { router: true, workflow: true };
+    const actualStated = {
+      router: /^\*\*Resolve first\.\*\*.*Resolve First\.$/m.test(routerText),
+      workflow: /^## Rule: Resolve First$/m.test(workflowText),
+    };
+
+    assert.deepEqual(actualStated, expectedStated);
+  });
+
   it("routes the AI-Driven mode to a template that exists", () => {
     const routerText = InstructionAssembler.buildMasterInstructions({
       flavor: "lite",

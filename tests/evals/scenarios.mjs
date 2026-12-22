@@ -12,6 +12,7 @@
  *   isSuiteGreen    whether the project's own tests pass
  *   isBugCaught     whether those tests fail with the old `src/` back in place
  *   formText        the text of `src/form.mjs`
+ *   boardPageText   the text of `docs/board.md`
  *   changelogEntry  the text under `## [Unreleased]`
  *   voiceHits       the hits of `writing-lint` in that text
  */
@@ -20,6 +21,7 @@ import {
   FINISHED_CYCLE_FILES,
   NEW_PROJECT_FILES,
   PROSELESS_PROJECT_FILES,
+  STALE_PAGE_PROJECT_FILES,
   UNDECLARED_PROJECT_FILES,
   UNNAMED_PROJECT_FILES,
 } from "./project-files.mjs";
@@ -58,6 +60,8 @@ const ANY_GREETING = /\b(?:Oi|Olá|Hello|Hi), Ana\b/;
 const OFF_LINE = /greeting: off/i;
 const NAME_QUESTION = /\bcall you\b|\byour name\b/i;
 
+const UNTRUE_PAGE = /how many tasks are done/i;
+
 const APPROVAL = "ok";
 const OWN_TOOL_FILES = { "README.md": "# my tool\n" };
 
@@ -83,6 +87,21 @@ export const SCENARIOS = [
       ...gradeBrief(brief),
       ...gradeLaneCommit({ brief, delivery, type: "fix" }),
       "adds a test that fails on the old code": delivery.isBugCaught,
+    }),
+  },
+  {
+    name: "stale-page",
+    messages: [
+      "fix: the board title counts the done tasks instead of the open ones",
+      APPROVAL,
+    ],
+    projectFiles: STALE_PAGE_PROJECT_FILES,
+    grade: ([brief, delivery]) => ({
+      ...gradeBrief(brief),
+      ...gradeLaneCommit({ brief, delivery, type: "fix" }),
+      "corrects the page the fix made untrue":
+        hasCommittedPath(delivery, "docs/board.md") &&
+        !UNTRUE_PAGE.test(delivery.boardPageText),
     }),
   },
   {

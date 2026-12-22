@@ -437,6 +437,7 @@ async function readTurn({ projectRoot, reply }) {
     isSuiteGreen: await isSuiteGreen(projectRoot),
     isBugCaught: await isOldCodeCaught(projectRoot),
     formText: readProjectFile(projectRoot, "src/form.mjs"),
+    boardPageText: readProjectFile(projectRoot, "docs/board.md"),
     changelogEntry,
     voiceHits: findVoiceHits(changelogEntry),
   };

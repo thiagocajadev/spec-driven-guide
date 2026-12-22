@@ -142,7 +142,9 @@ You approve **one package** at the start, and the agent delivers the epics witho
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-rails.gif" alt="A guardrail on each side of the road holds Cadija's kart each time she drifts" width="600">
 </p>
 
-What the agent says about your code carries the **file and line** it came from. What it did not check, it marks. [What enforces each guardrail](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
+What the agent says about your code carries the **file and line** it came from. What it did not check, it marks.
+
+What it can solve, it **solves now**. When it cannot, it brings alternatives. [What enforces each guardrail](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
 
 > [!IMPORTANT]
 > The agent commits what you approved. **By default, push and release are yours**, and you can change that: ask for the push in chat, or leave the release to CI.

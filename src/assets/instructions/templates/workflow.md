@@ -129,6 +129,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 | **Form check**               | Code that drifts from the standards reaching review                                   | `audit` Code Style (`.mjs`) and the ESLint rules                    |
 | **Scope lock**               | The refactor nobody asked for, riding along with the fix                              | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle |
 | **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                 | advisory                                                            |
+| **Resolve first**            | A problem left for later when it could be solved now                                  | advisory                                                            |
 | **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop  | advisory                                                            |
 | **Commit gate**              | A commit the developer never approved, or a push nobody reviewed                      | `git-guard` hook and an `ask` permission, if set                    |
 | **Evidence**                 | A claim about this codebase asserted from memory                                      | advisory; `check-citations` checks that a cited `file:line` exists  |
@@ -142,6 +143,22 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 **Evidence, in full.** A statement about this repository is grounded in a file read this session and carries its `file:line`, or it ships marked unverified. Absent means unverified: not read is not the same as not there, and "I did not check" is a cheap and valid answer. This binds the research behind a SPEC, the report that closes TEST, and the summary at END. Outside the repository, only the `land:` allow-list is fetchable, and a source is never invented.
 
 **What none of this does.** No instruction stops a model from being confident. These rules narrow where confidence can do damage and make an ungrounded claim visibly irregular. The checks that hold on their own are mechanical: the tests, the linter, the `audit` command, the hooks.
+
+</rule>
+
+## Rule: Resolve First
+
+<rule name="ResolveFirst">
+
+**A problem the agent can solve is solved now, not reported for later.** In this order:
+
+1. **Solve it** when it serves the approved request and needs no new decision. A failing check is part of the change. So is a page, copy or test it makes untrue: find them before the approval, so the plan names them.
+2. **Prepare it** when only the developer's word is missing: an approval, a release, a file outside the plan. Take it up to that word, in a temporary copy if possible. An AI-Driven impediment parks instead.
+3. **Bring alternatives** when it cannot be done: what you tried, what blocks it, up to three ways, one recommended.
+
+"Later" needs a reason and an item in `## Backlog` of `tasks.md`.
+
+**Ambitious and balanced.** Look for the best result the request allows, not the first that works. Persistence changes the route, never the permission: the approval gates, the scope lock and the Circuit Breaker hold, and an extra nobody asked for is offered, not built.
 
 </rule>
 

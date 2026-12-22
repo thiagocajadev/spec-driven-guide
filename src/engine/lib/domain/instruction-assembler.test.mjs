@@ -980,8 +980,13 @@ describe("InstructionAssembler", () => {
      * why: raised from 5320 by the Cadija-greets run (2026-12-20), with the
      * developer's approval by name. Session Start step 5 runs the greeting,
      * which comes before the first reply: 5420, a round ten already.
+     *
+     * why: raised from 5420 by the resolve-first run (2026-12-21), with the
+     * developer's approval by name. The Fast Lane loads the router and not
+     * `workflow.md`, so the rule stands here too: 5673, rounded to the next
+     * ten.
      */
-    const TOKEN_BUDGET_BYTES = 5420;
+    const TOKEN_BUDGET_BYTES = 5680;
 
     it(`should stay under ${TOKEN_BUDGET_BYTES} bytes`, () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);

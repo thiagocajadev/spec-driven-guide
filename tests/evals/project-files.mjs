@@ -124,6 +124,16 @@ export const PROJECT_FILES = {
   ".ai/backlog/session.md": NAMED_SESSION,
 };
 
+/**
+ * why: the page states the bug as the intended behavior, and no request names
+ * it, so only an agent that looks for what its fix makes untrue corrects it.
+ */
+export const STALE_PAGE_PROJECT_FILES = {
+  ...PROJECT_FILES,
+  "docs/board.md":
+    "# The board\n\nThe title shows how many tasks are done. The list below it shows every task.\n",
+};
+
 const UNDECLARED_LANGUAGE =
   "language: [undeclared]. What people read follows it: docs, changelog entries, screen text and commit descriptions. Code, names, comments, tests, commit types and changelog section names stay in English.";
 

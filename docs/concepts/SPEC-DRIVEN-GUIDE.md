@@ -265,6 +265,7 @@ Most guardrails are advisory, text the model reads and follows. The rest have a 
 | **Form check**               | Code that drifts from the standards reaching review                                  | `audit` Code Style (`.mjs` under src/) and the ESLint rules         |
 | **Scope lock**               | The refactor nobody asked for, riding along with the fix                             | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle |
 | **Blocker surface**          | A workaround invented in silence                                                     | advisory                                                            |
+| **Resolve first**            | A problem left for later when it could be solved now                                 | advisory                                                            |
 | **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop | advisory                                                            |
 | **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | `git-guard` hook and an `ask` permission, if set                    |
 | **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read      | advisory; `check-citations` checks that a cited `file:line` exists  |
@@ -274,5 +275,11 @@ Most guardrails are advisory, text the model reads and follows. The rest have a 
 The recipe for the rest is in [`tooling/README.md`](../../src/assets/tooling/README.md), installed as `.ai/kit/tooling/README.md`.
 
 **Evidence**: a statement about the repository comes from a file read this session and carries its `file:line`, or it ships marked unverified. "I did not check" is a valid answer.
+
+**Resolve first**: what the agent can solve inside the approved work, it solves now, and a page the change made untrue is part of the change.
+
+- When only your word is missing, it leaves everything ready for your yes.
+- When it cannot be done, it says what it tried and what blocks it, and brings up to three ways forward with the one it recommends.
+- The approvals, the scope and the Circuit Breaker still hold. An extra you did not ask for is offered, not built.
 
 **What none of this does.** No instruction stops a model from being confident. The checks that hold on their own are mechanical: the tests, the linter, the `audit` command and the hooks.

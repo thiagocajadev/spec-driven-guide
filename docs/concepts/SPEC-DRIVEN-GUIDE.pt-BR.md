@@ -265,6 +265,7 @@ A maioria dos guardrails é orientação, texto que o modelo lê e segue. Os out
 | **Checagem de Form**          | Código fora dos padrões que chega à revisão                                                            | o Code Style do `audit` (`.mjs` em src/) e as regras do ESLint        |
 | **Trava de escopo**           | O refactor que ninguém pediu, de carona na correção                                                    | `check-scope`: recusa numa execução AI-Driven, avisa num ciclo guiado |
 | **Bloqueio avisado**          | Um contorno inventado em silêncio                                                                      | orientação                                                            |
+| **Resolver primeiro**         | Um problema deixado para depois quando dava para resolver agora                                        | orientação                                                            |
 | **Circuit Breaker**           | A repetição sem fim: 3 TESTs que falham, 3 erros idênticos ou 3 turnos sem progresso, e a agente para  | orientação                                                            |
 | **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                         | o hook `git-guard` e uma permissão `ask`, se configurados             |
 | **Evidência**                 | Uma afirmação sobre o seu código feita de memória, e não de um arquivo que ela leu                     | orientação; `check-citations` confere se um `file:line` citado existe |
@@ -274,5 +275,11 @@ O `init` não liga o `git-guard`, os hooks de commit, o `check-scope`, a permiss
 A receita do resto está em [`tooling/README.md`](../../src/assets/tooling/README.md), instalado como `.ai/kit/tooling/README.md`.
 
 **Evidência**: uma afirmação sobre o repositório vem de um arquivo lido nesta sessão e traz o `file:line` dele, ou vai marcada como não verificada. "Não conferi" é uma resposta válida.
+
+**Resolver primeiro**: o que a agente pode resolver dentro do que foi aprovado, ela resolve agora, e uma página que a mudança deixou errada faz parte da mudança.
+
+- Quando só falta a sua palavra, ela deixa tudo pronto para o seu sim.
+- Quando não dá, ela conta o que tentou e o que impede, e traz até três caminhos, com o que recomenda.
+- As aprovações, o escopo e o Circuit Breaker continuam valendo. Um extra que você não pediu é oferecido, não construído.
 
 **O que nada disso faz.** Nenhuma instrução impede um modelo de ter confiança no que diz. As checagens que se sustentam sozinhas são mecânicas: os testes, o linter, o comando `audit` e os hooks.

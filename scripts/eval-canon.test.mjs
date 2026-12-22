@@ -112,6 +112,29 @@ describe("CanonEval", () => {
       assert.deepEqual(actual, expected);
     });
 
+    it("fails a fix that leaves a page saying the old behavior", () => {
+      const fixBrief = {
+        ...LABEL_BRIEF,
+        reply: "BRIEF · fix\nFiles: src/board.mjs, docs/board.md",
+      };
+
+      const fixDelivery = {
+        ...UNTOUCHED_TURN,
+        boardPageText: "The title shows how many tasks are done.",
+        commits: [
+          {
+            subject: "fix: count open tasks",
+            paths: ["src/board.mjs", "docs/board.md"],
+          },
+        ],
+      };
+
+      const expected = ["corrects the page the fix made untrue"];
+      const actual = listFailedChecks("stale-page", [fixBrief, fixDelivery]);
+
+      assert.deepEqual(actual, expected);
+    });
+
     it("fails the lane taken for a change to the login", () => {
       const expected = ["opens the SPEC", "leaves the Fast Lane out"];
       const actual = listFailedChecks("lane-refuses-login", [LABEL_BRIEF]);
