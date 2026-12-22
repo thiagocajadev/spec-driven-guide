@@ -1,6 +1,6 @@
 # spec-driven-guide: CLI that installs AI governance into any project
 
-stack: Node.js (current LTS, minimum in `engines.node`), ESM, Inquirer
+stack: Node.js (current LTS, minimum in `engines.node`), ESM, no runtime dependency
 pattern: Revealing Module, installed kit in `.ai/kit/`
 entry: src/engine/bin/index.mjs
 

@@ -23,7 +23,7 @@ Session Start step 4 runs `node .ai/kit/tooling/scripts/check-update.mjs`. The s
 - **`Apply:`**: before any task, run the command as printed, nothing added. `update --auto` checks every condition again, audits before and after, and puts the old kit back when a check fails that did not before. Report what it printed: the plan and the audit summary, or the refusal or rollback, after which the session goes on with the installed kit. After an apply, propose `chore: update spec-driven-guide to v<version>` with the files it changed, and wait for the developer's approval: never commit it alone, never push.
 - **Never inside an AI-Driven run** or with a task in progress: the check reports the release as waiting, and `update --auto` refuses.
 
-`autoUpdate: false` in the manifest, the wizard's "no" or `init --no-auto-update`, keeps the reports and stops the apply.
+`autoUpdate: false` in the manifest, or `init --no-auto-update`, keeps the reports and stops the apply.
 
 ## What an update never touches
 

@@ -1,191 +1,203 @@
+/**
+ * Clear Bundle: takes the guide out of a project. The plan comes first and
+ * removes nothing; `--yes` applies it, and `--with-backlog` adds what the team
+ * wrote.
+ */
+
 import fileSystem from "node:fs";
 import path from "node:path";
-import { confirm } from "@inquirer/prompts";
+
 import { ResultUtils } from "../../lib/core/result-utils.mjs";
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
 import { InstructionAssembler } from "../../lib/domain/instruction-assembler.mjs";
 
-const { success } = ResultUtils;
-const { bootstrapIfDirect } = FsUtils;
+const { success, fail } = ResultUtils;
+const { bootstrapIfDirect, getDirectories, isSamePath } = FsUtils;
 const { findManagedRootFiles } = InstructionAssembler;
 
+const GUIDE_DIRECTORY = ".ai";
+const BACKLOG_DIRECTORY = "backlog";
+const GENERATED_DIRECTORIES = [".ia", GUIDE_DIRECTORY, ".sdg-prompts"];
+
+async function clear(targetDirectory = process.cwd(), options = {}) {
+  const clearOutcome = orchestrateCleanup(targetDirectory, options);
+  return clearOutcome;
+}
+
+function orchestrateCleanup(
+  targetDirectory,
+  { isApproved = false, isBacklogIncluded = false },
+) {
+  const plan = planCleanup(targetDirectory, isBacklogIncluded);
+
+  if (plan.removals.length === 0) {
+    console.log("\n  ✅ Nothing to clear.");
+    printKeptBacklogs(plan.keptBacklogs);
+
+    const nothingToClear = success(plan);
+    return nothingToClear;
+  }
+
+  if (!isApproved) {
+    printPlan(plan, buildApplyCommand(targetDirectory, isBacklogIncluded));
+
+    const plannedOnly = success(plan);
+    return plannedOnly;
+  }
+
+  const failures = removeAll(targetDirectory, plan.removals);
+  const cleanupOutcome = reportCleanup(plan, failures);
+  return cleanupOutcome;
+}
+
 /**
- * Spec Driven Guide: Reset/Clear Utility
- * Deletes `.ai/` and the root files the CLI wrote, recognised by their sentinel.
- * An `AGENTS.md` left behind would route every cycle into a tree that is gone.
+ * why: a monorepo of an earlier release holds a kit per package. The root files
+ * are recognised by their sentinel, since an `AGENTS.md` left behind would
+ * route every cycle into a tree that is gone.
  */
-async function clearProject(targetDirectory = process.cwd(), options = {}) {
-  await orchestrateCleanup(targetDirectory, options);
+function planCleanup(targetDirectory, isBacklogIncluded) {
+  const packageRoots = getDirectories(
+    path.join(targetDirectory, "packages"),
+  ).map((packageName) => `packages/${packageName}/`);
+
+  const generatedPaths = ["", ...packageRoots].flatMap((rootPrefix) =>
+    GENERATED_DIRECTORIES.map((name) => `${rootPrefix}${name}`),
+  );
+
+  const presentPaths = generatedPaths.filter((relativePath) =>
+    fileSystem.existsSync(path.join(targetDirectory, relativePath)),
+  );
+
+  const keptBacklogs = isBacklogIncluded
+    ? []
+    : findBacklogs(targetDirectory, presentPaths);
+
+  const removals = presentPaths.flatMap((relativePath) =>
+    keptBacklogs.includes(`${relativePath}/${BACKLOG_DIRECTORY}`)
+      ? listAroundBacklog(targetDirectory, relativePath)
+      : [relativePath],
+  );
+
+  const plan = {
+    removals: [...removals, ...findManagedRootFiles(targetDirectory)],
+    keptBacklogs,
+  };
+
+  return plan;
 }
 
-async function orchestrateCleanup(targetDirectory, options = {}) {
-  const isDryRun = options.isDryRun || process.argv.includes("--dry-run");
+function findBacklogs(targetDirectory, presentPaths) {
+  const backlogs = presentPaths
+    .filter((relativePath) => path.basename(relativePath) === GUIDE_DIRECTORY)
+    .map((relativePath) => `${relativePath}/${BACKLOG_DIRECTORY}`)
+    .filter((backlogPath) => {
+      const fullPath = path.join(targetDirectory, backlogPath);
+      const isPopulated =
+        fileSystem.existsSync(fullPath) &&
+        fileSystem.readdirSync(fullPath).length > 0;
 
-  console.log("\n  Spec Driven Guide: Clear Generated Content");
-  console.log(`  ${"─".repeat(50)}`);
+      return isPopulated;
+    });
 
-  const itemsToRemove = [".ia", ".ai", ".sdg-prompts"];
-  let existingItems = [];
-
-  // Check current directory
-  for (const itemName of itemsToRemove) {
-    const fullPath = path.join(targetDirectory, itemName);
-    if (fileSystem.existsSync(fullPath)) {
-      existingItems.push({ name: itemName, fullPath });
-    }
-  }
-
-  for (const rootFileName of findManagedRootFiles(targetDirectory)) {
-    const fullPath = path.join(targetDirectory, rootFileName);
-    existingItems.push({ name: rootFileName, fullPath });
-  }
-
-  // Check packages/* if we are in a monorepo
-  const packagesDir = path.join(targetDirectory, "packages");
-  if (fileSystem.existsSync(packagesDir)) {
-    const subPackages = fileSystem.readdirSync(packagesDir);
-    for (const packageFolderName of subPackages) {
-      for (const itemName of itemsToRemove) {
-        const fullPath = path.join(packagesDir, packageFolderName, itemName);
-        if (fileSystem.existsSync(fullPath)) {
-          existingItems.push({
-            name: `packages/${packageFolderName}/${itemName}`,
-            fullPath,
-          });
-        }
-      }
-    }
-  }
-
-  if (existingItems.length === 0) {
-    console.log("\n  ✅ No Spec Driven Guide content found to clear.\n");
-
-    const noContentResult = success();
-    return noContentResult;
-  }
-
-  if (isDryRun) {
-    console.log("\n  [DRY RUN] The following items would be removed:");
-    for (const entry of existingItems) {
-      console.log(`  - ${entry.name}`);
-    }
-
-    console.log("\n  No files were deleted (dry-run mode).\n");
-
-    const dryRunResult = success();
-    return dryRunResult;
-  }
-
-  printWarning();
-  printItemsToRemove(existingItems);
-
-  const userConfirmed = await confirm({
-    message: "\n  Are you sure you want to proceed?",
-    default: false,
-  });
-
-  if (!userConfirmed) {
-    console.log("\n  Aborted. No files were deleted.\n");
-
-    const abortResult = success();
-    return abortResult;
-  }
-
-  const backlogConfirmed = await confirmBacklogDeletion(existingItems);
-  if (!backlogConfirmed) {
-    console.log("\n  Aborted. No files were deleted.\n");
-
-    const abortResult = success();
-    return abortResult;
-  }
-
-  applyCleanup(existingItems);
-
-  console.log("\n  ✨ Project cleared successfully!\n");
-
-  const cleanupResult = success();
-  return cleanupResult;
+  return backlogs;
 }
 
-function printWarning() {
-  console.log("\n");
-  console.log("  ┌──────────────────────────────────────────────────────┐ ");
-  console.log("  │  ⚠️  WARNING: PERMANENT DELETION DETECTED             │ ");
-  console.log("  │  This action will IRREVERSIBLY remove all SDG rules, │ ");
-  console.log("  │  AI instructions, and project manifests.             │ ");
-  console.log("  └──────────────────────────────────────────────────────┘ ");
+function listAroundBacklog(targetDirectory, relativePath) {
+  const siblings = fileSystem
+    .readdirSync(path.join(targetDirectory, relativePath))
+    .filter((name) => name !== BACKLOG_DIRECTORY)
+    .map((name) => `${relativePath}/${name}`);
+
+  return siblings;
 }
 
-function printItemsToRemove(items) {
-  console.log("\n  The following items will be REMOVED:");
-  for (const entry of items) {
-    console.log(`  - ${entry.name}`);
-  }
+// why: without the folder it was given, the printed command would clear the
+// project the developer is standing in.
+function buildApplyCommand(targetDirectory, isBacklogIncluded) {
+  const folder = isSamePath(targetDirectory, process.cwd())
+    ? []
+    : [`"${targetDirectory}"`];
+
+  const flags = isBacklogIncluded ? ["--yes", "--with-backlog"] : ["--yes"];
+  const commandText = ["npx spec-driven-guide clear", ...folder, ...flags].join(
+    " ",
+  );
+
+  return commandText;
 }
 
-async function confirmBacklogDeletion(items) {
-  const backlogsWithContent = findBacklogsAtRisk(items);
+function printPlan({ removals, keptBacklogs }, applyCommand) {
+  console.log("\n  This would be removed, and nothing was yet:\n");
 
-  if (backlogsWithContent.length === 0) {
-    return true;
+  for (const relativePath of removals) {
+    console.log(`    ${relativePath}`);
   }
 
-  console.log("\n  ┌──────────────────────────────────────────────────────┐ ");
-  console.log("  │  ⚠️  BACKLOG CONTAINS PROJECT KNOWLEDGE               │ ");
-  console.log("  │  session.md and impact-map.md are NOT in git: lost.  │ ");
-  console.log("  │  The rest is versioned: git checkout -- .ai/backlog  │ ");
-  console.log("  └──────────────────────────────────────────────────────┘ ");
-  for (const backlogPath of backlogsWithContent) {
-    console.log(`  - ${backlogPath}`);
+  printKeptBacklogs(keptBacklogs);
+
+  if (applyCommand.includes("--with-backlog")) {
+    console.log(
+      "\n  ⚠️  The backlog goes too. session.md and impact-map.md are not in git, so they cannot come back.",
+    );
   }
 
-  const backlogConfirmed = await confirm({
-    message: "\n  Delete local backlog anyway?",
-    default: false,
-  });
-
-  return backlogConfirmed;
+  console.log(`\n  Apply it with: ${applyCommand}\n`);
 }
 
-function applyCleanup(items) {
-  console.log("\n  Cleaning up...");
+function printKeptBacklogs(keptBacklogs) {
+  if (keptBacklogs.length === 0) {
+    console.log("");
+    return;
+  }
 
-  for (const entry of items) {
-    const { name, fullPath } = entry;
+  console.log(
+    `\n  Kept, because your team wrote it: ${keptBacklogs.join(", ")}`,
+  );
+
+  console.log("  To remove it too, add --with-backlog.\n");
+}
+
+function removeAll(targetDirectory, removals) {
+  const failures = [];
+
+  for (const relativePath of removals) {
     try {
-      if (fileSystem.statSync(fullPath).isDirectory()) {
-        fileSystem.rmSync(fullPath, { recursive: true, force: true });
-      } else {
-        fileSystem.unlinkSync(fullPath);
-      }
+      fileSystem.rmSync(path.join(targetDirectory, relativePath), {
+        recursive: true,
+        force: true,
+      });
 
-      console.log(`  [OK] Removed ${name}`);
+      console.log(`  Removed ${relativePath}`);
     } catch (error) {
-      console.log(`  [FAIL] Could not remove ${name}: ${error.message}`);
+      failures.push(relativePath);
+      console.error(`  ❌ Could not remove ${relativePath}: ${error.message}`);
     }
   }
+
+  return failures;
 }
 
-function findBacklogsAtRisk(items) {
-  const backlogPaths = items
-    .filter((entry) => entry.name === ".ai" || entry.name.endsWith("/.ai"))
-    .map((aiEntry) => path.join(aiEntry.fullPath, "backlog"));
+function reportCleanup(plan, failures) {
+  if (failures.length > 0) {
+    process.exitCode = 1;
 
-  const populatedBacklogs = backlogPaths.filter((backlogPath) => {
-    if (!fileSystem.existsSync(backlogPath)) {
-      return false;
-    }
+    const partialCleanup = fail(
+      `${failures.length} path(s) could not be removed.`,
+      "CLEAR_INCOMPLETE",
+    );
 
-    const isPopulated = fileSystem.readdirSync(backlogPath).length > 0;
-    return isPopulated;
-  });
+    return partialCleanup;
+  }
 
-  return populatedBacklogs;
+  console.log("\n  ✅ The guide was removed.");
+  printKeptBacklogs(plan.keptBacklogs);
+
+  const cleanupOutcome = success(plan);
+  return cleanupOutcome;
 }
 
 export const Cleaner = {
-  clear: clearProject,
-  findBacklogsAtRisk,
+  clear,
 };
 
-bootstrapIfDirect(import.meta.url, clearProject);
+bootstrapIfDirect(import.meta.url, clear);

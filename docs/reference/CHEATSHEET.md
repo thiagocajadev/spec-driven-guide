@@ -8,33 +8,26 @@ Every CLI command and agent trigger, for whoever needs the exact syntax. New to 
 
 The CLI needs a current **Node.js LTS**. The minimum is `engines.node` in `package.json`, the line it is built and tested on.
 
-The command opens this menu:
-
-<p align="left">
-  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/sdg-menu.svg" alt="The spec-driven-guide menu in a terminal: install the guide, settings, exit" width="600" height="330">
-</p>
-
-The wizard asks for a flavor, whether the kit may update itself and what the agent should call you. The name stays on your machine, and Enter uses the one from Git.
+The install asks nothing. [`land:`](#stack-declaration-land) proposes the flavor from what it finds in the project, and the agent asks what to call you. The name stays on your machine.
 
 ```bash
-# Interactive wizard: walks you through the flavor, the updates and your name
+# Install in a project that has no guide; anywhere else it writes nothing and says why
 npx spec-driven-guide
 
-# Zero-prompt install (lite flavor + stack.md placeholder)
-npx spec-driven-guide init --quick
+# Name every file it would create, change or remove, and write nothing
+npx spec-driven-guide init --dry-run
 
-# Non-interactive, naming the flavor
+# Pick the flavor yourself
 npx spec-driven-guide init --flavor vertical-slice
 
-# Preview the main steps and write nothing; of the files at the root, it names only AGENTS.md
-npx spec-driven-guide init --flavor mvc --dry-run
-
 # Skip scripts/bump.mjs and the bump script in package.json
-npx spec-driven-guide init --quick --no-bump
+npx spec-driven-guide init --no-bump
 
 # Keep the update reports, never let the kit apply a release on its own
-npx spec-driven-guide init --quick --no-auto-update
+npx spec-driven-guide init --no-auto-update
 ```
+
+`init` installs again over a kit that is there, with the choices the last install recorded. `init --quick` does the same: it is the name from when the install had a menu.
 
 Install at the root of each repository, not over a folder of several projects: many agents also read an `AGENTS.md` from parent folders, which mixes the routers. `audit` warns when it finds one.
 
@@ -82,11 +75,9 @@ Enrichment is optional. The agent may only fetch it from the official sources li
 
 ## Maintenance Commands
 
-`npx spec-driven-guide` opens a menu. Its **Settings** entry offers the governance audit, an update that re-applies the saved choices, and a clear of the generated files. The same actions from the command line:
+No command asks a question. The ones that replace or remove files print a plan, and `--yes` applies it. A command that refuses exits 1.
 
 ```bash
-npx spec-driven-guide review     # Compare the installed instructions with this release, then offer to install it:
-                                 # choose Exit to write nothing, since the other choice crosses a major too
 npx spec-driven-guide@<pin> restore   # Repair .ai/kit/ to the release the manifest pins, when audit flags a change
 npx spec-driven-guide audit      # Run the governance audit; exits non-zero on any gap, never on a warning (⚠️)
 npx spec-driven-guide audit --skip-hygiene  # Same, without lint and tests (when the caller already ran them)
@@ -95,6 +86,7 @@ npx spec-driven-guide audit --require kit,router  # Fails when a named check ski
 npx spec-driven-guide update     # Print the update plan and write nothing: the installed and the new version,
                                  # the CHANGELOG sections between them, the kit files applying removes, and
                                  # the migration guide of each major it crosses
+npx spec-driven-guide review     # The same plan, under an older name
 npx spec-driven-guide update --yes  # Apply that plan with the manifest's selections, then run the audit;
                                  # exits 1 only on a check the update broke, and lists older gaps apart
 npx spec-driven-guide@<version> update --auto  # Apply a patch or minor on its own: refuses unless the policy allows it,
@@ -102,7 +94,9 @@ npx spec-driven-guide@<version> update --auto  # Apply a patch or minor on its o
 npx spec-driven-guide hooks      # Print the plan to wire git-guard and the commit hooks, and write nothing
 npx spec-driven-guide hooks --yes  # Write it; what the project already has stays
 npx spec-driven-guide narrative  # Check the code style of this package's own .mjs files
-npx spec-driven-guide clear      # Remove .ai/, your backlog included, and the router (AGENTS.md or AGENTS.sdg.md)
+npx spec-driven-guide clear      # List what the guide wrote and remove nothing
+npx spec-driven-guide clear --yes  # Remove it, and keep .ai/backlog/, which your team wrote
+npx spec-driven-guide clear --yes --with-backlog  # Remove the backlog too; session.md and impact-map.md are not in git
 ```
 
 **What the audit checks**:
@@ -168,7 +162,7 @@ At every session start the agent runs `node .ai/kit/tooling/scripts/check-update
 - A patch or minor release past its cooldown prints an `Apply:` line. The agent runs it between cycles, with the installed files committed, and proposes a `chore:` commit for your approval.
 - `update --auto` audits before and after, and puts the old kit back if a check fails that did not fail before.
 - Every other newer release is reported with the reason it waits.
-- To keep the reports and stop the apply, answer no in the wizard or pass `--no-auto-update`. In an installed project, set `"autoUpdate": false` under `selections` in `.ai/.sdg-manifest.json`.
+- To keep the reports and stop the apply, install with `--no-auto-update`. In an installed project, set `"autoUpdate": false` under `selections` in `.ai/.sdg-manifest.json`.
 - `SDG_AUTO_UPDATE=off` turns the check off, and `CI` skips it.
 
 </details>

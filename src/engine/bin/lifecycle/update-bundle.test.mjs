@@ -428,7 +428,7 @@ describe(
 
         const unexpectedMentions = [
           "Reproduce that tree",
-          "Quick setup",
+          "Installing instruction set",
           "New here?",
         ];
 

@@ -81,7 +81,13 @@ O **BRIEF** junta SPEC e PLAN, o **MAKE** junta CODE e TEST, e o **END** entrega
 
 **Você precisa** do **Node.js LTS** atual e de um agente que leia `AGENTS.md`, como Claude Code ou Codex. [Agentes confirmados](reference/HARNESSES.md)
 
-**No seu projeto**, rode `npx spec-driven-guide`. Um agente pode rodar `npx spec-driven-guide init --quick`, que não faz perguntas. [Flags de instalação](reference/CHEATSHEET.md#quick-setup)
+**Peça à sua agente**, no chat do projeto:
+
+```text
+Rode npx spec-driven-guide aqui, depois leia o AGENTS.md e siga.
+```
+
+**Ou rode você.** O comando não faz perguntas, e `init --dry-run` mostra antes cada arquivo. [Opções de instalação](reference/CHEATSHEET.md#quick-setup)
 
 **No Claude Code**, um plugin faz isso em todo projeto novo:
 
@@ -90,7 +96,7 @@ claude plugin marketplace add thiagocajadev/spec-driven-guide
 claude plugin install spec-driven-guide@spec-driven-guide
 ```
 
-Um projeto novo recebe o guia no primeiro pedido para construir algo, e os outros, quando você pedir.
+Um projeto novo recebe o guia no primeiro pedido, e os outros, quando você pedir.
 
 ## Conheça a Cadija
 
@@ -99,6 +105,16 @@ Um projeto novo recebe o guia no primeiro pedido para construir algo, e os outro
 </p>
 
 Em um projeto novo, a **Cadija** assume como agente "secreta". Ela chama você pelo nome, mostra o plano e espera o seu sim antes de mexer no código.
+
+O que dá, ela resolve agora; o resto traz com alternativas. Este pedido nem citava a página:
+
+```text
+Você     fix: o título do quadro conta as tarefas feitas, não as abertas
+Cadija   BRIEF   o filtro, e a página que descreve o bug            ⏸  você aprova
+Cadija   END     um commit, só com os arquivos que ela citou
+```
+
+[Como foi medido](reference/CANON-EVAL.md#the-agent-solves-now-what-it-can)
 
 O disfarce é só no chat: código, commits e documentação não levam o nome dela. Se você perguntar quem ela é, ela conta que é uma IA e qual é o modelo.
 
@@ -117,17 +133,6 @@ Escreva no chat da agente, **com as suas palavras**. Ela conta como entendeu e p
 
 `spec <pedido>` segue a Spec Lane, e `brief <pedido>`, a Fast Lane, salvo mudança crítica. Prefixos como `fix:` e `land: <sua visão>` dispensam a dedução. [Todos os gatilhos](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
-<details>
-<summary><strong>Conceitos fundamentais</strong></summary>
-
-| Conceito    | O que é                        |
-| :---------- | :----------------------------- |
-| **Ciclo**   | Uma unidade de trabalho        |
-| **Fase**    | SPEC, PLAN, CODE, TEST ou END  |
-| **Harness** | A ferramenta que roda a agente |
-
-</details>
-
 ## Modo AI-Driven
 
 <p align="center">
@@ -142,9 +147,7 @@ Você aprova **um pacote** no começo, e a agente entrega os épicos sem parar. 
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-rails.gif" alt="Um guardrail de cada lado da pista segura o kart da Cadija quando ela desvia" width="600">
 </p>
 
-O que a agente afirma sobre o código traz **arquivo e linha**. O que não conferiu, ela marca.
-
-O que dá para resolver, ela **resolve agora**. Quando não dá, traz alternativas. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
+O que a agente afirma sobre o código traz **arquivo e linha**. O que não conferiu, ela marca. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
 
 > [!IMPORTANT]
 > A agente faz o commit do que você aprovou. **Por padrão, push e release são seus**, e você pode mudar: peça o push no chat, ou deixe a release com o CI.
@@ -188,7 +191,7 @@ npx spec-driven-guide audit
 
 ## Faça o seu
 
-Faça um fork, revise as regras e adapte à sua equipe.
+Faça um fork e adapte à sua equipe.
 
 O código e o guia usam a [licença ISC](../LICENSE). Os personagens têm [termos próprios](../CHARACTERS.md).
 

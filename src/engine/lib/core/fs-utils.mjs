@@ -65,16 +65,25 @@ function bootstrapIfDirect(importMetaUrl, entryFunction) {
     const result = entryFunction();
     if (result && typeof result.catch === "function") {
       result.catch((error) => {
-        if (error.name === "ExitPromptError") {
-          console.log("\n\n  Aborted.\n");
-          process.exit(0);
-        }
-
-        console.error(error);
+        console.error(describeFailure(error));
         process.exit(1);
       });
     }
   }
+}
+
+/**
+ * why: a file the system would not write is the reader's to solve, and a stack
+ * of this package buries its name. Any other error is a defect here, so the
+ * stack stays for the report.
+ */
+function describeFailure(error) {
+  const isSystemError = Boolean(error.syscall && error.path);
+  const description = isSystemError
+    ? `\n  ❌ Could not finish: ${error.message}\n      Solve that and run the command again. It is safe to repeat.\n`
+    : error.stack;
+
+  return description;
 }
 
 function detectIndentation(content) {
@@ -136,9 +145,7 @@ const CLI_PACKAGE_ROOT = path.resolve(
 
 function isMaintainerMode() {
   const projectRoot = process.cwd();
-  const isCliCheckout =
-    normalizeForComparison(resolveRealPath(projectRoot)) ===
-    normalizeForComparison(resolveRealPath(CLI_PACKAGE_ROOT));
+  const isCliCheckout = isSamePath(projectRoot, CLI_PACKAGE_ROOT);
 
   const pkg = safeReadJson(path.join(projectRoot, "package.json"));
   const assetsPath = path.join(projectRoot, "src", "assets", "instructions");
@@ -146,6 +153,16 @@ function isMaintainerMode() {
   const hasAssets = fileSystem.existsSync(assetsPath);
   const maintainerMode = isCliCheckout && isFrameworkPackage && hasAssets;
   return maintainerMode;
+}
+
+// why: a home folder reached by a link, or typed in another case on Windows, is
+// the same folder under another text.
+function isSamePath(firstPath, secondPath) {
+  const isSame =
+    normalizeForComparison(resolveRealPath(firstPath)) ===
+    normalizeForComparison(resolveRealPath(secondPath));
+
+  return isSame;
 }
 
 // why: Windows paths compare without case; elsewhere case is part of the name.
@@ -175,4 +192,5 @@ export const FsUtils = {
   writeJsonAtomic,
   safeReadJson,
   isMaintainerMode,
+  isSamePath,
 };

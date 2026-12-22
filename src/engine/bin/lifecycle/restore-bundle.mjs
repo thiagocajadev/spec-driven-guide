@@ -10,7 +10,7 @@ import { KitEmission } from "../../lib/domain/kit-emission.mjs";
 import { ResultUtils } from "../../lib/core/result-utils.mjs";
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
 
-const { loadManifest } = ManifestUtils;
+const { loadManifest, findManifestProblem } = ManifestUtils;
 const { verifyAgainstManifest } = KitEmission;
 const { success, fail } = ResultUtils;
 const { bootstrapIfDirect } = FsUtils;
@@ -20,6 +20,13 @@ const packageJson = require("../../../../package.json");
 
 async function restore(targetDirectory = process.cwd()) {
   const restoreOutcome = await orchestrateRestore(targetDirectory);
+
+  // why: a CI step reads only the status, and with 0 a refusal passes as a
+  // kit that was repaired.
+  if (restoreOutcome.isFailure) {
+    process.exitCode = 1;
+  }
+
   return restoreOutcome;
 }
 
@@ -34,7 +41,7 @@ async function orchestrateRestore(targetDirectory) {
   const manifest = loadManifest(targetDirectory);
 
   if (!manifest) {
-    const missingManifest = reportMissingManifest();
+    const missingManifest = refuseWithoutManifest(targetDirectory);
     return missingManifest;
   }
 
@@ -60,15 +67,14 @@ async function orchestrateRestore(targetDirectory) {
   return verificationResult;
 }
 
-function reportMissingManifest() {
-  console.log(
-    "\n  ❌ No manifest at .ai/.sdg-manifest.json, so there is nothing to restore.",
-  );
+function refuseWithoutManifest(targetDirectory) {
+  const { message, advice, code } = findManifestProblem(targetDirectory);
 
-  console.log("      Run `npx spec-driven-guide init` to install first.\n");
+  console.log(`\n  ❌ ${message}`);
+  console.log(`      ${advice}\n`);
 
-  const missingResult = fail("No manifest found.", "MANIFEST_MISSING");
-  return missingResult;
+  const refusal = fail(message, code);
+  return refusal;
 }
 
 /**

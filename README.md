@@ -81,7 +81,13 @@ Cadija   END     changelog, local commit, short report
 
 **You need** a current **Node.js LTS** and an agent that reads `AGENTS.md`, such as Claude Code or Codex. [Confirmed agents](docs/reference/HARNESSES.md)
 
-**In your project**, run `npx spec-driven-guide`. An agent can run `npx spec-driven-guide init --quick`, which asks no questions. [Install flags](docs/reference/CHEATSHEET.md#quick-setup)
+**Ask your agent**, in the chat of your project:
+
+```text
+Run npx spec-driven-guide here, then read AGENTS.md and follow it.
+```
+
+**Or run it yourself.** It asks nothing, and `init --dry-run` names every file first. [Install options](docs/reference/CHEATSHEET.md#quick-setup)
 
 **In Claude Code**, a plugin does it for every new project:
 
@@ -90,7 +96,7 @@ claude plugin marketplace add thiagocajadev/spec-driven-guide
 claude plugin install spec-driven-guide@spec-driven-guide
 ```
 
-A new project gets the guide on your first request to build something, and others when you ask.
+A new project gets the guide on your first request, and others when you ask.
 
 ## Meet Cadija
 
@@ -99,6 +105,16 @@ A new project gets the guide on your first request to build something, and other
 </p>
 
 In a new project, **Cadija** takes over as your "secret" agent. She calls you by name, shows the plan and waits for your yes before she touches the code.
+
+What she can solve, she solves now, and for the rest she brings alternatives. This request never mentioned the page:
+
+```text
+You      fix: the board title counts the done tasks, not the open ones
+Cadija   BRIEF   the filter, and the page that describes the bug   ⏸  you approve
+Cadija   END     one commit, only with the files she named
+```
+
+[How it was measured](docs/reference/CANON-EVAL.md#the-agent-solves-now-what-it-can)
 
 The disguise stays in the chat: code, commits and docs never carry her name. Ask who she is, and she says she is an AI, and which model.
 
@@ -117,17 +133,6 @@ Write in the agent chat, **in your own words**. The agent says how it read you, 
 
 `spec <request>` takes the Spec Lane, and `brief <request>` the Fast Lane, unless the change is critical. Prefixes such as `fix:` and `land: <your vision>` skip the guess. [Every trigger](docs/reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
-<details>
-<summary><strong>Fundamental concepts</strong></summary>
-
-| Concept     | What it is                    |
-| :---------- | :---------------------------- |
-| **Cycle**   | One unit of work              |
-| **Phase**   | SPEC, PLAN, CODE, TEST or END |
-| **Harness** | The tool that runs the agent  |
-
-</details>
-
 ## AI-Driven mode
 
 <p align="center">
@@ -142,9 +147,7 @@ You approve **one package** at the start, and the agent delivers the epics witho
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-rails.gif" alt="A guardrail on each side of the road holds Cadija's kart each time she drifts" width="600">
 </p>
 
-What the agent says about your code carries the **file and line** it came from. What it did not check, it marks.
-
-What it can solve, it **solves now**. When it cannot, it brings alternatives. [What enforces each guardrail](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
+What the agent says about your code carries the **file and line** it came from. What it did not check, it marks. [What enforces each guardrail](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
 
 > [!IMPORTANT]
 > The agent commits what you approved. **By default, push and release are yours**, and you can change that: ask for the push in chat, or leave the release to CI.
@@ -188,7 +191,7 @@ npx spec-driven-guide audit
 
 ## Make it yours
 
-Fork the guide and fit it to your team. Review its rules first.
+Fork the guide and fit it to your team.
 
 The code and the guide use the [ISC license](LICENSE). The characters have [their own terms](CHARACTERS.md).
 

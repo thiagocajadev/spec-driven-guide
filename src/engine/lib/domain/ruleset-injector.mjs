@@ -61,19 +61,6 @@ function injectRulesets(targetDirectory) {
   }
 }
 
-function collectOutputSummary() {
-  const directories = [
-    ".ai/kit/skills/",
-    ".ai/kit/instructions/flavors/",
-    ".ai/kit/instructions/competencies/",
-    ".ai/kit/instructions/templates/",
-    ".ai/kit/commands/",
-  ];
-
-  const summary = { directories };
-  return summary;
-}
-
 function injectCompetencies(projectAiInstructions) {
   if (!fileSystem.existsSync(SOURCE_COMPETENCIES)) {
     return;
@@ -96,5 +83,4 @@ function injectCompetencies(projectAiInstructions) {
 export const RulesetInjector = {
   prepareProjectStructure,
   injectRulesets,
-  collectOutputSummary,
 };

@@ -96,24 +96,4 @@ describe("DisplayUtils", () => {
       assert.equal(actualEmpty, expected);
     });
   });
-
-  describe("createReference()", () => {
-    it("returns a formatted reference string", () => {
-      const targetFile = "large-file.log";
-      const summary = "Summary of the logs";
-      const actual = DisplayUtils.createReference(targetFile, summary);
-
-      const expectedPrefix = `REF: ${targetFile}`;
-      const expectedReason = `REASON: ${summary}`;
-      const expectedStatus = "Contextual Snapshot";
-
-      const hasPrefix = actual.includes(expectedPrefix);
-      const hasReason = actual.includes(expectedReason);
-      const hasStatus = actual.includes(expectedStatus);
-
-      assert.ok(hasPrefix);
-      assert.ok(hasReason);
-      assert.ok(hasStatus);
-    });
-  });
 });

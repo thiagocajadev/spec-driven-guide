@@ -101,8 +101,7 @@ function computeHashes(
 /**
  * why: the manifest is committed and read on every machine of the team, so its
  * keys use `/` whatever the platform that wrote them. `path.join` here gave a
- * Windows install `skills\code-style.md`, which a macOS `review` then reported
- * as a file it had never seen.
+ * Windows install `skills\code-style.md`, a key no other platform finds.
  */
 function scanDir(directory, relativePrefix, hashes) {
   if (!fileSystem.existsSync(directory)) {
@@ -126,69 +125,38 @@ function scanDir(directory, relativePrefix, hashes) {
   }
 }
 
-function compareHashes(stored, current) {
-  const changed = [];
-  const unchanged = [];
-  const added = [];
-  const storedHashes = normalizeManifestKeys(stored);
-
-  for (const [relativeFilePath, currentHash] of Object.entries(current)) {
-    if (!(relativeFilePath in storedHashes)) {
-      added.push(relativeFilePath);
-    } else if (storedHashes[relativeFilePath] !== currentHash) {
-      changed.push(relativeFilePath);
-    } else {
-      unchanged.push(relativeFilePath);
-    }
-  }
-
-  const comparisonResult = { changed, unchanged, added };
-  return comparisonResult;
-}
-
-/**
- * why: a manifest written on Windows before the keys became POSIX still carries
- * backslashes, and it stays committed until the next install rewrites it.
- */
-function normalizeManifestKeys(contentHashes) {
-  const entries = Object.entries(contentHashes).map(([manifestKey, hash]) => [
-    manifestKey.replaceAll("\\", "/"),
-    hash,
-  ]);
-
-  const normalizedHashes = Object.fromEntries(entries);
-  return normalizedHashes;
-}
-
-function daysAgo(isoDate) {
-  const ms = Date.now() - new Date(isoDate).getTime();
-
-  const days = Math.floor(ms / (1000 * 60 * 60 * 24));
-
-  if (days < 0) {
-    const futureResult = "just now";
-    return futureResult;
-  }
-
-  if (days === 0) {
-    const todayResult = "today";
-    return todayResult;
-  }
-
-  if (days === 1) {
-    const yesterdayResult = "1 day ago";
-    return yesterdayResult;
-  }
-
-  const daysResult = `${days} days ago`;
-  return daysResult;
-}
-
 const MANIFEST_STATE = Object.freeze({
   loaded: "loaded",
   absent: "absent",
   unreadable: "unreadable",
 });
+
+/**
+ * why: a manifest that does not parse holds choices an install would replace
+ * with the defaults, and "no manifest, run init" sent the developer to do just
+ * that. Git still has the file, so the way out is to bring it back.
+ */
+function findManifestProblem(projectRoot) {
+  const { state } = inspectManifest(projectRoot);
+
+  const problems = {
+    [MANIFEST_STATE.loaded]: null,
+    [MANIFEST_STATE.absent]: {
+      code: "MANIFEST_MISSING",
+      message: "The guide is not installed here: no .ai/.sdg-manifest.json.",
+      advice: "Run `npx spec-driven-guide` to install it.",
+    },
+    [MANIFEST_STATE.unreadable]: {
+      code: "MANIFEST_UNREADABLE",
+      message: ".ai/.sdg-manifest.json does not parse, so nothing was written.",
+      advice:
+        "Bring it back with `git checkout -- .ai/.sdg-manifest.json`, or delete it to install with the defaults.",
+    },
+  };
+
+  const problem = problems[state];
+  return problem;
+}
 
 function loadManifest(projectRoot) {
   const { manifest } = inspectManifest(projectRoot);
@@ -234,9 +202,8 @@ export const ManifestUtils = {
   hashFile,
   hashFileAsLf,
   computeHashes,
-  compareHashes,
-  daysAgo,
   loadManifest,
+  findManifestProblem,
   inspectManifest,
   MANIFEST_STATE,
 };

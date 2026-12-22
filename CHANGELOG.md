@@ -12,9 +12,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The agent solves now what it can.** It used to report a problem and leave it for later. The Resolve First rule has it solve what the approved work allows, and prepare the rest up to your yes.
   - When something cannot be done, it says what blocks it and brings up to three ways forward.
   - The approvals, the scope and the stop at the third failure still hold.
+- **One command installs, and your agent takes it from there.** `npx spec-driven-guide` opened a menu and asked for a flavor, updates and your name. It now installs at once: `land:` proposes the flavor, and the agent asks your name.
+  - Run it again and it writes nothing: it says what is installed and what you can do.
+  - The package has no runtime dependency any more.
+- **`init --dry-run` names every file.** Of the files at the root it named only `AGENTS.md`. It now runs the real install in a scratch copy and lists what it would create, change or remove.
+
+### Changed
+
+- **`clear` removes only with `--yes`, and keeps your backlog.** It asked twice in the terminal, then deleted everything. It now lists what would go. `--with-backlog` takes the backlog too.
+- **`review` shows the update plan.** Its first choice reinstalled the kit, across a major version too, with no plan and no migration guide. It now writes nothing, as `update` does.
 
 ### Fixed
 
+- **A command that refuses exits 1.** `init --quick` took a flavor that does not exist and wrote a router that points nowhere, and `restore` refused with exit 0. **A CI step that ignored a refused `restore` now fails.**
+- **A manifest that does not parse is left alone.** An install replaced it with the defaults, and `update` said there was no install. Every command now stops and says how to bring it back from git.
+- **An option the CLI does not know is named.** `--flaver mvc` installed the default flavor with no word, and so did `--flavor=mvc`, which now works.
+- **A file the system will not write is named in one line.** The failure printed a stack of this package.
+- **A new `init` keeps `--no-bump`.** It forgot the choice and added the bump script on the next install.
 - **The quick reference and the project structure page are shorter.** Both explained the lifecycle and each file at length, again. They now keep the exact syntax and the facts, and link to the concept guide for the rest.
 - **The concept guide is shorter, in both languages.** It opened with a sample conversation the README already shows, and said some rules twice. Each phase, lane and guardrail now has one short explanation.
 - **The README is shorter, in both languages.** It carried a table of prefixes and a block about Cadija that the quick reference already has. One line now names the shortcuts, and a link opens the rest.

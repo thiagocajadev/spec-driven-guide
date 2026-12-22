@@ -137,7 +137,7 @@ describe("writing-lint.isScopedPath", () => {
   });
 
   it("rejects non-markdown files", () => {
-    const inputPath = "src/engine/lib/domain/wizard.mjs";
+    const inputPath = "src/engine/lib/domain/install-selections.mjs";
 
     const expectedIsRejected = true;
     const actualIsRejected = !isScopedPath(inputPath);

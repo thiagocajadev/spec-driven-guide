@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { CliParser } from "./cli-parser.mjs";
 
-const { parseCliArgs, validateInit } = CliParser;
+const { parseCliArgs } = CliParser;
 
 describe("CliParser", () => {
   describe("parseCliArgs()", () => {
@@ -122,6 +122,24 @@ describe("CliParser", () => {
       assert.deepEqual(actualAutos, expectedAutos);
     });
 
+    it("reads --no-bump as false and its absence as unstated", () => {
+      const inputs = [["init", "--no-bump"], ["init"]];
+
+      const expected = [false, null];
+      const actual = inputs.map((input) => parseCliArgs(input).bump);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("reads a flavor flag with no value as empty, apart from an absent one, and takes it with =", () => {
+      const inputs = [["init", "--flavor"], ["init"], ["init", "--flavor=mvc"]];
+
+      const expected = ["", null, "mvc"];
+      const actual = inputs.map((input) => parseCliArgs(input).flavor);
+
+      assert.deepEqual(actual, expected);
+    });
+
     it("reads --no-auto-update as false and its absence as unstated", () => {
       const inputs = [
         ["init", "--quick", "--no-auto-update"],
@@ -177,53 +195,6 @@ describe("CliParser", () => {
       );
 
       assert.equal(hasIdiomsField, expectedAbsent);
-    });
-  });
-
-  describe("validateInit()", () => {
-    const expectedPass = null;
-
-    it("returns null for --quick flag (bypasses all other validation)", () => {
-      const input = { quick: true, flavor: null, mode: null };
-
-      const actual = validateInit(input);
-
-      assert.equal(actual, expectedPass);
-    });
-
-    it("returns null for mode quick (bypasses all other validation)", () => {
-      const input = { quick: false, mode: "quick", flavor: null };
-
-      const actual = validateInit(input);
-
-      assert.equal(actual, expectedPass);
-    });
-
-    it("returns null for valid non-interactive arguments", () => {
-      const input = { quick: false, flavor: "lite", mode: null };
-
-      const actual = validateInit(input);
-
-      assert.equal(actual, expectedPass);
-    });
-
-    it("returns null for interactive mode (no flavor)", () => {
-      const input = { quick: false, flavor: null, mode: null };
-
-      const actual = validateInit(input);
-
-      assert.equal(actual, expectedPass);
-    });
-
-    it("returns an error message if flavor is missing in non-interactive mode", () => {
-      const input = { quick: false, flavor: null, mode: "agents" };
-
-      const expectedError = "--flavor is required";
-
-      const actual = validateInit(input);
-      const hasExpectedError = actual.includes(expectedError);
-
-      assert.ok(hasExpectedError);
     });
   });
 });

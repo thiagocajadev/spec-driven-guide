@@ -1,4 +1,22 @@
+const VALUE_FLAGS = ["--flavor", "--mode", "--track", "--require"];
+const SWITCHES = [
+  "--help",
+  "-h",
+  "--version",
+  "-v",
+  "--quick",
+  "--dry-run",
+  "--no-bump",
+  "--no-auto-update",
+  "--strict",
+  "--skip-hygiene",
+  "--yes",
+  "--auto",
+  "--with-backlog",
+];
+
 function parseCliArgs(argv) {
+  const isDryRun = argv.some(isDryRunFlag);
   const subcommand = argv[0] && !argv[0].startsWith("-") ? argv[0] : null;
 
   const parsedArgs = {
@@ -8,22 +26,44 @@ function parseCliArgs(argv) {
       argv.slice(subcommand ? 1 : 0).filter(isPositionalArg)[0] || null,
     help: argv.includes("--help") || argv.includes("-h"),
     version: argv.includes("--version") || argv.includes("-v"),
+    unknownFlags: listUnknownFlags(argv),
     quick: argv.includes("--quick"),
-    isDryRun: argv.includes("--dry-run"),
+    isDryRun,
     flavor: getArgValue(argv, "--flavor"),
     mode: getArgValue(argv, "--mode"),
     track: getArgValue(argv, "--track"),
-    bump: !argv.includes("--no-bump"),
     // why: null means unstated, so a re-install keeps what the manifest recorded.
+    bump: argv.includes("--no-bump") ? false : null,
     autoUpdate: argv.includes("--no-auto-update") ? false : null,
     isStrict: argv.includes("--strict"),
     isHygieneSkipped: argv.includes("--skip-hygiene"),
     requiredChecks: parseListArg(argv, "--require"),
-    isApproved: argv.includes("--yes"),
-    isAuto: argv.includes("--auto"),
+    // why: beside `--dry-run` an approval would delete or rewrite what the
+    // caller asked only to see.
+    isApproved: argv.includes("--yes") && !isDryRun,
+    isBacklogIncluded: argv.includes("--with-backlog"),
+    isAuto: argv.includes("--auto") && !isDryRun,
   };
 
   return parsedArgs;
+}
+
+// why: whatever follows the `=`, the caller asked to look before writing.
+function isDryRunFlag(argument) {
+  const isDryRun =
+    argument === "--dry-run" || argument.startsWith("--dry-run=");
+
+  return isDryRun;
+}
+
+function listUnknownFlags(argv) {
+  const unknownFlags = argv
+    .filter((argument) => argument.startsWith("-"))
+    .filter((argument) => !SWITCHES.includes(argument))
+    .filter((argument) => !isDryRunFlag(argument))
+    .filter((argument) => !VALUE_FLAGS.includes(argument.split("=").at(0)));
+
+  return unknownFlags;
 }
 
 function isPositionalArg(arg, index, tokens) {
@@ -32,26 +72,34 @@ function isPositionalArg(arg, index, tokens) {
   }
 
   const precedingToken = tokens[index - 1];
-  const flagsThatConsumeNextArg = [
-    "--flavor",
-    "--mode",
-    "--track",
-    "--require",
-  ];
-
-  const isPositional =
-    !precedingToken || !flagsThatConsumeNextArg.includes(precedingToken);
-
+  const isPositional = !precedingToken || !VALUE_FLAGS.includes(precedingToken);
   return isPositional;
 }
 
+/**
+ * why: a flag given with no value reads as empty instead of absent, so the
+ * caller refuses it rather than install a default nobody asked for. The form
+ * with `=` is the one many CI files write, and unread it would turn a required
+ * check back into an optional one.
+ */
 function getArgValue(argv, flag) {
-  const flagPosition = argv.indexOf(flag);
-  const value =
-    flagPosition !== -1 && flagPosition + 1 < argv.length
-      ? argv[flagPosition + 1]
-      : null;
+  const inlinePrefix = `${flag}=`;
+  const inlineArgument = argv.find((argument) =>
+    argument.startsWith(inlinePrefix),
+  );
 
+  if (inlineArgument !== undefined) {
+    const inlineValue = inlineArgument.slice(inlinePrefix.length);
+    return inlineValue;
+  }
+
+  const flagPosition = argv.indexOf(flag);
+
+  if (flagPosition === -1) {
+    return null;
+  }
+
+  const value = argv[flagPosition + 1] ?? "";
   return value;
 }
 
@@ -60,49 +108,17 @@ function getArgValue(argv, flag) {
  * so the caller can refuse it rather than run as if nothing was asked.
  */
 function parseListArg(argv, flag) {
-  const inlinePrefix = `${flag}=`;
-  const inlineArgument = argv.find((argument) =>
-    argument.startsWith(inlinePrefix),
-  );
+  const rawList = getArgValue(argv, flag);
 
-  if (!argv.includes(flag) && inlineArgument === undefined) {
+  if (rawList === null) {
     const unstatedList = [];
     return unstatedList;
   }
 
-  // why: `--require=kit,router` is the form many CI files write; read silently
-  // as absent, it would turn the required checks back into optional ones.
-  const rawList =
-    inlineArgument === undefined
-      ? getArgValue(argv, flag)
-      : inlineArgument.slice(inlinePrefix.length);
-
-  const listedNames = (rawList ?? "").split(",").map((name) => name.trim());
+  const listedNames = rawList.split(",").map((name) => name.trim());
   return listedNames;
-}
-
-function validateInit(args) {
-  const isQuickMode = args.quick || args.mode === "quick";
-  if (isQuickMode) {
-    return null;
-  }
-
-  const isNonInteractive = args.mode || args.flavor;
-  if (!isNonInteractive) {
-    return null;
-  }
-
-  if (!args.flavor) {
-    const missingFlavorError =
-      "  ⚠️  --flavor is required for non-interactive mode.\n  Available: lite, vertical-slice, mvc, hexagonal, legacy";
-
-    return missingFlavorError;
-  }
-
-  return null;
 }
 
 export const CliParser = {
   parseCliArgs,
-  validateInit,
 };

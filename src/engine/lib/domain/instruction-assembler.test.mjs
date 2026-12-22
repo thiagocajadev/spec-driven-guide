@@ -539,12 +539,11 @@ describe("InstructionAssembler", () => {
       }
     });
 
-    it("keeps the name of the person who ran the wizard out of the shared file", () => {
+    it("keeps the name an earlier release recorded out of the shared file", () => {
       const tmpDir = makeTempDir();
       const manifestPath = path.join(tmpDir, ".ai", ".sdg-manifest.json");
       const inputSelections = {
         flavor: "lite",
-        developerName: "Ana",
         partner: { name: "Ana", role: "Dev" },
       };
 
@@ -1353,7 +1352,7 @@ describe("InstructionAssembler", () => {
       const contextPath = path.join(tmpDir, ".ai", "backlog", "context.md");
 
       try {
-        writeBacklogFiles(tmpDir, { flavor: "lite" });
+        writeBacklogFiles(tmpDir);
         const actualContent = fileSystem.readFileSync(contextPath, "utf8");
         const actualHasToolingSection = actualContent.includes(
           "## Tooling (optional)",
@@ -1370,12 +1369,12 @@ describe("InstructionAssembler", () => {
       }
     });
 
-    it("turns Cadija on in a new context.md, with no name in it", () => {
+    it("turns Cadija on in a new context.md", () => {
       const tmpDir = makeTempDir();
       const contextPath = path.join(tmpDir, ".ai", "backlog", "context.md");
 
       try {
-        writeBacklogFiles(tmpDir, { flavor: "lite", developerName: "Ana" });
+        writeBacklogFiles(tmpDir);
 
         const contextContent = fileSystem.readFileSync(contextPath, "utf8");
         const partnerSection = contextContent.split("## Partner").at(1);
@@ -1384,7 +1383,7 @@ describe("InstructionAssembler", () => {
         const actualFacts = [
           /^agent: Cadija$/m.test(partnerSection),
           partnerSection.includes("in the language they write in"),
-          /Ana|\{\{/.test(contextContent),
+          /\{\{/.test(contextContent),
         ];
 
         assert.deepEqual(actualFacts, expectedFacts);
@@ -1403,11 +1402,11 @@ describe("InstructionAssembler", () => {
         fileSystem.mkdirSync(backlogDirectory, { recursive: true });
 
         fileSystem.writeFileSync(contextPath, withPartner);
-        writeBacklogFiles(tmpDir, { flavor: "lite" });
+        writeBacklogFiles(tmpDir);
         const actualKept = fileSystem.readFileSync(contextPath, "utf8");
 
         fileSystem.writeFileSync(contextPath, "# app\n");
-        writeBacklogFiles(tmpDir, { flavor: "lite" });
+        writeBacklogFiles(tmpDir);
         const actualInjected = fileSystem.readFileSync(contextPath, "utf8");
 
         const expectedInjected =
@@ -1420,30 +1419,23 @@ describe("InstructionAssembler", () => {
       }
     });
 
-    it("writes the name typed in the wizard only in session.md, and no name when none was typed", () => {
-      const namedDir = makeTempDir();
-      const unnamedDir = makeTempDir();
-      const sessionFile = path.join(".ai", "backlog", "session.md");
+    it("leaves the developer's name for the agent to ask, with no placeholder in session.md", () => {
+      const tmpDir = makeTempDir();
+      const sessionPath = path.join(tmpDir, ".ai", "backlog", "session.md");
 
       try {
-        writeBacklogFiles(namedDir, { flavor: "lite", developerName: "Ana" });
-        writeBacklogFiles(unnamedDir, { flavor: "lite" });
+        writeBacklogFiles(tmpDir);
+        const sessionContent = fileSystem.readFileSync(sessionPath, "utf8");
 
-        const [namedSession, unnamedSession] = [namedDir, unnamedDir].map(
-          (directory) =>
-            fileSystem.readFileSync(path.join(directory, sessionFile), "utf8"),
-        );
-
-        const expectedFacts = [true, false];
-        const actualFacts = [
-          /## Developer\n[^#]*\nname: Ana\n/.test(namedSession),
-          /^name:|\{\{/m.test(unnamedSession),
-        ];
+        const expectedFacts = { hasSection: true, hasNameOrPlaceholder: false };
+        const actualFacts = {
+          hasSection: sessionContent.includes("## Developer\n"),
+          hasNameOrPlaceholder: /^name:|\{\{/m.test(sessionContent),
+        };
 
         assert.deepEqual(actualFacts, expectedFacts);
       } finally {
-        cleanup(namedDir);
-        cleanup(unnamedDir);
+        cleanup(tmpDir);
       }
     });
 
@@ -1454,7 +1446,7 @@ describe("InstructionAssembler", () => {
       const sessionPath = path.join(tmpDir, ".ai", "backlog", "session.md");
 
       try {
-        writeBacklogFiles(tmpDir, { flavor: "lite" });
+        writeBacklogFiles(tmpDir);
 
         const contextContent = fileSystem.readFileSync(contextPath, "utf8");
         const tasksContent = fileSystem.readFileSync(tasksPath, "utf8");
@@ -1481,7 +1473,7 @@ describe("InstructionAssembler", () => {
       const sessionPath = path.join(tmpDir, ".ai", "backlog", "session.md");
 
       try {
-        writeBacklogFiles(tmpDir, { flavor: "lite" });
+        writeBacklogFiles(tmpDir);
 
         const tasksContent = fileSystem.readFileSync(tasksPath, "utf8");
         const sessionContent = fileSystem.readFileSync(sessionPath, "utf8");
@@ -1506,7 +1498,7 @@ describe("InstructionAssembler", () => {
       const stackPath = path.join(tmpDir, ".ai", "backlog", "stack.md");
 
       try {
-        writeBacklogFiles(tmpDir, { flavor: "lite" });
+        writeBacklogFiles(tmpDir);
 
         const expectedExists = true;
         const actualExists = fileSystem.existsSync(stackPath);
@@ -1543,7 +1535,7 @@ describe("InstructionAssembler", () => {
         fileSystem.mkdirSync(backlogDir, { recursive: true });
         fileSystem.writeFileSync(stackPath, preexistingContent);
 
-        writeBacklogFiles(tmpDir, { flavor: "lite" });
+        writeBacklogFiles(tmpDir);
 
         const expectedContent = preexistingContent;
         const actualContent = fileSystem.readFileSync(stackPath, "utf8");

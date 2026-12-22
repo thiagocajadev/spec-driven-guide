@@ -6,8 +6,7 @@ import path from "node:path";
 
 import { RulesetInjector } from "./ruleset-injector.mjs";
 
-const { prepareProjectStructure, injectRulesets, collectOutputSummary } =
-  RulesetInjector;
+const { prepareProjectStructure, injectRulesets } = RulesetInjector;
 
 function makeTempDir() {
   return fileSystem.mkdtempSync(path.join(os.tmpdir(), "sdg-test-"));
@@ -220,33 +219,6 @@ describe("RulesetInjector", () => {
       } finally {
         cleanup(tmpDir);
       }
-    });
-  });
-
-  describe("collectOutputSummary()", () => {
-    it("lists the canonical directory set (no idioms)", () => {
-      const expectedDirs = [
-        ".ai/kit/skills/",
-        ".ai/kit/instructions/flavors/",
-        ".ai/kit/instructions/competencies/",
-        ".ai/kit/instructions/templates/",
-        ".ai/kit/commands/",
-      ];
-
-      const { directories: actual } = collectOutputSummary();
-
-      assert.deepEqual(actual, expectedDirs);
-    });
-
-    it("does NOT include any idioms/ subdirectory", () => {
-      const expectedAbsent = false;
-      const { directories: actual } = collectOutputSummary();
-
-      const hasIdiomsEntry = actual.some((directory) =>
-        directory.includes("idioms"),
-      );
-
-      assert.equal(hasIdiomsEntry, expectedAbsent);
     });
   });
 });

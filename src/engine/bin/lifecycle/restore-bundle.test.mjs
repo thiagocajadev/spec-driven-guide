@@ -108,8 +108,10 @@ function rewriteManifestHash(projectRoot, manifestKey, newHash) {
  * why: restore runs a whole install, which prints every step for a person;
  * the test reads the returned result and keeps the steps out of its output.
  */
+// why: a refusal sets the status of the process, which here is the test run.
 async function quietly(action) {
   const originalLog = console.log;
+  const previousExitCode = process.exitCode;
   console.log = () => {};
 
   try {
@@ -117,5 +119,6 @@ async function quietly(action) {
     return outcome;
   } finally {
     console.log = originalLog;
+    process.exitCode = previousExitCode;
   }
 }

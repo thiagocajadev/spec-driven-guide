@@ -16,7 +16,7 @@ import { AutoUpdatePolicy } from "../../../assets/tooling/scripts/auto-update-po
 import { SessionMode } from "../../../assets/tooling/scripts/session-mode.mjs";
 import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 
-const { loadManifest } = ManifestUtils;
+const { loadManifest, findManifestProblem } = ManifestUtils;
 const { listOffCanonFiles, verifyAgainstManifest } = KitEmission;
 const {
   INSTALL_WRITTEN_PATHS,
@@ -27,7 +27,7 @@ const {
   readDirtyInstallFiles,
 } = AutoUpdatePolicy;
 const { success, fail } = ResultUtils;
-const { getDirname } = FsUtils;
+const { getDirname, isSamePath } = FsUtils;
 
 const require = createRequire(import.meta.url);
 const packageJson = require("../../../../package.json");
@@ -62,7 +62,7 @@ async function orchestrateUpdate(
   const manifest = loadManifest(targetDirectory);
 
   if (!manifest) {
-    const missingManifest = reportMissingManifest();
+    const missingManifest = refuseWithoutManifest(targetDirectory);
     return missingManifest;
   }
 
@@ -329,7 +329,7 @@ function describeMigrationGuides(migrationGuides) {
 async function applyUpdate({ targetDirectory, manifest, plan, tools }) {
   // why: the audit reads the folder the process runs in, so its verdict counts
   // only when that is the project just updated.
-  const isAudited = isSameFolder(targetDirectory, tools.cwd);
+  const isAudited = isSamePath(targetDirectory, tools.cwd);
   const baseline = isAudited ? await auditSilently(tools.runAudit) : null;
 
   await tools.installKit(targetDirectory, manifest.selections);
@@ -434,23 +434,6 @@ function isKitIgnored(targetDirectory) {
 }
 
 /**
- * why: on Windows one folder has several spellings (drive-letter case, a
- * short name), and a plain string compare would skip the audit in silence.
- */
-function isSameFolder(leftFolder, rightFolder) {
-  const [left, right] = [leftFolder, rightFolder].map((folder) => {
-    const realFolder = fileSystem.realpathSync.native(path.resolve(folder));
-    const comparable =
-      process.platform === "win32" ? realFolder.toLowerCase() : realFolder;
-
-    return comparable;
-  });
-
-  const isSame = left === right;
-  return isSame;
-}
-
-/**
  * why: `--auto` is the one path that applies without the developer's word, so
  * it judges its own release by the policy instead of trusting the check that
  * printed the command, refuses on any doubt, and undoes an apply that leaves
@@ -528,7 +511,7 @@ async function findAutoRefusal({ targetDirectory, manifest, plan, tools }) {
     return switchRefusal;
   }
 
-  if (!isSameFolder(targetDirectory, tools.cwd)) {
+  if (!isSamePath(targetDirectory, tools.cwd)) {
     const folderRefusal =
       "the audit reads the folder the command runs in; run it from the project";
 
@@ -746,16 +729,15 @@ function printRollback({ plan, regressions, isRestored, backupDirectory }) {
   console.log(lines.join("\n"));
 }
 
-function reportMissingManifest() {
-  console.log(
-    "\n  ❌ No manifest at .ai/.sdg-manifest.json, so there is no install to update.",
-  );
+function refuseWithoutManifest(targetDirectory) {
+  const { message, advice, code } = findManifestProblem(targetDirectory);
 
-  console.log("      Run `npx spec-driven-guide init` to install first.\n");
+  console.log(`\n  ❌ ${message}`);
+  console.log(`      ${advice}\n`);
   process.exitCode = 1;
 
-  const missingResult = fail("No manifest found.", "MANIFEST_MISSING");
-  return missingResult;
+  const refusal = fail(message, code);
+  return refusal;
 }
 
 function reportDowngrade(plan) {
