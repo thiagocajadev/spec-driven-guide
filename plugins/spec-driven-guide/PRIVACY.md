@@ -12,7 +12,7 @@ What you write to Claude is handled by Anthropic, under [its privacy policy](htt
 
 ## The full guide
 
-[Spec-Driven Guide](https://specdrivenguide.org) is a separate program, which this plugin does not install or run. This page does not cover it.
+[Spec-Driven Guide](https://specdrivenguide.org) is a separate program. The plugin does not run it, and this page does not cover it.
 
 ## Contact
 

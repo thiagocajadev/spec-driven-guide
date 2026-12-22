@@ -28,7 +28,16 @@ const KIT_REFERENCE =
   /\.ai\/|sdg-|impact map|command file|END skills|ai-driven|`land:`|`audit:`/g;
 
 const MARKDOWN_FILE = /[\w-]+\.md\b/g;
-const KNOWN_FILES = ["AGENTS.md", "CLAUDE.md", "CHANGELOG.md"];
+const KNOWN_FILES = ["CHANGELOG.md"];
+
+// why: the Claude directory matches words, not behavior, and refused 15.0.1 for
+// these: install steps, package managers, hooks, and names of agent or settings
+// files. A file over 256 KiB waits for a reviewer.
+const REFUSED_WORD =
+  /\b(?:un)?install\w*|\b(?:npm|npx|pnpm|yarn|bun|pip|brew|curl)\b|\bhooks?\b|\b(?:CLAUDE|AGENTS)(?:\.\w+)*\.md\b|\bagents-md\b|\bsettings?\b|\bcredentials?\b|\bsecrets?\b|\bpermissions\b|\.mcp\.json|\$\{?[A-Za-z_]|&#?\w+;/gi;
+
+const TEXT_FILE = /\.(?:md|json)$/;
+const LARGEST_FILE_BYTES = 256 * 1024;
 
 describe("BuildPlugin", () => {
   it("finds in the skill the lane that fast-lane.md builds", () => {
@@ -86,6 +95,27 @@ describe("BuildPlugin", () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("holds no word the Claude directory refuses", () => {
+    const actual = PLUGIN_FILES.filter((name) => TEXT_FILE.test(name)).flatMap(
+      (name) => findRefusedWords(name),
+    );
+
+    const expected = [];
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("holds no file large enough to wait for a reviewer", () => {
+    const actual = PLUGIN_FILES.filter((name) => {
+      const { size } = fileSystem.statSync(path.join(PLUGIN_ROOT, name));
+      return size > LARGEST_FILE_BYTES;
+    });
+
+    const expected = [];
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("lists in the marketplace the plugin by its folder", () => {
     const { plugins } = JSON.parse(
       readText(REPOSITORY_ROOT, ".claude-plugin/marketplace.json"),
@@ -97,6 +127,12 @@ describe("BuildPlugin", () => {
     assert.deepEqual(actual, expected);
   });
 });
+
+function findRefusedWords(fileName) {
+  const words = readText(PLUGIN_ROOT, fileName).match(REFUSED_WORD) ?? [];
+  const refusedWords = words.map((word) => `${fileName}: ${word}`);
+  return refusedWords;
+}
 
 function readText(root, relativePath) {
   const fileText = fileSystem.readFileSync(

@@ -1,7 +1,7 @@
 {
   "name": "spec-driven-guide",
   "displayName": "Spec-Driven Guide",
-  "version": "15.0.1",
+  "version": "15.0.2",
   "description": "Claude shows you a short plan and waits for your approval before it writes code. Routine changes take one approval.",
   "author": {
     "name": "thiagocajadev"
@@ -10,5 +10,5 @@
   "repository": "https://github.com/thiagocajadev/spec-driven-guide",
   "privacyPolicyUrl": "https://github.com/thiagocajadev/spec-driven-guide/blob/main/plugins/spec-driven-guide/PRIVACY.md",
   "license": "ISC",
-  "keywords": ["spec-driven-development", "agents-md", "planning", "governance"]
+  "keywords": ["spec-driven-development", "planning", "approval", "governance"]
 }

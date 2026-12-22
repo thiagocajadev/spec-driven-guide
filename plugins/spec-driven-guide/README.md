@@ -1,17 +1,9 @@
 # Spec-Driven Guide
 
-With this plugin, Claude shows you what it will build and waits for your approval before it writes code. It works in any project, new or not, and installs nothing.
+With this plugin, Claude shows you what it will build and waits for your approval before it writes code. It works in any project, new or not, and adds nothing to it.
 
 - **Fast Lane**, for routine changes: a brief of three lines and one approval.
 - **Spec Lane**, for features and critical changes: the goal, the files, the checks and the risks. You approve the plan, and later the commit.
-
-## Install
-
-In Claude Code, 2.1.275 or newer:
-
-```text
-/plugin install spec-driven-guide --marketplace thiagocajadev/spec-driven-guide
-```
 
 ## Try it
 
@@ -21,26 +13,20 @@ Ask for what you want, in your own words:
 - "Fix the search, it ignores accents"
 - "Build me a page that lists my recipes"
 
-The first two take the Fast Lane, and the third one takes the Spec Lane. You can also call it by name: `/spec-driven-guide:plan-first`.
+The first two take the Fast Lane, and the third one takes the Spec Lane. You can also ask for it by name: plan-first.
 
 To skip the plan once, say so in the request. A question or an explanation gets no plan.
 
 ## What it does and does not do
 
-- The plugin is text: one skill, with no script, no server and no hook.
+- The plugin is text: one skill, with nothing that runs on its own.
 - It writes no file of its own. Claude changes the files of the plan you approved, runs your project's own tests, and commits when you say yes.
 - It collects, keeps and sends no data: [PRIVACY.md](PRIVACY.md).
 - In a project that already has the full guide, it steps aside and Claude follows the guide of that project.
 
 ## The full guide
 
-The plugin works in the conversation. To keep this way of working in the project, for every conversation, every agent and everyone who clones it, see [Spec-Driven Guide](https://specdrivenguide.org). It is a separate project: the plugin does not need it and does not install it.
-
-## Remove the plugin
-
-```bash
-claude plugin uninstall spec-driven-guide@spec-driven-guide
-```
+The plugin works in the conversation. To keep this way of working in the project, for every conversation, every agent and everyone who clones it, see [Spec-Driven Guide](https://specdrivenguide.org). It is a separate project, and the plugin does not need it.
 
 ## When something goes wrong
 

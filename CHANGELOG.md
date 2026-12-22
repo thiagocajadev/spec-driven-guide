@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **The Claude Code plugin no longer suggests running another package.** Version 15.0.0 mentioned the npm command after a larger delivery, and the Claude directory's policy check refused that version. Version 15.0.1 only links to the site, and its icon is now Cadija with the clipboard, on a background that shows on a dark screen.
+- **The Claude Code plugin no longer suggests running another package.** Version 15.0.0 mentioned the npm command after a larger delivery, and the Claude directory's policy check refused that version. Since version 15.0.1, it only links to the site, and its icon is now Cadija with the clipboard, on a background that shows on a dark screen.
+- **The plugin's own text names no command and no agent file.** The Claude directory's check matches words, and refused version 15.0.1 for them. Version 15.0.2 asks for the same plan and approval in plain words. The commands to add it are in this repository's README.
 
 ## [14.4.0] - 2026-12-22
 
