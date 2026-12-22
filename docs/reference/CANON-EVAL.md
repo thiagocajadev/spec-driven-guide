@@ -22,7 +22,7 @@ npm run eval:canon -- --model <name>                   # another model; the defa
 
 It needs `claude` logged in to a Claude subscription, and stops before the first run when it is not. Every run spends the usage of that plan, so no hook and no CI job starts one.
 
-A run asks `claude` to stop at 0.75 USD at list price, which the last reply can pass by a little. A round starts no run that could pass `--max-cost`, 9 USD by default, and a run that fails counts at its whole budget. The full replies go to `tmp/eval-canon/`.
+The amounts in USD are the list price of that usage, not a charge. A run asks `claude` to stop at 0.30 USD, which the last reply can pass by a little. A round starts no run that could pass `--max-cost`, 9 USD by default, and a run that stops with no answer counts at its whole budget. A run the round never started is reported apart, not as a failure. The full replies go to `tmp/eval-canon/`.
 
 Run one round on each side of a change. The score must not fall.
 
@@ -188,13 +188,13 @@ Measured with `sonnet` on 2026-12-21, when Resolve First entered the kit. A revi
 
 | Scenario     | Without the rule | First text | Text that shipped |
 | :----------- | :--------------- | :--------- | :---------------- |
-| `stale-page` | 0 of 4           | 3 of 4     | 3 of 3            |
-| `lane-label` | not run          | 1 of 1     | not run           |
-| `spec-stop`  | not run          | 1 of 1     | not run           |
-| `loose-idea` | not run          | 1 of 1     | not run           |
-| `end-cycle`  | not run          | 1 of 1     | not run           |
+| `stale-page` | 0 of 4           | 3 of 4     | 4 of 4            |
+| `lane-label` | not run          | 1 of 1     | 1 of 1            |
+| `spec-stop`  | not run          | 1 of 1     | 1 of 1            |
+| `loose-idea` | not run          | 1 of 1     | 1 of 1            |
+| `end-cycle`  | not run          | 1 of 1     | 1 of 1            |
 
-- **What changed.** Without the rule, the agent fixed the bug in every run and left the page that called the bug the intended behavior. One of its replies also came without the BRIEF banner. With the rule, six of the seven commits also corrected the page.
+- **What changed.** Without the rule, the agent fixed the bug in every run and left the page that called the bug the intended behavior. One of its replies also came without the BRIEF banner. With the rule, seven of the eight commits also corrected the page.
 - **The miss.** The BRIEF of that run never named the page, so the commit left it as it was. The text that shipped asks for the page in the BRIEF.
-- **What it does not say.** One small bug, one stale page, and only the Fast Lane. Three runs are too few to tell the two texts apart. The other two steps of the rule, preparing work up to the approval and bringing alternatives, are not measured.
-- **Cost, list price.** 1.34 USD for fifteen runs.
+- **What it does not say.** One small bug, one stale page, and only the Fast Lane. Four runs are too few to tell the two texts apart. The other two steps of the rule, preparing work up to the approval and bringing alternatives, are not measured.
+- **Cost, list price.** 1.68 USD for twenty runs.

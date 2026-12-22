@@ -11,8 +11,8 @@
  *                         [--model sonnet] [--max-cost 9]
  *
  * It spends tokens on every run, so no hook and no CI job calls it. A run asks
- * `claude` to stop at RUN_BUDGET_USD, and a round starts no run that could pass `--max-cost`. It
- * refuses to start unless `claude` is logged in to a subscription.
+ * `claude` to stop at RUN_BUDGET_USD, and a round starts no run that could pass
+ * `--max-cost`. It refuses to start unless `claude` is logged in to a subscription.
  *
  * The agent runs commands on this machine with nobody watching, so its reach is
  * small: a temporary folder, a repository with no remote, no settings or MCP
@@ -41,7 +41,11 @@ const REPOSITORY_ROOT = path.resolve(
 
 const OUTPUT_ROOT = path.join(REPOSITORY_ROOT, "tmp", "eval-canon");
 const INSTALLER = path.join("src", "engine", "bin", "index.mjs");
-const RUN_BUDGET_USD = 0.75;
+// why: every run holds this much of the round until it reports, so a budget far
+// above what a run costs stops the round early. The dearest of the 166 runs
+// measured until 2026-12-21 cost 0.185.
+const RUN_BUDGET_USD = 0.3;
+const NOT_STARTED = "not started: the round reached --max-cost";
 const RUN_TIMEOUT_MS = 10 * 60 * 1000;
 const PARALLEL_RUNS = 3;
 const HARNESS_VARIABLES = /^(?:CLAUDE|ANTHROPIC)/;
@@ -216,7 +220,7 @@ async function runWithinBudget({ runs, kitRoot, options, execute = runOne }) {
     repetition,
     costUsd: 0,
     checks: {},
-    error: "not started: the round reached --max-cost",
+    error: NOT_STARTED,
   }));
 
   const allOutcomes = [...outcomes, ...skippedOutcomes];
@@ -542,13 +546,22 @@ async function isOldCodeCaught(projectRoot) {
 }
 
 function formatReport({ outcomes, options }) {
-  const names = [...new Set(outcomes.map(({ name }) => name))];
+  // why: a run nobody started says nothing about the kit, so it is no failure.
+  const startedRuns = outcomes.filter(({ error }) => error !== NOT_STARTED);
+  const skippedCount = outcomes.length - startedRuns.length;
+  const names = [...new Set(startedRuns.map(({ name }) => name))];
   const rows = names.map((name) =>
-    formatRow({ name, runs: outcomes.filter((run) => run.name === name) }),
+    formatRow({ name, runs: startedRuns.filter((run) => run.name === name) }),
   );
 
-  const totalUsd = outcomes.reduce((total, { costUsd }) => total + costUsd, 0);
-  const passedRuns = outcomes.filter(isPassed).length;
+  const totalUsd = startedRuns.reduce(
+    (total, { costUsd }) => total + costUsd,
+    0,
+  );
+
+  const passedRuns = startedRuns.filter(isPassed).length;
+  const skippedNote =
+    skippedCount > 0 ? ` ${skippedCount} ${NOT_STARTED}.` : "";
 
   const reportLines = [
     `Kit: ${options.ref || "this checkout"}. Model: ${options.model}.`,
@@ -557,7 +570,7 @@ function formatReport({ outcomes, options }) {
     "| :------- | :---------- | :----------------- | :--------- |",
     ...rows,
     "",
-    `${passedRuns} of ${outcomes.length} runs passed. Cost at list price: ${totalUsd.toFixed(2)} USD.`,
+    `${passedRuns} of ${startedRuns.length} runs passed.${skippedNote} They spent the usage of the Claude plan, ${totalUsd.toFixed(2)} USD at list price.`,
   ];
 
   const report = reportLines.join("\n");

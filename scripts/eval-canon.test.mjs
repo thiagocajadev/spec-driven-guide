@@ -413,7 +413,7 @@ describe("CanonEval", () => {
         execute: spendWholeBudget,
       });
 
-      const expected = { listed: runs.length, started: 2, passed: 2 };
+      const expected = { listed: runs.length, started: 6, passed: 6 };
       const actual = {
         listed: outcomes.length,
         started: outcomes.filter(({ costUsd }) => costUsd > 0).length,
@@ -421,6 +421,42 @@ describe("CanonEval", () => {
       };
 
       assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("formatReport()", () => {
+    it("starts every run of a usual round, and counts a run nobody started apart from a failure", async () => {
+      const options = CanonEval.readOptions([
+        "--only",
+        "stale-page",
+        "--repeat",
+        "4",
+        "--max-cost",
+        "0.65",
+      ]);
+
+      const passAtUsualCost = async ({ scenario, repetition }) => ({
+        name: scenario.name,
+        repetition,
+        costUsd: 0.12,
+        checks: { "any check": true },
+        error: "",
+      });
+
+      const outcomes = await CanonEval.runWithinBudget({
+        runs: CanonEval.planRuns(options),
+        options,
+        execute: passAtUsualCost,
+      });
+
+      const reportText = CanonEval.formatReport({ outcomes, options });
+
+      const expected =
+        "3 of 3 runs passed. 1 not started: the round reached --max-cost. They spent the usage of the Claude plan, 0.36 USD at list price.";
+
+      const actual = reportText.split("\n").at(-1);
+
+      assert.equal(actual, expected);
     });
   });
 
