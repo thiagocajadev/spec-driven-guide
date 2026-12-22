@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
+### Changed
 
-### Fixed
+- **The Claude Code plugin teaches the method and installs nothing.** It ran the npm package in each new project, which the Claude directory's rules do not fit. Its skill, `plan-first`, now shows a plan and waits for your yes, in any project.
+  - If you have the plugin, new projects stop getting the guide on their own. Run `npx spec-driven-guide` in each one. Projects that have the guide keep it.
+  - The plugin has its own version now, starting at 15.0.0, and a [privacy page](plugins/spec-driven-guide/PRIVACY.md).
 
 ## [14.3.0] - 2026-12-22
 

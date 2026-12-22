@@ -130,8 +130,8 @@ async function installOnce(args) {
     return;
   }
 
-  // why: the plugin runs on a request to build something, so an agent that
-  // misjudged the folder must not bring the guide to a project nobody named.
+  // why: an agent may run this on its own, so one that misjudged the folder
+  // must not bring the guide to a project nobody named.
   if (args.isNewOnly && !isNewProject(projectRoot)) {
     BundleUI.printExistingProjectRefusal(projectRoot);
     process.exitCode = 1;

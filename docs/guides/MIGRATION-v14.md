@@ -1,13 +1,13 @@
-# Migrating to v14: one plugin for the whole guide
+# Migrating to v14: one plugin for both lanes
 
-v14 replaces the `fast-lane` plugin of Claude Code with `spec-driven-guide`, which installs the whole guide in each new project. If you never installed that plugin, you only update.
+v14 replaces the `fast-lane` plugin of Claude Code with `spec-driven-guide`, which brings both lanes. If you never installed that plugin, you only update.
 
 ## What changes
 
-| Before                                                  | Now                                                                     |
-| :------------------------------------------------------ | :---------------------------------------------------------------------- |
-| `fast-lane` brought the Fast Lane alone, with no file   | `spec-driven-guide` installs the guide, with both lanes, in the project |
-| The three-line limit skipped changelog entries and chat | It covers both, and each content has a shape                            |
+| Before                                                  | Now                                          |
+| :------------------------------------------------------ | :------------------------------------------- |
+| `fast-lane` brought the Fast Lane alone, with no file   | `spec-driven-guide` brings both lanes        |
+| The three-line limit skipped changelog entries and chat | It covers both, and each content has a shape |
 
 ## Update a project
 
@@ -27,4 +27,4 @@ claude plugin marketplace update spec-driven-guide
 claude plugin install spec-driven-guide@spec-driven-guide
 ```
 
-The Fast Lane alone, with no file in the project, is no longer offered. A project that used it that way gets the guide when you ask the agent to install it.
+Since its version 15, the `spec-driven-guide` plugin installs nothing: it teaches both lanes in the conversation. To put the guide in a project, run `npx spec-driven-guide` in its folder. A project that already has the guide keeps it.

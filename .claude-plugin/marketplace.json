@@ -1,6 +1,6 @@
 {
   "name": "spec-driven-guide",
-  "description": "Spec-Driven Guide for Claude Code: install it once, and each new project starts with it.",
+  "description": "Spec-Driven Guide for Claude Code: you approve the plan before the code.",
   "owner": {
     "name": "thiagocajadev"
   },
@@ -8,7 +8,7 @@
     {
       "name": "spec-driven-guide",
       "source": "./plugins/spec-driven-guide",
-      "description": "Installs Spec-Driven Guide in each new project: you approve a short plan before any code, and routine changes take one approval."
+      "description": "Claude shows you a short plan and waits for your approval before it writes code. Routine changes take one approval."
     }
   ]
 }

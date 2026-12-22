@@ -8,37 +8,67 @@ import { BuildPlugin } from "./build-plugin.mjs";
 const {
   REPOSITORY_ROOT,
   PLUGIN_ROOT,
-  MANIFEST_PATH,
+  LANE_SOURCE,
   SKILL_PATH,
-  MANIFEST_VERSION,
-  PINNED_VERSION,
+  buildLane,
+  buildSkill,
 } = BuildPlugin;
 
-const STALE_MESSAGE = "Run `npm run build:plugin`.";
 const PLUGIN_FILES = [
   ".claude-plugin/icon.png",
   ".claude-plugin/plugin.json",
   "CHARACTERS.md",
   "LICENSE",
+  "PRIVACY.md",
   "README.md",
-  "skills/setup/SKILL.md",
+  "skills/plan-first/SKILL.md",
 ];
 
+const KIT_REFERENCE =
+  /\.ai\/|sdg-|impact map|command file|END skills|ai-driven|`land:`|`audit:`/g;
+
+const MARKDOWN_FILE = /[\w-]+\.md\b/g;
+const KNOWN_FILES = ["AGENTS.md", "CLAUDE.md", "CHANGELOG.md"];
+
 describe("BuildPlugin", () => {
-  it("left the plugin at the version of the package", () => {
-    const packageText = readText(REPOSITORY_ROOT, "package.json");
-    const expected = JSON.parse(packageText).version;
+  it("finds in the skill the lane that fast-lane.md builds", () => {
+    const actual = readText(PLUGIN_ROOT, SKILL_PATH);
+    const expected = buildSkill(actual, readText(REPOSITORY_ROOT, LANE_SOURCE));
 
-    const [actualManifest] = readText(PLUGIN_ROOT, MANIFEST_PATH).match(
-      MANIFEST_VERSION,
-    );
+    assert.equal(actual, expected, "Run `npm run build:plugin`.");
+  });
 
-    const [actualSkill] = readText(PLUGIN_ROOT, SKILL_PATH).match(
-      PINNED_VERSION,
-    );
+  it("names no file of the kit, which the plugin's project does not have", () => {
+    const laneText = buildLane(readText(REPOSITORY_ROOT, LANE_SOURCE));
+    const lessonText = laneText.slice(laneText.indexOf("# Fast Lane"));
 
-    assert.equal(actualManifest, expected, STALE_MESSAGE);
-    assert.equal(actualSkill, expected, STALE_MESSAGE);
+    const expected = [];
+    const actual = [
+      ...(lessonText.match(KIT_REFERENCE) ?? []),
+      ...lessonText
+        .match(MARKDOWN_FILE)
+        .filter((fileName) => !KNOWN_FILES.includes(fileName)),
+    ];
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("stops when a passage it replaces left fast-lane.md", () => {
+    const rewordedLane = "# Fast Lane\n\nA lane with other words.\n";
+
+    const expectedMessage = /holds this passage 0 times, not once/;
+    const buildReworded = () => buildLane(rewordedLane);
+
+    assert.throws(buildReworded, expectedMessage);
+  });
+
+  it("stops when the skill lost the marks that hold the lane", () => {
+    const laneText = readText(REPOSITORY_ROOT, LANE_SOURCE);
+
+    const expectedMessage = /lost the marks/;
+    const buildUnmarked = () => buildSkill("# Plan first\n", laneText);
+
+    assert.throws(buildUnmarked, expectedMessage);
   });
 
   // why: one script in the folder and the Claude directory refuses the plugin.

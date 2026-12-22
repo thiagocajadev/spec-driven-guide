@@ -19,8 +19,8 @@ const FLAVORS_DIRECTORY = path.join(
   "flavors",
 );
 
-// why: the plugin and every earlier `init --quick` record this mode, so the
-// manifest comes out the same whichever door installed the kit.
+// why: every earlier `init --quick` records this mode, so the manifest comes
+// out the same whichever command installed the kit.
 const DEFAULT_SELECTIONS = Object.freeze({
   mode: "quick",
   flavor: "lite",

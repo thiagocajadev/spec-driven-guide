@@ -89,14 +89,14 @@ Run npx spec-driven-guide here, then read AGENTS.md and follow it.
 
 **Or run it yourself.** It asks nothing, and `init --dry-run` names every file first. [Install options](docs/reference/CHEATSHEET.md#quick-setup)
 
-**In Claude Code**, a plugin does it for every new project:
+**To try only the method**, a Claude Code plugin installs nothing in the project:
 
 ```bash
 claude plugin marketplace add thiagocajadev/spec-driven-guide
 claude plugin install spec-driven-guide@spec-driven-guide
 ```
 
-A new project gets the guide on your first request, and others when you ask.
+Claude shows you the plan and waits for your yes.
 
 ## Meet Cadija
 
