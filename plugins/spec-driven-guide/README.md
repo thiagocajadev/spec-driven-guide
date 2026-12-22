@@ -35,6 +35,13 @@ You can also call it by name: `/spec-driven-guide:setup`.
 - `AGENTS.md` tells the agent how to work in that project. Commit it with the project, and everyone who clones it gets the guide.
 - It refuses your home folder, the root of a drive, and a project with an `.ai/` folder or an `AGENTS.sdg.md` it did not write. It changes nothing in a project that already has the guide.
 
+## What leaves your machine
+
+The plugin itself sends nothing. In a project with the guide, two scripts use the network, and neither sends your code or your files:
+
+- **The update check** asks the npm registry which releases of `spec-driven-guide` exist, and downloads one when it applies.
+- **The dependency check** is off until you turn on the guide's `pre-commit` hook or run it yourself. It sends the name of each package you add to the registry of that language: npm, PyPI, crates.io, the Go module proxy, Maven Central or nuget.org. npm is asked through your own npm settings, login included. A name that does not exist is refused.
+
 ## Updates in each project
 
 The guide lives in the project, not in the plugin. When a conversation starts, a script of the guide asks the npm registry for a newer release, at most once a day.

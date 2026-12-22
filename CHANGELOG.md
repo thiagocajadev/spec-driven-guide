@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The plugin page says what leaves your machine.** It named only the npm registry. It now also names the registries the optional dependency check asks, and what it sends: the name of each package you add.
+
 ### Fixed
 
 ## [14.2.0] - 2026-12-22
