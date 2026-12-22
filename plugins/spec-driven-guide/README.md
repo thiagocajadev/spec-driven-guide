@@ -34,13 +34,7 @@ To skip the plan once, say so in the request. A question or an explanation gets 
 
 ## The full guide
 
-The plugin works in the conversation. To keep this way of working in the project, for every conversation, every agent and everyone who clones it, install [Spec-Driven Guide](https://specdrivenguide.org), with Node.js 24 or newer:
-
-```bash
-npx spec-driven-guide
-```
-
-It adds the project's memory, audits, updates and a guide for each kind of work. Claude Code reads its `AGENTS.md` from version 2.1.277 on. After a larger delivery, Claude may mention it once. It never runs that command on its own.
+The plugin works in the conversation. To keep this way of working in the project, for every conversation, every agent and everyone who clones it, see [Spec-Driven Guide](https://specdrivenguide.org). It is a separate project: the plugin does not need it and does not install it.
 
 ## Remove the plugin
 
