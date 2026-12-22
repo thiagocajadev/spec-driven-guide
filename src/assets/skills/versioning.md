@@ -42,7 +42,7 @@ Declared once as `release` in `context.md`. When the key is absent, read it as `
 
 ### `derived` (recommended for teams)
 
-A CI job computes the version from the table above. The subject never carries it, because the tag already does, and **`CHANGELOG.md` is generated rather than written**: the commit body is the changelog entry, so writing both produces two sources that drift.
+A CI job computes the version from the table above. The subject never carries it, because the tag already does, and **`CHANGELOG.md` is generated rather than written**: the commit subject is the changelog entry, so writing both makes two sources that drift.
 
 `release-please` accumulates commits into a release pull request that a human merges when ready. `semantic-release` ships on every merge instead. Prefer the first, since it keeps the approval this ruleset treats as non-negotiable. The workflow ships inert in `.ai/kit/tooling/github-actions/`.
 

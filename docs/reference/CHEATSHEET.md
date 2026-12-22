@@ -26,7 +26,7 @@ npx spec-driven-guide init --quick
 # Non-interactive, naming the flavor
 npx spec-driven-guide init --flavor vertical-slice
 
-# Preview what would be written without touching the filesystem
+# Preview the main steps and write nothing; of the files at the root, it names only AGENTS.md
 npx spec-driven-guide init --flavor mvc --dry-run
 
 # Skip scripts/bump.mjs and the bump script in package.json
@@ -54,7 +54,7 @@ Pick the flavor that matches your project's data flow. The pipeline is the backe
 | `hexagonal`      | Ports & Adapters (Onion, Clean)         | `Request → Driving Adapter → Input Port (Use Case) → Domain → Output Port → Driven Adapter → Response` | Domain, Application, Infrastructure projects |
 | `legacy`         | Refactor-safe bridge patterns           | `Request → UI (Event) → Service → Repository → UI (Response)`                                          | Migrating existing codebases                 |
 
-`set-flavor.mjs` switches it later without a reinstall.
+To switch later, run `node .ai/kit/tooling/scripts/set-flavor.mjs <flavor>`. It needs no reinstall.
 
 ---
 
@@ -70,7 +70,7 @@ land: a Node.js + TypeScript API serving a React dashboard
 
 - **Security**: the product's threats (`security.md`, Phase 0) and the ASVS level, as `## Security baseline` in `context.md`. It is dated, with the URL of each allow-list source read, or "not fetched" when you decline.
 - **Stack**: every language, runtime and framework you list, with its version and role (Backend, Frontend, Data, Scripts), in `stack.md`. Phase CODE reads it on every session, and you edit it directly when versions change.
-- **Declarations** in `context.md`: who cuts releases (`release`, `manual` when the answer is unclear), the line endings (`eol`) and, when the first conversation did not set it, the `language`.
+- **Declarations** in `context.md`: who cuts releases (`release`, `manual` when the answer is unclear) and, when the first conversation did not set it, the `language`. `init` already recorded the line endings (`eol`).
 - **Flavor**: proposed from what the tree or the vision shows, `lite` with no evidence. `set-flavor.mjs` runs when you pick another than the installed one.
 - **Epics**: in order, in `tasks.md`, the security baseline among the foundation tasks.
 
@@ -85,7 +85,8 @@ Enrichment is optional. The agent may only fetch it from the official sources li
 `npx spec-driven-guide` opens a menu. Its **Settings** entry offers the governance audit, an update that re-applies the saved choices, and a clear of the generated files. The same actions from the command line:
 
 ```bash
-npx spec-driven-guide review     # List the instruction files this release changes, against the installed manifest
+npx spec-driven-guide review     # Compare the installed instructions with this release, then offer to install it:
+                                 # choose Exit to write nothing, since the other choice crosses a major too
 npx spec-driven-guide@<pin> restore   # Repair .ai/kit/ to the release the manifest pins, when audit flags a change
 npx spec-driven-guide audit      # Run the governance audit; exits non-zero on any gap, never on a warning (⚠️)
 npx spec-driven-guide audit --skip-hygiene  # Same, without lint and tests (when the caller already ran them)
@@ -94,7 +95,8 @@ npx spec-driven-guide audit --require kit,router  # Fails when a named check ski
 npx spec-driven-guide update     # Print the update plan and write nothing: the installed and the new version,
                                  # the CHANGELOG sections between them, the kit files applying removes, and
                                  # the migration guide of each major it crosses
-npx spec-driven-guide update --yes  # Apply that plan with the manifest's selections, then run the audit
+npx spec-driven-guide update --yes  # Apply that plan with the manifest's selections, then run the audit;
+                                 # exits 1 only on a check the update broke, and lists older gaps apart
 npx spec-driven-guide@<version> update --auto  # Apply a patch or minor on its own: refuses unless the policy allows it,
                                  # audits before and after, and puts the old kit back if the audit gets worse
 npx spec-driven-guide hooks      # Print the plan to wire git-guard and the commit hooks, and write nothing
@@ -102,6 +104,19 @@ npx spec-driven-guide hooks --yes  # Write it; what the project already has stay
 npx spec-driven-guide narrative  # Check the code style of this package's own .mjs files
 npx spec-driven-guide clear      # Remove .ai/, your backlog included, and the router (AGENTS.md or AGENTS.sdg.md)
 ```
+
+**What the audit checks**:
+
+- **The guide**: the kit and the router against their release, and any router in a folder above.
+- **Your code**: the style and the tests of the `.mjs` files under `src/`, the line endings, and your own lint and tests.
+- **Your records**: a `README.md`, a changelog entry for staged changes on `manual`, the size and shape of the backlog, and each `file:line` it cites.
+
+A ❌ is a gap and prints its cause, and a ⏭️ was skipped. A new project with no `README.md` fails until you write one.
+
+**What `clear` leaves**: the hooks, `.gitignore`, `.gitattributes`, `.editorconfig` and the bump.
+
+> [!WARNING]
+> If you wired `git-guard`, delete its `PreToolUse` entry from `.claude/settings.json` before `clear`. With the kit gone, an entry with `onFailure` makes Claude Code refuse every shell command of the agent.
 
 ---
 
@@ -153,7 +168,17 @@ At every session start the agent runs `node .ai/kit/tooling/scripts/check-update
 - A patch or minor release past its cooldown prints an `Apply:` line. The agent runs it between cycles, with the installed files committed, and proposes a `chore:` commit for your approval.
 - `update --auto` audits before and after, and puts the old kit back if a check fails that did not fail before.
 - Every other newer release is reported with the reason it waits.
-- To keep the reports and stop the apply, answer no in the wizard or pass `--no-auto-update`. `SDG_AUTO_UPDATE=off` turns the check off, and `CI` skips it.
+- To keep the reports and stop the apply, answer no in the wizard or pass `--no-auto-update`. In an installed project, set `"autoUpdate": false` under `selections` in `.ai/.sdg-manifest.json`.
+- `SDG_AUTO_UPDATE=off` turns the check off, and `CI` skips it.
+
+</details>
+
+<details>
+<summary><strong>When a conversation grows too long</strong></summary>
+
+The agent saves where it stopped in `session.md` and asks you to open a new conversation, which continues from there.
+
+In Claude Code, it offers a hook that warns in time, `context-guard`. Say no, and it does not ask you again. `SDG_CONTEXT_LIMIT` changes the limit, in tokens. [The recipe](../../src/assets/tooling/README.md#activate-context-guard-hook)
 
 </details>
 
@@ -162,6 +187,22 @@ At every session start the agent runs `node .ai/kit/tooling/scripts/check-update
 ## Guardrails
 
 What each one prevents, and what enforces it: [Guardrails](../concepts/SPEC-DRIVEN-GUIDE.md#guardrails) in the concept guide.
+
+<details>
+<summary><strong>What the hooks refuse, and how to turn them off</strong></summary>
+
+`npx spec-driven-guide hooks --yes` wires both:
+
+- **`git-guard`**, in Claude Code alone, refuses the agent's push, merge, publish and release, commands with no undo, a recursive delete outside the project, and a download piped into a shell. To run a refused command, use your own terminal.
+- **The commit hooks**, in git, refuse a credential, a package the registry does not know, a subject with no type, and a cited `file:line` that does not exist.
+
+To turn them off, delete the `PreToolUse` entry from `.claude/settings.json`, the hook files and the `prepare` script the command added.
+
+If the command created `.githooks/`, also run `git config --unset core.hooksPath`. With husky or a hooks folder of your own, leave that setting.
+
+[Every refusal](../../src/assets/tooling/README.md#hooksgit-guardmjs), and [how the wiring works](../../src/assets/tooling/README.md#activate-the-commit-hooks)
+
+</details>
 
 <details>
 <summary><strong>Where each guardrail applies</strong></summary>
@@ -199,7 +240,7 @@ The rules in full: [`workflow.md`](../../src/assets/instructions/templates/workf
 
 ## Governance Cycles
 
-`land:` and `audit:` do not touch code. Their output is the task list the coding cycles read afterwards: `land:` writes it when the project starts, and `audit:` rewrites it when the project has drifted from its own rules.
+`land:` does not touch code: it writes the task list the coding cycles read afterwards. `audit:` opens with a SPEC that lists where the project drifted from its rules and a correction plan.
 
 Both close like any other cycle, in plain words or with `end:`.
 
@@ -231,7 +272,7 @@ Once per project, before the first `feat:`. Its phases are its own, and none of 
 <details>
 <summary><strong>How <code>audit:</code> runs</strong></summary>
 
-Nothing is repaired inside the audit:
+Nothing changes before you approve the plan:
 
 ```
   SCOPE      full codebase, one layer, or doc alignment

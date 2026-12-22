@@ -103,7 +103,7 @@ A new request routes through `AGENTS.md`, with a prefix or without. Inside an ac
 
 1. **Task Summary**: One sentence per completed task.
 2. **Changelog**: read `release` in `context.md` first, because the two modes want opposite work. Absent key reads as `manual`.
-   - `derived`: **do not touch `CHANGELOG.md`.** The release tooling generates it from the commit subjects and bodies, so the commit body **is** the changelog entry. Writing both creates two sources that drift by the second release. Spend the care on the body.
+   - `derived`: **do not touch `CHANGELOG.md`.** The release tooling generates it from the commit subjects, so the subject **is** the changelog entry. Writing both creates two sources that drift by the second release. Take care there; the body keeps the why.
    - `manual`: ONE entry per completed task under `## [Unreleased]`, which the bump promotes on release.
    - Section mapping, used by both modes: `feat:` → `### Added` | `land:` → `### Added` | `fix:` → `### Fixed` | `docs:` → `### Fixed` | `audit:` → `### Changed` | `refactor:` → `### Changed`
 3. **Backlog Sync**: Remove the cycle's `## Backlog` item from `tasks.md` if it came from the queue. END writes no entry of its own there: a closed cycle is recorded by its CHANGELOG entry and its commit, and a list every branch adds to at the same line conflicts on every merge. A lesson worth keeping goes to `learned.md`, a failure with its cause to `troubleshoot.md`, and neither goes to the harness memory store: `AGENTS.md`, Persistence Policy. Each entry follows its file's header (its shape, its pruning, the paths it names), as `sdg-end.md`, Memory hygiene, says.
@@ -129,7 +129,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 | **Form check**               | Code that drifts from the standards reaching review                                   | `audit` Code Style (`.mjs`) and the ESLint rules                    |
 | **Scope lock**               | The refactor nobody asked for, riding along with the fix                              | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle |
 | **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                 | advisory                                                            |
-| **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop  | advisory; a Stop hook can cap continuations                         |
+| **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop  | advisory                                                            |
 | **Commit gate**              | A commit the developer never approved, or a push nobody reviewed                      | `git-guard` hook and an `ask` permission, if set                    |
 | **Evidence**                 | A claim about this codebase asserted from memory                                      | advisory; `check-citations` checks that a cited `file:line` exists  |
 

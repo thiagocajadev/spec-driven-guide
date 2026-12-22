@@ -157,10 +157,10 @@ seu-projeto/
     └── backlog/    o que você e a agente escrevem sobre o projeto
 ```
 
-Faça o commit, e um clone já funciona. [Cada arquivo e quando ele carrega](reference/PROJECT-STRUCTURE.md)
+Faça o commit, e um clone já funciona. A instalação também mexe no `.gitignore`, nos arquivos de fim de linha e, em projeto Node, no `package.json`. [Cada arquivo e quando ele carrega](reference/PROJECT-STRUCTURE.md)
 
 > [!WARNING]
-> A próxima instalação apaga edições em `.ai/kit/`. Suas regras ficam em `## Decisions`, no `.ai/backlog/context.md`.
+> A próxima instalação apaga edições em `.ai/kit/`, no `AGENTS.md` ou `AGENTS.sdg.md` que ela criou e em `scripts/bump.mjs`. Suas regras ficam em `## Decisions`, no `.ai/backlog/context.md`.
 
 ## Manutenção
 

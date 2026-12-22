@@ -12,7 +12,7 @@ v12 puts `.ai/kit/` in your repository. Until v11 the managed block of `.gitigno
 | The kit held the flavor chosen at init, in `instructions/flavor/`        | It holds every flavor, in `instructions/flavors/<name>/`. The router names the one chosen  |
 | The kit carried the package's test files and their fixtures              | It carries none. They stay in the spec-driven-guide repository                             |
 | Kit Sync compared the kit with the manifest                              | With the CLI at the pinned version, it compares the kit and the manifest with that release |
-| `update --auto` ignored a change waiting in `.ai/kit/`                   | It waits, as it does for the other files an install writes                                 |
+| A release waited for you to update                                       | `update --auto` applies a small one, unless a change waits in the files an install writes  |
 
 ## Why
 
@@ -44,7 +44,8 @@ git commit -m "chore: update spec-driven-guide to v12"
 
 A project with the `AGENTS.sdg.md` sidecar adds that file instead of `AGENTS.md`. Run `git status` and add what else the update wrote:
 
-- `.gitattributes`, `.editorconfig` and the `eol` line of `.ai/backlog/context.md`, when the project declared no line ending.
+- The `eol` line of `.ai/backlog/context.md`.
+- `.gitattributes`, unless it already declared the line endings, and `.editorconfig` with it, where the project had none.
 - `scripts/bump.mjs`, `package.json` and `.husky/pre-push`, where the bump is installed.
 
 4. Tell the rest of the team. After pulling the update commit, each developer runs `git clean -fd .ai/kit`, or `restore` at the pinned version.
@@ -64,9 +65,11 @@ A project with the `AGENTS.sdg.md` sidecar adds that file instead of `AGENTS.md`
 
 A `.ai/kit/` line you write in `.gitignore`, above the managed block, survives every install: `init` reclaims only lines it wrote itself.
 
-The project then works as it did on v11, with the same costs. Every clone runs `npx spec-driven-guide@<pinned version> restore` before any task, the hooks fail open until it does, and a release reaches the agent with no diff to review.
+The project then works as it did on v11, with the same costs. Every clone runs `npx spec-driven-guide@<pinned version> restore` before any task, the commit hooks skip the kit's checks until it does, and a release reaches the agent with no diff to review.
 
-The router's first line covers it: a missing kit, or one `audit` flags, is repaired with the `restore` command `audit` prints.
+If your `git-guard` entry has `onFailure`, a missing kit makes Claude Code refuse every shell command of the agent, so run `restore` in your own terminal.
+
+The router's first line covers the rest: a missing kit, or one `audit` flags, is repaired with the `restore` command `audit` prints.
 
 ## What the audit checks, and what it does not
 

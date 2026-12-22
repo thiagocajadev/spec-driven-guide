@@ -51,7 +51,7 @@ Two items had no counterpart here and were adopted:
 **State the assumption or ask.**
 The working protocol already answered three of Andrej Karpathy's four behavioural rules:
 
-- **Simplicity First**, by the Lite flavor and Prägnanz.
+- **Simplicity First**, by the Lite flavor.
 - **Surgical Changes**, by the minimal-surface rule of the `fix:` cycle.
 - **Goal-Driven Execution**, by the verification checklist.
 
@@ -85,7 +85,7 @@ The 2026-11-18 `audit:` read the skill ecosystem and current vendor guidance for
 ### [Claude Code best practices](https://code.claude.com/docs/en/best-practices) and [memory](https://code.claude.com/docs/en/memory)
 
 **If something has to happen every time, make it a hook.**
-The "What you can stop doing" table lists emphasis, recited checklists and delegation for its own sake as advice current models no longer need.
+The "What you can stop doing" table lists emphasis and delegation for its own sake as advice current models no longer need.
 
 v11.1.0 made three changes: the Work Checklist stopped being recited, absolute rules now carry a scope and a reason instead of capital letters, and the commit gate gained an enforced half in the `git-guard` hook.
 

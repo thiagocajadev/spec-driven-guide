@@ -16,9 +16,9 @@
  *
  * The agent runs commands on this machine with nobody watching, so its reach is
  * small: a temporary folder, a repository with no remote, no settings or MCP
- * servers of the developer, and `git`, `npm` and `node` as the only commands it
- * may run unasked. The method and the dated scores are in
- * `docs/reference/CANON-EVAL.md`.
+ * servers of the developer. Unasked, it runs `git`, `npm`, `node`, and the
+ * read-only and file commands Claude Code allows inside that folder. The method
+ * and the dated scores are in `docs/reference/CANON-EVAL.md`.
  */
 
 import fileSystem from "node:fs";

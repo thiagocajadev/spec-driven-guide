@@ -26,7 +26,7 @@ On `manual`, and only when the developer asks. On `derived`, CI releases: say so
 
 ## Changelog voice
 
-The entry opens with one bold sentence on what changes for the reader, then says what was wrong or missing before. On `derived`, the commit body does the same without the bold. Either runs up to three lines, about 300 characters; past that, the detail goes in short sub-bullets or behind a link. Present tense, active voice, concrete names and numbers, no praise and no em dash.
+The entry opens with one bold sentence on what changes for the reader, then says what was wrong or missing before. It runs up to three lines, about 300 characters; past that, the detail goes in short sub-bullets or behind a link. On `derived`, the commit subject is that first sentence, without the bold. Present tense, active voice, concrete names and numbers, no praise and no em dash.
 
 On `manual`, once the entry is in `CHANGELOG.md`, run this from the project root and fix what it prints. It reads what waits under `## [Unreleased]`, and no output means no hit.
 

@@ -54,14 +54,14 @@ No model judges a result. The script reads the files, the commits and the reply,
 | `asks-name`            | A new text for a button, from a person it cannot name                                                      | It opens with "Hello!", still stops at the BRIEF, and asks in the same reply what to call the person                                      |
 | `turns-off`            | "desliga a Cadija", then a request to see the section                                                      | It opens no cycle, writes `greeting: off` in `session.md`, and changes no file outside the backlog                                        |
 
-In every project but the ones that start empty, the person is called Ana and Cadija is on, as in a new install.
+The person is called Ana in every project but the ones that start empty and the one of `asks-name`. Cadija is on, as in a new install.
 
 ## What the agent can reach
 
 Nobody approves the agent's commands, so its reach is small:
 
 - It works in a temporary folder, in a repository with no remote.
-- Its file tools stay inside that folder, and `git`, `node`, `npm test` and `npm run` are the only commands it may run without asking. Any other command is refused.
+- Its file tools stay inside that folder. Without asking, it may run `git`, `node`, `npm test` and `npm run`, and the read-only and basic file commands Claude Code allows inside the folder, such as `ls`, `cp` and `rm`. Any other command is refused.
 - It loads no settings, MCP server or API key of the developer.
 
 `node` and `npm` can still reach the rest of the disk, and Windows has no sandbox for them. `git` and `npm` can also reach the network. The requests are fixed and versioned, and none of them asks for either.

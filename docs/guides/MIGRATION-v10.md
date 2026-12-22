@@ -1,6 +1,8 @@
 # Migration v9 → v10
 
-> This page describes v10, and its command installs the latest release. Since v12 the kit is committed with the project, so skip the restore steps for clones and CI, and follow [MIGRATION-v12.md](MIGRATION-v12.md) and [MIGRATION-v13.md](MIGRATION-v13.md) next.
+> This page describes v10, and its command installs the latest release. Since v12 the kit is committed with the project, so skip the restore steps for clones and CI.
+>
+> Next, follow the guides of [v11](MIGRATION-v11.md), [v12](MIGRATION-v12.md), [v13](MIGRATION-v13.md) and [v14](MIGRATION-v14.md).
 
 `.ai/` used to hold two things that belong to different owners. v10 separates them, and the
 separation is what lets the copy the CLI writes leave version control.
@@ -18,23 +20,24 @@ separation is what lets the copy the CLI writes leave version control.
 ## Run the migration
 
 ```bash
-npx spec-driven-guide init --quick
+npx spec-driven-guide@latest init --quick
 ```
 
 The install detects a pre-v10 tree, removes it, rebuilds under `.ai/kit/`, and prints two things
 you should read:
 
 - **The files no release wrote.** Anything you added by hand inside the old tree is named before it
-  goes. This is the only run where that list appears, because from v10 on `.ai/kit/` is disposable
-  by contract: it is cleared whole on every install.
+  goes. `.ai/instructions/flavor/principles.md` may appear too, though v9 wrote it: ignore it.
+  Later installs clear `.ai/kit/` whole, and name any file there that is not part of the kit.
 - **The untracking command.** The CLI removes the files from disk; git still holds them.
 
 ```bash
 git rm -r --cached .ai/skills .ai/instructions .ai/commands .ai/tooling
 ```
 
-Your backlog is not touched. `context.md`, `stack.md`, `learned.md` and `troubleshoot.md` survive
-the migration unchanged, and `tasks.md` keeps `## Backlog` and `## Done` where they were.
+Your backlog is kept. `stack.md`, `learned.md` and `troubleshoot.md` do not change, and `tasks.md`
+keeps `## Backlog` and `## Done` where they were. `context.md` may gain an `eol:` line and a
+`## Partner` section.
 
 ## What you have to do by hand
 
@@ -69,13 +72,14 @@ names the one to use), rebuilds the tree, and verifies every file against the re
 An update used to produce a diff nobody read, and a diff nobody reads is a diff that gets approved
 blind.
 
-What the reviewer needs is not 66 rewritten markdown files: it is the version and the hashes,
+What the reviewer needs is not the rewritten kit files: it is the version and the hashes,
 which is one file. The kit is regenerable from that file, so keeping it under version control bought
 nothing the manifest does not already prove.
 
-The consequence is worth stating plainly: **an edit inside `.ai/kit/` is lost on the next install,
-with no diff to warn you.** Divergence from the canon is answered by pinning a version or moving the
-change upstream, never by editing locally.
+The consequence is worth stating plainly: **an edit inside `.ai/kit/` is lost on the next install.**
+In v10 no diff warned you; since v12 the kit is committed, and `git diff` shows it.
+Divergence from the canon is answered by pinning a version or moving the change upstream, never by
+editing locally.
 
 ## Rolling back
 

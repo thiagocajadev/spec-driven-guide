@@ -127,7 +127,7 @@ Round 1 ran on `main` at `477544a`, before any fix. Round 2 ran on `7d8b479` and
 | 2     | 3: 1 fixed, 2 parked                     | 9: 5 fixed, 4 parked               | about 10, fixed         | 2: 1 fixed, 1 parked | 1, fixed           |
 | 3     | 2 new, fixed; the 2 parked ones re-found | 6: 3 fixed, 3 parked               | about 9, fixed          | 1, fixed             | 1, fixed           |
 
-The two contradictions parked after round 3, where voice promotions go and the phases of `land:`, needed decisions the first package did not take. Round 4, after the developer took them, is recorded in the CHANGELOG entry of the release that ships it.
+The two contradictions parked after round 3, where voice promotions go and the phases of `land:`, needed decisions the first package did not take. Round 4, after the developer took them, is recorded in the entry of the release that ships it: [v11.4.1](../CHANGELOG-archive.md#1141---2026-12-12).
 
 What the record taught:
 

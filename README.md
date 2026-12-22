@@ -157,10 +157,10 @@ your-project/
     └── backlog/    what you and the agent write about the project
 ```
 
-Commit it, and a clone works at once. [Each file, and when it loads](docs/reference/PROJECT-STRUCTURE.md)
+Commit it, and a clone works at once. The install also touches `.gitignore`, the line-ending files and, on a Node project, `package.json`. [Each file, and when it loads](docs/reference/PROJECT-STRUCTURE.md)
 
 > [!WARNING]
-> The next install erases edits in `.ai/kit/`. Your rules go under `## Decisions` in `.ai/backlog/context.md`.
+> The next install erases edits in `.ai/kit/`, in the `AGENTS.md` or `AGENTS.sdg.md` it wrote and in `scripts/bump.mjs`. Your rules go under `## Decisions` in `.ai/backlog/context.md`.
 
 ## Maintenance
 

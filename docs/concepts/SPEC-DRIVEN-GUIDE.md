@@ -111,9 +111,9 @@ The agent checks the result against the SPEC.
 END runs only on `end:` or an explicit go-ahead.
 
 - **Summary**: one sentence per completed task.
-- **Changelog**: depends on `release` in `context.md`. On `manual`, one entry per task under `## [Unreleased]` in `CHANGELOG.md`, following [Keep a Changelog](https://keepachangelog.com/). On `derived`, CI generates the file from the commit bodies.
+- **Changelog**: depends on `release` in `context.md`. On `manual`, one entry per task under `## [Unreleased]` in `CHANGELOG.md`, following [Keep a Changelog](https://keepachangelog.com/). On `derived`, CI generates the file from the commit subjects.
 - **Language**: the changelog entry and the commit description follow `language` in `context.md`, or English with no such line.
-- **Backlog sync**: the cycle's item leaves `## Backlog` in `tasks.md`, and `session.md` and `impact-map.md` are reset. A lesson worth keeping goes to `learned.md`, and a failure with its cause to `troubleshoot.md`.
+- **Backlog sync**: the cycle's item leaves `## Backlog` in `tasks.md`, `session.md` loses its active task, and `impact-map.md` goes back to empty. A lesson worth keeping goes to `learned.md`, and a failure with its cause to `troubleshoot.md`.
 - **Commit**: the agent stages only the files the cycle changed, proposes the message and stops. It pushes only when you ask, and the `git-guard` hook, where wired, refuses.
 
 **Release.** The developer decides when to cut a version. On `derived`, CI cuts it. On `manual`, the developer sends `end: release`:
@@ -121,6 +121,10 @@ END runs only on `end:` or an explicit go-ahead.
 1. The bump derives the version from the commits since the last tag.
 2. The developer approves the release commit, and the agent tags it.
 3. The developer pushes and publishes, in one step.
+
+To leave the release to CI on GitHub, ask the agent to wire `derived` versioning. It copies the release workflow and sets `release: derived`, and you let GitHub Actions open pull requests in the repository settings.
+
+[The recipe for `derived`](../../src/assets/tooling/README.md#activate-derived-versioning-github-actions)
 
 Breaking changes wait in the backlog, so users migrate once for several.
 
@@ -199,11 +203,11 @@ graph TD
 
 </details>
 
-`land:` and `audit:` run their own phases and stop before any code; [the quick reference](../reference/CHEATSHEET.md#governance-cycles) draws both.
+`land:` runs its own phases and stops before any code. `audit:` opens with a SPEC that lists the gaps and a correction plan, and nothing changes before you approve it; [the quick reference](../reference/CHEATSHEET.md#governance-cycles) draws both.
 
 ## The Fast Lane: one stop for routine changes
 
-About half the changes in a small project are routine: 52% of 636 past commits in seven of them fit this lane's size. The agent checks each `feat:`, `fix:` and `docs:` against the lane first.
+About half the changes in a small project are small enough for this lane: 52% of 636 past commits in seven of them. The agent checks each `feat:`, `fix:` and `docs:` against the lane first.
 
 The lane combines the five phases into three steps, and the specification, the plan and the tests stay:
 
@@ -258,14 +262,16 @@ Most guardrails are advisory, text the model reads and follows. The rest have a 
 | **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                        | advisory                                                            |
 | **Assumptions stated**       | An unstated reading shipped as the request. Where two readings diverge, it asks      | advisory                                                            |
 | **SPEC and PLAN gates**      | Code written before you agreed to the contract                                       | advisory                                                            |
-| **Form check**               | Code that drifts from the standards reaching review                                  | `audit` Code Style (`.mjs`) and the ESLint rules                    |
+| **Form check**               | Code that drifts from the standards reaching review                                  | `audit` Code Style (`.mjs` under src/) and the ESLint rules         |
 | **Scope lock**               | The refactor nobody asked for, riding along with the fix                             | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle |
 | **Blocker surface**          | A workaround invented in silence                                                     | advisory                                                            |
-| **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop | advisory; a Stop hook can cap continuations                         |
+| **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop | advisory                                                            |
 | **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | `git-guard` hook and an `ask` permission, if set                    |
 | **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read      | advisory; `check-citations` checks that a cited `file:line` exists  |
 
-`init` does not wire `git-guard`, the commit hooks, `check-scope` or the permission. `npx spec-driven-guide hooks --yes` wires the first two, and the recipe for the rest is in [`tooling/README.md`](../../src/assets/tooling/README.md), installed as `.ai/kit/tooling/README.md`.
+`init` does not wire `git-guard`, the commit hooks, `check-scope`, the permission or the ESLint rules. `npx spec-driven-guide hooks --yes` wires the first two: `git-guard` in Claude Code only, the commit hooks for any agent.
+
+The recipe for the rest is in [`tooling/README.md`](../../src/assets/tooling/README.md), installed as `.ai/kit/tooling/README.md`.
 
 **Evidence**: a statement about the repository comes from a file read this session and carries its `file:line`, or it ships marked unverified. "I did not check" is a valid answer.
 

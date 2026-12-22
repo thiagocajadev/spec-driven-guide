@@ -111,9 +111,9 @@ A agente confere o resultado contra a SPEC.
 O END só roda com `end:` ou com um sinal verde explícito.
 
 - **Resumo**: uma frase por tarefa concluída.
-- **Changelog**: depende de `release` em `context.md`. Em `manual`, uma entrada por tarefa em `## [Unreleased]` no `CHANGELOG.md`, no formato do [Keep a Changelog](https://keepachangelog.com/). Em `derived`, o CI gera o arquivo com os corpos dos commits.
+- **Changelog**: depende de `release` em `context.md`. Em `manual`, uma entrada por tarefa em `## [Unreleased]` no `CHANGELOG.md`, no formato do [Keep a Changelog](https://keepachangelog.com/). Em `derived`, o CI gera o arquivo com os títulos dos commits.
 - **Idioma**: a entrada do changelog e a descrição do commit seguem `language` em `context.md`, ou ficam em inglês sem essa linha.
-- **Backlog em dia**: o item do ciclo sai de `## Backlog` no `tasks.md`, e `session.md` e `impact-map.md` voltam ao estado vazio. Uma lição que vale guardar vai para `learned.md`, e uma falha com a sua causa, para `troubleshoot.md`.
+- **Backlog em dia**: o item do ciclo sai de `## Backlog` no `tasks.md`, `session.md` perde a tarefa ativa, e `impact-map.md` volta ao estado vazio. Uma lição que vale guardar vai para `learned.md`, e uma falha com a sua causa, para `troubleshoot.md`.
 - **Commit**: a agente põe no commit só os arquivos que o ciclo mudou, propõe a mensagem e para. Ela só faz push se você pedir, e o hook `git-guard`, onde estiver ligado, recusa.
 
 **Release.** O desenvolvedor decide quando fechar uma versão. Em `derived`, o CI fecha a versão. Em `manual`, o desenvolvedor envia `end: release`:
@@ -121,6 +121,10 @@ O END só roda com `end:` ou com um sinal verde explícito.
 1. O bump calcula a versão com os commits feitos desde a última tag.
 2. O desenvolvedor aprova o commit de release, e a agente cria a tag.
 3. O desenvolvedor faz o push e publica, num passo só.
+
+Para deixar a release com o CI no GitHub, peça à agente para ligar o versionamento `derived`. Ela copia o workflow de release e grava `release: derived`, e você permite que o GitHub Actions abra pull requests, nas configurações do repositório.
+
+[A receita do `derived`](../../src/assets/tooling/README.md#activate-derived-versioning-github-actions)
 
 As mudanças que quebram compatibilidade esperam no backlog, para que os usuários migrem uma vez por várias delas.
 
@@ -199,11 +203,11 @@ graph TD
 
 </details>
 
-`land:` e `audit:` têm fases próprias e param antes de qualquer código; [a referência rápida](../reference/CHEATSHEET.md#governance-cycles) desenha os dois.
+`land:` tem fases próprias e para antes de qualquer código. `audit:` abre com uma SPEC que lista as lacunas e um plano de correção, e nada muda antes da sua aprovação; [a referência rápida](../reference/CHEATSHEET.md#governance-cycles) desenha os dois.
 
 ## A Fast Lane: uma parada para mudanças de rotina
 
-Cerca de metade das mudanças num projeto pequeno é rotina: 52% de 636 commits antigos, em sete projetos, cabem no tamanho deste caminho. A agente confere cada `feat:`, `fix:` e `docs:` contra a Fast Lane primeiro.
+Cerca de metade das mudanças num projeto pequeno cabe no tamanho deste caminho: 52% de 636 commits antigos, em sete projetos. A agente confere cada `feat:`, `fix:` e `docs:` contra a Fast Lane primeiro.
 
 Ela combina as cinco fases em três passos, e a especificação, o plano e os testes continuam:
 
@@ -258,14 +262,16 @@ A maioria dos guardrails é orientação, texto que o modelo lê e segue. Os out
 | **Mensagem no meio do ciclo** | Uma mensagem de continuação que reabre o ciclo como se fosse novo, sem aviso                           | orientação                                                            |
 | **Suposições declaradas**     | Uma leitura não declarada entregue como se fosse o pedido. Quando duas leituras divergem, ela pergunta | orientação                                                            |
 | **Paradas na SPEC e no PLAN** | Código escrito antes de você concordar com o contrato                                                  | orientação                                                            |
-| **Checagem de Form**          | Código fora dos padrões que chega à revisão                                                            | o Code Style do `audit` (`.mjs`) e as regras do ESLint                |
+| **Checagem de Form**          | Código fora dos padrões que chega à revisão                                                            | o Code Style do `audit` (`.mjs` em src/) e as regras do ESLint        |
 | **Trava de escopo**           | O refactor que ninguém pediu, de carona na correção                                                    | `check-scope`: recusa numa execução AI-Driven, avisa num ciclo guiado |
 | **Bloqueio avisado**          | Um contorno inventado em silêncio                                                                      | orientação                                                            |
-| **Circuit Breaker**           | A repetição sem fim: 3 TESTs que falham, 3 erros idênticos ou 3 turnos sem progresso, e a agente para  | orientação; um hook Stop pode limitar as continuações                 |
-| **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                         | o hook `git-guard` e uma permissão `ask`, se configurada              |
+| **Circuit Breaker**           | A repetição sem fim: 3 TESTs que falham, 3 erros idênticos ou 3 turnos sem progresso, e a agente para  | orientação                                                            |
+| **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                         | o hook `git-guard` e uma permissão `ask`, se configurados             |
 | **Evidência**                 | Uma afirmação sobre o seu código feita de memória, e não de um arquivo que ela leu                     | orientação; `check-citations` confere se um `file:line` citado existe |
 
-O `init` não liga o `git-guard`, os hooks de commit, o `check-scope` nem a permissão. `npx spec-driven-guide hooks --yes` liga os dois primeiros, e a receita do resto está em [`tooling/README.md`](../../src/assets/tooling/README.md), instalado como `.ai/kit/tooling/README.md`.
+O `init` não liga o `git-guard`, os hooks de commit, o `check-scope`, a permissão nem as regras do ESLint. `npx spec-driven-guide hooks --yes` liga os dois primeiros: o `git-guard` só no Claude Code, os hooks de commit para qualquer agente.
+
+A receita do resto está em [`tooling/README.md`](../../src/assets/tooling/README.md), instalado como `.ai/kit/tooling/README.md`.
 
 **Evidência**: uma afirmação sobre o repositório vem de um arquivo lido nesta sessão e traz o `file:line` dele, ou vai marcada como não verificada. "Não conferi" é uma resposta válida.
 

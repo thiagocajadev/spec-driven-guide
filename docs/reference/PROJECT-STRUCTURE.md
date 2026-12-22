@@ -62,16 +62,21 @@ your-project/
 
 `AGENTS.md` is the only agent-instruction file written at the root. Claude Code, Codex, Antigravity and the other harnesses in [Harnesses](HARNESSES.md) read it, each under the condition that page names. `init` also writes the managed block of `.gitignore`. What it does with the other files at the root:
 
-- **An `AGENTS.md` of your own** stays untouched, and the governance goes to `AGENTS.sdg.md` for you to merge. The CLI recognises its own file by the title line it always emits.
+- **An `AGENTS.md` of your own** stays untouched, and the governance goes to `AGENTS.sdg.md`. No agent reads that file on its own: merge it, or add a line to your `AGENTS.md` that points at it. The CLI recognises its own file by the title line it always emits.
 - **`CLAUDE.md`** is never written. A pointer an earlier release left behind is removed, because Claude Code reads `AGENTS.md` only while no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` sits in the project or above it.
-  - One the developer wrote stays, and `init` warns when none of them imports `AGENTS.md`.
-- **Line endings**, when the project declares none: a managed block in `.gitattributes` with LF, and an `.editorconfig` where there is none.
+  - One the developer wrote stays, and `init` warns when none of those in the project imports `AGENTS.md`. It does not check the folders above.
+- **Line endings**: a managed block in `.gitattributes` with LF, or with the ending your `.editorconfig` declares, unless `.gitattributes` already declares one. With that block, a project with no `.editorconfig` gets one.
 - **On a Node project** whose `package.json` has no `bump`, `release` or `version` script: `scripts/bump.mjs`, a `bump` script and, where `.husky/` exists, an `npm test` line to `.husky/pre-push`. `--no-bump` skips all three.
+- **Your edits**: an install rewrites the `AGENTS.md` or `AGENTS.sdg.md` and the `scripts/bump.mjs` it created, with no message. Your rules go in `context.md`, and a bump whose opening comment you delete is yours and stays.
 - **A leftover removed**: `init` and `update` take out a `package.json` script that only ran `prune-backlog.mjs`, which left the kit, and name it.
 
 ### Cloning a project that already uses SDG
 
-There is nothing to run: `.ai/kit/` is committed, so the clone has the kit and its hooks. When `audit` flags a changed kit, `npx spec-driven-guide@<pinned version> restore` repairs it to the release `.ai/.sdg-manifest.json` pins.
+The kit needs nothing: `.ai/kit/` is committed, so the clone has it. If the project wired the commit hooks, `npm install` turns them on in your clone. With no `package.json`, or with a `prepare` script of its own, run `git config core.hooksPath .githooks`.
+
+When `audit` flags a changed kit, `npx spec-driven-guide@<pinned version> restore` repairs it to the release `.ai/.sdg-manifest.json` pins.
+
+If the kit is missing and your `git-guard` entry has `onFailure`, as `hooks --yes` writes it, Claude Code refuses every shell command of the agent. Run that `restore` in your own terminal.
 
 Coming from v11: [MIGRATION-v12.md](../guides/MIGRATION-v12.md).
 
@@ -89,14 +94,14 @@ Write it under `## Decisions` in `.ai/backlog/context.md`, which the agent reads
 
 Each skill is a ruleset with `name` and `description` frontmatter, written in [`src/assets/skills/`](../../src/assets/skills/). The router loads them in three groups:
 
-- **Every Phase CODE**: `code-style.md`. Phase TEST verifies the Form items of its `WorkChecklist` on every changed file. The `audit` reads most of them on `.mjs` files, through the heuristics in `governance.mjs`, and the ESLint rules check the others.
+- **Every Phase CODE**: `code-style.md`. Phase TEST verifies the Form items of its `WorkChecklist` on every changed file. The `audit` reads most of them on the `.mjs` files under `src/`, through the heuristics in `governance.mjs`, and the ESLint rules check the others.
 - **By domain**, Backend or Frontend: `api-design.md`, `data-access.md`, `sql-style.md`, `ci-cd.md`, `cloud.md` and `ui-ux.md`.
 - **Surgical**, only when the task directly touches their concern: `testing.md`, `security.md`, `observability.md`, `review.md`, `refactoring.md`, `performance.md`, `domain.md`, `visual-density.md` and `writing-soul.md`.
 
 The other files load with a command:
 
 - **`versioning.md`**, on every Phase END: the commit subject the `commit-msg` hook enforces, the table that derives MAJOR, MINOR or PATCH from the commit type, and the two release modes.
-  - On `derived`, CI computes the version and writes `CHANGELOG.md` from the commit bodies. On `manual`, the bump runs locally.
+  - On `derived`, CI computes the version and writes `CHANGELOG.md` from the commit subjects. On `manual`, the bump runs locally.
 - **The writing skills**, with `docs:` and `land:`, and with `end:` when it writes a README, a guide or a migration. `writing-readme.md` joins them when a `docs:` cycle touches a README. `tooling/hooks/writing-lint.mjs` reads the lexicon at runtime.
 
 ## .ai/kit/instructions/
@@ -109,9 +114,9 @@ The other files load with a command:
 | `templates/ai-driven.md`       | The AI-Driven mode, every approval moved to the front of the run                                                   | When a developer message turns the mode on, or while `## Mode` holds it                            |
 | `templates/backlog/`           | The seeds for `.ai/backlog/`                                                                                       | Written only when the file does not exist yet                                                      |
 | `flavors/<name>/principles.md` | Where logic belongs in each architectural flavor                                                                   | At Phase CODE, the one chosen at init                                                              |
-| `competencies/delivery.md`     | The delivery contract: the BFF response envelope and execution flow, and the order of UI work and HTTP integration | On a `feat:` SPEC, the half that matches the task                                                  |
+| `competencies/delivery.md`     | The delivery contract: the BFF response envelope and execution flow, and the order of UI work and HTTP integration | On a `feat:` SPEC, and at Phase CODE for an API or a screen                                        |
 
-Every flavor ships, and `set-flavor.mjs` switches between them: [the pipeline of each one](CHEATSHEET.md#architecture-flavors---flavor).
+Every flavor ships, and `set-flavor.mjs` switches between them: [the pipeline of each one, and the command](CHEATSHEET.md#architecture-flavors---flavor).
 
 ## .ai/kit/commands/
 
@@ -170,9 +175,9 @@ Any agent can continue from this directory where the last one stopped.
 | :------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Session start | `AGENTS.md`, `.ai/backlog/context.md`, `stack.md`, `session.md`                                                                                                                                                                                |
 | SPEC          | `templates/workflow.md`, `commands/sdg-<cycle>.md`, `competencies/delivery.md` on a `feat:` that needs it, and the `learned.md` and `troubleshoot.md` entries `recall-backlog.mjs` prints for the files in play, never `troubleshoot.md` whole |
-| Fast Lane     | `templates/fast-lane.md`                                                                                                                                                                                                                       |
+| Fast Lane     | `templates/fast-lane.md`, and a skill where it applies                                                                                                                                                                                         |
 | PLAN          | writes `session.md` and `impact-map.md`                                                                                                                                                                                                        |
-| CODE          | `skills/code-style.md`, `flavors/<chosen>/principles.md`, the domain skills the task touches                                                                                                                                                   |
+| CODE          | `skills/code-style.md`, `flavors/<chosen>/principles.md`, `competencies/delivery.md`, the domain skills the task touches                                                                                                                       |
 | TEST          | the Form items of `code-style.md`; `review.md` for the fresh-context review of an `[M]` or `[L]` change, one touching auth, data or money, or one its author is unsure of                                                                      |
 | END           | `commands/sdg-end.md`, `versioning.md`, the writing skills it needs, `tasks.md`, `learned.md`, `troubleshoot.md`                                                                                                                               |
 

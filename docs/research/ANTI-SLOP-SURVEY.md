@@ -72,6 +72,9 @@ in this survey rests on it.
 
 ## The map: each kit mechanism against the practice it answers
 
+The map as it stood on 2026-12-12. Later releases closed several of these gaps, and the
+[changelog archive](../CHANGELOG-archive.md) says which.
+
 Status: **enforced** means a check outside the model refuses; **advisory** means text the model
 reads; **partial** means enforced for part of the risk.
 

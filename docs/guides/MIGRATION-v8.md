@@ -8,6 +8,7 @@ Installing today brings the latest release, not v8, so the later majors apply on
 - [MIGRATION-v11.md](MIGRATION-v11.md): v11 stopped writing `CLAUDE.md`.
 - [MIGRATION-v12.md](MIGRATION-v12.md): v12 commits the kit with the project.
 - [MIGRATION-v13.md](MIGRATION-v13.md): v13 took the LLM review out of the commit hook.
+- [MIGRATION-v14.md](MIGRATION-v14.md): v14 replaced the `fast-lane` plugin with one for the whole guide.
 
 The structural changes of v3 through v6 are recorded in [the changelog archive](../CHANGELOG-archive.md).
 
@@ -36,7 +37,7 @@ npx spec-driven-guide@latest init    # installs the latest release under the new
 
 `spec-driven-guide` matches the site at [specdrivenguide.org](https://specdrivenguide.org), and its hyphens let a search for `spec driven` find it: search engines split on hyphens, never inside a compound word.
 
-`SDG` stays as the internal acronym. The cycle commands are still `sdg-feat.md`, `sdg-fix.md` and their siblings, and the phase banner still opens with `SDG ·`. Agents read those names inside your repository; no search index does.
+`SDG` stays as the internal acronym. The cycle commands are still `sdg-feat.md`, `sdg-fix.md` and their siblings. Agents read those names inside your repository; no search index does.
 
 ## Two things to check by hand
 
@@ -47,7 +48,9 @@ npx spec-driven-guide@latest init    # installs the latest release under the new
    +"governance": "spec-driven-guide audit"
    ```
 
-2. **The husky pre-commit hook**, if you wired the optional gate. It calls `npx --no-install sdg-agents gate`, which still resolves to the deprecated package. Copy it again from `.ai/kit/tooling/husky/pre-commit` after running `init`. The LLM review that gate ran left the package in [v13](MIGRATION-v13.md).
+2. **The husky pre-commit hook**, if you wired the optional gate. It calls `npx --no-install sdg-agents gate`, which fails once the old package is gone. Copy it again from `.ai/kit/tooling/husky/pre-commit` after running `init`.
+
+   The LLM review that gate ran left the package in [v13](MIGRATION-v13.md).
 
 ## Pinning, if you are not ready
 

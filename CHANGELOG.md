@@ -1,6 +1,6 @@
 # Changelog
 
-This file carries the releases of the current major. When the next major ships, these entries move to [docs/CHANGELOG-archive.md](docs/CHANGELOG-archive.md), which holds every earlier release back to v0.x.
+This file carries the releases of the current major. When the next major ships, these entries move to [docs/CHANGELOG-archive.md](docs/CHANGELOG-archive.md), which holds every earlier release back to v1.0.0.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The reference, evaluation and migration pages read in short blocks.** Paragraphs and table cells ran past 300 characters. They are split into blocks and lists, with every number, source and command in place.
 - **The README says what you need before how to install.** Node.js and the agent came after the commands. Cadija is now the logo and has her own section, and push and release read as a default you can change. In Portuguese, the agent is now "a agente".
 - **Cadija's pocket square stays on one side.** The logo pose and the guardrails animation showed it on the other side of her jacket. The logo also shows her name badge.
+- **On `derived`, the commit subject is the changelog entry.** The kit and the docs told you to put it in the commit body, which release-please drops. The body now keeps the why.
+- **The docs say what the code does.** An audit of the pages found 20 false claims, all older than this version. They ranged from a hook step that left `pre-commit` empty to the reach of the evaluation agent.
+- **The README warns about more of what an install rewrites.** It named only `.ai/kit/`, and edits to the `AGENTS.md` it created and to `scripts/bump.mjs` also went, with no message.
+- **The quick reference explains what it only named:** what the hooks refuse and how to turn them off, what `clear` leaves, how to stop the automatic update in an installed project, and how to switch the flavor.
+- **The plugin asks for Claude Code 2.1.277.** From 2.1.275 it installed, but Claude Code read `AGENTS.md` only two versions later. Its page now says how to remove it.
+- **The setup skill reads the router file the installer names.** In a project with its own `AGENTS.md`, it opened that one instead of `AGENTS.sdg.md`.
 
 ## [14.1.0] - 2026-12-21
 
