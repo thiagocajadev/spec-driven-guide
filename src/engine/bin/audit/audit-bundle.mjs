@@ -827,11 +827,14 @@ function listVoiceFiles() {
 
 /**
  * why: named for what it inspects. It confirms the documents exist and reads
- * none of their prose; the voice check above reads it.
+ * none of their prose; the voice check above reads it. Only this repository
+ * owes them: a project may have no README on the day the guide is installed,
+ * and the install writes none, so there a missing one is skipped.
  */
 function checkDocsPresent() {
+  const isMaintainer = isMaintainerMode();
   const requiredFiles = ["README.md"];
-  const maintainerOnlyFiles = isMaintainerMode()
+  const maintainerOnlyFiles = isMaintainer
     ? ["docs/README.pt-BR.md", "docs/ROADMAP.md"]
     : [];
 
@@ -840,8 +843,10 @@ function checkDocsPresent() {
     (file) => !fileSystem.existsSync(path.join(PROJECT_ROOT, file)),
   );
 
+  const isMissing = missing.length > 0;
   const docsPresence = {
-    isFailure: missing.length > 0,
+    isFailure: isMissing && isMaintainer,
+    isSkipped: isMissing && !isMaintainer,
     missing,
     scannedCount: files.length,
   };
@@ -901,9 +906,7 @@ function listSummaryEntries(results) {
     ? SKIPPED_SCAN_REASON
     : (results.tests.violations[0] ?? describeScan(results.tests));
 
-  const docsReason = results.docs.missing.length
-    ? `Missing: ${results.docs.missing.join(", ")}`
-    : describeScan(results.docs);
+  const docsReason = describeDocs(results.docs);
 
   const entries = [
     {
@@ -1059,6 +1062,20 @@ function describeCompliance({ skippedCount, pendingCount, warningCount = 0 }) {
 function describeScan(verdict) {
   const scanReason = `${verdict.scannedCount} files inspected`;
   return scanReason;
+}
+
+function describeDocs(docs) {
+  if (docs.missing.length === 0) {
+    const docsScan = describeScan(docs);
+    return docsScan;
+  }
+
+  const missingFiles = docs.missing.join(", ");
+  const missingReason = docs.isSkipped
+    ? `skipped: no ${missingFiles}`
+    : `Missing: ${missingFiles}`;
+
+  return missingReason;
 }
 
 function describeCodeStyle(codeStyle) {

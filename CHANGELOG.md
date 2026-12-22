@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A command that refuses exits 1.** `init --quick` took a flavor that does not exist and wrote a router that points nowhere, and `restore` refused with exit 0. **A CI step that ignored a refused `restore` now fails.**
 - **A manifest that does not parse is left alone.** An install replaced it with the defaults, and `update` said there was no install. Every command now stops and says how to bring it back from git.
 - **An option the CLI does not know is named.** `--flaver mvc` installed the default flavor with no word, and so did `--flavor=mvc`, which now works.
+- **`audit` passes in a new project with no `README.md`.** The install writes none, so a project failed on its first day. The check is now skipped there, as it is with no `CHANGELOG.md`; `--strict` still fails it.
 - **A file the system will not write is named in one line.** The failure printed a stack of this package.
 - **A new `init` keeps `--no-bump`.** It forgot the choice and added the bump script on the next install.
 - **The quick reference and the project structure page are shorter.** Both explained the lifecycle and each file at length, again. They now keep the exact syntax and the facts, and link to the concept guide for the rest.

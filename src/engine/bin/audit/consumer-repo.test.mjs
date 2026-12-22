@@ -137,6 +137,27 @@ describe(
       assert.equal(actualStatus, expectedStatus);
     });
 
+    /**
+     * why: the install writes no README, so a new project without one failed
+     * the audit on its first day, over a file the guide never asked for.
+     */
+    it("skips the documents check in a project with no README", async () => {
+      const projectRoot = await cloneProject("no-readme");
+
+      fileSystem.rmSync(path.join(projectRoot, "README.md"));
+
+      const outcome = await runAudit(projectRoot);
+      const expectedReason = "skipped: no README.md";
+
+      const expectedVerdict = { status: AUDIT_PASSED, namesReason: true };
+      const actualVerdict = {
+        status: outcome.status,
+        namesReason: outcome.stdout.includes(expectedReason),
+      };
+
+      assert.deepEqual(actualVerdict, expectedVerdict);
+    });
+
     it("fails a kit file edited with its manifest hash rewritten, naming the file", async () => {
       const projectRoot = await cloneProject("tampered");
 
