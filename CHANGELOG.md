@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Fixed
+
+## [14.5.0] - 2026-12-24
+
+### Added
+
 - **A hook stops the agent from editing before your approval.** In Claude Code, `approval-guard` refuses a change to a project file while no approved plan is open, and the agent has to ask you first. `npx spec-driven-guide hooks --yes` turns it on together with `git-guard`. It catches a slip, not every path: the agent records your approval itself, and a file written by a shell command passes.
 - **A hook hands the agent the greeting in each new conversation.** Some models skipped the step that says hello, asks your name and tells which language the project keeps. `npx spec-driven-guide hooks --yes` turns it on, in Claude Code. If it fails, the conversation opens without the greeting.
 
