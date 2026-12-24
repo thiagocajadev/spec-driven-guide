@@ -92,10 +92,10 @@ Rode npx spec-driven-guide aqui, depois leia o AGENTS.md e siga.
 **Para experimentar só o método** no Claude Code, um plugin mostra o plano antes e não instala nada no projeto:
 
 ```bash
-claude plugin install spec-driven-guide@anthropic-plugin-directory
+claude plugin install spec-driven-guide --marketplace thiagocajadev/spec-driven-guide
 ```
 
-No Cowork e nos apps, procure no diretório de plugins.
+No Cowork e nos apps, abra **Plugins**, escolha **Add marketplace** e informe `thiagocajadev/spec-driven-guide`. O diretório da Anthropic também tem o plugin, às vezes em uma versão mais antiga. Para atualizar: `claude plugin update spec-driven-guide@spec-driven-guide`.
 
 ## Conheça a Cadija
 

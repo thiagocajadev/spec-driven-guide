@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A tool you ask only for yourself comes whole in the first task.** `land:` planned it like a team's product, so after eight approvals none of four test runs had anything to use. The first task is now the tool with its screen, in a page that opens with a double click, and the extras wait in the queue. The four runs of the final text delivered a tool that works. Still, open the page before you approve it, since the agent cannot always see the screen.
 - **Cadija has every finger in the README.** Her hands on the keyboard, on the box and at the wheel had one missing. The pictures and the four animations are drawn again.
 - **The agent gives the conversation its title as it writes the SPEC.** The rule sat in one line at the end of `AGENTS.md`, and the agent often skipped it. Phase SPEC now opens with it. A title you chose stays as it is.
-- **One command installs the plugin, from Claude's own directory.** The READMEs still told you to add a marketplace first, although the plugin has been in the directory since 2026-12-21. They now give `claude plugin install spec-driven-guide@anthropic-plugin-directory`, and say where to find it in Cowork and the Claude apps.
+- **One command installs the plugin, from this project's own catalog.** The READMEs asked for two commands. They now give `claude plugin install spec-driven-guide --marketplace thiagocajadev/spec-driven-guide`, so a new version does not wait for Claude's directory. If you installed it from the directory, first remove that copy with `claude plugin uninstall spec-driven-guide@anthropic-plugin-directory`.
 
 ## [14.5.0] - 2026-12-24
 

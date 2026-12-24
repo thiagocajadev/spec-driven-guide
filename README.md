@@ -92,10 +92,10 @@ Run npx spec-driven-guide here, then read AGENTS.md and follow it.
 **To try only the method** in Claude Code, a plugin shows you the plan first and installs nothing in the project:
 
 ```bash
-claude plugin install spec-driven-guide@anthropic-plugin-directory
+claude plugin install spec-driven-guide --marketplace thiagocajadev/spec-driven-guide
 ```
 
-In Cowork and the apps, look in the plugin directory.
+In Cowork and the apps, open **Plugins**, choose **Add marketplace** and enter `thiagocajadev/spec-driven-guide`. Anthropic's directory lists it too, sometimes in an older version. To update: `claude plugin update spec-driven-guide@spec-driven-guide`.
 
 ## Meet Cadija
 
