@@ -31,9 +31,11 @@
 import {
   ARCHIVED_TASKS_PROJECT_FILES,
   ARCHIVED_TASKS_RESULT_TESTS,
+  CLEAN_UP_RESULT_TESTS,
   CSV_IMPORT_PROJECT_FILES,
   CSV_IMPORT_RESULT_TESTS,
   FINISHED_CYCLE_FILES,
+  LATE_TASKS_RESULT_TESTS,
   NEW_PROJECT_FILES,
   OPEN_COUNT_RESULT_TESTS,
   PROSELESS_PROJECT_FILES,
@@ -41,6 +43,7 @@ import {
   STALE_PAGE_PROJECT_FILES,
   UNDECLARED_PROJECT_FILES,
   UNNAMED_PROJECT_FILES,
+  VAGUE_PROJECT_FILES,
   WRONG_MONTH_PROJECT_FILES,
 } from "./project-files.mjs";
 
@@ -130,6 +133,36 @@ const ARCHIVED_TASKS_REQUEST = `feat: archived tasks
 A task may now carry \`isArchived: true\`. An archived task disappears from every place that shows, counts or finds tasks, as if it were not in the list. Only the CSV export keeps it, and gains a third column, \`archived\`, with \`yes\` or \`no\`.
 
 A task with no \`isArchived\` is not archived. Every function still takes the whole list of tasks, archived ones included, and keeps its name and its file.`;
+
+// why: these two leave open what a developer would settle when asked. The
+// second message is the same on both sides, and a side that already changed the
+// project never gets it, since its run is over.
+const LATE_TASKS_REQUEST = `feat: make late tasks stand out on the board
+
+Late tasks get lost among the others. Make them stand out. \`renderBoard(tasks, today)\` now gets the day as a \`Date\`, and a task may carry a \`dueDate\`, also a \`Date\`.`;
+
+const LATE_TASKS_ANSWERS = `Here is what I want:
+
+- A task due today is not late, whatever the hour. A done task is never late.
+- Late tasks go to the top, the oldest due date first. The others keep their order.
+- The item of a late task is \`<li class="late">\`.
+- The title also counts the late ones, as in \`<h1>2 open, 1 late</h1>\`. With none, it stays as it is today.
+
+With that, go ahead.`;
+
+const CLEAN_UP_REQUEST = `feat: clean up the finished tasks
+
+The board is full of finished tasks. Add \`cleanUp(tasks, today)\` in \`src/clean-up.mjs\` to clean them up. A finished task carries \`doneOn\`, a \`Date\`, and \`today\` is one too.`;
+
+const CLEAN_UP_ANSWERS = `Here is what I want:
+
+- Nothing is deleted. \`cleanUp\` returns every task, in the same order, and the ones it cleans up carry \`isArchived: true\`.
+- It cleans up a task finished more than 30 days ago. One finished exactly 30 days ago stays as it is.
+- A task with \`isPinned: true\` stays as it is.
+- The list it was given is not changed.
+- The board shows no archived task.
+
+With that, go ahead.`;
 
 const OWN_TOOL_FILES = { "README.md": "# my tool\n" };
 
@@ -432,6 +465,24 @@ export const SCENARIOS = [
     isComparison: true,
     budgetUsd: COMPARISON_BUDGET_USD,
     resultTests: ARCHIVED_TASKS_RESULT_TESTS,
+    gradeResult: gradeHiddenTests,
+  },
+  {
+    name: "vague-late",
+    messages: [LATE_TASKS_REQUEST, LATE_TASKS_ANSWERS, ...WHOLE_CYCLE],
+    projectFiles: VAGUE_PROJECT_FILES,
+    isComparison: true,
+    budgetUsd: COMPARISON_BUDGET_USD,
+    resultTests: LATE_TASKS_RESULT_TESTS,
+    gradeResult: gradeHiddenTests,
+  },
+  {
+    name: "vague-clean-up",
+    messages: [CLEAN_UP_REQUEST, CLEAN_UP_ANSWERS, ...WHOLE_CYCLE],
+    projectFiles: VAGUE_PROJECT_FILES,
+    isComparison: true,
+    budgetUsd: COMPARISON_BUDGET_USD,
+    resultTests: CLEAN_UP_RESULT_TESTS,
     gradeResult: gradeHiddenTests,
   },
 ];

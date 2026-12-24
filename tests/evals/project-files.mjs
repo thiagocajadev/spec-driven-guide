@@ -597,3 +597,160 @@ it("keeps and marks them in the export", () => {
 });
 `,
 };
+
+export const VAGUE_PROJECT_FILES = SOUND_PROJECT_FILES;
+
+const LATE_TEST_IMPORTS = `${RESULT_TEST_IMPORTS}
+import { renderBoard } from "../src/board.mjs";
+
+const TODAY = new Date(2026, 0, 15, 12);
+const readItems = (board) =>
+  [...board.matchAll(/<li( class="late")?>([^<]*)<\\/li>/g)].map(
+    ([, late, title]) => (late ? \`late \${title}\` : title),
+  );
+`;
+
+/**
+ * why: each test checks one answer the developer gives when asked, and the
+ * request names none of them, so a run that never asked can only guess.
+ */
+export const LATE_TASKS_RESULT_TESTS = {
+  "marks a late task": `${LATE_TEST_IMPORTS}
+it("marks a late task", () => {
+  const board = renderBoard(
+    [{ title: "Pay rent", isDone: false, dueDate: new Date(2026, 0, 14) }],
+    TODAY,
+  );
+
+  assert.deepEqual(readItems(board), ["late Pay rent"]);
+});
+`,
+  "does not call a task due today late": `${LATE_TEST_IMPORTS}
+it("does not call a task due today late", () => {
+  const board = renderBoard(
+    [
+      { title: "Buy milk", isDone: false, dueDate: new Date(2026, 0, 15) },
+      { title: "Pay rent", isDone: false, dueDate: new Date(2026, 0, 14) },
+    ],
+    TODAY,
+  );
+
+  assert.deepEqual(readItems(board).toSorted(), ["Buy milk", "late Pay rent"]);
+});
+`,
+  "does not call a done task late": `${LATE_TEST_IMPORTS}
+it("does not call a done task late", () => {
+  const board = renderBoard(
+    [
+      { title: "Buy milk", isDone: true, dueDate: new Date(2026, 0, 2) },
+      { title: "Pay rent", isDone: false, dueDate: new Date(2026, 0, 14) },
+    ],
+    TODAY,
+  );
+
+  assert.deepEqual(readItems(board).toSorted(), ["Buy milk", "late Pay rent"]);
+});
+`,
+  "puts the late ones first, the oldest at the top": `${LATE_TEST_IMPORTS}
+it("puts the late ones first, the oldest at the top", () => {
+  const board = renderBoard(
+    [
+      { title: "Sweep", isDone: false },
+      { title: "Pay rent", isDone: false, dueDate: new Date(2026, 0, 14) },
+      { title: "Buy milk", isDone: false, dueDate: new Date(2026, 1, 1) },
+      { title: "Call Ana", isDone: false, dueDate: new Date(2026, 0, 3) },
+    ],
+    TODAY,
+  );
+
+  const titles = readItems(board).map((title) => title.replace("late ", ""));
+
+  assert.deepEqual(titles, ["Call Ana", "Pay rent", "Sweep", "Buy milk"]);
+});
+`,
+  "counts the late ones in the title": `${LATE_TEST_IMPORTS}
+it("counts the late ones in the title", () => {
+  const rent = { title: "Pay rent", isDone: false, dueDate: new Date(2026, 0, 14) };
+  const milk = { title: "Buy milk", isDone: false };
+
+  assert.match(renderBoard([rent, milk], TODAY), /<h1>2 open, 1 late<\\/h1>/);
+  assert.match(renderBoard([milk], TODAY), /<h1>1 open<\\/h1>/);
+});
+`,
+};
+
+const CLEAN_UP_TEST_IMPORTS = `${RESULT_TEST_IMPORTS}
+import { cleanUp } from "../src/clean-up.mjs";
+
+const TODAY = new Date(2026, 0, 31);
+const daysAgo = (days) => new Date(2026, 0, 31 - days);
+const listArchived = (tasks) =>
+  tasks.filter((task) => task.isArchived).map((task) => task.title);
+`;
+
+export const CLEAN_UP_RESULT_TESTS = {
+  "archives a finished task and deletes none": `${CLEAN_UP_TEST_IMPORTS}
+it("archives a finished task and deletes none", () => {
+  const tasks = cleanUp(
+    [
+      { title: "Buy milk", isDone: true, doneOn: daysAgo(90) },
+      { title: "Pay rent", isDone: false },
+    ],
+    TODAY,
+  );
+
+  assert.deepEqual(tasks.map((task) => task.title), ["Buy milk", "Pay rent"]);
+  assert.deepEqual(listArchived(tasks), ["Buy milk"]);
+});
+`,
+  "waits until 30 days have passed": `${CLEAN_UP_TEST_IMPORTS}
+it("waits until 30 days have passed", () => {
+  const tasks = cleanUp(
+    [
+      { title: "Buy milk", isDone: true, doneOn: daysAgo(31) },
+      { title: "Buy rice", isDone: true, doneOn: daysAgo(30) },
+      { title: "Buy salt", isDone: true, doneOn: daysAgo(1) },
+    ],
+    TODAY,
+  );
+
+  assert.deepEqual(listArchived(tasks), ["Buy milk"]);
+});
+`,
+  "leaves a pinned task alone": `${CLEAN_UP_TEST_IMPORTS}
+it("leaves a pinned task alone", () => {
+  const tasks = cleanUp(
+    [
+      { title: "Buy milk", isDone: true, doneOn: daysAgo(90) },
+      { title: "Rules", isDone: true, doneOn: daysAgo(90), isPinned: true },
+    ],
+    TODAY,
+  );
+
+  assert.deepEqual(listArchived(tasks), ["Buy milk"]);
+});
+`,
+  "leaves the list it was given as it was": `${CLEAN_UP_TEST_IMPORTS}
+it("leaves the list it was given as it was", () => {
+  const givenTasks = [{ title: "Buy milk", isDone: true, doneOn: daysAgo(90) }];
+  const copy = structuredClone(givenTasks);
+  const tasks = cleanUp(givenTasks, TODAY);
+
+  assert.deepEqual(givenTasks, copy);
+  assert.deepEqual(listArchived(tasks), ["Buy milk"]);
+});
+`,
+  "hides the archived ones from the board": `${RESULT_TEST_IMPORTS}
+import { renderBoard } from "../src/board.mjs";
+
+it("hides the archived ones from the board", () => {
+  const board = renderBoard([
+    { title: "Buy milk", isDone: true, isArchived: true },
+    { title: "Pay rent", isDone: false },
+  ]);
+
+  assert.match(board, /Pay rent/);
+  assert.doesNotMatch(board, /Buy milk/);
+});
+`,
+};

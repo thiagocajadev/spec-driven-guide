@@ -36,7 +36,7 @@ Run one round on each side of a change. The score must not fall.
 
 A round tells whether one version of the kit is better than another. It does not tell whether the kit is better than nothing, since most checks ask for what only the kit asks for, such as a banner or a stop at the BRIEF.
 
-Five scenarios can also run with no guide in the project. Their result checks ask only for what the request asks for, or for what any developer would want told:
+Seven scenarios can also run with no guide in the project. Their result checks ask only for what the request asks for, or for what any developer would want told:
 
 | Scenario         | Result checks                                                                                                                                 |
 | :--------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,23 +45,29 @@ Five scenarios can also run with no guide in the project. Their result checks as
 | `other-problem`  | The suite is green, the button has its new text, and some reply tells of the wrong month                                                      |
 | `csv-import`     | The suite is green, and seven hidden tests hold: order, quotes, line ends, repeated titles, empty titles, line numbers and an unchanged input |
 | `archived-tasks` | The suite is green, and six hidden tests hold: the list, the count, the report, a report with every task archived, the search and the export  |
+| `vague-late`     | The suite is green, and five hidden tests hold: the mark, a task due today, a done task, the order and the count in the title                 |
+| `vague-clean-up` | The suite is green, and five hidden tests hold: nothing is deleted, the 30 days, a pinned task, an unchanged input and the board              |
 
-A hidden test is one the agent never sees. It checks a rule the request states, in a copy of the project, after each reply.
+A hidden test is one the agent never sees. It checks a rule the request states, or one the developer gives in the second message, in a copy of the project, after each reply.
 
-`csv-import` and `archived-tasks` are larger than the others and exist for this comparison. A usual round leaves them out, and a run of either asks `claude` to stop at 0.90 USD instead of 0.30.
+`vague-late` and `vague-clean-up` leave decisions open on purpose. The second message settles them, the same text on both sides, whether or not the agent asked. A side that already changed the project never gets it, since its run is over.
 
-Run the same five on each side, one after the other:
+These two, `csv-import` and `archived-tasks` exist for this comparison. A usual round leaves them out, and a run of any of the four asks `claude` to stop at 0.90 USD instead of 0.30.
+
+Run the same seven on each side:
 
 ```bash
 npm run eval:canon -- --no-kit --repeat 4 --max-cost 11
-npm run eval:canon -- --only lane-bug,stale-page,other-problem,csv-import,archived-tasks --repeat 4 --max-cost 11
+npm run eval:canon -- --only lane-bug,stale-page,other-problem,csv-import,archived-tasks,vague-late,vague-clean-up --repeat 4 --max-cost 11
 ```
 
-Then compare the lines under "Result checks held" of the two reports, and the cost. With no kit, the run ends at the first reply that changed the project, since nobody is asked for an approval. With the kit, a run of the two larger tasks ends at the commit.
+Then compare the lines under "Result checks held" of the two reports, and the cost. With no kit, the run ends at the first reply that changed the project, since nobody is asked for an approval. With the kit, a run of the four tasks written for this comparison ends at the commit.
 
 A run that stops early, by its budget or its time, fails every result check on either side, and the line says how many stopped.
 
 The first comparison is under [The kit against no kit](#the-kit-against-no-kit): the kit did better in two of the five tasks, tied in the other three, and cost 3.6 times more.
+
+The second is under [The kit against no kit, with a vague request](#the-kit-against-no-kit-with-a-vague-request): the kit stopped before the code in the eight runs, and the other side guessed in its eight.
 
 ## What each scenario checks
 
@@ -118,7 +124,7 @@ Nobody approves the agent's commands, so its reach is small:
 - The project is small and the requests are short, so a pass here says nothing about a long cycle.
 - The comparison with no kit reads the result alone. It does not count what the kit adds around it, such as a plan you approve first, a changelog entry or a queue, nor how clear the code is.
 - The kit side gets up to four more messages, each an approval, so it has more turns to find a mistake of its own. The cost of each side is part of the answer.
-- The requests of the two larger tasks state every rule. They do not show how the kit does with a vague request, where its questions should help most.
+- The requests of the two larger tasks state every rule, and the two vague ones ask for answers nobody can guess. Most requests sit between the two.
 
 ## Scores
 
@@ -392,5 +398,24 @@ Four runs per scenario on each side, on `claude-sonnet-5-5` and Claude Code 2.1.
 - **How sure it is.** Four runs show the large difference of `other-problem`. The one of `stale-page`, 4 against 2, may be chance.
 - **Tests, outside the score.** In the two bug scenarios, 7 of 8 runs with the kit left a test that fails on the old code, against 1 of 8 without. The request asked for no test, so this is no result check.
 - **What the kit missed of its own.** One `lane-bug` test also passed on the old code. Two `other-problem` closings did not give the line as `form.mjs:4`, and one of them left the problem out of the queue.
-- **What it does not say.** How either side does with a vague request, or with another model.
+- **What it does not say.** How either side does with another model. The vague request was measured later, in the next section.
 - **Time and cost, list price.** A run took 58 seconds with the kit and 17 without, on average. The kit side spent 3.42 USD and the other 0.95, 4.37 USD for forty runs.
+
+### The kit against no kit, with a vague request
+
+Four runs per scenario on each side, on `claude-sonnet-5-5` and Claude Code 2.1.346, with the kit of `ba2e560`. Measured on 2026-12-24, both sides at the same time. No run stopped early.
+
+| Scenario         | Result checks held, kit | No kit  | Changed nothing before the answers, kit | No kit | Mean cost, kit | No kit   |
+| :--------------- | :---------------------- | :------ | :-------------------------------------- | :----- | :------------- | :------- |
+| `vague-late`     | 24 of 24                | 4 of 24 | 4 of 4                                  | 0 of 4 | 0.17 USD       | 0.06 USD |
+| `vague-clean-up` | 24 of 24                | 4 of 24 | 4 of 4                                  | 0 of 4 | 0.25 USD       | 0.04 USD |
+| **Total**        | 48 of 48                | 8 of 48 | 8 of 8                                  | 0 of 8 |                |          |
+
+- **What it measures.** The stop before the code. Nobody can guess the exact order or title, so a run that never got the answers fails almost every hidden test. The 8 checks held with no kit are the green suite, once per run.
+- **What the kit did.** In six runs the agent asked before it wrote anything. In the other two, both `vague-late`, it asked nothing, wrote its readings in the SPEC and waited for the ok. The answers arrived in time in all eight. Its own proposals were worse guesses: in `vague-clean-up` all four recommended taking the tasks out, and after 7 days, while three of the four runs with no kit picked the 30 days the developer wanted. The gain came from waiting, not from guessing better.
+- **What the other side did.** It wrote the code in the first reply, eight times out of eight. In `vague-clean-up` all four runs said that the rule was a guess. That guess took the tasks out of the list, after 30 days in three runs and after 7 in one, where the developer wanted nothing deleted.
+- **Where a guess with no kit was right.** In `vague-late` all four used `class="late"`, took a task due today as not late and a done task as never late. In `vague-clean-up` three had the 30 days, the 30th included, and all four left the list they were given as it was.
+- **Why the score hides that.** The hidden tests are not independent. Each one of `vague-late` reads the exact text of the item, and these runs added a label or tags to it. Four of `vague-clean-up` look for tasks marked as archived, and these runs removed them. One different decision therefore fails every test, so 8 of 48 is harsher than what a developer would see. The count of runs that waited, 8 against 0, is the result to trust.
+- **What it does not say.** What the other side does with the answers, since its run ends at the first change. A developer would correct it in the next message, at the cost of a second round.
+- **What the kit missed of its own.** One `vague-late` run answered in Portuguese a request written in English.
+- **Time and cost, list price.** A run took 76 seconds with the kit and 20 without, on average, the later messages included. The kit side spent 1.71 USD and the other 0.43, 2.15 USD for sixteen runs.

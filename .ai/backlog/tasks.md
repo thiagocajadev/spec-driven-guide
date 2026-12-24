@@ -11,8 +11,6 @@
 
 - **[PARKED] The directory refuses every new text of the plugin** (run `empty-backlog`, E2, 2026-12-24): 15.0.2 is published and stays so. 15.0.3 changed two banners and was refused: "Text changed in a plugin with commands". An update of the text is refused while the plugin holds web addresses, and it names `README.md`, `PRIVACY.md`, `CHARACTERS.md` and `plugin.json`. 15.0.4 adds the icon Thiago chose and carries the same text, so it is expected to be refused too. The icon of the listing, replaced by hand, still waits for Anthropic's review. **Needs Thiago**: appeal once at `claude.ai/directory/manage` (until 2027-06-24), or take the addresses out of the plugin's text, which nobody has shown to be enough, since the listing reads three of them from `plugin.json`.
 
-- **The kit against no kit, with a vague request** (Thiago, in chat, 2026-12-24): the first comparison tied in the two tasks whose requests state every rule (`docs/reference/CANON-EVAL.md`, The kit against no kit). The kit asks before it builds, so a request that leaves a decision open is where it should help most, and nothing measured it. **To decide first**: who answers the questions, since a scenario sends fixed messages, and how both sides get the same answers. The hidden tests would then check what the answers settle. A paid round, so it waits for his word and a cost.
-
 - **Smaller code files in the package** (Thiago, in chat, 2026-12-24): nine code files, tests aside, run past 500 lines, from `dependency-manifests.mjs` (2375) and `git-guard.mjs` (1520) down to `check-sync.mjs` (716). **Next**: one at a time, each when a change already touches it. Done on 2026-12-24: the recipes, a file each, and `hook-wiring.mjs` (772), now five files.
 
 ### Decided against

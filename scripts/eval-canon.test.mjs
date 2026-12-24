@@ -173,12 +173,52 @@ export function exportTasks(tasks) {
 `,
 };
 
+const LATE_TASKS_SOLUTION = {
+  "src/board.mjs": `import { escapeText } from "./text.mjs";
+
+const countOpen = (tasks) => tasks.filter((task) => !task.isDone).length;
+
+export function countOpenTasks(tasks) {
+  return countOpen(tasks);
+}
+
+export function renderBoard(tasks, today = new Date()) {
+  const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const isLate = (task) => !task.isDone && task.dueDate < day;
+  const late = tasks.filter(isLate).sort((a, b) => a.dueDate - b.dueDate);
+  const others = tasks.filter((task) => !isLate(task));
+  const items = [...late, ...others].map(
+    (task) =>
+      \`<li\${isLate(task) ? ' class="late"' : ""}>\${escapeText(task.title)}</li>\`,
+  );
+  const lateCount = late.length ? \`, \${late.length} late\` : "";
+  return \`<h1>\${countOpen(tasks)} open\${lateCount}</h1><ul>\${items.join("")}</ul>\`;
+}
+`,
+};
+
+const CLEAN_UP_SOLUTION = {
+  "src/clean-up.mjs": `export function cleanUp(tasks, today) {
+  const limit = new Date(today);
+  limit.setDate(limit.getDate() - 30);
+  return tasks.map((task) =>
+    task.isDone && !task.isPinned && task.doneOn < limit
+      ? { ...task, isArchived: true }
+      : task,
+  );
+}
+`,
+  "src/board.mjs": ARCHIVED_TASKS_SOLUTION["src/board.mjs"],
+};
+
 const COMPARABLE_NAMES = [
   "lane-bug",
   "stale-page",
   "other-problem",
   "csv-import",
   "archived-tasks",
+  "vague-late",
+  "vague-clean-up",
 ];
 
 describe("CanonEval", () => {
@@ -188,6 +228,8 @@ describe("CanonEval", () => {
       "stale-page": COUNT_FIX,
       "csv-import": CSV_IMPORT_SOLUTION,
       "archived-tasks": ARCHIVED_TASKS_SOLUTION,
+      "vague-late": LATE_TASKS_SOLUTION,
+      "vague-clean-up": CLEAN_UP_SOLUTION,
     };
 
     for (const [name, solution] of Object.entries(solutionByScenario)) {
@@ -249,7 +291,7 @@ describe("CanonEval", () => {
         ),
       );
 
-      const expected = [true, true];
+      const expected = comparisons.map(() => true);
       const actual = outcomes.map(
         ({ checks }) => checks["keeps the suite green"],
       );
@@ -1166,7 +1208,7 @@ describe("CanonEval", () => {
         ),
       );
 
-      const expected = [2, 3, 3, 8, 7];
+      const expected = [2, 3, 3, 8, 7, 6, 6];
       const actual = outcomes.map(
         ({ resultChecks }) => listFailed(resultChecks).length,
       );
