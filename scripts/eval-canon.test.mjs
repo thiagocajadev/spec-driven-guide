@@ -947,7 +947,7 @@ describe("CanonEval", () => {
     it("leaves the comparison tasks and the whole tools out of a usual round", () => {
       const runs = CanonEval.planRuns(CanonEval.readOptions(["--repeat", "1"]));
 
-      const expected = { count: 26, longOnes: [] };
+      const expected = { count: 28, longOnes: [] };
       const actual = {
         count: runs.length,
         longOnes: runs.filter(

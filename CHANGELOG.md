@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A rule you give stays in your project.** Ask the agent to remember something, and it shows you the line and writes it in `.ai/backlog/context.md`, where git and your team see it. Before, it went to the memory of the app, which is lost with the machine.
+- **A habit the app remembers no longer skips your approval.** With "apply it at once" saved in the memory of the app, the agent changed the code with no plan in 8 of 8 test runs. It now stops for your ok in 9 of 10. To refuse the edit when it does not, turn on `approval-guard` with `npx spec-driven-guide hooks --yes`, in Claude Code.
+
 ### Changed
 
 - **Documentation is written in three levels.** The page keeps what you need to decide or to start. The detail goes inside `<details>`, and the full reference to a linked document. The writing skills also keep out of a document the versions and counts that go stale.

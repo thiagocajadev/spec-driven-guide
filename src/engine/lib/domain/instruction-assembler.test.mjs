@@ -1072,8 +1072,13 @@ describe("InstructionAssembler", () => {
      * developer's approval by name. The Fast Lane loads the router and not
      * `workflow.md`, so the rule stands here too: 5673, rounded to the next
      * ten.
+     *
+     * why: raised from 5680 by the project-before-memory run (2026-12-24),
+     * under the standing approval in `context.md`. The app puts its memory in
+     * front of the agent before any other file of the kit is read, so the two
+     * lines that answer it sit here: 5928, rounded to the next ten.
      */
-    const TOKEN_BUDGET_BYTES = 5680;
+    const TOKEN_BUDGET_BYTES = 5930;
 
     it(`should stay under ${TOKEN_BUDGET_BYTES} bytes`, () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);

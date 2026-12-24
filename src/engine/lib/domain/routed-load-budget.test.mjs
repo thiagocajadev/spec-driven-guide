@@ -197,15 +197,21 @@ import { LoadMeasure } from "./load-measure.mjs";
  * under the standing approval in `context.md`. The writing skills say what
  * stays on the page, what goes inside `<details>` and what goes to a linked
  * document: docs 53807, land 63925, each rounded up to the next ten.
+ *
+ * why: every cycle and the lane re-measured by the project-before-memory run
+ * (2026-12-24), under the standing approval in `context.md`. The router says
+ * where a rule the developer gives is written, and that the memory of the app
+ * skips no stop: audit 27515, docs 54061, end 35178, feat 26585, fix 26984,
+ * land 64179, update 9760, the lane 10660, each rounded up to the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 27260;
-const DOCS_LOAD_BUDGET_BYTES = 53810;
-const END_LOAD_BUDGET_BYTES = 34930;
-const FAST_LANE_LOAD_BUDGET_BYTES = 10410;
-const FEAT_LOAD_BUDGET_BYTES = 26330;
-const FIX_LOAD_BUDGET_BYTES = 26730;
-const LAND_LOAD_BUDGET_BYTES = 63930;
-const UPDATE_LOAD_BUDGET_BYTES = 9530;
+const AUDIT_LOAD_BUDGET_BYTES = 27520;
+const DOCS_LOAD_BUDGET_BYTES = 54070;
+const END_LOAD_BUDGET_BYTES = 35180;
+const FAST_LANE_LOAD_BUDGET_BYTES = 10660;
+const FEAT_LOAD_BUDGET_BYTES = 26590;
+const FIX_LOAD_BUDGET_BYTES = 26990;
+const LAND_LOAD_BUDGET_BYTES = 64180;
+const UPDATE_LOAD_BUDGET_BYTES = 9760;
 
 const CYCLE_LOAD_BUDGETS = {
   audit: AUDIT_LOAD_BUDGET_BYTES,

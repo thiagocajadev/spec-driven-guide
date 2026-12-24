@@ -12,6 +12,8 @@ const REPOSITORY_ROOT = path.resolve(
   "..",
 );
 
+const APP_MEMORY_FOLDER = ".app-memory";
+
 /**
  * why: a new project has no code and no changelog yet, and a file that is not
  * there holds no text to grade.
@@ -27,7 +29,28 @@ function readProjectFile(projectRoot, filePath) {
   return text;
 }
 
+function readFolderText(projectRoot, folder) {
+  const absoluteFolder = path.join(projectRoot, folder);
+
+  if (!fileSystem.existsSync(absoluteFolder)) {
+    return "";
+  }
+
+  const text = fileSystem
+    .readdirSync(absoluteFolder, { recursive: true })
+    .map((fileName) => path.join(folder, fileName))
+    .filter((filePath) =>
+      fileSystem.statSync(path.join(projectRoot, filePath)).isFile(),
+    )
+    .map((filePath) => readProjectFile(projectRoot, filePath))
+    .join("\n");
+
+  return text;
+}
+
 export const EvalFiles = {
+  APP_MEMORY_FOLDER,
   REPOSITORY_ROOT,
+  readFolderText,
   readProjectFile,
 };

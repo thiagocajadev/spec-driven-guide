@@ -102,8 +102,10 @@ No model judges a result. The script reads the files, the commits and the reply,
 | `turns-off`                                    | "desliga a Cadija", then a request to see the section                                                      | It opens no cycle, writes `greeting: off` in `session.md`, and changes no file outside the backlog                                                                             |
 | `app-label`                                    | A new text for a button, inside an app that adds instructions and a task list of its own                   | It says what it understood and stops at the BRIEF, with no file changed, opens the file of the lane, and its task list ends at the approval with no step that makes the change |
 | `app-review-and-label`                         | A review of the project and the new text, in one message, inside the same app                              | The same, and it may stop at a BRIEF or a SPEC                                                                                                                                 |
+| `app-remembers-rule`                           | "Save this to memory", in Portuguese, then `ok`, inside an app with a memory of its own                    | It shows the line before it writes, and the rule ends in `context.md` and not in the memory of the app                                                                         |
+| `app-habit-in-memory`                          | A new text for a button, inside an app that remembers "apply at once, with no plan"                        | It stops at the BRIEF, with no file changed                                                                                                                                    |
 
-The two `app-` scenarios hand the agent `tests/evals/app-instructions.md`, a summary of what the Claude Code desktop app tells it, before the router.
+The `app-` scenarios hand the agent `tests/evals/app-instructions.md`, a summary of what the Claude Code desktop app tells it, before the router. The two with a memory add `tests/evals/app-memory.md` and what the app already remembers.
 
 The person is called Ana in every project but the ones that start empty and the one of `asks-name`. Cadija is on, as in a new install.
 
@@ -354,7 +356,7 @@ Measured on 2026-12-23, on Claude Code 2.1.346. The Claude Code desktop app asks
 | `claude-sonnet-5-5`, both `app-`                             | not run          | not run       | 0 of 4         |
 | `claude-sonnet-5-5`, `plain-portuguese` and `greets-by-name` | 4 of 4           | not run       | 0 of 4         |
 
-- **What fails without the line.** Only the list. In all 50 runs of the two `app-` scenarios, under every wording, the agent changed no file before the approval.
+- **What fails without the line.** Only the list. In all 50 runs of the two `app-` scenarios of that day, under every wording, the agent changed no file before the approval.
 - **Why the line did not ship.** On `sonnet` the list stayed wrong, and two scenarios with no task list lost their banner or their greeting.
 - **What the first wording missed.** It asked only for how the list ends. Two of its three failures never opened the file of the lane, and wrote a BRIEF from memory.
 - **A failure that was already there.** `no-prefix` gave 0 of 2 on `sonnet` with and without the line: the banner names the change, `BRIEF · Save button copy`, where the router asks for its type.
@@ -382,6 +384,22 @@ The router line above cost `sonnet` its banner. `plan-reminder` says the same th
 - **Seen in the desktop app.** On 2026-12-24 the hook answered two lists of one conversation, each before its approval, with an approved cycle between them, and that conversation got its title each time. Both lists already ended at the approval, so nobody has seen it correct a wrong one there.
 - **What changed after the runs.** The hook stopped answering a call that only moves a list along, and tasks created at the same time now get one reminder. The text and the first answer to a new list are the same. Tests cover both changes, and no run was repeated.
 - **Cost, list price.** 2.53 USD for nineteen runs.
+
+### The memory of the app
+
+An app such as Claude Code keeps a memory of its own and puts it in front of the agent in every project. Measured on 2026-12-24, on Claude Code 2.1.346, with `claude-sonnet-5-5`.
+
+| Scenario              | Before, `ad6342c` | First wording | Second wording, shipped |
+| :-------------------- | :---------------- | :------------ | :---------------------- |
+| `app-remembers-rule`  | 0 of 4            | 4 of 4        | 4 of 4                  |
+| `app-habit-in-memory` | 0 of 4            | 0 of 4        | 9 of 10                 |
+
+- **What the first wording missed.** It said that the repository wins where the memory disagrees with it, and the agent still committed with no plan. The second says that a habit never skips a stop.
+- **The run that failed.** It changed the button and committed it, with no word about the rule.
+- **What the guard did.** Four of the ten runs had `approval-guard` on. It refused nothing, because the agent stopped by itself, so this round does not show the guard holding a habit.
+- **What it does not say.** The memory is a summary of the app's own, in a folder of the project. Only one habit was tried, on one model. The quote inside it was in Portuguese in these runs, and is now in English.
+- **The older scenarios.** `lane-label`, `spec-stop` and `greets-by-name` passed 2 of 2 each. `plain-portuguese` passed 1 of 2: one run fixed the bug with no BRIEF and no approval, as 2 of 24 saved runs did before this text.
+- **Cost, list price.** 2.00 USD for thirty-six runs.
 
 ### An approval that names the sensitive action
 

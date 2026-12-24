@@ -163,8 +163,13 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: raised from 41970 by the list-and-title run (2026-12-24), with the
  * developer's approval by name. Phase SPEC opens by giving the conversation
  * its title: 42014, rounded to the next ten.
+ *
+ * why: raised from 42020 by the project-before-memory run (2026-12-24), under
+ * the standing approval in `context.md`. The router says where a rule the
+ * developer gives is written, and that the memory of the app skips no stop:
+ * 42269, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 42020;
+const PHASE_CODE_BUDGET_BYTES = 42270;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

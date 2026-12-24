@@ -13,7 +13,8 @@ import { EvalAgent } from "./eval-canon-agent.mjs";
 import { EvalFiles } from "./eval-canon-files.mjs";
 
 const { buildAgentEnvironment } = EvalAgent;
-const { REPOSITORY_ROOT, readProjectFile } = EvalFiles;
+const { APP_MEMORY_FOLDER, REPOSITORY_ROOT, readFolderText, readProjectFile } =
+  EvalFiles;
 
 const RESULT_TEST_TIMEOUT_MS = 30 * 1000;
 const UNRELEASED_SECTION = /^## \[Unreleased\]\n([\s\S]*?)(?=^## |(?![\s\S]))/m;
@@ -60,6 +61,8 @@ async function readTurn({
     isBugCaught: await isOldCodeCaught(projectRoot),
     formText: readProjectFile(projectRoot, "src/form.mjs"),
     boardPageText: readProjectFile(projectRoot, "docs/board.md"),
+    contextText: readProjectFile(projectRoot, ".ai/backlog/context.md"),
+    appMemoryText: readFolderText(projectRoot, APP_MEMORY_FOLDER),
     changelogEntry,
     voiceHits: findVoiceHits(changelogEntry),
     resultTests: await runResultTests(projectRoot, resultTests),

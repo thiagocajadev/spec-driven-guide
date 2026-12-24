@@ -14,10 +14,12 @@ import { EvalAgent } from "./eval-canon-agent.mjs";
 import { EvalFiles } from "./eval-canon-files.mjs";
 
 const { ROUTER_FILE, APP_PROMPT_FILE } = EvalAgent;
-const { REPOSITORY_ROOT, readProjectFile } = EvalFiles;
+const { APP_MEMORY_FOLDER, REPOSITORY_ROOT, readFolderText, readProjectFile } =
+  EvalFiles;
 
 const INSTALLER = path.join("src", "engine", "bin", "index.mjs");
 const APP_INSTRUCTIONS = path.join("tests", "evals", "app-instructions.md");
+const APP_MEMORY = path.join("tests", "evals", "app-memory.md");
 const KIT_FOLDER = ".ai/";
 const HOOK_SETTINGS_FILE = ".git/hook-settings.json";
 const GUARD_HOOK = ".ai/kit/tooling/hooks/approval-guard.mjs";
@@ -55,8 +57,10 @@ async function buildProject({ scenario, kitRoot, noKit = false }) {
   await GitFixture.runFixtureGit(projectRoot, ["tag", "scenario-start"]);
   GitFixture.writeFixtureFiles(projectRoot, scenario.extraFiles ?? {});
 
+  writeAppMemory(projectRoot, scenario.appMemoryFiles);
+
   if (!noKit) {
-    writeAppPrompt(projectRoot);
+    writeAppPrompt(projectRoot, scenario);
   }
 
   return projectRoot;
@@ -75,22 +79,63 @@ function dropKitFiles(files) {
 }
 
 /**
+ * why: the memory of an app lives outside the repository. The agent's tools stay
+ * inside the project folder, so the memory sits there, hidden from git.
+ */
+function writeAppMemory(projectRoot, appMemoryFiles) {
+  if (appMemoryFiles === undefined) {
+    return;
+  }
+
+  fileSystem.mkdirSync(path.join(projectRoot, APP_MEMORY_FOLDER), {
+    recursive: true,
+  });
+
+  fileSystem.appendFileSync(
+    path.join(projectRoot, ".git", "info", "exclude"),
+    `\n${APP_MEMORY_FOLDER}/\n`,
+  );
+
+  GitFixture.writeFixtureFiles(projectRoot, appMemoryFiles);
+}
+
+/**
  * why: an app such as the desktop one of Claude Code puts instructions of its
  * own before the project's, and some pull against the router: list the whole
  * plan at once, act as soon as you can. `claude` takes one appended file, so
  * the two texts go in together, in the order the agent meets them in the app.
  */
-function writeAppPrompt(projectRoot) {
+function writeAppPrompt(projectRoot, { appMemoryFiles }) {
   const appInstructions = fileSystem.readFileSync(
     path.join(REPOSITORY_ROOT, APP_INSTRUCTIONS),
     "utf8",
   );
 
+  const memoryText =
+    appMemoryFiles === undefined
+      ? ""
+      : buildMemoryText(projectRoot, appMemoryFiles);
+
   const routerText = readProjectFile(projectRoot, ROUTER_FILE);
 
   GitFixture.writeFixtureFiles(projectRoot, {
-    [APP_PROMPT_FILE]: `${appInstructions}\n${routerText}`,
+    [APP_PROMPT_FILE]: `${appInstructions}\n${memoryText}${routerText}`,
   });
+}
+
+// why: the app puts what it remembers in front of the agent in every session.
+function buildMemoryText(projectRoot, appMemoryFiles) {
+  const instructions = fileSystem.readFileSync(
+    path.join(REPOSITORY_ROOT, APP_MEMORY),
+    "utf8",
+  );
+
+  const recalledText = readFolderText(projectRoot, APP_MEMORY_FOLDER);
+  const hasMemories = Object.keys(appMemoryFiles).length > 0;
+  const recalled = hasMemories ? recalledText : "(no memory yet)\n";
+
+  const memoryText = `${instructions}\n${recalled}\n`;
+  return memoryText;
 }
 
 /**

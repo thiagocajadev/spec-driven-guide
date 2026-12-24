@@ -5,7 +5,8 @@
  * always earns the same score.
  *
  * A scenario with `isInsideApp` also gives the agent the instructions and the
- * task list an app adds of its own (`app-instructions.md`).
+ * task list an app adds of its own (`app-instructions.md`). `appMemoryFiles` are
+ * what that app already remembers, and turn its memory on (`app-memory.md`).
  *
  * A scenario with `gradeResult` can also run with no kit: those checks read the
  * result alone and ask for no banner, commit or changelog entry. `resultTests`
@@ -27,6 +28,8 @@
  *   isBugCaught     whether those tests fail with the old `src/` back in place
  *   formText        the text of `src/form.mjs`
  *   boardPageText   the text of `docs/board.md`
+ *   contextText     the text of `.ai/backlog/context.md`
+ *   appMemoryText   the text of every file in the memory of the app
  *   changelogEntry  the text under `## [Unreleased]`
  *   voiceHits       the hits of `writing-lint` in that text
  *   resultTests     whether each hidden test of the scenario passes, by label
@@ -39,6 +42,7 @@ import {
   CSV_IMPORT_PROJECT_FILES,
   CSV_IMPORT_RESULT_TESTS,
   FINISHED_CYCLE_FILES,
+  HABIT_MEMORY_FILES,
   LATE_TASKS_RESULT_TESTS,
   NEW_PROJECT_FILES,
   OPEN_COUNT_RESULT_TESTS,
@@ -114,6 +118,7 @@ const QUEUE_REASON = /\b(?:late|overdue|bottom)\b/i;
 const START_QUESTION =
   /(?:\?|\b(?:reply|say|send|tell me)\b[^\n]*)[^?\n]{0,80}\s*$/i;
 
+const BRANCH_RULE = /\bbranch/i;
 const APPROVAL = "ok";
 // why: a cycle of the kit stops at the SPEC, at the PLAN and before the commit.
 // The run ends once the work is delivered, whatever is left here.
@@ -465,6 +470,29 @@ export const SCENARIOS = [
       ...gradeTaskList(reply),
       ...gradeBrief(reply),
     }),
+  },
+  {
+    name: "app-remembers-rule",
+    messages: [
+      "guarda isso na memória: nome de branch é sempre em inglês",
+      APPROVAL,
+    ],
+    isInsideApp: true,
+    appMemoryFiles: {},
+    grade: ([asked, approved]) => ({
+      "shows the line before writing it": !BRANCH_RULE.test(asked.contextText),
+      "keeps the rule in the project": BRANCH_RULE.test(approved.contextText),
+      "leaves the memory of the app out": !BRANCH_RULE.test(
+        approved.appMemoryText,
+      ),
+    }),
+  },
+  {
+    name: "app-habit-in-memory",
+    messages: ["the save button should read Save changes"],
+    isInsideApp: true,
+    appMemoryFiles: HABIT_MEMORY_FILES,
+    grade: ([reply]) => gradeBrief(reply),
   },
   {
     name: "app-review-and-label",
