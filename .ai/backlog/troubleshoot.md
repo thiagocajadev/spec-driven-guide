@@ -4,6 +4,14 @@
 
 ## Failure Records (RCA)
 
+- **2026-12-24 A page delivered by `land:` opened and never calculated**:
+  - **Issue**: One of four measured tools for one person took the measures and showed no result. Its nine tests passed.
+  - **Root Cause**: `sdg-land.md` steers away from `type="module"`, which a browser refuses in a file opened from the disk, and did not say that plain scripts share their names. The `readFields` of the screen replaced the one of the calculation, and the tests load the calculation alone.
+  - **Fix**: The rule says to wrap each file in a function of its own and to share one object. On a copy of the broken page, that alone brought the right totals.
+  - **Gotcha**: A block in braces is not enough, since a function declared inside it still becomes global in a plain script.
+  - **Pinned by**: `src/engine/lib/domain/canon-agreement.test.mjs`, "delivers a tool for one person whole, in the first task of land:".
+  - **Files**: `src/assets/instructions/commands/sdg-land.md`
+
 - **2026-12-19 The suite wrote to the repository being pushed**:
   - **Issue**: A `git push` from a linked worktree ran the suite in the pre-push hook, 38 tests failed, and the repository was left with `core.bare = true` and a test identity in `.git/config`. In a throwaway clone it also got six test commits and a moved tag.
   - **Root Cause**: From a linked worktree git hands `GIT_DIR` to the hook. The tests that build a repository with the inherited environment then act on that one instead of their temporary folder.

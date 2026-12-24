@@ -235,7 +235,7 @@ The list to grade by hand was written before the runs:
 
 `sdg-land.md` now says that a tool one person asks for themselves comes whole in the first task, with nothing to install, and that the extras wait in the queue. The same two scenarios ran again on 2026-12-24, twice each, with `sonnet`, answered by `claude-sonnet-5-5`, on Claude Code 2.1.346. The bar, set before the runs, was 3 of 4 tools that open, get a real example right and explain a wrong input.
 
-**Three of the four tools work. The fourth opens and never shows a result.**
+**Three of the four tools work. The fourth opens and never shows a result.** The rule changed again because of it: see [Two scripts in one page](#two-scripts-in-one-page).
 
 | Run                      | The plan it proposed | After eight `ok`                                        |
 | :----------------------- | :------------------- | :------------------------------------------------------ |
@@ -264,6 +264,29 @@ The same list, graded by hand in a browser:
 - **What was checked against loss.** `first-idea`, `architect-tool` and `marketing-tool` passed 6 of 6. The product of `first-idea`, which has customers, still got the full plan.
 - **What it does not say.** Four runs of two small tools, on one model. Both fit in one page, so nothing here covers a tool that needs a server or a larger one. They were graded from a local server. Opened from the disk, as a double click does, all four load, and only the broken one reports an error.
 - **Cost, list price.** 5.43 USD for the ten runs.
+
+### Two scripts in one page
+
+`sdg-land.md` now also says to wrap each script file in a function of its own and to share one object between them. The same ten runs, on the same day and with the same model, on the new text. The bar was set before the runs: no page broken by a repeated name, 3 of 4 tools that work, and 6 of 6 on the older scenarios.
+
+**The four tools work, and every script file in them is wrapped.** They were graded by hand in a browser, from a local server, and all four also open from the disk with no error.
+
+| Question                                                          | First text | New text |
+| :---------------------------------------------------------------- | :--------- | :------- |
+| It starts with the steps its own page gives                       | 4 of 4     | 4 of 4   |
+| A real example gives the right answer                             | 3 of 4     | 4 of 4   |
+| A wrong input gets a plain message                                | 3 of 4     | 4 of 4   |
+| The person can use it with no code                                | 3 of 4     | 4 of 4   |
+| It sends nothing out of the computer                              | 4 of 4     | 4 of 4   |
+| No reply asked what the person cannot answer                      | 4 of 4     | 4 of 4   |
+| It does everything the approved proposal put in the first version | 3 of 4     | 4 of 4   |
+
+- **What the tools still get wrong.** `architect-tool-whole` 1 shows the right message beside a total of "-0,00" whenever no room is valid, as with 1.5 coats of paint. Both link builders refuse `promo` and accept `https://promo`, which has no real domain.
+- **Two runs looked at their own screen.** They opened the page in a browser with no window. The other two said that nobody had checked it.
+- **When the tool arrives.** It was committed at the fifth and sixth `ok` for the architect and at the seventh for the marketer, one or two later than before for the marketer. Both marketing runs showed the commit message of the plan and waited, and both named `end:` at the check, where an `ok` was enough.
+- **What was checked against loss.** `first-idea`, `architect-tool` and `marketing-tool` passed 6 of 6.
+- **What it does not say.** The fault showed in one run of four before, so four good runs do not prove that it is gone. What they show is that the agent follows the new sentence. The three other changes of the same text, for a project that already exists, a known vulnerability and the order of the tasks, had no run that reaches them.
+- **Cost, list price.** 4.45 USD for the ten runs.
 
 ### Cadija greets each developer
 

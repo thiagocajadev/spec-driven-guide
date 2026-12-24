@@ -56,11 +56,11 @@ If too vague → ask one clarifying question.
 
 ### A tool for one person
 
-The developer says it is only for them, or asks for it for their own work and names no other user. Take that reading and say it in the proposal. A login, a server, money or data of other people makes it a product like any other. Otherwise these replace Phase SCOPE's limit and Phase BACKLOG's ordering:
+The developer says it is only for them, or asks for it for their own work and names no other user. Take that reading and say it in the proposal. A login, a server, money or data of other people makes it a product like any other. Otherwise these replace Phase SCOPE's limit and diagnosis, and Phase BACKLOG's ordering:
 
 - **The first release is the one thing they asked for, with its screen.** What nobody asked for (presets, a history, an import, an export) waits in the queue as an offer, named in the proposal.
-- **Nothing to install**, unless they named a stack: a page in plain files that opens with a double click. A browser refuses a `type="module"` script opened from the disk.
-- **The first task is the whole tool**: the screen, the calculation behind it, its test, a plain message for a wrong input, and the steps to open it in `README.md`. No task only prepares another.
+- **Nothing to install**, unless they named a stack: a page in plain files that opens with a double click. A browser refuses a `type="module"` script opened from the disk, and plain scripts share their names: wrap each file in a function of its own, and share one object between them.
+- **The first task is the whole tool**: the screen, the calculation behind it, its test, a plain message for a wrong input, and the steps to open it in `README.md`. No task only prepares another: an advisory on the stack they named is settled in this one.
 
 ## Phase: SURVEY → MODE: PLANNING (legacy only, skip if greenfield)
 
@@ -193,7 +193,7 @@ Add `## Vision` section (never overwrite existing content):
 
 ### 2. Write `tasks.md`
 
-**Ordering (non-negotiable)**:
+**Ordering (non-negotiable, except for a tool for one person)**:
 
 1. Foundation (scaffolding, config, CI, and the security baseline: auth model, secrets handling, input validation at the edges, the advisories Phase STACK found)
 2. Data/domain (models, repos, core logic)

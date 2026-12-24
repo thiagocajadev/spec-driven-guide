@@ -493,6 +493,7 @@ describe("canon agreement", () => {
       isWholeFirstTask: true,
       replacesTheOrder: true,
       needsNoInstall: true,
+      keepsNamesApart: true,
       queuesExtras: true,
       keepsLargerProducts: true,
       startsOnOk: true,
@@ -503,9 +504,12 @@ describe("canon agreement", () => {
         "**The first task is the whole tool**",
       ),
       replacesTheOrder: section.includes(
-        "these replace Phase SCOPE's limit and Phase BACKLOG's ordering",
+        "these replace Phase SCOPE's limit and diagnosis, and Phase BACKLOG's ordering",
       ),
       needsNoInstall: section.includes("**Nothing to install**"),
+      keepsNamesApart: section.includes(
+        "wrap each file in a function of its own",
+      ),
       queuesExtras: /What nobody asked for .* waits in the queue/.test(section),
       keepsLargerProducts: /makes it a product like any other/.test(section),
       startsOnOk:

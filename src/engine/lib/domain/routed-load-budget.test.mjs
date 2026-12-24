@@ -188,6 +188,10 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: `land:` re-measured by the tool-for-one run (2026-12-24), with the
  * developer's approval by name. A tool one person asks for themselves comes
  * whole in the first task: 63382, rounded up to the next ten.
+ *
+ * why: `land:` re-measured by the plain-scripts run (2026-12-24), with the
+ * developer's approval by name. The scripts of a page keep their names apart:
+ * 63604, rounded up to the next ten.
  */
 const AUDIT_LOAD_BUDGET_BYTES = 27260;
 const DOCS_LOAD_BUDGET_BYTES = 53490;
@@ -195,7 +199,7 @@ const END_LOAD_BUDGET_BYTES = 34930;
 const FAST_LANE_LOAD_BUDGET_BYTES = 10410;
 const FEAT_LOAD_BUDGET_BYTES = 26330;
 const FIX_LOAD_BUDGET_BYTES = 26730;
-const LAND_LOAD_BUDGET_BYTES = 63390;
+const LAND_LOAD_BUDGET_BYTES = 63610;
 const UPDATE_LOAD_BUDGET_BYTES = 9530;
 
 const CYCLE_LOAD_BUDGETS = {
