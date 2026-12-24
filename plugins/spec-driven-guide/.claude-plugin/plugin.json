@@ -1,7 +1,7 @@
 {
   "name": "spec-driven-guide",
   "displayName": "Spec-Driven Guide",
-  "version": "15.0.3",
+  "version": "15.0.4",
   "description": "Claude shows you a short plan and waits for your approval before it writes code. Routine changes take one approval.",
   "author": {
     "name": "thiagocajadev"

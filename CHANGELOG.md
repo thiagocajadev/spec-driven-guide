@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The plugin carries the new icon, version 15.0.4.** It shows the face of Cadija alone, which reads better at the small size of a list.
 - **The code that wires the hooks is in five files, each on one concern.** It was one file of 772 lines. `npx spec-driven-guide hooks` and `clear` work as before.
 
 ### Fixed
