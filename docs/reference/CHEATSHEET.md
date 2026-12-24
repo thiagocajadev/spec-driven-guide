@@ -100,6 +100,7 @@ npx spec-driven-guide@<version> update --auto  # Apply a patch or minor on its o
                                  # audits before and after, and puts the old kit back if the audit gets worse
 npx spec-driven-guide hooks      # Print the plan to wire the two guards, the greeting, the plan reminder and the commit hooks, and write nothing
 npx spec-driven-guide hooks --yes  # Write it; what the project already has stays
+npx spec-driven-guide permissions  # List the permission rules of Claude Code in force and the ones your commands miss, and write nothing
 npx spec-driven-guide narrative  # Check the code style of this package's own .mjs files
 npx spec-driven-guide clear      # List what the guide wrote and remove nothing
 npx spec-driven-guide clear --yes  # Remove it, and keep .ai/backlog/, which your team wrote
@@ -113,6 +114,14 @@ npx spec-driven-guide clear --yes --with-backlog  # Remove the backlog too; sess
 - **Your records**: a `README.md`, a changelog entry for staged changes on `manual`, the size and shape of the backlog, and each `file:line` it cites.
 
 A ❌ is a gap and prints its cause, and a ⏭️ was skipped. A project with no `README.md` or no changelog yet has that check skipped.
+
+**What `permissions` shows**, for Claude Code alone:
+
+- **The rules in force**: from `.claude/settings.json`, `.claude/settings.local.json` and your user settings, with the file each came from. A rule that looks like it holds a credential is hidden.
+- **The ones that are missing**: an exact rule for each `test`, `lint`, `build` and `gate` of `context.md` that has none. A command joined with `&&` gets one for each part. You add them, since a rule widens what an agent may do.
+- **The ones auto mode ignores**: a broad rule, such as `Bash(*)`.
+
+The rules a company enforces are not read. When a settings file does not parse, it says which, suggests nothing and exits 1.
 
 **What `clear` leaves**: the git commit hooks, which skip without the kit, `.gitignore`, `.gitattributes`, `.editorconfig` and the bump.
 

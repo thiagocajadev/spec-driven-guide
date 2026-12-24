@@ -393,6 +393,30 @@ describe("the CLI", () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("prints the permissions, and writes nothing even with --yes", () => {
+    fileSystem.mkdirSync(path.join(projectRoot, ".ai", "backlog"), {
+      recursive: true,
+    });
+
+    fileSystem.writeFileSync(
+      path.join(projectRoot, ".ai", "backlog", "context.md"),
+      "test: `npm test`\n",
+    );
+
+    const { status, stdout } = callCli(["permissions", "--yes"], {
+      env: { ...process.env, CLAUDE_CONFIG_DIR: projectRoot },
+    });
+
+    const expected = { status: 0, isSuggested: true, entries: [".ai"] };
+    const actual = {
+      status,
+      isSuggested: stdout.includes('"Bash(npm test)"'),
+      entries: listProject(),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("exits 1 when restore, update or review has no install to read", () => {
     const commands = ["restore", "update", "review"];
 

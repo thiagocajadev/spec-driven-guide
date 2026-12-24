@@ -281,6 +281,7 @@ function printHelp(version) {
     restore      Repair .ai/kit/ to the release the manifest pins
     update       Plan the move to this release; --yes applies it
     hooks        Plan the wiring of the guards, the greeting, the plan reminder and the commit hooks; --yes applies it
+    permissions  List the permission rules of Claude Code in force and the ones your commands miss; writes nothing
     clear        List what the guide wrote; --yes removes it and keeps your backlog
     audit        Detect drift and governance gaps
     review       Same as update: print the plan and write nothing

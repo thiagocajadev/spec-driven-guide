@@ -227,6 +227,13 @@ async function dispatchSubcommand(args) {
 
       return hooksResult;
     }
+    case "permissions": {
+      const { PermissionsRunner } =
+        await import("./lifecycle/permissions-bundle.mjs");
+
+      const permissionsResult = PermissionsRunner.show(args.targetDirectory);
+      return permissionsResult;
+    }
     case "audit": {
       const { AuditRunner } = await import("./audit/audit-bundle.mjs");
       const auditResult = await AuditRunner.audit({
