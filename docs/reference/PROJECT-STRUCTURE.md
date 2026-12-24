@@ -62,9 +62,9 @@ your-project/
 
 `AGENTS.md` is the only agent-instruction file written at the root. Claude Code, Codex, Antigravity and the other harnesses in [Harnesses](HARNESSES.md) read it, each under the condition that page names. `init` also writes the managed block of `.gitignore`. What it does with the other files at the root:
 
-- **An `AGENTS.md` of your own** stays untouched, and the governance goes to `AGENTS.sdg.md`. No agent reads that file on its own: merge it, or add a line to your `AGENTS.md` that points at it. The CLI recognises its own file by the title line it always emits.
+- **An `AGENTS.md` of your own** stays untouched, and the governance goes to `AGENTS.sdg.md`. No agent reads that file on its own, so `init` prints the line your `AGENTS.md` needs, and `audit` fails until the line is there. Merging the text into your file works too. The CLI recognises its own file by the title line it always emits.
 - **`CLAUDE.md`** is never written. A pointer an earlier release left behind is removed, because Claude Code reads `AGENTS.md` only while no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` sits in the project or above it.
-  - One the developer wrote stays, and `init` warns when none of those in the project imports `AGENTS.md`. It does not check the folders above.
+  - One the developer wrote stays. When none of those in the project imports `AGENTS.md`, `init` prints the line to add and `audit` fails until it is there. Neither checks the folders above.
 - **Line endings**: a managed block in `.gitattributes` with LF, or with the ending your `.editorconfig` declares, unless `.gitattributes` already declares one. With that block, a project with no `.editorconfig` gets one.
 - **On a Node project** whose `package.json` has no `bump`, `release` or `version` script: `scripts/bump.mjs`, a `bump` script and, where `.husky/` exists, an `npm test` line to `.husky/pre-push`. `--no-bump` skips all three.
 - **Your edits**: an install rewrites the `AGENTS.md` or `AGENTS.sdg.md` and the `scripts/bump.mjs` it created, with no message. Your rules go in `context.md`, and a bump whose opening comment you delete is yours and stays.

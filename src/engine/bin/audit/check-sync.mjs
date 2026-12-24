@@ -16,7 +16,11 @@ const { computeHashes, inspectManifest, isPackageOnlyAsset, MANIFEST_STATE } =
 const { success, fail } = ResultUtils;
 const { listStrayFiles, resolveKitDirectory, verifyAgainstManifest } =
   KitEmission;
-const { buildMasterInstructions, findManagedRootFiles } = InstructionAssembler;
+const {
+  buildMasterInstructions,
+  findManagedRootFiles,
+  findMissingRouterLines,
+} = InstructionAssembler;
 
 const require = createRequire(import.meta.url);
 const packageJson = require("../../../../package.json");
@@ -591,6 +595,35 @@ function checkRouterDrift(projectRoot = PROJECT_ROOT) {
 }
 
 /**
+ * why: a router that matches its canon still governs nothing when a file the
+ * developer wrote stands in front of it, and the audit called that compliant.
+ */
+function checkRouterReach(projectRoot = PROJECT_ROOT) {
+  const managedFiles = findManagedRootFiles(projectRoot);
+  const hasRouter = ROUTER_FILES.some((name) => managedFiles.includes(name));
+
+  if (!hasRouter) {
+    const noRouter = skipRouter("skipped: no router of the guide to reach");
+    return noRouter;
+  }
+
+  const missingLines = findMissingRouterLines(projectRoot);
+  const isReached = missingLines.length === 0;
+  const lineList = missingLines
+    .map(({ file, line }) => `add "${line}" at the top of ${file}`)
+    .join(", and ");
+
+  const reachVerdict = {
+    isFailure: !isReached,
+    reason: isReached
+      ? "no file of the project hides the guide"
+      : `an agent does not read the guide: ${lineList}`,
+  };
+
+  return reachVerdict;
+}
+
+/**
  * why: without a manifest, or with one that names no pin or no selections, the
  * router has no canon to be compared with, so a pull request that removed or
  * broke the manifest skipped this check too. With
@@ -671,6 +704,7 @@ export const SyncChecker = {
   check: checkDrift,
   checkInstalled: checkInstalledKit,
   checkRouter: checkRouterDrift,
+  checkRouterReach,
   judgeRouter,
 };
 

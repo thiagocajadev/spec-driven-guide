@@ -138,6 +138,7 @@ function orchestrateGovernanceAudit(options) {
   const results = {
     drift: SyncChecker.check(),
     router: SyncChecker.checkRouter(),
+    routerReach: SyncChecker.checkRouterReach(),
     narrative: checkChangelogHealth(),
     codeStyle: checkCodeStyleCompliance(),
     tests: checkTestNamedExpectations(),
@@ -920,6 +921,11 @@ function listSummaryEntries(results) {
       label: "Router Sync",
       verdict: results.router,
       reason: results.router.reason,
+    },
+    {
+      label: "Router Reach",
+      verdict: results.routerReach,
+      reason: results.routerReach.reason,
     },
     {
       label: "Narrative (Changelog)",

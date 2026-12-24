@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Every delivery ends with a proposed next step.** The agent brings another problem it saw on the way, with its cause and the fix, or else the next item of your queue that can start, and asks whether to begin. Before, such a problem could end as a note, or go unsaid. It changes nothing without your ok.
 - **`land:` goes straight to the proposal.** It asked you for the stack, the security level and who cuts the releases before it showed a plan. It now chooses what you left open, shows each choice in the proposal, and you approve or change it there. It stops earlier only for a doubt about the product itself.
+- **The guide says when your agent is not reading it.** In a project with an `AGENTS.md` or a `CLAUDE.md` of its own, the install said the agent was ready, and `audit` passed with nobody reading the guide. The install now prints the exact line to add to each file, and `audit` fails until the lines are there. An audit that passed before can fail for this reason.
 - **A short plan names every file in full.** Some plans said "a test, if one is missing", so you approved a change without knowing which files it touched.
 - **The agent records your approval before it touches the code.** Some models edited first and wrote the task down later, so a session cut short in between left no trace of what you had approved. A plan still waiting for your ok now says so in `session.md`.
 

@@ -230,7 +230,7 @@ describe("InstructionAssembler", () => {
         const expectedOutcome = {
           agents: "unchanged",
           claude: "absent",
-          claudeShadow: null,
+          missingLines: [],
         };
 
         assert.deepEqual(actualOutcome, expectedOutcome);
@@ -329,23 +329,43 @@ describe("InstructionAssembler", () => {
     });
 
     it("names the file that hides AGENTS.md, and the line it needs, wherever it sits", () => {
-      const rootLine = { file: "CLAUDE.md", importLine: "@AGENTS.md" };
-      const nestedLine = {
-        file: ".claude/CLAUDE.md",
-        importLine: "@../AGENTS.md",
-      };
+      const rootLine = { file: "CLAUDE.md", line: "@AGENTS.md" };
+      const nestedLine = { file: ".claude/CLAUDE.md", line: "@../AGENTS.md" };
+      const reached = [];
 
       const inputProjects = [
-        [{ "CLAUDE.md": FOREIGN_CLAUDE }, "shadowing", rootLine],
-        [{ ".claude/CLAUDE.md": FOREIGN_CLAUDE }, "shadowing", nestedLine],
+        [{ "CLAUDE.md": FOREIGN_CLAUDE }, "shadowing", [rootLine]],
+        [{ ".claude/CLAUDE.md": FOREIGN_CLAUDE }, "shadowing", [nestedLine]],
         [
           { "CLAUDE.local.md": FOREIGN_CLAUDE },
           "shadowing",
-          { file: "CLAUDE.local.md", importLine: "@AGENTS.md" },
+          [{ file: "CLAUDE.local.md", line: "@AGENTS.md" }],
         ],
         // why: an import resolves from the file that holds it.
-        [{ ".claude/CLAUDE.md": IMPORTING_CLAUDE }, "shadowing", nestedLine],
-        [{ ".claude/CLAUDE.md": "@../AGENTS.md\n" }, "imports", null],
+        [{ ".claude/CLAUDE.md": IMPORTING_CLAUDE }, "shadowing", [nestedLine]],
+        [{ ".claude/CLAUDE.md": "@../AGENTS.md\n" }, "imports", reached],
+        [{ "CLAUDE.md": "See @./AGENTS.md for rules.\n" }, "imports", reached],
+        // why: a lone backtick on another line opens no code.
+        [
+          {
+            "CLAUDE.md": "Press the ` key.\n\n@AGENTS.md\n\nRun `npm test`.\n",
+          },
+          "imports",
+          reached,
+        ],
+        [
+          { "CLAUDE.md": "@rules/all.md\n", "rules/all.md": "@../AGENTS.md\n" },
+          "imports",
+          reached,
+        ],
+        [{ "CLAUDE.md": "~~~md\n@AGENTS.md\n~~~\n" }, "shadowing", [rootLine]],
+        [
+          { "CLAUDE.md": "````md\n```\n@AGENTS.md\n```\n````\n" },
+          "shadowing",
+          [rootLine],
+        ],
+        [{ "CLAUDE.md": "<!-- @AGENTS.md -->\n" }, "shadowing", [rootLine]],
+        [{ "CLAUDE.md": "Write `@AGENTS.md` here\n" }, "shadowing", [rootLine]],
         [
           {
             "CLAUDE.md": FOREIGN_CLAUDE,
@@ -353,7 +373,7 @@ describe("InstructionAssembler", () => {
             "CLAUDE.local.md": IMPORTING_CLAUDE,
           },
           "imports",
-          null,
+          reached,
         ],
         [
           {
@@ -361,12 +381,12 @@ describe("InstructionAssembler", () => {
             ".claude/CLAUDE.md": FOREIGN_CLAUDE,
           },
           "removed",
-          nestedLine,
+          [nestedLine],
         ],
-        [{}, "absent", null],
+        [{}, "absent", reached],
       ];
 
-      for (const [files, claude, claudeShadow] of inputProjects) {
+      for (const [files, claude, missingLines] of inputProjects) {
         const tmpDir = makeTempDir();
 
         try {
@@ -378,10 +398,64 @@ describe("InstructionAssembler", () => {
 
           const configOutcome = writeAgentConfig(tmpDir, GENERATED_AGENTS);
 
-          const expectedOutcome = { agents: "written", claude, claudeShadow };
+          const expectedOutcome = { agents: "written", claude, missingLines };
           const actualOutcome = configOutcome;
 
           assert.deepEqual(actualOutcome, expectedOutcome);
+        } finally {
+          cleanup(tmpDir);
+        }
+      }
+    });
+
+    it("names each line a project with its own AGENTS.md still needs", () => {
+      const pointer = {
+        file: "AGENTS.md",
+        line: "Read `AGENTS.sdg.md` first and follow it.",
+      };
+
+      const importLine = { file: "CLAUDE.md", line: "@AGENTS.md" };
+      const pointingAgents = `${pointer.line}\n\n${FOREIGN_AGENTS}`;
+      const mergedAgents = `${FOREIGN_AGENTS}\n${buildMasterInstructions({ flavor: "lite" }).split("\n").slice(2).join("\n")}`;
+      const namingAgents = "Never edit `.ai/kit/instructions/`.\n";
+      const commentedAgents = "<!-- AGENTS.sdg.md is unused -->\n";
+
+      const inputProjects = [
+        [{ "AGENTS.md": FOREIGN_AGENTS }, [pointer]],
+        [
+          { "AGENTS.md": FOREIGN_AGENTS, "CLAUDE.md": FOREIGN_CLAUDE },
+          [pointer, importLine],
+        ],
+        // why: the import reaches the developer's file, which names no guide.
+        [
+          { "AGENTS.md": FOREIGN_AGENTS, "CLAUDE.md": IMPORTING_CLAUDE },
+          [pointer],
+        ],
+        [
+          { "AGENTS.md": pointingAgents, "CLAUDE.md": FOREIGN_CLAUDE },
+          [importLine],
+        ],
+        [{ "AGENTS.md": pointingAgents, "CLAUDE.md": IMPORTING_CLAUDE }, []],
+        [{ "AGENTS.md": pointingAgents }, []],
+        [{ "AGENTS.md": mergedAgents }, []],
+        [{ "AGENTS.md": namingAgents }, [pointer]],
+        [{ "AGENTS.md": commentedAgents }, [pointer]],
+        [{ "AGENTS.md": FOREIGN_AGENTS, "CLAUDE.md": "@AGENTS.sdg.md\n" }, []],
+      ];
+
+      for (const [files, expectedLines] of inputProjects) {
+        const tmpDir = makeTempDir();
+
+        try {
+          for (const [name, content] of Object.entries(files)) {
+            fileSystem.writeFileSync(path.join(tmpDir, name), content);
+          }
+
+          const configOutcome = writeAgentConfig(tmpDir, GENERATED_AGENTS);
+
+          const actualLines = configOutcome.missingLines;
+
+          assert.deepEqual(actualLines, expectedLines);
         } finally {
           cleanup(tmpDir);
         }
@@ -421,12 +495,12 @@ describe("InstructionAssembler", () => {
 
         const configOutcome = writeAgentConfig(tmpDir, GENERATED_AGENTS);
 
-        const actualShadow = configOutcome.claudeShadow;
+        const actualLines = configOutcome.missingLines;
         const actualOutcome = configOutcome.claude;
-        const expectedShadow = null;
+        const expectedLines = [];
         const expectedOutcome = "imports";
 
-        assert.equal(actualShadow, expectedShadow);
+        assert.deepEqual(actualLines, expectedLines);
         assert.equal(actualOutcome, expectedOutcome);
       } finally {
         cleanup(tmpDir);

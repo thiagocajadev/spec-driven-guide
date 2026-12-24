@@ -108,7 +108,7 @@ npx spec-driven-guide clear --yes --with-backlog  # Remove the backlog too; sess
 
 **What the audit checks**:
 
-- **The guide**: the kit and the router against their release, and any router in a folder above.
+- **The guide**: the kit and the router against their release, whether your own `AGENTS.md` or `CLAUDE.md` keeps an agent from reading it, and any router in a folder above.
 - **Your code**: the style and the tests of the `.mjs` files under `src/`, the line endings, and your own lint and tests.
 - **Your records**: a `README.md`, a changelog entry for staged changes on `manual`, the size and shape of the backlog, and each `file:line` it cites.
 

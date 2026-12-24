@@ -55,7 +55,18 @@ const CLAUDE_POINTER_SENTINELS = [
 // why: Claude Code reads any of these instead of `AGENTS.md`, and loads them
 // together, so one import among them is enough.
 const CLAUDE_FILES = ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"];
+const AGENTS_NAME = "AGENTS.md";
 const AGENTS_SIDECAR_NAME = "AGENTS.sdg.md";
+const SIDECAR_POINTER = `Read \`${AGENTS_SIDECAR_NAME}\` first and follow it.`;
+// why: a developer may merge the router into their own file instead of
+// pointing at the sidecar. Naming a path of the kit is no merge, so the mark is
+// a sentence only the router says.
+const MERGED_ROUTER_MARK = "All cycle triggers load";
+const HTML_COMMENT = /<!--[\s\S]*?-->/g;
+const CODE_FENCE =
+  /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))/gm;
+const CODE_SPAN = /(`+)[^\n]*?\1/g;
+const MAXIMUM_IMPORT_HOPS = 4;
 
 const PARTNER_LANGUAGE =
   "Write to each developer in the language they write in.";
@@ -480,8 +491,8 @@ function writeBacklogFiles(targetDirectory) {
  * Codex, Cursor, Copilot and the rest discover it natively.
  *
  * Returns the outcome per file so the caller can warn the developer about a
- * sidecar or a Claude Code file that hides the governance: `claudeShadow`
- * names it with the import line it needs, or is null.
+ * sidecar or a Claude Code file that hides the governance: `missingLines`
+ * names each file that needs a line, and the line, or is empty.
  */
 function writeAgentConfig(targetDirectory, content) {
   const agentsOutcome = writeManagedFile(
@@ -499,7 +510,12 @@ function writeAgentConfig(targetDirectory, content) {
   removeLegacyAgentsFile(targetDirectory);
   const claudeOutcome = reconcileClaudeFiles(targetDirectory);
 
-  const configOutcome = { agents: agentsOutcome, ...claudeOutcome };
+  const configOutcome = {
+    agents: agentsOutcome,
+    claude: claudeOutcome,
+    missingLines: findMissingRouterLines(targetDirectory),
+  };
+
   return configOutcome;
 }
 
@@ -508,30 +524,23 @@ function writeAgentConfig(targetDirectory, content) {
  * files the developer wrote: with an import of `AGENTS.md` in one of them they
  * carry the governance, with none they hide it. None of them is changed.
  *
- * `claude` is `absent`, `removed`, `imports`, or `shadowing`. A removed
- * pointer can leave another file that hides it, so `claudeShadow` is apart.
+ * The outcome is `absent`, `removed`, `imports`, or `shadowing`. A removed
+ * pointer can leave another file that hides it, so the lines still missing are
+ * read apart, by `findMissingRouterLines`.
  */
 function reconcileClaudeFiles(targetDirectory) {
   const isPointerRemoved = removeClaudePointer(targetDirectory);
-  const claudeFiles = CLAUDE_FILES.filter((file) =>
-    isRegularFile(path.join(targetDirectory, file)),
-  );
+  if (isPointerRemoved) {
+    return "removed";
+  }
 
+  const claudeFiles = listClaudeFiles(targetDirectory);
   const isGoverned = claudeFiles.some((file) =>
     carriesAgents(targetDirectory, file),
   );
 
-  const [shadowingFile] = isGoverned ? [] : claudeFiles;
-  const foreignOutcome = shadowingFile ? "shadowing" : "imports";
-  const ownOutcome = claudeFiles.length === 0 ? "absent" : foreignOutcome;
-
-  const outcome = {
-    claude: isPointerRemoved ? "removed" : ownOutcome,
-    claudeShadow: shadowingFile
-      ? { file: shadowingFile, importLine: buildImportLine(shadowingFile) }
-      : null,
-  };
-
+  const foreignOutcome = isGoverned ? "imports" : "shadowing";
+  const outcome = claudeFiles.length === 0 ? "absent" : foreignOutcome;
   return outcome;
 }
 
@@ -552,6 +561,65 @@ function removeClaudePointer(targetDirectory) {
   return isPointer;
 }
 
+/**
+ * why: a router on disk that no agent opens governs nothing, and the install
+ * and the audit both called that project ready. Each entry is a file the
+ * developer wrote and the one line it needs. None of those files is changed.
+ */
+function findMissingRouterLines(targetDirectory) {
+  const managedFiles = findManagedRootFiles(targetDirectory);
+  const isRootOwned = managedFiles.includes(AGENTS_NAME);
+  const isSidecar = !isRootOwned && managedFiles.includes(AGENTS_SIDECAR_NAME);
+
+  if (!isRootOwned && !isSidecar) {
+    return [];
+  }
+
+  const claudeFiles = listClaudeFiles(targetDirectory);
+  const isSidecarImported =
+    isSidecar &&
+    claudeFiles.some((file) =>
+      reachesFile(targetDirectory, file, AGENTS_SIDECAR_NAME),
+    );
+
+  if (isSidecarImported) {
+    return [];
+  }
+
+  const needsPointer = isSidecar && !pointsAtSidecar(targetDirectory);
+  const isHidden =
+    claudeFiles.length > 0 &&
+    !claudeFiles.some((file) => carriesAgents(targetDirectory, file));
+
+  const missingLines = [
+    ...(needsPointer ? [{ file: AGENTS_NAME, line: SIDECAR_POINTER }] : []),
+    ...(isHidden
+      ? [{ file: claudeFiles[0], line: buildImportLine(claudeFiles[0]) }]
+      : []),
+  ];
+
+  return missingLines;
+}
+
+function pointsAtSidecar(targetDirectory) {
+  const agentsPath = path.join(targetDirectory, AGENTS_NAME);
+  const agentsText = isRegularFile(agentsPath) ? TextFile.read(agentsPath) : "";
+  const prose = dropFencesAndComments(agentsText);
+  const isPointing = [AGENTS_SIDECAR_NAME, MERGED_ROUTER_MARK].some((mark) =>
+    prose.includes(mark),
+  );
+
+  return isPointing;
+}
+
+function listClaudeFiles(targetDirectory) {
+  const claudeFiles = CLAUDE_FILES.filter((file) =>
+    isRegularFile(path.join(targetDirectory, file)),
+  );
+
+  return claudeFiles;
+}
+
 // why: a link counts as what it reaches; a folder or a dangling link does not.
 function isRegularFile(filePath) {
   const isFile =
@@ -560,18 +628,53 @@ function isRegularFile(filePath) {
   return isFile;
 }
 
-// why: a link to `AGENTS.md` is `AGENTS.md`, so it needs no import.
 function carriesAgents(targetDirectory, file) {
-  const claudePath = path.join(targetDirectory, file);
-  const agentsPath = path.join(targetDirectory, "AGENTS.md");
-  const importLine = buildImportLine(file);
-  const isCarrying =
-    isSameFile(claudePath, agentsPath) ||
-    TextFile.read(claudePath)
-      .split("\n")
-      .some((line) => line.trim() === importLine);
-
+  const isCarrying = reachesFile(targetDirectory, file, AGENTS_NAME);
   return isCarrying;
+}
+
+/**
+ * why: Claude Code follows an import into the imported file, a few hops deep,
+ * and a link to the file is the file itself.
+ */
+function reachesFile(targetDirectory, file, goalName) {
+  const goalPath = path.join(targetDirectory, goalName);
+  let currentPaths = [path.join(targetDirectory, file)];
+
+  if (!isRegularFile(goalPath)) {
+    return false;
+  }
+
+  for (let hop = 0; hop <= MAXIMUM_IMPORT_HOPS; hop += 1) {
+    if (currentPaths.some((filePath) => isSameFile(filePath, goalPath))) {
+      return true;
+    }
+
+    currentPaths = [...new Set(currentPaths.flatMap(listImportedFiles))];
+  }
+
+  return false;
+}
+
+/**
+ * why: Claude Code reads an import anywhere in a line, and none inside code,
+ * so a sentence that carries one counts and an example of one does not.
+ */
+function listImportedFiles(filePath) {
+  const prose = dropFencesAndComments(TextFile.read(filePath));
+  const importedFiles = prose
+    .replace(CODE_SPAN, " ")
+    .split(/\s+/)
+    .filter((word) => word.startsWith("@"))
+    .map((word) => path.resolve(path.dirname(filePath), word.slice(1)))
+    .filter(isRegularFile);
+
+  return importedFiles;
+}
+
+function dropFencesAndComments(text) {
+  const prose = text.replace(CODE_FENCE, " ").replace(HTML_COMMENT, " ");
+  return prose;
 }
 
 // why: some network drives number no file, and zero there proves nothing.
@@ -581,14 +684,15 @@ function isSameFile(firstPath, secondPath) {
   );
 
   const isSame =
-    first.ino !== 0n && first.dev === second.dev && first.ino === second.ino;
+    path.resolve(firstPath) === path.resolve(secondPath) ||
+    (first.ino !== 0n && first.dev === second.dev && first.ino === second.ino);
 
   return isSame;
 }
 
 // why: an import resolves from the folder of the file that holds it.
 function buildImportLine(file) {
-  const importLine = `@${path.posix.relative(path.posix.dirname(file), "AGENTS.md")}`;
+  const importLine = `@${path.posix.relative(path.posix.dirname(file), AGENTS_NAME)}`;
   return importLine;
 }
 
@@ -610,7 +714,7 @@ function findManagedRootFiles(targetDirectory) {
   const managedFiles = candidates
     .filter(({ name, sentinels }) => {
       const filePath = path.join(targetDirectory, name);
-      if (!fileSystem.existsSync(filePath)) {
+      if (!isRegularFile(filePath)) {
         return false;
       }
 
@@ -1098,6 +1202,7 @@ export const InstructionAssembler = {
   buildMasterInstructions,
   writeAgentConfig,
   findManagedRootFiles,
+  findMissingRouterLines,
   writeBacklogFiles,
   writeGitignore,
   writeManifest,

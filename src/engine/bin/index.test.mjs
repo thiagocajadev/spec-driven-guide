@@ -93,6 +93,44 @@ describe("the CLI", () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("says the agent is ready only where nothing hides the guide, and names the line otherwise", () => {
+    const readyText = "Your agent is ready";
+    const claudePath = path.join(projectRoot, "CLAUDE.md");
+    fileSystem.writeFileSync(claudePath, "# Ours\n");
+
+    const hiddenInstall = callCli(["init"]);
+    fileSystem.writeFileSync(claudePath, "@AGENTS.md\n\n# Ours\n");
+    const reachedInstall = callCli(["init"]);
+
+    const expected = { hidden: false, isLineNamed: true, reached: true };
+    const actual = {
+      hidden: hiddenInstall.stdout.includes(readyText),
+      isLineNamed: hiddenInstall.stdout.includes(
+        "Add this line at the top of CLAUDE.md:\n\n        @AGENTS.md\n",
+      ),
+      reached: reachedInstall.stdout.includes(readyText),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("names the line an AGENTS.md of the developer needs, and the file the guide went to", () => {
+    fileSystem.writeFileSync(path.join(projectRoot, "AGENTS.md"), "# Ours\n");
+
+    const outcome = callCli(["init"]);
+
+    const expected = { ready: false, isLineNamed: true, isSidecarListed: true };
+    const actual = {
+      ready: outcome.stdout.includes("Your agent is ready"),
+      isLineNamed: outcome.stdout.includes(
+        "Add this line at the top of AGENTS.md:\n\n        Read `AGENTS.sdg.md` first and follow it.\n",
+      ),
+      isSidecarListed: /^ {2}AGENTS\.sdg\.md +\(/m.test(outcome.stdout),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("refuses to install with no argument in the home folder, reached by a link too", () => {
     const linkPath = `${projectRoot}-link`;
     fileSystem.symlinkSync(projectRoot, linkPath, "junction");

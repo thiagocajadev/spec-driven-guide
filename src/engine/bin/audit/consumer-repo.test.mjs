@@ -158,6 +158,43 @@ describe(
       assert.deepEqual(actualVerdict, expectedVerdict);
     });
 
+    /**
+     * why: the audit called a project compliant while a file of the developer
+     * stood between the agent and the guide, so nobody learned it was unread.
+     */
+    it("fails while no agent reaches the guide, and passes once the lines it names are there", async () => {
+      const projectRoot = await cloneProject("unread");
+      const agentsPath = path.join(projectRoot, "AGENTS.md");
+      const claudePath = path.join(projectRoot, "CLAUDE.md");
+      const agentsLine = "Read `AGENTS.sdg.md` first and follow it.";
+      const claudeLine = "@AGENTS.md";
+
+      fileSystem.renameSync(
+        agentsPath,
+        path.join(projectRoot, "AGENTS.sdg.md"),
+      );
+
+      fileSystem.writeFileSync(agentsPath, "# Ours\n");
+      fileSystem.writeFileSync(claudePath, "# Ours too\n");
+      const unreadAudit = await runAudit(projectRoot);
+
+      fileSystem.writeFileSync(agentsPath, `${agentsLine}\n\n# Ours\n`);
+      fileSystem.writeFileSync(claudePath, `${claudeLine}\n\n# Ours too\n`);
+      const wiredAudit = await runAudit(projectRoot);
+
+      const expected = { isUnreadPassed: false, wired: AUDIT_PASSED, named: 2 };
+      const actual = {
+        isUnreadPassed: unreadAudit.status === AUDIT_PASSED,
+        wired: wiredAudit.status,
+        named: [
+          `"${agentsLine}" at the top of AGENTS.md`,
+          `"${claudeLine}" at the top of CLAUDE.md`,
+        ].filter((line) => unreadAudit.stdout.includes(line)).length,
+      };
+
+      assert.deepEqual(actual, expected);
+    });
+
     it("fails a kit file edited with its manifest hash rewritten, naming the file", async () => {
       const projectRoot = await cloneProject("tampered");
 

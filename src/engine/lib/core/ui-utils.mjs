@@ -13,12 +13,14 @@ function printWelcome() {
   console.log(`  ${"─".repeat(55)}`);
 }
 
-function printInstallSuccess(targetDir) {
+function printInstallSuccess(targetDir, { agents, missingLines }) {
+  const routerName = agents === "foreign" ? "AGENTS.sdg.md" : "AGENTS.md";
+
   console.log("\n  ✅ Done.");
   console.log(`  ${"─".repeat(55)}`);
   console.log(`  Project: ${targetDir}\n`);
   console.log(
-    "  AGENTS.md                (canonical governance at the repo root)",
+    `  ${routerName.padEnd(24)} (canonical governance at the repo root)`,
   );
 
   console.log(
@@ -29,7 +31,11 @@ function printInstallSuccess(targetDir) {
     "  .ai/backlog/             (team knowledge, versioned; session state gitignored)",
   );
 
-  printActivationGuide();
+  // why: a project whose agent does not reach the router is told the line it
+  // needs, by printAgentConfigWarnings, and never that it is ready.
+  if (missingLines.length === 0) {
+    printActivationGuide();
+  }
 }
 
 function printActivationGuide() {
@@ -47,35 +53,36 @@ function printActivationGuide() {
 /**
  * Warns when a pre-existing file blocked a write or hides the governance, and
  * names the retired `CLAUDE.md` pointer when it is removed. Silence means
- * `AGENTS.md` is SDG-owned, current, and the file Claude Code reads.
+ * an agent that opens the project reaches the governance.
  */
 function printAgentConfigWarnings(configOutcome) {
   if (configOutcome?.agents === "foreign") {
     printForeignAgentsWarning();
   }
 
-  if (configOutcome?.claudeShadow) {
-    printShadowingClaudeWarning(configOutcome.claudeShadow);
-  }
-
   if (configOutcome?.claude === "removed") {
     printRemovedClaudePointer();
+  }
+
+  if (configOutcome?.missingLines.length > 0) {
+    printMissingLines(configOutcome.missingLines);
   }
 }
 
 function printForeignAgentsWarning() {
-  console.log("  ⚠️  Existing AGENTS.md preserved: it is not SDG-generated.");
-  console.log("      Governance was written to AGENTS.sdg.md instead.");
-  console.log(
-    "      Merge it into your AGENTS.md, or point your agent at the sidecar.\n",
-  );
+  console.log("\n  Your own AGENTS.md stays as you wrote it.");
+  console.log("  The guide was written to AGENTS.sdg.md instead.\n");
 }
 
-function printShadowingClaudeWarning({ file, importLine }) {
-  console.log(`  ⚠️  Your ${file} hides AGENTS.md from Claude Code.`);
-  console.log(`      Claude Code reads ${file} instead whenever both exist.`);
-  console.log(`      Add this line at the top of ${file}:\n`);
-  console.log(`        ${importLine}\n`);
+function printMissingLines(missingLines) {
+  console.log("  ⚠️  One step left: your agent does not read the guide yet.\n");
+
+  for (const { file, line } of missingLines) {
+    console.log(`      Add this line at the top of ${file}:\n`);
+    console.log(`        ${line}\n`);
+  }
+
+  console.log("      Then check it with: npx spec-driven-guide audit\n");
 }
 
 function printRemovedClaudePointer() {

@@ -162,7 +162,7 @@ function reportInstall({ targetDirectory, report, isUpdate }) {
 
   // why: the update says itself how it went, to a project that knows the kit.
   if (!isUpdate) {
-    printInstallSuccess(targetDirectory);
+    printInstallSuccess(targetDirectory, report.configOutcome);
   }
 
   printAgentConfigWarnings(report.configOutcome);
