@@ -13,6 +13,7 @@ import { KitEmission } from "../../lib/domain/kit-emission.mjs";
 import { ManifestUtils } from "../../lib/domain/manifest-utils.mjs";
 import { InstructionAssembler } from "../../lib/domain/instruction-assembler.mjs";
 import { LineEndings } from "../../lib/domain/line-endings.mjs";
+import { HookWiring } from "../../lib/domain/hook-wiring.mjs";
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
 import { BundleUI } from "../../lib/core/ui-utils.mjs";
 
@@ -23,6 +24,7 @@ const { prepareProjectStructure, injectRulesets } = RulesetInjector;
 const { clearKit, migrateLegacyTree } = KitEmission;
 const { loadManifest, findManifestProblem } = ManifestUtils;
 const { writeLineEndings } = LineEndings;
+const { turnOnDefaultHooks } = HookWiring;
 const {
   buildMasterInstructions,
   writeAgentConfig,
@@ -43,6 +45,7 @@ const {
   printInstallPreview,
   printAgentConfigWarnings,
   printDeadKitScripts,
+  printGuardrails,
 } = BundleUI;
 
 const require = createRequire(import.meta.url);
@@ -138,6 +141,7 @@ function writeInstall(targetDirectory, selections) {
   writeAutomationScripts(targetDirectory, selections);
   writeToolingAssets(targetDirectory);
 
+  const guardrails = turnOnDefaultHooks(targetDirectory);
   const deadKitScripts = removeDeadKitScripts(targetDirectory);
   writeManifest(targetDirectory, selections, packageJson.version);
 
@@ -146,6 +150,7 @@ function writeInstall(targetDirectory, selections) {
     removedFiles,
     configOutcome,
     deadKitScripts,
+    guardrails,
   };
 
   return report;
@@ -159,6 +164,7 @@ function reportInstall({ targetDirectory, report, isUpdate }) {
   }
 
   printDeadKitScripts(report.deadKitScripts);
+  printGuardrails(report.guardrails);
 
   // why: the update says itself how it went, to a project that knows the kit.
   if (!isUpdate) {

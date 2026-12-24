@@ -25,6 +25,12 @@ const PROJECT_SHAPES = {
     ".editorconfig": "root = true\n",
     "src/main.js": "main();\n",
   },
+  "a project with settings of Claude Code": {
+    ".claude/settings.json": '{ "model": "opus" }\n',
+  },
+  "a project whose settings are not plain JSON": {
+    ".claude/settings.json": '{ // ours\n "model": "opus" }\n',
+  },
   "an install of an older layout": {
     ".ai/skills/code-style.md": "# old\n",
     "CLAUDE.md": "# Ours\n",

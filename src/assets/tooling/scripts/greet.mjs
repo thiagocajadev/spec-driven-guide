@@ -16,7 +16,7 @@
  * introduces her, and every later one with a random line, never the last used:
  * an agent told to vary a line on its own repeats the first of the list.
  *
- * Where `hooks --yes` wired it, Claude Code also runs it with `--session-start`
+ * Where its hook is wired, Claude Code also runs it with `--session-start`
  * as a conversation opens, for the agent that skips the step. An agent that runs
  * it too then reads the same line again, never a second one.
  *

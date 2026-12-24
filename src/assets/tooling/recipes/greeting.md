@@ -36,8 +36,7 @@ node .ai/kit/tooling/scripts/greet.mjs
 
 ## Activate greeting hook
 
-`npx spec-driven-guide hooks --yes` registers it beside `git-guard` and
-`approval-guard`. By hand,
+`init` and `update` register it. By hand,
 add this entry to `hooks.SessionStart` in `.claude/settings.json`:
 
 ```json

@@ -141,10 +141,9 @@ function buildMemoryText(projectRoot, appMemoryFiles) {
 
 /**
  * why: `--restricted` ignores the settings of the project and still reads the
- * file of `--settings`, so the hooks go in there. Each is the entry that
- * `hooks --yes` writes. A kit older than the guard would refuse every edit,
- * because of `onFailure`, and one older than the greeting would say nothing, so
- * the round would measure nothing.
+ * file of `--settings`, so the hooks go in there. Each is the entry that the
+ * install writes. A kit older than one of them would run nothing, and the round
+ * would measure nothing.
  */
 function writeHookSettings(projectRoot, { guard, greeting, reminder }) {
   if (!guard && !greeting && !reminder) {

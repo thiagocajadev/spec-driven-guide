@@ -155,7 +155,7 @@ Você aprova **um pacote** no começo, e a agente entrega os épicos sem parar. 
 
 O guia pede **arquivo e linha** de cada afirmação.
 
-Quase tudo orienta; os guards só recusam após `hooks --yes`. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
+Quase tudo orienta; no Claude Code, um hook recusa edições antes do seu ok. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
 
 > [!IMPORTANT]
 > A agente só faz o commit do que você aprovou. **Por padrão, push e release são seus.**

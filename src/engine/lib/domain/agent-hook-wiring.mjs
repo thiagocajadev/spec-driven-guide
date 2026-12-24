@@ -1,7 +1,8 @@
 /**
- * Agent Hook Wiring: the hooks of Claude Code a project turns on by choice, two
- * guards, the greeting and the plan reminder, and the entry each one gains in
- * the settings file.
+ * Agent Hook Wiring: the hooks of Claude Code and the entry each one gains in
+ * the settings file. The install turns on the ones that keep the cycle:
+ * `approval-guard`, the greeting and the plan reminder. `git-guard` refuses a
+ * push the developer asked for, so it waits for the `hooks` command.
  */
 
 import fileSystem from "node:fs";
@@ -24,23 +25,44 @@ const {
 
 const KIT_GUARDS_FOLDER = `${KIT_FOLDER}tooling/hooks`;
 const GUARD_EVENT = "PreToolUse";
+const TURN_START_EVENT = "UserPromptSubmit";
+const TURN_END_EVENT = "Stop";
 const GREETING_EVENT = "SessionStart";
 const REMINDER_EVENT = "PostToolUse";
+const APPROVAL_GUARD_SCRIPT = `${KIT_GUARDS_FOLDER}/approval-guard.mjs`;
 
 const AGENT_HOOKS = [
-  ...[
-    { name: "git-guard", matcher: "Bash|PowerShell" },
-    { name: "approval-guard", matcher: "Edit|Write|NotebookEdit" },
-  ].map(({ name, matcher }) => ({
-    name,
+  {
+    name: "git-guard",
     event: GUARD_EVENT,
-    script: `${KIT_GUARDS_FOLDER}/${name}.mjs`,
-    signature: `${name}.mjs`,
-    entry: buildGuardEntry({ name, matcher }),
+    isDefault: false,
+    script: `${KIT_GUARDS_FOLDER}/git-guard.mjs`,
+    signature: "git-guard.mjs",
+    entry: buildGitGuardEntry(),
+  },
+  {
+    name: "approval-guard",
+    event: GUARD_EVENT,
+    isDefault: true,
+    script: APPROVAL_GUARD_SCRIPT,
+    signature: "approval-guard.mjs",
+    entry: buildApprovalGuardEntry(),
+  },
+  ...[
+    { name: "approval-guard (turn start)", event: TURN_START_EVENT },
+    { name: "approval-guard (turn end)", event: TURN_END_EVENT },
+  ].map(({ name, event }) => ({
+    name,
+    event,
+    isDefault: true,
+    script: APPROVAL_GUARD_SCRIPT,
+    signature: "approval-guard.mjs",
+    entry: buildTurnEntry(),
   })),
   {
     name: "greeting",
     event: GREETING_EVENT,
+    isDefault: true,
     script: `${KIT_SCRIPTS_FOLDER}greet.mjs`,
     // why: a project may have a greeting script of its own.
     signature: "tooling/scripts/greet.mjs",
@@ -49,6 +71,7 @@ const AGENT_HOOKS = [
   {
     name: "plan-reminder",
     event: REMINDER_EVENT,
+    isDefault: true,
     script: `${KIT_GUARDS_FOLDER}/plan-reminder.mjs`,
     signature: "plan-reminder.mjs",
     entry: buildReminderEntry(),
@@ -58,22 +81,55 @@ const AGENT_HOOKS = [
 /**
  * why: the path goes through the variable Claude Code fills in, since a
  * relative one stops resolving once the agent enters a subfolder. `onFailure`
- * refuses the call when the guard cannot run, which otherwise lets it pass.
+ * refuses the command when the guard cannot run, which otherwise lets it pass.
  */
-function buildGuardEntry({ name, matcher }) {
+function buildGitGuardEntry() {
   const guardEntry = {
-    matcher,
+    matcher: "Bash|PowerShell",
     hooks: [
       {
         type: "command",
         command: "node",
-        args: [`\${CLAUDE_PROJECT_DIR}/${KIT_GUARDS_FOLDER}/${name}.mjs`],
+        args: [`\${CLAUDE_PROJECT_DIR}/${KIT_GUARDS_FOLDER}/git-guard.mjs`],
         onFailure: "block",
       },
     ],
   };
 
   return guardEntry;
+}
+
+/**
+ * why: this one comes on by itself, so with no `onFailure` a guard that cannot
+ * run, as where the kit is missing, holds no work.
+ */
+function buildApprovalGuardEntry() {
+  const guardEntry = {
+    matcher: "Edit|Write|NotebookEdit",
+    hooks: [
+      {
+        type: "command",
+        command: "node",
+        args: [`\${CLAUDE_PROJECT_DIR}/${APPROVAL_GUARD_SCRIPT}`],
+      },
+    ],
+  };
+
+  return guardEntry;
+}
+
+function buildTurnEntry() {
+  const turnEntry = {
+    hooks: [
+      {
+        type: "command",
+        command: "node",
+        args: [`\${CLAUDE_PROJECT_DIR}/${APPROVAL_GUARD_SCRIPT}`, "--turn"],
+      },
+    ],
+  };
+
+  return turnEntry;
 }
 
 /**
@@ -190,6 +246,36 @@ function isMergeable(settings, event) {
   return canMerge;
 }
 
+/**
+ * why: the guardrails are never a reason for an install to fail, so a settings
+ * file that takes no entry is reported and the rest of the install stands.
+ */
+function turnOnDefaultHooks(projectDirectory) {
+  const plannedHooks = AGENT_HOOKS.filter(({ isDefault }) => isDefault).map(
+    (agentHook) => planAgentHook(projectDirectory, agentHook),
+  );
+
+  const newHooks = plannedHooks.filter(({ status }) => status === "add");
+  const blockedHook = plannedHooks.find(({ status }) => status === "blocked");
+
+  const outcome = {
+    isTurnedOn: newHooks.length > 0,
+    problem: blockedHook?.reason ?? null,
+  };
+
+  if (!outcome.isTurnedOn) {
+    return outcome;
+  }
+
+  try {
+    writeAgentHooks(projectDirectory, newHooks);
+    return outcome;
+  } catch (error) {
+    const failedOutcome = { isTurnedOn: false, problem: error.message };
+    return failedOutcome;
+  }
+}
+
 function writeAgentHooks(projectDirectory, newHooks) {
   const settingsPath = path.join(projectDirectory, SETTINGS_FILE);
   const isPresent = fileSystem.existsSync(settingsPath);
@@ -213,5 +299,6 @@ function writeAgentHooks(projectDirectory, newHooks) {
 export const AgentHookWiring = {
   AGENT_HOOKS,
   planAgentHook,
+  turnOnDefaultHooks,
   writeAgentHooks,
 };

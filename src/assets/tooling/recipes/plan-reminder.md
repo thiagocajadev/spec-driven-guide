@@ -27,8 +27,7 @@ the BRIEF or the SPEC.
 
 ## Activate plan-reminder hook
 
-`npx spec-driven-guide hooks --yes` registers it beside the guards and the
-greeting. By hand, add this entry to `hooks.PostToolUse` in
+`init` and `update` register it. By hand, add this entry to `hooks.PostToolUse` in
 `.claude/settings.json`:
 
 ```json
@@ -46,7 +45,7 @@ greeting. By hand, add this entry to `hooks.PostToolUse` in
 
 - The last name in `matcher` is the task list of the Claude Code desktop app.
 - It has no `onFailure`: a hook that cannot run costs the reminder alone.
-- To turn it off, take the entry out.
+- The next update puts back an entry you take out.
 
 To try it by hand, from a project with no approved cycle, run this. It prints the
 reminder the first time, and nothing the second:

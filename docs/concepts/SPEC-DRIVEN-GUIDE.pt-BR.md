@@ -261,7 +261,7 @@ A maioria dos guardrails é orientação, texto que o modelo lê e segue. Os out
 | **Prefixo nomeado**           | Um ciclo adivinhado em silêncio                                                                        | orientação                                                            |
 | **Mensagem no meio do ciclo** | Uma mensagem de continuação que reabre o ciclo como se fosse novo, sem aviso                           | orientação                                                            |
 | **Suposições declaradas**     | Uma leitura não declarada entregue como se fosse o pedido. Quando duas leituras divergem, ela pergunta | orientação                                                            |
-| **Paradas na SPEC e no PLAN** | Código escrito antes de você concordar com o contrato                                                  | o hook `approval-guard`, se configurado                               |
+| **Paradas na SPEC e no PLAN** | Código escrito antes de você concordar com o contrato                                                  | o hook `approval-guard`, ligado no Claude Code                        |
 | **Checagem de Form**          | Código fora dos padrões que chega à revisão                                                            | o Code Style do `audit` (`.mjs` em src/) e as regras do ESLint        |
 | **Trava de escopo**           | O refactor que ninguém pediu, de carona na correção                                                    | `check-scope`: recusa numa execução AI-Driven, avisa num ciclo guiado |
 | **Bloqueio avisado**          | Um contorno inventado em silêncio                                                                      | orientação                                                            |
@@ -270,9 +270,11 @@ A maioria dos guardrails é orientação, texto que o modelo lê e segue. Os out
 | **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                         | o hook `git-guard` e uma permissão `ask`, se configurados             |
 | **Evidência**                 | Uma afirmação sobre o seu código feita de memória, e não de um arquivo que ela leu                     | orientação; `check-citations` confere se um `file:line` citado existe |
 
-O `init` não liga o `git-guard`, o `approval-guard`, os hooks de commit, o `check-scope`, a permissão nem as regras do ESLint. `npx spec-driven-guide hooks --yes` liga os três primeiros: os dois guards só no Claude Code, os hooks de commit para qualquer agente. O mesmo comando liga a saudação e o `plan-reminder`, que lembra que a lista de tarefas termina na sua aprovação, também só no Claude Code.
+O `init` e o `update` ligam o `approval-guard`, a saudação e o `plan-reminder`, que lembra que a lista de tarefas termina na sua aprovação. Os três rodam só no Claude Code, e um que não consegue rodar não segura o trabalho.
 
-O `approval-guard` evita um deslize, não uma intenção. É a própria agente que registra a sua aprovação, então ela poderia registrar uma que você não deu, e um comando de terminal ainda consegue gravar um arquivo.
+`npx spec-driven-guide hooks --yes` acrescenta o `git-guard`, só no Claude Code, e os hooks de commit, para qualquer agente. O `git-guard` espera por você porque recusa um push mesmo quando você pede à agente. O `check-scope`, a permissão e as regras do ESLint são ligados à mão.
+
+O `approval-guard` evita um deslize, não uma intenção. Ele espera uma mensagem sua depois do plano, e não lê o que ela diz. Um comando de terminal ainda consegue gravar um arquivo.
 
 As receitas do resto estão listadas em [`tooling/README.md`](../../src/assets/tooling/README.md), instalado como `.ai/kit/tooling/README.md`.
 

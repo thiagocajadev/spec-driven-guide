@@ -24,8 +24,7 @@
             "command": "node",
             "args": [
               "${CLAUDE_PROJECT_DIR}/src/assets/tooling/hooks/approval-guard.mjs"
-            ],
-            "onFailure": "block"
+            ]
           }
         ]
       }
@@ -39,6 +38,34 @@
             "command": "node",
             "args": [
               "${CLAUDE_PROJECT_DIR}/src/assets/tooling/hooks/plan-reminder.mjs"
+            ]
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/src/assets/tooling/hooks/approval-guard.mjs",
+              "--turn"
+            ]
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/src/assets/tooling/hooks/approval-guard.mjs",
+              "--turn"
             ]
           }
         ]

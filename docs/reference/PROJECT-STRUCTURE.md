@@ -67,6 +67,7 @@ your-project/
   - One the developer wrote stays. When none of those in the project imports `AGENTS.md`, `init` prints the line to add and `audit` fails until it is there. Neither checks the folders above.
 - **Line endings**: a managed block in `.gitattributes` with LF, or with the ending your `.editorconfig` declares, unless `.gitattributes` already declares one. With that block, a project with no `.editorconfig` gets one.
 - **On a Node project** whose `package.json` has no `bump`, `release` or `version` script: `scripts/bump.mjs`, a `bump` script and, where `.husky/` exists, an `npm test` line to `.husky/pre-push`. `--no-bump` skips all three.
+- **`.claude/settings.json`**: `init` and `update` add the hooks that keep the cycle in Claude Code, and leave the rest of the file. A file with comments, or that is a link out of the project, stays as it is, and the command says so. `clear` takes the hooks out.
 - **Your edits**: an install rewrites the `AGENTS.md` or `AGENTS.sdg.md` and the `scripts/bump.mjs` it created, with no message. Your rules go in `context.md`, and a bump whose opening comment you delete is yours and stays.
 - **A leftover removed**: `init` and `update` take out a `package.json` script that only ran `prune-backlog.mjs`, which left the kit, and name it.
 
@@ -76,7 +77,7 @@ The kit needs nothing: `.ai/kit/` is committed, so the clone has it. If the proj
 
 When `audit` flags a changed kit, `npx spec-driven-guide@<pinned version> restore` repairs it to the release `.ai/.sdg-manifest.json` pins.
 
-If the kit is missing and your `git-guard` and `approval-guard` entries have `onFailure`, as `hooks --yes` writes them, Claude Code refuses every shell command and every edit of the agent. Run that `restore` in your own terminal.
+If the kit is missing and your `git-guard` entry has `onFailure`, as `hooks --yes` writes it, Claude Code refuses every shell command of the agent. An `approval-guard` entry of 14.5 or 14.6 has it too, and then refuses every edit. Run that `restore` in your own terminal.
 
 Coming from v11: [MIGRATION-v12.md](../guides/MIGRATION-v12.md).
 
@@ -126,7 +127,7 @@ One file per cycle, loaded when its prefix opens the cycle: `sdg-feat.md`, `sdg-
 
 ## .ai/kit/tooling/
 
-A catalog, with no hook, linter or CI file wired by default. `npx spec-driven-guide hooks --yes` wires `git-guard`, `approval-guard`, the greeting, the plan reminder and the commit hooks, and the developer activates the rest by hand, following [`tooling/README.md`](../../src/assets/tooling/README.md), which lists one recipe per file under `recipes/`.
+A catalog. `init` and `update` turn on `approval-guard`, the greeting and the plan reminder in `.claude/settings.json`, and no linter or CI file. `npx spec-driven-guide hooks --yes` adds `git-guard` and the commit hooks, and the developer activates the rest by hand, following [`tooling/README.md`](../../src/assets/tooling/README.md), which lists one recipe per file under `recipes/`.
 
 | Directory         | What it holds                                                                                                                                                                                                                                                                                                                                                                           |
 | :---------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

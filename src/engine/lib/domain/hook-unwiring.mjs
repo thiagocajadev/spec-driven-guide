@@ -3,6 +3,7 @@
  * settings files, for the `clear` command, and leaves the project's own.
  */
 
+import fileSystem from "node:fs";
 import path from "node:path";
 
 import { FsUtils } from "../core/fs-utils.mjs";
@@ -22,8 +23,8 @@ const {
 } = SettingsFile;
 
 /**
- * why: `onFailure` makes Claude Code refuse every shell command and every edit
- * when a guard cannot run, so a kit removed under its hooks locks the agent.
+ * why: `onFailure` makes Claude Code refuse the call when a guard cannot run, so
+ * a kit removed under its hooks locks the agent.
  * Any hook that calls the kit counts, one wired by hand from a recipe too. The
  * git commit hooks stay: each one checks for the kit and skips without it.
  */
@@ -153,7 +154,23 @@ function applyUnwiring(projectDirectory, { file }) {
       ? otherSettings
       : { ...otherSettings, hooks: Object.fromEntries(keptEvents) };
 
+  if (Object.keys(keptSettings).length === 0) {
+    removeEmptySettings(settingsPath);
+    return;
+  }
+
   writeCheckedJson(settingsPath, keptSettings, originalText);
+}
+
+// why: the install creates the file for its hooks, so with nothing else in it,
+// it goes with them, and so does a folder that held nothing more.
+function removeEmptySettings(settingsPath) {
+  const settingsFolder = path.dirname(settingsPath);
+  fileSystem.rmSync(settingsPath);
+
+  if (fileSystem.readdirSync(settingsFolder).length === 0) {
+    fileSystem.rmdirSync(settingsFolder);
+  }
 }
 
 // why: an entry may hold a hook of the project beside one of the kit, and it

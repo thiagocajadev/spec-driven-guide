@@ -1,9 +1,10 @@
-# Tooling (optional, inert)
+# Tooling
 
-Pre-made scripts and hooks. **No hook, linter or CI file is wired by default.** The cycle
+Pre-made scripts and hooks. **In Claude Code, `approval-guard`, the greeting and
+`plan-reminder` come on by default.** No other hook, linter or CI file does. The cycle
 itself runs a few scripts, such as `check-update.mjs` at session start.
 `spec-driven-guide init` copies these files into `.ai/kit/tooling/`: no devDep is added,
-`package.json` gains only the `bump` script of [bump](recipes/bump.md), and the one hook
+`package.json` gains only the `bump` script of [bump](recipes/bump.md), and the one git hook
 it writes is a `.husky/pre-push` line that runs `npm test`, only where `.husky/`
 already exists (`--no-bump` skips both). An install also removes a `package.json`
 script that only ran `prune-backlog.mjs`, which left the kit. Activate on demand with agent assistance or manually.

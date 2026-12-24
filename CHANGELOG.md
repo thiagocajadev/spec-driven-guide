@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The guardrails come on when you install.** In Claude Code, `init` and `update` turn on `approval-guard`, the greeting and `plan-reminder` in `.claude/settings.json`, with no question. The rest of the file stays as it is. One that cannot run holds no work. `git-guard` and the commit hooks still wait for `npx spec-driven-guide hooks --yes`.
 - **A rule you give stays in your project.** Ask the agent to remember something, and it shows you the line and writes it in `.ai/backlog/context.md`, where git and your team see it. Before, it went to the memory of the app, which is lost with the machine.
 - **A habit the app remembers no longer skips your approval.** With "apply it at once" saved in the memory of the app, the agent changed the code with no plan in 8 of 8 test runs. It now stops for your ok in 9 of 10, and `approval-guard` holds the edit when it does not.
 
@@ -19,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The README is shorter.** What shows on opening the page went from 737 to 410 words, in both languages. The rest is one click away.
 
 ### Fixed
+
+- **`clear` leaves no empty settings file.** Where only the hooks of the guide were in `.claude/settings.json`, the file goes with them.
 
 ## [14.6.0] - 2026-12-24
 

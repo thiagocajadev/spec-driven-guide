@@ -49,6 +49,7 @@ const INSTALL_WRITTEN_PATHS = [
   "AGENTS.md",
   "AGENTS.sdg.md",
   "CLAUDE.md",
+  ".claude/settings.json",
   ".gitignore",
   ".gitattributes",
   ".editorconfig",

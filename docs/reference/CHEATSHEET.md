@@ -102,7 +102,7 @@ npx spec-driven-guide update --each <folder>  # One plan for every project right
                                  # skips, with the reason, one it cannot update safely, and commits none
 npx spec-driven-guide@<version> update --auto  # Apply a patch or minor on its own: refuses unless the policy allows it,
                                  # audits before and after, and puts the old kit back if the audit gets worse
-npx spec-driven-guide hooks      # Print the plan to wire the two guards, the greeting, the plan reminder and the commit hooks, and write nothing
+npx spec-driven-guide hooks      # Print the plan to wire git-guard, the commit hooks and any guardrail that is off, and write nothing
 npx spec-driven-guide hooks --yes  # Write it; what the project already has stays
 npx spec-driven-guide permissions  # List the permission rules of Claude Code in force and the ones your commands miss, and write nothing
 npx spec-driven-guide narrative  # Check the code style of this package's own .mjs files
@@ -167,10 +167,10 @@ Say what you want in your own words, and the agent picks the cycle. A trigger na
 <details>
 <summary><strong>More on the greeting, the language and the title</strong></summary>
 
-- **Greeting**: off is for you alone, in `session.md`. Ask for the whole team, and it leaves `context.md`. It is on in a new project, and off in one installed before the greeting existed. An agent can skip it. In Claude Code, `npx spec-driven-guide hooks --yes` wires a hook that hands it the line in each new conversation.
+- **Greeting**: off is for you alone, in `session.md`. Ask for the whole team, and it leaves `context.md`. It is on in a new project, and off in one installed before the greeting existed. An agent can skip it, so in Claude Code a hook, on since the install, hands it the line in each new conversation.
 - **Language**: the agent writes it in `context.md`. Code, commit types and changelog section names stay in English. A new project gets it in the first conversation, and one installed before stays in English until you ask.
 - **Title**: at the first BRIEF or SPEC the agent titles a conversation that has none, [where the harness lets it](HARNESSES.md#who-can-name-a-conversation). A title you wrote stays.
-- **Task list**: in an app that shows one, the list ends at your approval. `npx spec-driven-guide hooks --yes` wires a hook that reminds the agent of it, and of the title, in Claude Code. [The recipe](../../src/assets/tooling/recipes/plan-reminder.md)
+- **Task list**: in an app that shows one, the list ends at your approval. In Claude Code a hook, on since the install, reminds the agent of it, and of the title. [The recipe](../../src/assets/tooling/recipes/plan-reminder.md)
 
 </details>
 
@@ -205,13 +205,15 @@ What each one prevents, and what enforces it: [Guardrails](../concepts/SPEC-DRIV
 <details>
 <summary><strong>What the hooks refuse, and how to turn them off</strong></summary>
 
-`npx spec-driven-guide hooks --yes` wires these three, plus the greeting and the plan reminder, which refuse nothing:
+The install turns on the first one, plus the greeting and the plan reminder, which refuse nothing. `npx spec-driven-guide hooks --yes` adds the other two:
 
+- **`approval-guard`**, in Claude Code alone, refuses an edit to a project file until a message of yours follows the plan. The backlog stays free. It knows that a message came, not what it says, and it does not see a file written by a shell command.
 - **`git-guard`**, in Claude Code alone, refuses the agent's push, merge, publish and release, commands with no undo, a recursive delete outside the project, and a download piped into a shell. To run a refused command, use your own terminal.
-- **`approval-guard`**, in Claude Code alone, refuses an edit to a project file while no approved cycle is open. The backlog and the root `CHANGELOG.md` stay free. It reads the approval from `.ai/backlog/session.md`, which the agent writes, and it does not see a file written by a shell command.
 - **The commit hooks**, in git, refuse a credential, a package the registry does not know, a subject with no type, and a cited `file:line` that does not exist.
 
-To turn them off, delete the kit's `PreToolUse`, `PostToolUse` and `SessionStart` entries from `.claude/settings.json`, the hook files and the `prepare` script the command added.
+`npx spec-driven-guide clear` takes the hooks of Claude Code out with the guide. An update turns `approval-guard`, the greeting and the plan reminder back on.
+
+To turn off what `hooks --yes` added, delete the `git-guard` entry from `.claude/settings.json`, the hook files and the `prepare` script.
 
 If the command created `.githooks/`, also run `git config --unset core.hooksPath`. With husky or a hooks folder of your own, leave that setting.
 
@@ -227,7 +229,7 @@ If the command created `.githooks/`, also run `git config --unset core.hooksPath
 | Prefix named             | `AGENTS.md` router and the banner                                                     |
 | Mid-cycle classification | `workflow.md`, Mid-cycle Messages                                                     |
 | Assumptions stated       | Phase SPEC, Assumptions                                                               |
-| SPEC and PLAN gates      | Phase SPEC and Phase PLAN, Approval Gate; `approval-guard` where installed            |
+| SPEC and PLAN gates      | Phase SPEC and Phase PLAN, Approval Gate; `approval-guard` in Claude Code             |
 | Form check               | Phase TEST, on changed files                                                          |
 | Scope lock               | Phase CODE, Plan Adherence; `check-scope`                                             |
 | Blocker surface          | Phase CODE, Blocker Surface                                                           |

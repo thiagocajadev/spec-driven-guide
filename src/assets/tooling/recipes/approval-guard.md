@@ -29,8 +29,9 @@ cannot read exits 0.
 
 ## Activate approval-guard hook
 
-`npx spec-driven-guide hooks --yes` registers it beside `git-guard`. By hand,
-add this entry to `hooks.PreToolUse` in `.claude/settings.json`:
+`init` and `update` register it, with nothing to answer. Where `.claude/settings.json`
+is a file they cannot add to, such as one with comments, add this entry to
+`hooks.PreToolUse` by hand:
 
 ```json
 {
@@ -39,10 +40,7 @@ add this entry to `hooks.PreToolUse` in `.claude/settings.json`:
     {
       "type": "command",
       "command": "node",
-      "args": [
-        "${CLAUDE_PROJECT_DIR}/.ai/kit/tooling/hooks/approval-guard.mjs"
-      ],
-      "onFailure": "block"
+      "args": ["${CLAUDE_PROJECT_DIR}/.ai/kit/tooling/hooks/approval-guard.mjs"]
     }
   ]
 }
@@ -69,11 +67,13 @@ two, the record alone decides:
 The notes are one small file per conversation, in `sdg-approval-guard/` of the
 temporary folder.
 
-- `onFailure` works as in the [`git-guard` recipe](git-guard.md): a missing kit stops
-  every edit of the agent, and you run `npx spec-driven-guide restore` in your
-  own terminal.
-- To let the agent edit with no cycle for a while, take the entry out. The hook
-  has no switch of its own.
+- It has no `onFailure`: a guard that cannot run, as where the kit is missing, holds
+  no work. An entry that 14.5 or 14.6 wrote has it, and an update leaves it. Take
+  that line out for the same behavior.
+- A headless run, such as `claude -p` with one message, has nobody to answer the
+  plan, so its edits are refused. Send the ok as a second message.
+- The hook has no switch of its own. The next update puts back an entry you take
+  out, and `npx spec-driven-guide clear` removes it with the guide.
 
 Test it in a project with no task in progress. It exits 2 with the reason:
 

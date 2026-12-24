@@ -128,6 +128,25 @@ function printDeadKitScripts({ removedNames, keptNames }) {
 }
 
 /**
+ * Says that the agent now stops for the developer's approval, or why the hooks
+ * that hold it could not be turned on. Silence means they were on already.
+ */
+function printGuardrails({ isTurnedOn, problem }) {
+  if (isTurnedOn) {
+    console.log(
+      "  🛡️  Guardrails on in Claude Code, in .claude/settings.json: the agent waits for your ok before it edits a file.",
+    );
+  }
+
+  if (problem) {
+    console.log(`  ⚠️  Guardrails not all on in Claude Code: ${problem}.`);
+    console.log(
+      "      See the entries to add with: npx spec-driven-guide hooks",
+    );
+  }
+}
+
+/**
  * Names the release that produced the installed tree when this CLI is a
  * different one, with the command that reproduces it exactly.
  */
@@ -280,7 +299,7 @@ function printHelp(version) {
     init         Install the guide with the defaults, or with the options below; asks nothing
     restore      Repair .ai/kit/ to the release the manifest pins
     update       Plan the move to this release; --yes applies it
-    hooks        Plan the wiring of the guards, the greeting, the plan reminder and the commit hooks; --yes applies it
+    hooks        Plan the wiring of the guards, the greeting, the plan reminder and the commit hooks not on yet; --yes applies it
     permissions  List the permission rules of Claude Code in force and the ones your commands miss; writes nothing
     clear        List what the guide wrote; --yes removes it and keeps your backlog
     audit        Detect drift and governance gaps
@@ -338,6 +357,7 @@ export const BundleUI = {
   printAgentConfigWarnings,
   printOffCanonRemovals,
   printDeadKitScripts,
+  printGuardrails,
   printVersionNotice,
   printLegacyMigration,
   printInstallPreview,

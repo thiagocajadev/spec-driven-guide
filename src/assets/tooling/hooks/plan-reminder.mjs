@@ -35,7 +35,7 @@ const TASK_CREATION_TOOL = "TaskCreate";
 const DONE_STATUS = "completed";
 
 const REMINDER = [
-  "This task list was posted while no approved cycle is open (plan-reminder hook, which the developer turned on). If the request changes a file:",
+  "This task list was posted while no approved cycle is open (plan-reminder hook of the guide). If the request changes a file:",
   "1. The list ends at the developer's approval. Its last step is to show the BRIEF or the SPEC and wait for their ok, with no step for the change before or after it. If yours goes further, take those steps out now. After the ok, the change gets a list of its own.",
   "2. Title the conversation when you show the BRIEF or the SPEC, as `AGENTS.md` says.",
   "The rest of the cycle stays as it is: open the file of the route, and keep the greeting and the banner. If the request changes no file, ignore this.",

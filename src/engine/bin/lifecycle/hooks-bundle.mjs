@@ -12,6 +12,9 @@ const { success, fail } = ResultUtils;
 const HOOK_PURPOSES = {
   "git-guard": "refuses a push, a publish and the commands with no undo",
   "approval-guard": "refuses an edit while no approved cycle is open",
+  "approval-guard (turn start)":
+    "notes each message of yours, which the guard waits for",
+  "approval-guard (turn end)": "notes a plan the agent showed you",
   greeting:
     "hands the agent Cadija's opening line in a new conversation, where the project has her on",
   "plan-reminder":

@@ -21,6 +21,8 @@ const INSTALL_INPUTS = [
   "CLAUDE.md",
   "CLAUDE.local.md",
   ".claude/CLAUDE.md",
+  ".claude/settings.json",
+  ".claude/settings.local.json",
   ".gitignore",
   ".gitattributes",
   ".editorconfig",

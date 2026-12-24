@@ -261,7 +261,7 @@ Most guardrails are advisory, text the model reads and follows. The rest have a 
 | **Prefix named**             | A cycle guessed in silence                                                           | advisory                                                            |
 | **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                        | advisory                                                            |
 | **Assumptions stated**       | An unstated reading shipped as the request. Where two readings diverge, it asks      | advisory                                                            |
-| **SPEC and PLAN gates**      | Code written before you agreed to the contract                                       | `approval-guard` hook, if set                                       |
+| **SPEC and PLAN gates**      | Code written before you agreed to the contract                                       | `approval-guard` hook, on in Claude Code                            |
 | **Form check**               | Code that drifts from the standards reaching review                                  | `audit` Code Style (`.mjs` under src/) and the ESLint rules         |
 | **Scope lock**               | The refactor nobody asked for, riding along with the fix                             | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle |
 | **Blocker surface**          | A workaround invented in silence                                                     | advisory                                                            |
@@ -270,9 +270,11 @@ Most guardrails are advisory, text the model reads and follows. The rest have a 
 | **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | `git-guard` hook and an `ask` permission, if set                    |
 | **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read      | advisory; `check-citations` checks that a cited `file:line` exists  |
 
-`init` does not wire `git-guard`, `approval-guard`, the commit hooks, `check-scope`, the permission or the ESLint rules. `npx spec-driven-guide hooks --yes` wires the first three: the two guards in Claude Code only, the commit hooks for any agent. The same command wires the greeting and `plan-reminder`, which says that a task list ends at your approval, also in Claude Code only.
+`init` and `update` turn on `approval-guard`, the greeting and `plan-reminder`, which says that a task list ends at your approval. The three run in Claude Code only, and one that cannot run holds no work.
 
-`approval-guard` stops a slip, not an intent. The agent itself records your approval, so it could record one you never gave, and a shell command can still write a file.
+`npx spec-driven-guide hooks --yes` adds `git-guard`, in Claude Code only, and the commit hooks, for any agent. `git-guard` waits for you because it refuses a push even when you ask the agent for it. `check-scope`, the permission and the ESLint rules are wired by hand.
+
+`approval-guard` stops a slip, not an intent. It waits for a message of yours after the plan, and it does not read what the message says. A shell command can still write a file.
 
 The recipes for the rest are listed in [`tooling/README.md`](../../src/assets/tooling/README.md), installed as `.ai/kit/tooling/README.md`.
 

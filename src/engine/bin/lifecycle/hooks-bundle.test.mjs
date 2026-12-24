@@ -101,13 +101,14 @@ async function commit(projectDirectory, subject) {
 describe("hooks, what it writes", { concurrency: true }, () => {
   it("prints the plan and writes nothing without --yes", async () => {
     const projectDirectory = makeProject({ "package.json": "{}\n" });
+    const settingsText = readText(projectDirectory, SETTINGS_FILE);
 
     const outcome = await runCli(projectDirectory, ["hooks"]);
 
     const expectedState = {
       status: 0,
       hooksPath: "",
-      hasSettings: false,
+      settingsText,
       hasHooks: false,
       packageText: "{}\n",
     };
@@ -115,7 +116,7 @@ describe("hooks, what it writes", { concurrency: true }, () => {
     const actualState = {
       status: outcome.status,
       hooksPath: await readHooksPath(projectDirectory),
-      hasSettings: isPresent(projectDirectory, SETTINGS_FILE),
+      settingsText: readText(projectDirectory, SETTINGS_FILE),
       hasHooks: isPresent(projectDirectory, ".githooks"),
       packageText: readText(projectDirectory, "package.json"),
     };
@@ -185,7 +186,7 @@ describe("hooks, what it writes", { concurrency: true }, () => {
     await wire(projectDirectory);
 
     const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
-    const [{ matcher, hooks }] = settings.hooks.PreToolUse;
+    const { matcher, hooks } = settings.hooks.PreToolUse.at(1);
     const [guardHook] = hooks;
     const guardArguments = guardHook.args.map((argument) =>
       argument.replace("${CLAUDE_PROJECT_DIR}", projectDirectory),
@@ -213,13 +214,11 @@ describe("hooks, what it writes", { concurrency: true }, () => {
     assert.equal(actualOnFailure, expectedOnFailure);
   });
 
-  it("registers an approval-guard that refuses an edit with no approved cycle, from a subfolder too", async () => {
+  it("finds an approval-guard, on since init, that refuses an edit with no approved cycle, from a subfolder too", async () => {
     const projectDirectory = makeProject();
 
-    await wire(projectDirectory);
-
     const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
-    const { matcher, hooks } = settings.hooks.PreToolUse.at(1);
+    const [{ matcher, hooks }] = settings.hooks.PreToolUse;
     const [guardHook] = hooks;
     const guardArguments = guardHook.args.map((argument) =>
       argument.replace("${CLAUDE_PROJECT_DIR}", projectDirectory),
@@ -238,7 +237,7 @@ describe("hooks, what it writes", { concurrency: true }, () => {
     const expected = {
       matcher: "Edit|Write|NotebookEdit",
       status: 2,
-      onFailure: "block",
+      onFailure: undefined,
     };
 
     const actual = {
@@ -412,6 +411,145 @@ describe("hooks, what it writes", { concurrency: true }, () => {
   });
 });
 
+describe("the guardrails, on since the install", { concurrency: true }, () => {
+  it("wires each hook that keeps the cycle, says so once, and leaves git-guard out", async () => {
+    const projectDirectory = await makeTemplate();
+    const firstRun = await runCli(projectDirectory, ["init"]);
+    const firstText = readText(projectDirectory, SETTINGS_FILE);
+    const secondRun = await runCli(projectDirectory, ["init"]);
+
+    const { hooks } = JSON.parse(firstText);
+    const scripts = Object.entries(hooks).map(([event, entries]) => [
+      event,
+      entries.map((entry) => path.basename(entry.hooks[0].args[0])),
+    ]);
+
+    const announcement = "Guardrails on in Claude Code";
+
+    const expected = {
+      scripts: {
+        PreToolUse: ["approval-guard.mjs"],
+        UserPromptSubmit: ["approval-guard.mjs"],
+        Stop: ["approval-guard.mjs"],
+        SessionStart: ["greet.mjs"],
+        PostToolUse: ["plan-reminder.mjs"],
+      },
+      isAnnounced: [true, false],
+      secondText: firstText,
+    };
+
+    const actual = {
+      scripts: Object.fromEntries(scripts),
+      isAnnounced: [firstRun, secondRun].map(({ stdout }) =>
+        stdout.includes(announcement),
+      ),
+      secondText: readText(projectDirectory, SETTINGS_FILE),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("holds a cycle approved in the same turn, and opens it after the next message", () => {
+    const projectDirectory = makeProject();
+    const { hooks } = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
+    const sessionId = path.basename(projectDirectory);
+
+    const callHook = (event, payload) => {
+      const [{ hooks: eventHooks }] = hooks[event];
+      const [{ command, args }] = eventHooks;
+      const { status } = spawnSync(
+        command,
+        args.map((argument) =>
+          argument.replace("${CLAUDE_PROJECT_DIR}", projectDirectory),
+        ),
+        {
+          cwd: projectDirectory,
+          env: { ...process.env, CLAUDE_PROJECT_DIR: projectDirectory },
+          input: JSON.stringify({
+            session_id: sessionId,
+            hook_event_name: event,
+            cwd: projectDirectory,
+            ...payload,
+          }),
+        },
+      );
+
+      return status;
+    };
+
+    const edit = { tool_input: { file_path: "src/form.mjs" } };
+
+    callHook("UserPromptSubmit", { prompt: "change the button" });
+    GitFixture.writeFixtureFiles(projectDirectory, {
+      ".ai/backlog/session.md":
+        "# Session\n\n## Active\n\n- [IN_PROGRESS] fast lane: the button. phase: MAKE\n",
+    });
+
+    const sameTurn = callHook("PreToolUse", edit);
+    callHook("Stop", { last_assistant_message: "The plan is above." });
+    callHook("UserPromptSubmit", { prompt: "ok" });
+    const nextTurn = callHook("PreToolUse", edit);
+
+    const expected = [2, 0];
+    const actual = [sameTurn, nextTurn];
+
+    assert.deepEqual(actual, expected);
+  });
+
+  // why: Claude Code refuses a call on exit 2, or on any failure of an entry
+  // that has `onFailure`.
+  it("holds no work where the kit is missing", () => {
+    const projectDirectory = makeProject();
+    const { hooks } = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
+    fileSystem.rmSync(path.join(projectDirectory, ".ai/kit"), {
+      recursive: true,
+    });
+
+    const wiredHooks = Object.values(hooks).flatMap(([entry]) => entry.hooks);
+    const expected = wiredHooks.map(() => false);
+    const actual = wiredHooks.map(({ command, args, onFailure }) => {
+      const { status } = spawnSync(
+        command,
+        args.map((argument) =>
+          argument.replace("${CLAUDE_PROJECT_DIR}", projectDirectory),
+        ),
+        { cwd: projectDirectory, input: "{}" },
+      );
+
+      const isHeld = status === 2 || onFailure === "block";
+      return isHeld;
+    });
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("installs beside a settings file it cannot read, which stays, and says what is missing", async () => {
+    const commentedSettings = '{\n  // ours\n  "hooks": {}\n}\n';
+    const projectDirectory = await makeTemplate();
+    GitFixture.writeFixtureFiles(projectDirectory, {
+      [SETTINGS_FILE]: commentedSettings,
+    });
+
+    const outcome = await runCli(projectDirectory, ["init"]);
+
+    const expected = {
+      status: 0,
+      settingsText: commentedSettings,
+      hasKit: true,
+      isToldSo: true,
+    };
+
+    const actual = {
+      status: outcome.status,
+      settingsText: readText(projectDirectory, SETTINGS_FILE),
+      hasKit: isPresent(projectDirectory, ".ai/kit"),
+      isToldSo: outcome.stdout.includes("Guardrails not all on"),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+});
+
 describe("the Stop recipe of git-guard", () => {
   it("refuses the end of a turn on a red suite only", async () => {
     const recipe = readStopRecipe();
@@ -475,11 +613,23 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
 
     const [firstOpening, ...addedOpenings] = settings.hooks.SessionStart;
 
-    const { PostToolUse: addedReminders, ...otherHooks } = settings.hooks;
+    const {
+      PostToolUse: addedReminders,
+      UserPromptSubmit: addedTurnStarts,
+      Stop: addedTurnEnds,
+      ...otherHooks
+    } = settings.hooks;
 
-    const expectedAddedCounts = { guards: 2, greetings: 1, reminders: 1 };
+    const expectedAddedCounts = {
+      guards: 2,
+      turns: [1, 1],
+      greetings: 1,
+      reminders: 1,
+    };
+
     const actualAddedCounts = {
       guards: addedEntries.length,
+      turns: [addedTurnStarts.length, addedTurnEnds.length],
       greetings: addedOpenings.length,
       reminders: addedReminders.length,
     };
@@ -492,6 +642,7 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
         ...otherHooks,
         PreToolUse: [firstEntry],
         SessionStart: [firstOpening],
+        Stop: [],
       },
     };
 
@@ -730,6 +881,9 @@ describe("hooks, when it does not wire", { concurrency: true }, () => {
   it("writes nothing through a link that leads outside the project", async () => {
     const outsideFolder = TemporaryDirectory.make("sdg-hooks-outside-");
     const projectDirectory = makeProject();
+    fileSystem.rmSync(path.join(projectDirectory, ".claude"), {
+      recursive: true,
+    });
 
     // why: a junction needs no privilege on Windows, and elsewhere the type is ignored.
     for (const linkName of [".claude", ".husky"]) {

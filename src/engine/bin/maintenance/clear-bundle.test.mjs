@@ -194,16 +194,14 @@ describe("clear", () => {
         model: "opus",
         hooks: { PreToolUse: [{ matcher: "Bash", hooks: [ownHook] }] },
       },
-      localSettings: {},
-      presence: { [KIT_FILE]: false },
+      presence: { [KIT_FILE]: false, [LOCAL_SETTINGS_FILE]: false },
     };
 
     const actual = {
       isPlanNamed: plan.stdout.includes(`From ${SETTINGS_FILE}`),
       isPlanDry: settingsAfterPlan.includes("git-guard"),
       settings: JSON.parse(readFile(SETTINGS_FILE)),
-      localSettings: JSON.parse(readFile(LOCAL_SETTINGS_FILE)),
-      presence: readPresence([KIT_FILE]),
+      presence: readPresence([KIT_FILE, LOCAL_SETTINGS_FILE]),
     };
 
     assert.deepEqual(actual, expected);
@@ -234,14 +232,24 @@ describe("clear", () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("leaves no settings file, nor its folder, where only the kit's hooks were in it", () => {
+    const presenceBefore = readPresence([SETTINGS_FILE]);
+    callCli(["clear", "--yes"]);
+
+    const expected = [{ [SETTINGS_FILE]: true }, { ".claude": false }];
+    const actual = [presenceBefore, readPresence([".claude"])];
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("takes the hooks out of the settings of a package too", () => {
     const packageSettings = "packages/api/.claude/settings.json";
     writeFile("packages/api/.ai/kit/a.mjs", "");
     writeFile(packageSettings, KIT_HOOK_SETTINGS);
     callCli(["clear", "--yes"]);
 
-    const expected = {};
-    const actual = JSON.parse(readFile(packageSettings));
+    const expected = { [packageSettings]: false };
+    const actual = readPresence([packageSettings]);
 
     assert.deepEqual(actual, expected);
   });
@@ -254,6 +262,7 @@ describe("clear", () => {
 
     const outsidePath = path.join(outsideFolder, "settings.json");
     fileSystem.writeFileSync(outsidePath, KIT_HOOK_SETTINGS);
+    fileSystem.rmSync(path.join(projectRoot, ".claude"), { recursive: true });
     fileSystem.symlinkSync(
       outsideFolder,
       path.join(projectRoot, ".claude"),
@@ -287,10 +296,10 @@ describe("clear", () => {
 
     const outcome = callCli(["clear", "--yes"]);
 
-    const expected = { status: 0, settings: {} };
+    const expected = { status: 0, presence: { [SETTINGS_FILE]: false } };
     const actual = {
       status: outcome.status,
-      settings: JSON.parse(readFile(SETTINGS_FILE)),
+      presence: readPresence([SETTINGS_FILE]),
     };
 
     assert.deepEqual(actual, expected);

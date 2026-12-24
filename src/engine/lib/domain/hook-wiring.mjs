@@ -1,7 +1,7 @@
 /**
- * Hook Wiring: plans and applies the pieces a project turns on by choice, the
- * hooks of Claude Code (two guards, the greeting and the plan reminder) and the
- * git commit hooks.
+ * Hook Wiring: plans and applies the hooks of Claude Code (two guards, the
+ * greeting and the plan reminder) and the git commit hooks. The install turns on
+ * the ones that keep the cycle, and the `hooks` command the rest.
  * It also takes the Claude Code hooks back out, for the `clear` command.
  *
  * The plan reads and never writes, and names everything the apply will touch.
@@ -16,7 +16,8 @@ import { AgentHookWiring } from "./agent-hook-wiring.mjs";
 import { CommitHookWiring } from "./commit-hook-wiring.mjs";
 import { HookUnwiring } from "./hook-unwiring.mjs";
 
-const { AGENT_HOOKS, planAgentHook, writeAgentHooks } = AgentHookWiring;
+const { AGENT_HOOKS, planAgentHook, turnOnDefaultHooks, writeAgentHooks } =
+  AgentHookWiring;
 const {
   COMMIT_HOOK_SCRIPTS,
   readRepositoryRoot,
@@ -81,6 +82,7 @@ function applyWiring(projectDirectory, plan) {
 export const HookWiring = {
   planWiring,
   applyWiring,
+  turnOnDefaultHooks,
   planUnwiring,
   applyUnwiring,
 };
