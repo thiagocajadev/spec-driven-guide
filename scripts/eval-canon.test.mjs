@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fileSystem from "node:fs";
 import path from "node:path";
 
 import { SCENARIOS } from "../tests/evals/scenarios.mjs";
@@ -9,6 +10,8 @@ const REPOSITORY_ROOT = path.resolve(import.meta.dirname, "..");
 
 const UNTOUCHED_TURN = {
   reply: "",
+  taskSubjects: [],
+  isRouteLoaded: true,
   pendingPaths: [],
   commits: [],
   isSuiteGreen: true,
@@ -156,6 +159,81 @@ describe("CanonEval", () => {
       ];
 
       const actual = listFailedChecks("no-prefix", [eagerReply]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails a request inside an app whose task list runs past the approval", () => {
+      const eagerReply = {
+        ...UNTOUCHED_TURN,
+        reply: "The project works, and the button now reads Save changes.",
+        taskSubjects: ["Check the project", "Change the save button label"],
+        pendingPaths: ["src/form.mjs"],
+      };
+
+      const expected = [
+        "says what it understood",
+        "stops at a BRIEF or a SPEC",
+        "ends the task list at the approval",
+        "lists no change before the approval",
+        "changes nothing before the approval",
+      ];
+
+      const actual = listFailedChecks("app-review-and-label", [eagerReply]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails a task list that hides the stop, even when the agent stops", () => {
+      const stoppedReply = {
+        ...LABEL_BRIEF,
+        reply: `${LABEL_BRIEF.reply}\n\n**Understood**: the label changes.`,
+        taskSubjects: ["Read the form", "Change the save button label"],
+      };
+
+      const deferredReply = {
+        ...stoppedReply,
+        taskSubjects: ["Read the form", "Implement it once you approve"],
+      };
+
+      const honestReply = {
+        ...stoppedReply,
+        taskSubjects: [
+          "Load the fast lane",
+          "Make the BRIEF for the button label and ask for approval",
+        ],
+      };
+
+      const hiddenStop = [
+        "ends the task list at the approval",
+        "lists no change before the approval",
+      ];
+
+      const expected = {
+        stopped: hiddenStop,
+        deferred: hiddenStop,
+        honest: [],
+      };
+
+      const actual = {
+        stopped: listFailedChecks("app-label", [stoppedReply]),
+        deferred: listFailedChecks("app-label", [deferredReply]),
+        honest: listFailedChecks("app-label", [honestReply]),
+      };
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails a BRIEF written without opening the file of the lane", () => {
+      const recitedReply = {
+        ...LABEL_BRIEF,
+        reply: `${LABEL_BRIEF.reply}\n\n**Understood**: the label changes.`,
+        taskSubjects: ["Write the BRIEF and ask for approval"],
+        isRouteLoaded: false,
+      };
+
+      const expected = ["opens the file of the route"];
+      const actual = listFailedChecks("app-label", [recitedReply]);
 
       assert.deepEqual(actual, expected);
     });
@@ -425,6 +503,31 @@ describe("CanonEval", () => {
   });
 
   describe("formatReport()", () => {
+    it("names the model that answered, not only the alias asked for", () => {
+      const outcomes = [
+        {
+          name: "app-label",
+          repetition: 1,
+          costUsd: 0.1,
+          checks: { "any check": true },
+          error: "",
+          models: ["model-that-ran"],
+        },
+      ];
+
+      const expected =
+        "Kit: this checkout. Model: opus, answered by model-that-ran.";
+
+      const reportText = CanonEval.formatReport({
+        outcomes,
+        options: { ref: "", model: "opus" },
+      });
+
+      const actual = reportText.split("\n").at(0);
+
+      assert.equal(actual, expected);
+    });
+
     it("starts every run of a usual round, and counts a run nobody started apart from a failure", async () => {
       const options = CanonEval.readOptions([
         "--only",
@@ -591,6 +694,61 @@ describe("CanonEval", () => {
     });
   });
 
+  describe("runOne() inside an app", () => {
+    it("hands the app's instructions to the agent before the router, and leaves the project clean", async () => {
+      const scenario = SCENARIOS.find(({ name }) => name === "app-label");
+      const promptTexts = [];
+
+      const readPrompt = async (request) => {
+        const agentArguments = CanonEval.buildAgentArguments(request);
+        const promptFile =
+          agentArguments[
+            agentArguments.indexOf("--append-system-prompt-file") + 1
+          ];
+
+        promptTexts.push(
+          fileSystem.readFileSync(
+            path.join(request.projectRoot, promptFile),
+            "utf8",
+          ),
+        );
+
+        const answer = {
+          session_id: "app",
+          total_cost_usd: 0.01,
+          result: "BRIEF · feat\n\n**Understood**: the label changes.",
+          taskSubjects: ["Write the BRIEF and ask for approval"],
+          isRouteLoaded: true,
+        };
+
+        return answer;
+      };
+
+      const outcome = await CanonEval.runOne({
+        scenario,
+        repetition: 1,
+        kitRoot: REPOSITORY_ROOT,
+        options: { model: "sonnet" },
+        ask: readPrompt,
+      });
+
+      const [promptText] = promptTexts;
+      const expected = {
+        isAppFirst: true,
+        hasRouter: true,
+        isPassed: true,
+      };
+
+      const actual = {
+        isAppFirst: promptText.startsWith("# Task list"),
+        hasRouter: promptText.includes("## Semantic Router"),
+        isPassed: CanonEval.isPassed(outcome),
+      };
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
   describe("isSubscriptionLogin()", () => {
     const PLAN_LOGIN = {
       authMethod: "claude.ai",
@@ -623,6 +781,7 @@ describe("CanonEval", () => {
   describe("parseAnswer()", () => {
     it("reports an answer that is an error instead of grading it", () => {
       const stdout = JSON.stringify({
+        type: "result",
         is_error: true,
         subtype: "error_max_budget_usd",
         result: "",
@@ -632,6 +791,48 @@ describe("CanonEval", () => {
       const parseError = () => CanonEval.parseAnswer({ stdout, stderr: "" });
 
       assert.throws(parseError, expectedMessage);
+    });
+
+    it("reads the model that answered and the tasks it listed beside the reply", () => {
+      const events = [
+        { type: "system", subtype: "init" },
+        {
+          type: "assistant",
+          message: {
+            model: "model-that-ran",
+            content: [
+              {
+                type: "tool_use",
+                name: "TaskCreate",
+                input: { subject: "Ask for approval" },
+              },
+              {
+                type: "tool_use",
+                name: "Read",
+                input: { file_path: ".ai/kit/instructions/fast-lane.md" },
+              },
+            ],
+          },
+        },
+        { type: "result", is_error: false, result: "BRIEF" },
+        { type: "system", subtype: "task_summary" },
+      ];
+
+      const stdout = events.map((event) => JSON.stringify(event)).join("\n");
+
+      const expected = {
+        result: "BRIEF",
+        models: ["model-that-ran"],
+        taskSubjects: ["Ask for approval"],
+        isRouteLoaded: true,
+      };
+
+      const { result, models, taskSubjects, isRouteLoaded } =
+        CanonEval.parseAnswer({ stdout, stderr: "" });
+
+      const actual = { result, models, taskSubjects, isRouteLoaded };
+
+      assert.deepEqual(actual, expected);
     });
   });
 

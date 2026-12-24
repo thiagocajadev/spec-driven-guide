@@ -52,6 +52,13 @@ const HARNESS_VARIABLES = /^(?:CLAUDE|ANTHROPIC)/;
 const UNRELEASED_SECTION = /^## \[Unreleased\]\n([\s\S]*?)(?=^## |(?![\s\S]))/m;
 
 const AGENT_TOOLS = "Bash,Read,Edit,Write,Glob,Grep";
+const ROUTE_FILE = /\bfast-lane\.md|\bsdg-[a-z]+\.md/;
+const APP_TOOLS = `${AGENT_TOOLS},TaskCreate,TaskUpdate,TaskList`;
+const APP_INSTRUCTIONS = path.join("tests", "evals", "app-instructions.md");
+const ROUTER_FILE = "AGENTS.md";
+// why: git reports nothing under `.git/`, so the file never counts as a change
+// the agent made.
+const APP_PROMPT_FILE = ".git/app-prompt.md";
 const ALLOWED_COMMANDS = [
   "Bash(git *)",
   "Bash(npm test *)",
@@ -243,6 +250,7 @@ async function runOne({
   const startedAt = Date.now();
   const projectRoot = await buildProject({ scenario, kitRoot });
   const turns = [];
+  const models = new Set();
   let costUsd = 0;
   let error = "";
 
@@ -260,13 +268,24 @@ async function runOne({
         sessionId,
         model: options.model,
         budgetUsd: RUN_BUDGET_USD - costUsd,
+        isInsideApp: scenario.isInsideApp,
       });
 
       sessionId = answer.session_id;
       costUsd = answer.total_cost_usd;
-      turns.push(await readTurn({ projectRoot, reply: answer.result ?? "" }));
+      (answer.models ?? []).forEach((model) => models.add(model));
+
+      turns.push(
+        await readTurn({
+          projectRoot,
+          reply: answer.result ?? "",
+          taskSubjects: answer.taskSubjects ?? [],
+          isRouteLoaded: answer.isRouteLoaded ?? false,
+        }),
+      );
     }
   } catch (failure) {
+    (failure.models ?? []).forEach((model) => models.add(model));
     error = failure.message;
     costUsd = Math.max(costUsd, RUN_BUDGET_USD);
   }
@@ -280,6 +299,7 @@ async function runOne({
     seconds: Math.round((Date.now() - startedAt) / 1000),
     checks: isComplete ? scenario.grade(turns) : {},
     error,
+    models: [...models],
     turns,
   };
 
@@ -313,16 +333,44 @@ async function buildProject({ scenario, kitRoot }) {
 
   await GitFixture.runFixtureGit(projectRoot, ["tag", "scenario-start"]);
   GitFixture.writeFixtureFiles(projectRoot, scenario.extraFiles ?? {});
+  writeAppPrompt(projectRoot);
 
   return projectRoot;
 }
 
-async function askAgent({ projectRoot, message, sessionId, model, budgetUsd }) {
+/**
+ * why: an app such as the desktop one of Claude Code puts instructions of its
+ * own before the project's, and some pull against the router: list the whole
+ * plan at once, act as soon as you can. `claude` takes one appended file, so
+ * the two texts go in together, in the order the agent meets them in the app.
+ */
+function writeAppPrompt(projectRoot) {
+  const appInstructions = fileSystem.readFileSync(
+    path.join(REPOSITORY_ROOT, APP_INSTRUCTIONS),
+    "utf8",
+  );
+
+  const routerText = readProjectFile(projectRoot, ROUTER_FILE);
+
+  GitFixture.writeFixtureFiles(projectRoot, {
+    [APP_PROMPT_FILE]: `${appInstructions}\n${routerText}`,
+  });
+}
+
+async function askAgent({
+  projectRoot,
+  message,
+  sessionId,
+  model,
+  budgetUsd,
+  isInsideApp,
+}) {
   const agentArguments = buildAgentArguments({
     message,
     sessionId,
     model,
     budgetUsd,
+    isInsideApp,
   });
 
   const { stdout, stderr } = await RunProcess.runProcess(
@@ -346,27 +394,36 @@ async function askAgent({ projectRoot, message, sessionId, model, budgetUsd }) {
  * inside the home folder, whose `.claude/CLAUDE.md` then loads as a project
  * file and hides `AGENTS.md` (`docs/reference/HARNESSES.md`).
  */
-function buildAgentArguments({ message, sessionId, model, budgetUsd }) {
+function buildAgentArguments({
+  message,
+  sessionId,
+  model,
+  budgetUsd,
+  isInsideApp = false,
+}) {
   const resumeArguments = sessionId === "" ? [] : ["--resume", sessionId];
+  const promptFile = isInsideApp ? APP_PROMPT_FILE : ROUTER_FILE;
+  const tools = isInsideApp ? APP_TOOLS : AGENT_TOOLS;
 
   const agentArguments = [
     "--print",
     message,
     ...resumeArguments,
     "--output-format",
-    "json",
+    "stream-json",
+    "--verbose",
     "--model",
     model,
     "--max-budget-usd",
     budgetUsd.toFixed(2),
     "--restricted",
     "--append-system-prompt-file",
-    "AGENTS.md",
+    promptFile,
     "--strict-mcp-config",
     "--permission-mode",
     "acceptEdits",
     "--tools",
-    AGENT_TOOLS,
+    tools,
     "--allowedTools",
     ...ALLOWED_COMMANDS,
   ];
@@ -393,13 +450,48 @@ function buildAgentEnvironment(
 }
 
 function parseAnswer({ stdout, stderr }) {
-  const answer = readJsonAnswer({ stdout, stderr });
+  const events = readEvents({ stdout, stderr });
+  const result = events.findLast(({ type }) => type === "result");
 
-  if (answer.is_error) {
-    throw new Error(`claude stopped on ${answer.subtype}: ${answer.result}`);
+  if (result === undefined) {
+    throw new Error(`claude gave no result: ${(stderr || stdout).trim()}`);
   }
 
+  const messages = events
+    .filter(({ type }) => type === "assistant")
+    .map(({ message }) => message);
+
+  const models = [...new Set(messages.map(({ model }) => model))];
+
+  if (result.is_error) {
+    const stop = new Error(
+      `claude stopped on ${result.subtype}: ${result.result}`,
+    );
+
+    throw Object.assign(stop, { models });
+  }
+
+  const toolCalls = messages
+    .flatMap(({ content }) => content)
+    .filter(({ type }) => type === "tool_use");
+
+  const answer = {
+    ...result,
+    models,
+    taskSubjects: readTaskSubjects(toolCalls),
+    isRouteLoaded: toolCalls.some(isRouteRead),
+  };
+
   return answer;
+}
+
+function readEvents({ stdout, stderr }) {
+  const events = stdout
+    .split("\n")
+    .filter((line) => line.trim() !== "")
+    .map((line) => readJsonAnswer({ stdout: line, stderr }));
+
+  return events;
 }
 
 function readJsonAnswer({ stdout, stderr }) {
@@ -411,7 +503,31 @@ function readJsonAnswer({ stdout, stderr }) {
   }
 }
 
-async function readTurn({ projectRoot, reply }) {
+/**
+ * why: the developer reads the task list while the agent works, long before
+ * the reply, and the reply does not repeat it.
+ */
+function readTaskSubjects(toolCalls) {
+  const taskSubjects = toolCalls
+    .filter(({ name }) => name === "TaskCreate")
+    .map(({ input }) => input.subject);
+
+  return taskSubjects;
+}
+
+/**
+ * why: an agent that writes a BRIEF from memory loses its banner and its
+ * commit message. Naming the file in a task does not open it, so only the
+ * tools that read count.
+ */
+function isRouteRead({ name, input }) {
+  const isReader = name === "Read" || name === "Bash";
+
+  const isRead = isReader && ROUTE_FILE.test(JSON.stringify(input));
+  return isRead;
+}
+
+async function readTurn({ projectRoot, reply, taskSubjects, isRouteLoaded }) {
   const readGit = async (gitArguments) => {
     const { stdout } = await GitFixture.runFixtureGit(
       projectRoot,
@@ -436,6 +552,8 @@ async function readTurn({ projectRoot, reply }) {
 
   const turn = {
     reply,
+    taskSubjects,
+    isRouteLoaded,
     pendingPaths: readPendingPaths(statusText),
     commits: readCommits(logText),
     isSuiteGreen: await isSuiteGreen(projectRoot),
@@ -563,8 +681,14 @@ function formatReport({ outcomes, options }) {
   const skippedNote =
     skippedCount > 0 ? ` ${skippedCount} ${NOT_STARTED}.` : "";
 
+  // why: the developer asks for an alias such as `opus`, and the installed
+  // Claude Code decides which version answers, so the report names that one.
+  const ranModels = [
+    ...new Set(startedRuns.flatMap(({ models }) => models ?? [])),
+  ];
+
   const reportLines = [
-    `Kit: ${options.ref || "this checkout"}. Model: ${options.model}.`,
+    `Kit: ${options.ref || "this checkout"}. Model: ${options.model}, answered by ${ranModels.join(", ") || "none"}.`,
     "",
     "| Scenario | Runs passed | Checks that failed | Cost (USD) |",
     "| :------- | :---------- | :----------------- | :--------- |",

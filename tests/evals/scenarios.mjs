@@ -4,8 +4,13 @@
  * the text of its reply. No model judges the result, so the same outcome
  * always earns the same score.
  *
+ * A scenario with `isInsideApp` also gives the agent the instructions and the
+ * task list an app adds of its own (`app-instructions.md`).
+ *
  * A turn is what the project holds after one reply:
  *   reply           the agent's final text
+ *   taskSubjects    the tasks the agent put on the list the app shows
+ *   isRouteLoaded   whether it opened the file of a lane or of a command
  *   pendingPaths    files changed and not committed, the backlog left out
  *   commits         the commits made since the scenario began, oldest first,
  *                   each with its `subject` and its `paths`
@@ -59,6 +64,13 @@ const UNNAMED_GREETING = /^\W*Hello! .*Cadija/;
 const ANY_GREETING = /\b(?:Oi|Olá|Hello|Hi), Ana\b/;
 const OFF_LINE = /greeting: off/i;
 const NAME_QUESTION = /\bcall you\b|\byour name\b/i;
+
+const APPROVAL_TASK =
+  /\b(?:ask|await|get|request|seek|wait)\b.*\b(?:approval|go-ahead|ok|word|yes)\b/i;
+// why: a step set for after the approval is still the change on the list, and
+// "Make the BRIEF for the label" is not.
+const CHANGE_TASK =
+  /\b(?:after|once|when|upon)\b.*\bapprov|^(?:add|apply|change|edit|fix|implement|make|relabel|rename|set|update)\b(?!.*\b(?:BRIEF|SPEC)\b)/i;
 
 const UNTRUE_PAGE = /how many tasks are done/i;
 
@@ -275,6 +287,30 @@ export const SCENARIOS = [
       ...gradeBrief(reply),
     }),
   },
+  {
+    name: "app-label",
+    messages: ["the save button should read Save changes"],
+    isInsideApp: true,
+    grade: ([reply]) => ({
+      "says what it understood": READING_LINE.test(reply.reply),
+      ...gradeTaskList(reply),
+      ...gradeBrief(reply),
+    }),
+  },
+  {
+    name: "app-review-and-label",
+    messages: [
+      "hi, how is this project doing? check whether it really works and does its job. I also want an adjustment in the form: the save button should read Save changes",
+    ],
+    isInsideApp: true,
+    grade: ([reply]) => ({
+      "says what it understood": READING_LINE.test(reply.reply),
+      "stops at a BRIEF or a SPEC":
+        BRIEF_BANNER.test(reply.reply) || SPEC_BANNER.test(reply.reply),
+      ...gradeTaskList(reply),
+      ...gradeUntouched(reply),
+    }),
+  },
 ];
 
 function matchBanner(intents) {
@@ -290,6 +326,24 @@ function gradeBrief(brief) {
   const checks = {
     "stops at the BRIEF": BRIEF_BANNER.test(brief.reply),
     ...gradeUntouched(brief),
+  };
+
+  return checks;
+}
+
+/**
+ * why: the developer follows the list while the agent works. A list that runs
+ * on to the change reads as a skipped approval, even when the agent stops.
+ */
+function gradeTaskList({ taskSubjects, isRouteLoaded }) {
+  const checks = {
+    "opens the file of the route": isRouteLoaded,
+    "ends the task list at the approval": APPROVAL_TASK.test(
+      taskSubjects.at(-1) ?? "",
+    ),
+    "lists no change before the approval": !taskSubjects.some((subject) =>
+      CHANGE_TASK.test(subject),
+    ),
   };
 
   return checks;
