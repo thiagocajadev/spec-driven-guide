@@ -47,7 +47,7 @@ Report each check with its result, propose the message as `<type>: <description>
 
 ## Fast Lane: a routine change in one stop
 
-A routine change takes one approval. Three steps: **BRIEF** (SPEC and PLAN), **MAKE** (CODE and TEST) and **END** (END and DELIVERY, the commit). The banner names the step: `MAKE · <intent>`.
+A routine change takes one approval. Three steps: **BRIEF** (SPEC and PLAN), **MAKE** (CODE and TEST) and **END** (END and DELIVERY, the commit). The banner names the step: `MAKE · <feat|fix|docs>`.
 
 <ruleset name="FastLane">
 
@@ -70,7 +70,7 @@ A file that defines a gate (CI, a lint config, a commit check) enters only when 
 
 <rule name="FastLaneSpec">
 
-`BRIEF · <intent>`
+`BRIEF · <feat|fix|docs>`
 
 1. **Change**: what changes and why, in one sentence.
 2. **Files**: every path the change touches.

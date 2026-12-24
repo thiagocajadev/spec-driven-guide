@@ -155,14 +155,20 @@ import { LoadMeasure } from "./load-measure.mjs";
  * and `workflow.md` holds the whole rule: audit 26356, docs 52582, end 34022,
  * feat 25426, fix 25825, land 60859, update 9523, the lane 9788, each rounded
  * up to the next ten.
+ *
+ * why: every cycle and the lane re-measured by the banner-type fix
+ * (2026-12-23), with the developer's approval. The banner lists the types of
+ * change in place of a placeholder: audit 26374, docs 52600, end 34040, feat
+ * 25444, fix 25843, land 60877, the lane 9802, each rounded up to the next
+ * ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 26360;
-const DOCS_LOAD_BUDGET_BYTES = 52590;
-const END_LOAD_BUDGET_BYTES = 34030;
-const FAST_LANE_LOAD_BUDGET_BYTES = 9790;
-const FEAT_LOAD_BUDGET_BYTES = 25430;
-const FIX_LOAD_BUDGET_BYTES = 25830;
-const LAND_LOAD_BUDGET_BYTES = 60860;
+const AUDIT_LOAD_BUDGET_BYTES = 26380;
+const DOCS_LOAD_BUDGET_BYTES = 52600;
+const END_LOAD_BUDGET_BYTES = 34040;
+const FAST_LANE_LOAD_BUDGET_BYTES = 9810;
+const FEAT_LOAD_BUDGET_BYTES = 25450;
+const FIX_LOAD_BUDGET_BYTES = 25850;
+const LAND_LOAD_BUDGET_BYTES = 60880;
 const UPDATE_LOAD_BUDGET_BYTES = 9530;
 
 const CYCLE_LOAD_BUDGETS = {

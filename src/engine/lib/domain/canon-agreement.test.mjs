@@ -24,6 +24,12 @@ const AI_DRIVEN_PATH = path.join(
   "templates",
   "ai-driven.md",
 );
+const FAST_LANE_PATH = path.join(
+  ASSETS,
+  "instructions",
+  "templates",
+  "fast-lane.md",
+);
 const AI_DRIVEN_ROUTED_PATH = ".ai/kit/instructions/templates/ai-driven.md";
 const SESSION_TEMPLATE_PATH = path.join(
   ASSETS,
@@ -394,6 +400,28 @@ describe("canon agreement", () => {
    * why: the Fast Lane loads the router and not `workflow.md`, so a rule every
    * lane follows has to stand in both.
    */
+  it("lists the types of change in the banner, where a placeholder reads as a title", () => {
+    const expected = {
+      workflow: true,
+      brief: true,
+      make: true,
+      hasPlaceholder: false,
+    };
+
+    const workflowText = fileSystem.readFileSync(WORKFLOW_PATH, "utf8");
+    const laneText = fileSystem.readFileSync(FAST_LANE_PATH, "utf8");
+    const actual = {
+      workflow: workflowText.includes(
+        "`<PHASE> · <feat|fix|docs|audit|land> · task <N/total>`",
+      ),
+      brief: laneText.includes("`BRIEF · <feat|fix|docs>`"),
+      make: laneText.includes("`MAKE · <feat|fix|docs>`"),
+      hasPlaceholder: `${workflowText}${laneText}`.includes("<intent>"),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("states Resolve First in the router and in workflow.md", () => {
     const routerText = InstructionAssembler.buildMasterInstructions({
       flavor: "lite",

@@ -29,7 +29,7 @@ verify is too small to have been worth making.
 
 Every turn inside an active cycle opens with one line, before anything but the greeting of a conversation's first reply:
 
-`<PHASE> · <intent> · task <N/total>`
+`<PHASE> · <feat|fix|docs|audit|land> · task <N/total>`
 
 For example: `SPEC · feat`, and `CODE · fix · task 2/5` once the plan has tasks. The phase says the lane, since BRIEF and MAKE belong to the Fast Lane alone. A cycle planned in waves names the wave too: `CODE · feat · wave B · task 1/2`. While `## Mode` holds the AI-Driven mode, the banner ends with it: `CODE · fix · ai-driven`.
 

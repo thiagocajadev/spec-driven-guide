@@ -1,6 +1,6 @@
 # Fast Lane: a routine change in one stop
 
-A routine change takes one approval and this file, in place of `workflow.md`, the command file and the END skills. Three steps: **BRIEF** (SPEC and PLAN), **MAKE** (CODE and TEST) and **END** (END and DELIVERY, the commit). The banner names the step: `MAKE · <intent>`.
+A routine change takes one approval and this file, in place of `workflow.md`, the command file and the END skills. Three steps: **BRIEF** (SPEC and PLAN), **MAKE** (CODE and TEST) and **END** (END and DELIVERY, the commit). The banner names the step: `MAKE · <feat|fix|docs>`.
 
 <ruleset name="FastLane">
 
@@ -23,7 +23,7 @@ A file that defines a gate (a hook, CI, a lint config) enters only when the BRIE
 
 <rule name="FastLaneSpec">
 
-`BRIEF · <intent>`
+`BRIEF · <feat|fix|docs>`
 
 1. **Change**: what changes and why, in one sentence.
 2. **Files**: every path the change touches.

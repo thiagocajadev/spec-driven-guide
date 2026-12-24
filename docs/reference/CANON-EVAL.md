@@ -225,3 +225,17 @@ Measured on 2026-12-23, on Claude Code 2.1.346. The Claude Code desktop app asks
 - **How it was graded.** A review made the list checks stricter, and the saved runs were graded again with them.
 - **What the full round says.** With the second wording, `sonnet` passed 31 of 48. Only the three scenarios named above ran without the line too, so the other failures have no cause yet.
 - **Cost, list price.** 10.83 USD for a hundred runs.
+
+### The banner names the type again
+
+Version 14.2.0 shortened the banner from `SDG · <intent>: · Fast lane · BRIEF` to `BRIEF · <intent>`, and models began to read the placeholder as the title of the change. The kit now lists the types, `BRIEF · <feat|fix|docs>`. Measured on 2026-12-23, on Claude Code 2.1.346.
+
+| Model               | Banners with the type alone, before | After  |
+| :------------------ | :---------------------------------- | :----- |
+| `claude-sonnet-5-5` | 3 of 42                             | 9 of 9 |
+| `claude-opus-5-5`   | 16 of 27                            | 4 of 4 |
+| `claude-opus-5-6`   | 16 of 16                            | 2 of 2 |
+
+- **The sixteenth run.** One `plain-portuguese` run on `sonnet` fixed the bug with no BRIEF and no approval. It opened neither file this fix changed, so the wording of the banner did not reach it.
+- **What the runs before are.** Every saved reply since the change that has a banner of the Fast Lane, whatever its scenario.
+- **Cost, list price.** 1.02 USD for sixteen runs.

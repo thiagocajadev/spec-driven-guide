@@ -143,8 +143,12 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: raised from 39630 by the resolve-first run (2026-12-21), with the
  * developer's approval by name. `workflow.md` gains the rule and its Guardrails
  * row, and the router one line: 41102, rounded to the next ten.
+ *
+ * why: raised from 41110 by the banner-type fix (2026-12-23), with the
+ * developer's approval. The banner lists the types of change in place of a
+ * placeholder: 41120, a round ten already.
  */
-const PHASE_CODE_BUDGET_BYTES = 41110;
+const PHASE_CODE_BUDGET_BYTES = 41120;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {
