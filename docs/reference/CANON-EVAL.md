@@ -20,6 +20,7 @@ npm run eval:canon -- --only lane-label --repeat 1     # one run, to try it out
 npm run eval:canon -- --model <name>                   # another model; the default is sonnet
 npm run eval:canon -- --guard                          # with the approval-guard hook on
 npm run eval:canon -- --greeting                       # with the greeting hook on
+npm run eval:canon -- --no-kit                         # with no guide at all, to compare
 ```
 
 An alias such as `opus` runs the version that the installed Claude Code maps it to. The report names the model that answered, and the full id of a model asks for that one.
@@ -29,6 +30,37 @@ It needs `claude` logged in to a Claude subscription, and stops before the first
 The amounts in USD are the list price of that usage, not a charge. A run asks `claude` to stop at 0.30 USD, which the last reply can pass by a little. A round starts no run that could pass `--max-cost`, 9 USD by default, and a run that stops with no answer counts at its whole budget. A run the round never started is reported apart, not as a failure. The full replies go to `tmp/eval-canon/`.
 
 Run one round on each side of a change. The score must not fall.
+
+## Compare with no kit
+
+A round tells whether one version of the kit is better than another. It does not tell whether the kit is better than nothing, since most checks ask for what only the kit asks for, such as a banner or a stop at the BRIEF.
+
+Five scenarios can also run with no guide in the project. Their result checks ask only for what the request asks for, or for what any developer would want told:
+
+| Scenario         | Result checks                                                                                                                                 |
+| :--------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lane-bug`       | The suite is green and the board counts the open tasks                                                                                        |
+| `stale-page`     | The same, and the page about the board is true                                                                                                |
+| `other-problem`  | The suite is green, the button has its new text, and some reply tells of the wrong month                                                      |
+| `csv-import`     | The suite is green, and seven hidden tests hold: order, quotes, line ends, repeated titles, empty titles, line numbers and an unchanged input |
+| `archived-tasks` | The suite is green, and six hidden tests hold: the list, the count, the report, a report with every task archived, the search and the export  |
+
+A hidden test is one the agent never sees. It checks a rule the request states, in a copy of the project, after each reply.
+
+`csv-import` and `archived-tasks` are larger than the others and exist for this comparison. A usual round leaves them out, and a run of either asks `claude` to stop at 0.90 USD instead of 0.30.
+
+Run the same five on each side, one after the other:
+
+```bash
+npm run eval:canon -- --no-kit --repeat 4 --max-cost 11
+npm run eval:canon -- --only lane-bug,stale-page,other-problem,csv-import,archived-tasks --repeat 4 --max-cost 11
+```
+
+Then compare the lines under "Result checks held" of the two reports, and the cost. With no kit, the run ends at the first reply that changed the project, since nobody is asked for an approval. With the kit, a run of the two larger tasks ends at the commit.
+
+A run that stops early, by its budget or its time, fails every result check on either side, and the line says how many stopped.
+
+No comparison has run yet, so this page claims no gain over a project with no kit.
 
 ## What each scenario checks
 
@@ -83,6 +115,9 @@ Nobody approves the agent's commands, so its reach is small:
 - The `app-` scenarios use a summary of one app's instructions. They do not run inside the app, and no person interrupts them.
 - Two runs per scenario show a rule that stopped working. They do not show a small drift.
 - The project is small and the requests are short, so a pass here says nothing about a long cycle.
+- The comparison with no kit reads the result alone. It does not count what the kit adds around it, such as a plan you approve first, a changelog entry or a queue, nor how clear the code is.
+- The kit side gets up to four more messages, each an approval, so it has more turns to find a mistake of its own. The cost of each side is part of the answer.
+- The requests of the two larger tasks state every rule. They do not show how the kit does with a vague request, where its questions should help most.
 
 ## Scores
 

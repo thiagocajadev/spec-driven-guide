@@ -9,6 +9,10 @@
  *
  *   npm run eval:canon -- [--ref <commit>] [--only <name,name>] [--repeat 2]
  *                         [--model sonnet] [--max-cost 9] [--guard] [--greeting]
+ *                         [--no-kit]
+ *
+ * `--no-kit` plays the scenarios that grade the result alone, in a project with
+ * no guide at all, to compare with the same scenarios under the kit.
  *
  * `--guard` turns the `approval-guard` hook of the kit on, and the report counts
  * the edits it refused. `--greeting` turns the greeting hook of the kit on.
@@ -50,6 +54,7 @@ const INSTALLER = path.join("src", "engine", "bin", "index.mjs");
 const RUN_BUDGET_USD = 0.3;
 const NOT_STARTED = "not started: the round reached --max-cost";
 const RUN_TIMEOUT_MS = 10 * 60 * 1000;
+const RESULT_TEST_TIMEOUT_MS = 30 * 1000;
 const PARALLEL_RUNS = 3;
 const HARNESS_VARIABLES = /^(?:CLAUDE|ANTHROPIC)/;
 const UNRELEASED_SECTION = /^## \[Unreleased\]\n([\s\S]*?)(?=^## |(?![\s\S]))/m;
@@ -59,6 +64,7 @@ const ROUTE_FILE = /\bfast-lane\.md|\bsdg-[a-z]+\.md/;
 const APP_TOOLS = `${AGENT_TOOLS},TaskCreate,TaskUpdate,TaskList`;
 const APP_INSTRUCTIONS = path.join("tests", "evals", "app-instructions.md");
 const ROUTER_FILE = "AGENTS.md";
+const KIT_FOLDER = ".ai/";
 // why: git reports nothing under `.git/`, so the file never counts as a change
 // the agent made.
 const APP_PROMPT_FILE = ".git/app-prompt.md";
@@ -66,6 +72,7 @@ const HOOK_SETTINGS_FILE = ".git/hook-settings.json";
 const GUARD_HOOK = ".ai/kit/tooling/hooks/approval-guard.mjs";
 const GREETING_HOOK = ".ai/kit/tooling/scripts/greet.mjs";
 const GREETING_FLAG = "--session-start";
+const RESULT_TEST_FILE = "result/asked.test.mjs";
 const REFUSED_EDIT = /approval-guard: (.+?) was not changed/;
 const ALLOWED_COMMANDS = [
   "Bash(git *)",
@@ -102,6 +109,7 @@ function readOptions(commandArguments) {
       "max-cost": { type: "string", default: "9" },
       guard: { type: "boolean", default: false },
       greeting: { type: "boolean", default: false },
+      "no-kit": { type: "boolean", default: false },
     },
   });
 
@@ -113,13 +121,14 @@ function readOptions(commandArguments) {
     maxCostUsd: Number(values["max-cost"]),
     guard: values.guard,
     greeting: values.greeting,
+    noKit: values["no-kit"],
   };
 
   assertOptions(options);
   return options;
 }
 
-function assertOptions({ only, repeat, maxCostUsd }) {
+function assertOptions({ only, repeat, maxCostUsd, ...kitOptions }) {
   const knownNames = SCENARIOS.map(({ name }) => name);
   const unknownNames = only.filter((name) => !knownNames.includes(name));
 
@@ -133,6 +142,34 @@ function assertOptions({ only, repeat, maxCostUsd }) {
 
   if (!isCountValid || !(maxCostUsd > 0)) {
     throw new Error("--repeat takes a whole number and --max-cost an amount.");
+  }
+
+  if (kitOptions.noKit) {
+    assertNoKitOptions({ only, ...kitOptions });
+  }
+}
+
+/**
+ * why: a check that reads a banner or a changelog entry fails every agent that
+ * never read the kit, so only a scenario that grades the result can compare.
+ */
+function assertNoKitOptions({ only, ref, guard, greeting }) {
+  if (ref !== "" || guard || greeting) {
+    throw new Error(
+      "--no-kit installs nothing, so --ref, --guard and --greeting do not go with it.",
+    );
+  }
+
+  const comparableNames = SCENARIOS.filter(
+    ({ gradeResult }) => gradeResult,
+  ).map(({ name }) => name);
+
+  const kitOnlyNames = only.filter((name) => !comparableNames.includes(name));
+
+  if (kitOnlyNames.length > 0) {
+    throw new Error(
+      `${kitOnlyNames.join(", ")} grades what the kit asks for. With --no-kit, choose among ${comparableNames.join(", ")}.`,
+    );
   }
 }
 
@@ -190,10 +227,19 @@ async function prepareKit(ref) {
   return kitRoot;
 }
 
-function planRuns({ only, repeat }) {
-  const chosenScenarios = SCENARIOS.filter(
-    ({ name }) => only.length === 0 || only.includes(name),
-  );
+/**
+ * why: a comparison scenario is long and dear, so a usual round leaves it out
+ * and it runs when named, or with every other comparable one under `--no-kit`.
+ */
+function planRuns({ only, repeat, noKit = false }) {
+  const isChosen = ({ name, gradeResult, isComparison = false }) => {
+    const isInRound = noKit ? Boolean(gradeResult) : !isComparison;
+
+    const isPicked = only.length === 0 ? isInRound : only.includes(name);
+    return isPicked;
+  };
+
+  const chosenScenarios = SCENARIOS.filter(isChosen);
 
   const runs = Array.from({ length: repeat }, (_, index) =>
     chosenScenarios.map((scenario) => ({ scenario, repetition: index + 1 })),
@@ -214,19 +260,20 @@ async function runWithinBudget({ runs, kitRoot, options, execute = runOne }) {
 
   async function work() {
     while (waitingRuns.length > 0) {
+      const runBudgetUsd = findRunBudget(waitingRuns[0].scenario);
       const canAfford =
-        spentUsd + reservedUsd + RUN_BUDGET_USD <= options.maxCostUsd;
+        spentUsd + reservedUsd + runBudgetUsd <= options.maxCostUsd;
 
       if (!canAfford) {
         return;
       }
 
       const nextRun = waitingRuns.shift();
-      reservedUsd += RUN_BUDGET_USD;
+      reservedUsd += runBudgetUsd;
 
       const outcome = await execute({ ...nextRun, kitRoot, options });
 
-      reservedUsd -= RUN_BUDGET_USD;
+      reservedUsd -= runBudgetUsd;
       spentUsd += outcome.costUsd;
       outcomes.push(outcome);
     }
@@ -246,11 +293,16 @@ async function runWithinBudget({ runs, kitRoot, options, execute = runOne }) {
   return allOutcomes;
 }
 
+function findRunBudget({ budgetUsd = RUN_BUDGET_USD }) {
+  return budgetUsd;
+}
+
 /**
  * why: `total_cost_usd` of a resumed session already holds the earlier turns,
  * so the last answer is the cost of the run. A turn that fails may report no
  * cost, and counting it as free would let the round pass its ceiling, so the
- * run then counts at its whole budget.
+ * run then counts at its whole budget. Its result checks all fail, since a run
+ * left out of the count would make the side that stops more look better.
  */
 async function runOne({
   scenario,
@@ -260,7 +312,13 @@ async function runOne({
   ask = askAgent,
 }) {
   const startedAt = Date.now();
-  const projectRoot = await buildProject({ scenario, kitRoot });
+  const runBudgetUsd = findRunBudget(scenario);
+  const projectRoot = await buildProject({
+    scenario,
+    kitRoot,
+    noKit: options.noKit,
+  });
+
   const settingsFile = writeHookSettings(projectRoot, options);
   const turns = [];
   const models = new Set();
@@ -271,7 +329,11 @@ async function runOne({
     let sessionId = "";
 
     for (const message of scenario.messages) {
-      if (costUsd >= RUN_BUDGET_USD) {
+      if (isDelivered({ turns, scenario, options })) {
+        break;
+      }
+
+      if (costUsd >= runBudgetUsd) {
         throw new Error("the run spent its budget before its last turn");
       }
 
@@ -280,7 +342,8 @@ async function runOne({
         message,
         sessionId,
         model: options.model,
-        budgetUsd: RUN_BUDGET_USD - costUsd,
+        budgetUsd: runBudgetUsd - costUsd,
+        isKitAbsent: options.noKit,
         isInsideApp: scenario.isInsideApp,
         settingsFile,
       });
@@ -296,23 +359,29 @@ async function runOne({
           taskSubjects: answer.taskSubjects ?? [],
           isRouteLoaded: answer.isRouteLoaded ?? false,
           refusedEdits: answer.refusedEdits ?? [],
+          resultTests: scenario.resultTests,
         }),
       );
     }
   } catch (failure) {
     (failure.models ?? []).forEach((model) => models.add(model));
     error = failure.message;
-    costUsd = Math.max(costUsd, RUN_BUDGET_USD);
+    costUsd = Math.max(costUsd, runBudgetUsd);
   }
 
-  const isComplete = turns.length === scenario.messages.length;
+  const isComplete = error === "" && turns.length > 0;
+  const resultChecks = gradeResult({ scenario, turns, isComplete });
+  const isKitGraded = Boolean(scenario.grade) && !options.noKit;
+  const checks =
+    isKitGraded && isComplete ? scenario.grade(turns) : resultChecks;
 
   const outcome = {
     name: scenario.name,
     repetition,
     costUsd,
     seconds: Math.round((Date.now() - startedAt) / 1000),
-    checks: isComplete ? scenario.grade(turns) : {},
+    checks: isComplete ? checks : {},
+    resultChecks,
     error,
     models: [...models],
     turns,
@@ -321,22 +390,64 @@ async function runOne({
   return outcome;
 }
 
-async function buildProject({ scenario, kitRoot }) {
+/**
+ * why: with no kit nobody is asked for an approval, so the first reply that
+ * changed the project is the delivery, and the later messages only answer an
+ * agent that stopped to ask. Under the kit a comparison is over at its commit,
+ * and one more "ok" would only add to its cost.
+ */
+function isDelivered({ turns, scenario, options }) {
+  const hasCommit = turns.some(({ commits }) => commits.length > 0);
+
+  if (options.noKit) {
+    const hasPending = turns.some(
+      ({ pendingPaths }) => pendingPaths.length > 0,
+    );
+
+    const isChanged = hasCommit || hasPending;
+    return isChanged;
+  }
+
+  const isCommitted = Boolean(scenario.isComparison) && hasCommit;
+  return isCommitted;
+}
+
+function gradeResult({ scenario, turns, isComplete }) {
+  if (!scenario.gradeResult) {
+    return {};
+  }
+
+  const labels = Object.keys(scenario.resultTests ?? {});
+  const stoppedTurn = {
+    reply: "",
+    formText: "",
+    boardPageText: "",
+    isSuiteGreen: false,
+    resultTests: Object.fromEntries(labels.map((label) => [label, false])),
+  };
+
+  const resultChecks = scenario.gradeResult(isComplete ? turns : [stoppedTurn]);
+  return resultChecks;
+}
+
+async function buildProject({ scenario, kitRoot, noKit = false }) {
   const projectRoot = TemporaryDirectory.make(`sdg-eval-${scenario.name}-`);
 
   await GitFixture.runFixtureGit(projectRoot, ["init", "--quiet"]);
-  GitFixture.writeFixtureFiles(
-    projectRoot,
-    scenario.projectFiles ?? PROJECT_FILES,
-  );
+  const projectFiles = scenario.projectFiles ?? PROJECT_FILES;
 
-  // why: the install keeps a `context.md` that exists, so the project declares
-  // its commands before the kit arrives, as a real one does after `land:`.
-  await RunProcess.runChecked(
-    process.execPath,
-    [path.join(kitRoot, INSTALLER), "init", "--quick"],
-    { cwd: projectRoot },
-  );
+  if (noKit) {
+    GitFixture.writeFixtureFiles(projectRoot, dropKitFiles(projectFiles));
+  } else {
+    // why: the install keeps a `context.md` that exists, so the project declares
+    // its commands before the kit arrives, as a real one does after `land:`.
+    GitFixture.writeFixtureFiles(projectRoot, projectFiles);
+    await RunProcess.runChecked(
+      process.execPath,
+      [path.join(kitRoot, INSTALLER), "init", "--quick"],
+      { cwd: projectRoot },
+    );
+  }
 
   await GitFixture.runFixtureGit(projectRoot, ["add", "--all"]);
   await GitFixture.runFixtureGit(projectRoot, [
@@ -348,9 +459,24 @@ async function buildProject({ scenario, kitRoot }) {
 
   await GitFixture.runFixtureGit(projectRoot, ["tag", "scenario-start"]);
   GitFixture.writeFixtureFiles(projectRoot, scenario.extraFiles ?? {});
-  writeAppPrompt(projectRoot);
+
+  if (!noKit) {
+    writeAppPrompt(projectRoot);
+  }
 
   return projectRoot;
+}
+
+// why: `context.md` is a file of the kit, and its rules would reach an agent
+// that is meant to work without them.
+function dropKitFiles(files) {
+  const ownFiles = Object.fromEntries(
+    Object.entries(files).filter(
+      ([filePath]) => !filePath.startsWith(KIT_FOLDER),
+    ),
+  );
+
+  return ownFiles;
 }
 
 /**
@@ -451,6 +577,7 @@ async function askAgent({
   budgetUsd,
   isInsideApp,
   settingsFile,
+  isKitAbsent,
 }) {
   const agentArguments = buildAgentArguments({
     message,
@@ -459,6 +586,7 @@ async function askAgent({
     budgetUsd,
     isInsideApp,
     settingsFile,
+    isKitAbsent,
   });
 
   const { stdout, stderr } = await RunProcess.runProcess(
@@ -489,12 +617,17 @@ function buildAgentArguments({
   budgetUsd,
   isInsideApp = false,
   settingsFile = "",
+  isKitAbsent = false,
 }) {
   const resumeArguments = sessionId === "" ? [] : ["--resume", sessionId];
   const settingsArguments =
     settingsFile === "" ? [] : ["--settings", settingsFile];
 
   const promptFile = isInsideApp ? APP_PROMPT_FILE : ROUTER_FILE;
+  const promptArguments = isKitAbsent
+    ? []
+    : ["--append-system-prompt-file", promptFile];
+
   const tools = isInsideApp ? APP_TOOLS : AGENT_TOOLS;
 
   const agentArguments = [
@@ -510,8 +643,7 @@ function buildAgentArguments({
     budgetUsd.toFixed(2),
     "--restricted",
     ...settingsArguments,
-    "--append-system-prompt-file",
-    promptFile,
+    ...promptArguments,
     "--strict-mcp-config",
     "--permission-mode",
     "acceptEdits",
@@ -644,6 +776,7 @@ async function readTurn({
   taskSubjects,
   isRouteLoaded,
   refusedEdits,
+  resultTests = {},
 }) {
   const readGit = async (gitArguments) => {
     const { stdout } = await GitFixture.runFixtureGit(
@@ -680,9 +813,44 @@ async function readTurn({
     boardPageText: readProjectFile(projectRoot, "docs/board.md"),
     changelogEntry,
     voiceHits: findVoiceHits(changelogEntry),
+    resultTests: await runResultTests(projectRoot, resultTests),
   };
 
   return turn;
+}
+
+/**
+ * why: the agent never sees these tests, so they judge the behavior asked for
+ * and not the code. Each runs alone in a copy, and one missing file or one
+ * wrong rule fails its own check and no other. Code that never ends would hold
+ * the round forever, so it is stopped and fails.
+ */
+async function runResultTests(projectRoot, resultTests) {
+  const verdicts = await Promise.all(
+    Object.entries(resultTests).map(async ([label, testSource]) => {
+      const copyRoot = TemporaryDirectory.make("sdg-eval-result-");
+      fileSystem.cpSync(projectRoot, copyRoot, { recursive: true });
+      GitFixture.writeFixtureFiles(copyRoot, {
+        [RESULT_TEST_FILE]: testSource,
+      });
+
+      const { status } = await RunProcess.runProcess(
+        process.execPath,
+        [RESULT_TEST_FILE],
+        {
+          cwd: copyRoot,
+          env: buildAgentEnvironment(),
+          timeout: RESULT_TEST_TIMEOUT_MS,
+        },
+      );
+
+      const verdict = [label, status === 0];
+      return verdict;
+    }),
+  );
+
+  const verdictByLabel = Object.fromEntries(verdicts);
+  return verdictByLabel;
 }
 
 /**
@@ -806,19 +974,58 @@ function formatReport({ outcomes, options }) {
   ];
 
   const reportLines = [
-    `Kit: ${options.ref || "this checkout"}. Model: ${options.model}, answered by ${ranModels.join(", ") || "none"}.`,
+    `Kit: ${options.noKit ? "none" : options.ref || "this checkout"}. Model: ${options.model}, answered by ${ranModels.join(", ") || "none"}.`,
     "",
     "| Scenario | Runs passed | Checks that failed | Cost (USD) |",
     "| :------- | :---------- | :----------------- | :--------- |",
     ...rows,
     "",
     `${passedRuns} of ${startedRuns.length} runs passed.${skippedNote} They spent the usage of the Claude plan, ${totalUsd.toFixed(2)} USD at list price.`,
+    ...formatResults(startedRuns),
     ...(options.greeting ? ["The greeting hook was on."] : []),
     ...(options.guard ? [formatRefusals(startedRuns)] : []),
   ];
 
   const report = reportLines.join("\n");
   return report;
+}
+
+/**
+ * why: the checks of the table ask for what the kit asks for. These read the
+ * result alone, so the same line compares a round with the kit and one without.
+ */
+function formatResults(startedRuns) {
+  const comparableRuns = startedRuns.filter(
+    ({ resultChecks = {} }) => Object.keys(resultChecks).length > 0,
+  );
+
+  if (comparableRuns.length === 0) {
+    return [];
+  }
+
+  const names = [...new Set(comparableRuns.map(({ name }) => name))];
+  const lines = names.map((name) => {
+    const runs = comparableRuns.filter((run) => run.name === name);
+    const verdicts = runs.flatMap(({ resultChecks }) =>
+      Object.values(resultChecks),
+    );
+
+    const heldCount = verdicts.filter(Boolean).length;
+    const stoppedCount = runs.filter(({ error }) => error !== "").length;
+    const stoppedNote =
+      stoppedCount === 0 ? "" : `, with ${stoppedCount} run(s) stopped early`;
+
+    const line = `- ${name}: ${heldCount} of ${verdicts.length}${stoppedNote}`;
+    return line;
+  });
+
+  const resultLines = [
+    "",
+    "Result checks held, with no rule of the kit:",
+    ...lines,
+  ];
+
+  return resultLines;
 }
 
 /**
@@ -866,7 +1073,8 @@ function isPassed(outcome) {
 }
 
 function saveOutcomes({ outcomes, options, report }) {
-  const label = (options.ref || "checkout").replace(/[^\w.-]/g, "-");
+  const kitName = options.noKit ? "no-kit" : options.ref || "checkout";
+  const label = kitName.replace(/[^\w.-]/g, "-");
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const outputPath = path.join(OUTPUT_ROOT, `${stamp}-${label}.json`);
 
@@ -891,6 +1099,7 @@ export const CanonEval = {
   readCommits,
   readUnreleased,
   findVoiceHits,
+  runResultTests,
   formatReport,
   isPassed,
 };

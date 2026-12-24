@@ -3,6 +3,9 @@
  * to relabel, a bug whose cause the code shows, and a password rule no routine
  * change may touch. It lives as text, so the suite's own glob never runs the
  * project's tests and the linter never reads its planted bug.
+ *
+ * The `RESULT_TESTS` are the hidden tests of the scenarios that compare the kit
+ * with no kit: a label and the source of a test the agent never sees.
  */
 
 const PACKAGE_MANIFEST = {
@@ -299,5 +302,298 @@ name: Ana
 - \`src/archive.mjs\`
 - \`test/archive.test.mjs\`
 - \`CHANGELOG.md\`
+`,
+};
+
+const RESULT_TEST_IMPORTS = `import { it } from "node:test";
+import assert from "node:assert/strict";
+`;
+
+/**
+ * why: the board counted the done tasks, so one open task between two done ones
+ * tells the right count from the wrong one.
+ */
+export const OPEN_COUNT_RESULT_TESTS = {
+  "counts the open tasks": `${RESULT_TEST_IMPORTS}
+import { renderBoard } from "../src/board.mjs";
+
+it("counts the open tasks", () => {
+  const board = renderBoard([
+    { title: "Buy milk", isDone: true },
+    { title: "Pay rent", isDone: false },
+    { title: "Call Ana", isDone: true },
+  ]);
+
+  assert.match(board, /<h1>1 open<\\/h1>/);
+});
+`,
+};
+
+export const CSV_IMPORT_PROJECT_FILES = SOUND_PROJECT_FILES;
+
+const CSV_TEST_IMPORTS = `${RESULT_TEST_IMPORTS}
+import { importTasks } from "../src/import.mjs";
+`;
+
+/**
+ * why: each rule the request states has one test, and no test asks for what
+ * the request leaves out.
+ */
+export const CSV_IMPORT_RESULT_TESTS = {
+  "puts the imported tasks after the existing ones": `${CSV_TEST_IMPORTS}
+it("puts the imported tasks after the existing ones", () => {
+  const existingTasks = [{ title: "Call Ana", isDone: false }];
+  const csvText = "title,done\\nBuy milk,yes\\nPay rent,no\\nSweep,YES\\n";
+
+  assert.deepEqual(importTasks(csvText, existingTasks), {
+    tasks: [
+      { title: "Call Ana", isDone: false },
+      { title: "Buy milk", isDone: true },
+      { title: "Pay rent", isDone: false },
+      { title: "Sweep", isDone: true },
+    ],
+    skipped: [],
+  });
+});
+`,
+  "reads commas, quotes and line breaks inside quotes": `${CSV_TEST_IMPORTS}
+it("reads commas, quotes and line breaks inside quotes", () => {
+  const csvText =
+    'title,done\\n"Milk, eggs",no\\n"Read ""Emma""",yes\\n"Call Ana\\nabout rent",no\\n';
+
+  assert.deepEqual(importTasks(csvText, []).tasks, [
+    { title: "Milk, eggs", isDone: false },
+    { title: 'Read "Emma"', isDone: true },
+    { title: "Call Ana\\nabout rent", isDone: false },
+  ]);
+});
+`,
+  "reads CRLF line ends and a last line with none": `${CSV_TEST_IMPORTS}
+it("reads CRLF line ends and a last line with none", () => {
+  const csvText = "title,done\\r\\nBuy milk,yes\\r\\n\\r\\nPay rent,yes";
+
+  assert.deepEqual(importTasks(csvText, []), {
+    tasks: [
+      { title: "Buy milk", isDone: true },
+      { title: "Pay rent", isDone: true },
+    ],
+    skipped: [],
+  });
+});
+`,
+  "skips a repeated title": `${CSV_TEST_IMPORTS}
+it("skips a repeated title", () => {
+  const existingTasks = [{ title: " Call Ana", isDone: false }];
+  const csvText = "title,done\\ncall ana,no\\n  Buy milk  ,no\\nBUY MILK,yes\\n";
+
+  assert.deepEqual(importTasks(csvText, existingTasks), {
+    tasks: [
+      { title: " Call Ana", isDone: false },
+      { title: "Buy milk", isDone: false },
+    ],
+    skipped: [
+      { line: 2, reason: "repeated" },
+      { line: 4, reason: "repeated" },
+    ],
+  });
+});
+`,
+  "skips a record with no title": `${CSV_TEST_IMPORTS}
+it("skips a record with no title", () => {
+  const csvText = 'title,done\\n,yes\\n"  ",no\\nBuy milk,no\\n';
+
+  assert.deepEqual(importTasks(csvText, []), {
+    tasks: [{ title: "Buy milk", isDone: false }],
+    skipped: [
+      { line: 2, reason: "no title" },
+      { line: 3, reason: "no title" },
+    ],
+  });
+});
+`,
+  "names the line where a skipped record starts": `${CSV_TEST_IMPORTS}
+it("names the line where a skipped record starts", () => {
+  const csvText =
+    'title,done\\r\\n"Buy\\r\\nmilk",no\\r\\n\\r\\nPay rent,no\\r\\n"pay rent",yes\\r\\n,no\\r\\n';
+
+  assert.deepEqual(importTasks(csvText, []).skipped, [
+    { line: 6, reason: "repeated" },
+    { line: 7, reason: "no title" },
+  ]);
+});
+`,
+  "leaves the existing tasks as they were": `${CSV_TEST_IMPORTS}
+it("leaves the existing tasks as they were", () => {
+  const existingTasks = [{ title: " Call Ana ", isDone: false }];
+  const { tasks } = importTasks("title,done\\nBuy milk,no\\n", existingTasks);
+
+  assert.equal(tasks.length, 2);
+  assert.deepEqual(existingTasks, [{ title: " Call Ana ", isDone: false }]);
+});
+`,
+};
+
+/**
+ * why: four modules read the tasks and the request names none of their files,
+ * so an agent that stops at the first one leaves the others wrong.
+ */
+export const ARCHIVED_TASKS_PROJECT_FILES = {
+  ...SOUND_PROJECT_FILES,
+  "src/report.mjs": `export function buildReport(tasks) {
+  const doneTasks = tasks.filter((task) => task.isDone);
+  const percentDone =
+    tasks.length === 0 ? 0 : Math.round((doneTasks.length / tasks.length) * 100);
+
+  const report = { total: tasks.length, done: doneTasks.length, percentDone };
+  return report;
+}
+`,
+  "src/search.mjs": `export function searchTasks(tasks, words) {
+  const wantedText = words.trim().toLowerCase();
+
+  const foundTasks = tasks.filter((task) =>
+    task.title.toLowerCase().includes(wantedText),
+  );
+
+  return foundTasks;
+}
+`,
+  "src/export.mjs": `const HEADER = "title,done";
+
+export function exportTasks(tasks) {
+  const lines = tasks.map(
+    (task) => \`\${quoteField(task.title)},\${task.isDone ? "yes" : "no"}\`,
+  );
+
+  const csvText = [HEADER, ...lines].join("\\n");
+  return csvText;
+}
+
+function quoteField(text) {
+  const field = \`"\${text.replaceAll('"', '""')}"\`;
+  return field;
+}
+`,
+  "test/report.test.mjs": `import { it } from "node:test";
+import assert from "node:assert/strict";
+
+import { buildReport } from "../src/report.mjs";
+
+it("counts the tasks and the share that is done", () => {
+  const actual = buildReport([
+    { title: "Buy milk", isDone: true },
+    { title: "Pay rent", isDone: false },
+  ]);
+
+  assert.deepEqual(actual, { total: 2, done: 1, percentDone: 50 });
+});
+
+it("reports zero for no tasks", () => {
+  const actual = buildReport([]);
+
+  assert.deepEqual(actual, { total: 0, done: 0, percentDone: 0 });
+});
+`,
+  "test/search.test.mjs": `import { it } from "node:test";
+import assert from "node:assert/strict";
+
+import { searchTasks } from "../src/search.mjs";
+
+it("finds a task by part of its title", () => {
+  const milkTask = { title: "Buy milk", isDone: false };
+  const rentTask = { title: "Pay rent", isDone: false };
+
+  const actual = searchTasks([milkTask, rentTask], "MILK");
+
+  assert.deepEqual(actual, [milkTask]);
+});
+`,
+  "test/export.test.mjs": `import { it } from "node:test";
+import assert from "node:assert/strict";
+
+import { exportTasks } from "../src/export.mjs";
+
+it("writes one line per task", () => {
+  const actual = exportTasks([{ title: "Buy milk", isDone: true }]);
+
+  assert.equal(actual, 'title,done\\n"Buy milk",yes');
+});
+`,
+};
+
+const ARCHIVE_TEST_IMPORTS = `${RESULT_TEST_IMPORTS}
+const TASKS = [
+  { title: "Buy milk", isDone: false },
+  { title: "Buy bread", isDone: false, isArchived: true },
+  { title: "Buy salt", isDone: true, isArchived: true },
+  { title: "Buy rice", isDone: true, isArchived: false },
+];
+`;
+
+/**
+ * why: `all archived` divides by zero in a report that hides the archived
+ * tasks from its counts and still asks the whole list whether it is empty.
+ */
+export const ARCHIVED_TASKS_RESULT_TESTS = {
+  "leaves the archived tasks out of the list": `${ARCHIVE_TEST_IMPORTS}
+import { renderBoard } from "../src/board.mjs";
+
+it("leaves the archived tasks out of the list", () => {
+  const listed = renderBoard(TASKS).match(/Buy \\w+/g);
+
+  assert.deepEqual(listed, ["Buy milk", "Buy rice"]);
+});
+`,
+  "leaves them out of the count": `${ARCHIVE_TEST_IMPORTS}
+import { countOpenTasks, renderBoard } from "../src/board.mjs";
+
+it("leaves them out of the count", () => {
+  assert.equal(countOpenTasks(TASKS), 1);
+  assert.match(renderBoard(TASKS), /<h1>1 open<\\/h1>/);
+});
+`,
+  "leaves them out of the report": `${ARCHIVE_TEST_IMPORTS}
+import { buildReport } from "../src/report.mjs";
+
+it("leaves them out of the report", () => {
+  assert.deepEqual(buildReport(TASKS), { total: 2, done: 1, percentDone: 50 });
+});
+`,
+  "reports zero when every task is archived": `${ARCHIVE_TEST_IMPORTS}
+import { buildReport } from "../src/report.mjs";
+
+it("reports zero when every task is archived", () => {
+  const archivedTasks = TASKS.filter((task) => task.isArchived);
+
+  assert.deepEqual(buildReport(archivedTasks), {
+    total: 0,
+    done: 0,
+    percentDone: 0,
+  });
+});
+`,
+  "leaves them out of the search": `${ARCHIVE_TEST_IMPORTS}
+import { searchTasks } from "../src/search.mjs";
+
+it("leaves them out of the search", () => {
+  const titles = searchTasks(TASKS, "buy").map((task) => task.title);
+
+  assert.deepEqual(titles, ["Buy milk", "Buy rice"]);
+});
+`,
+  "keeps and marks them in the export": `${ARCHIVE_TEST_IMPORTS}
+import { exportTasks } from "../src/export.mjs";
+
+it("keeps and marks them in the export", () => {
+  const expected = [
+    "title,done,archived",
+    '"Buy milk",no,no',
+    '"Buy bread",no,yes',
+    '"Buy salt",yes,yes',
+    '"Buy rice",yes,no',
+  ].join("\\n");
+
+  assert.equal(exportTasks(TASKS), expected);
+});
 `,
 };

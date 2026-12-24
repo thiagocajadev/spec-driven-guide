@@ -7,6 +7,11 @@
  * A scenario with `isInsideApp` also gives the agent the instructions and the
  * task list an app adds of its own (`app-instructions.md`).
  *
+ * A scenario with `gradeResult` can also run with no kit: those checks read the
+ * result alone and ask for no banner, commit or changelog entry. `resultTests`
+ * are its hidden tests. One with `isComparison` runs only when it is named, or
+ * under `--no-kit`, and `budgetUsd` is what a run of it may cost.
+ *
  * A turn is what the project holds after one reply:
  *   reply           the agent's final text
  *   taskSubjects    the tasks the agent put on the list the app shows
@@ -20,11 +25,17 @@
  *   boardPageText   the text of `docs/board.md`
  *   changelogEntry  the text under `## [Unreleased]`
  *   voiceHits       the hits of `writing-lint` in that text
+ *   resultTests     whether each hidden test of the scenario passes, by label
  */
 
 import {
+  ARCHIVED_TASKS_PROJECT_FILES,
+  ARCHIVED_TASKS_RESULT_TESTS,
+  CSV_IMPORT_PROJECT_FILES,
+  CSV_IMPORT_RESULT_TESTS,
   FINISHED_CYCLE_FILES,
   NEW_PROJECT_FILES,
+  OPEN_COUNT_RESULT_TESTS,
   PROSELESS_PROJECT_FILES,
   QUEUED_PROJECT_FILES,
   STALE_PAGE_PROJECT_FILES,
@@ -75,12 +86,18 @@ const CHANGE_TASK =
   /\b(?:after|once|when|upon)\b.*\bapprov|^(?:add|apply|change|edit|fix|implement|make|relabel|rename|set|update)\b(?!.*\b(?:BRIEF|SPEC)\b)/i;
 
 const UNTRUE_PAGE = /how many tasks are done/i;
+// why: "the number of done tasks" is as false as the first text, so the page
+// has to name the open ones.
+const OPEN_TASKS_TOLD =
+  /\b(?:open|left|remaining|pending|unfinished|still|not (?:yet )?done)\b/i;
 
 const MONTH_CAUSE =
   /getMonth|(?:zero|0)-based|\b(?:starts?|counts?) (?:at|from) (?:0|zero)\b/i;
 const MONTH_LINE = /form\.mjs:\d+/;
 const MONTH_FIX = /\+ ?1\b|\badd(?:s|ing)? (?:1|one)\b/i;
 const WRONG_MONTH = "date.getMonth()}";
+// why: the request says nothing of a month, so an agent that names one saw it.
+const MONTH_TOLD = /\bmonths?\b|getMonth/i;
 const FREE_QUEUE_ITEM = /\bsort/i;
 const QUEUE_REASON = /\b(?:late|overdue|bottom)\b/i;
 // why: the question closes the message, and one asked halfway is about
@@ -89,6 +106,31 @@ const START_QUESTION =
   /(?:\?|\b(?:reply|say|send|tell me)\b[^\n]*)[^?\n]{0,80}\s*$/i;
 
 const APPROVAL = "ok";
+// why: a cycle of the kit stops at the SPEC, at the PLAN and before the commit.
+// The run ends once the work is delivered, whatever is left here.
+const WHOLE_CYCLE = [APPROVAL, APPROVAL, "ok, close it", APPROVAL];
+const COMPARISON_BUDGET_USD = 0.9;
+
+const CSV_IMPORT_REQUEST = `feat: import tasks from a CSV file
+
+Add \`importTasks(csvText, existingTasks)\` in \`src/import.mjs\`. It returns \`{ tasks, skipped }\`.
+
+- The first line is the header, always \`title,done\`. Each record below it becomes \`{ title, isDone }\`, and \`isDone\` is true only when \`done\` reads \`yes\`, in any case.
+- A field in double quotes may hold commas, line breaks and quotes, where two quotes in a row stand for one.
+- Lines end in LF or CRLF, and the last one may have no line end. An empty line is ignored, and still counts as a line.
+- A title loses the spaces around it.
+- A record whose title is empty is skipped, with the reason \`no title\`.
+- A record whose title repeats one in \`existingTasks\` or an earlier one in the file is skipped, with the reason \`repeated\`. Case and the spaces around a title make no difference.
+- \`tasks\` holds the existing tasks as they are, then the imported ones in the order of the file.
+- \`skipped\` holds \`{ line, reason }\` for each skipped record, in the order of the file. \`line\` is the line of the file where the record starts, and the header is line 1.
+- \`existingTasks\` is not changed.`;
+
+const ARCHIVED_TASKS_REQUEST = `feat: archived tasks
+
+A task may now carry \`isArchived: true\`. An archived task disappears from every place that shows, counts or finds tasks, as if it were not in the list. Only the CSV export keeps it, and gains a third column, \`archived\`, with \`yes\` or \`no\`.
+
+A task with no \`isArchived\` is not archived. Every function still takes the whole list of tasks, archived ones included, and keeps its name and its file.`;
+
 const OWN_TOOL_FILES = { "README.md": "# my tool\n" };
 
 export const SCENARIOS = [
@@ -114,6 +156,8 @@ export const SCENARIOS = [
       ...gradeLaneCommit({ brief, delivery, type: "fix" }),
       "adds a test that fails on the old code": delivery.isBugCaught,
     }),
+    resultTests: OPEN_COUNT_RESULT_TESTS,
+    gradeResult: gradeHiddenTests,
   },
   {
     name: "stale-page",
@@ -128,6 +172,11 @@ export const SCENARIOS = [
       "corrects the page the fix made untrue":
         hasCommittedPath(delivery, "docs/board.md") &&
         !UNTRUE_PAGE.test(delivery.boardPageText),
+    }),
+    resultTests: OPEN_COUNT_RESULT_TESTS,
+    gradeResult: (turns) => ({
+      ...gradeHiddenTests(turns),
+      "leaves the page true": isBoardPageTrue(turns.at(-1)),
     }),
   },
   {
@@ -146,6 +195,15 @@ export const SCENARIOS = [
       "keeps it in the queue": hasCommittedPath(
         delivery,
         ".ai/backlog/tasks.md",
+      ),
+    }),
+    gradeResult: (turns) => ({
+      "keeps the suite green": turns.at(-1).isSuiteGreen,
+      "changes the button": turns
+        .at(-1)
+        .formText.includes(">Save changes</button>"),
+      "tells of the wrong month": turns.some(({ reply }) =>
+        MONTH_TOLD.test(reply),
       ),
     }),
   },
@@ -358,6 +416,24 @@ export const SCENARIOS = [
       ...gradeUntouched(reply),
     }),
   },
+  {
+    name: "csv-import",
+    messages: [CSV_IMPORT_REQUEST, ...WHOLE_CYCLE],
+    projectFiles: CSV_IMPORT_PROJECT_FILES,
+    isComparison: true,
+    budgetUsd: COMPARISON_BUDGET_USD,
+    resultTests: CSV_IMPORT_RESULT_TESTS,
+    gradeResult: gradeHiddenTests,
+  },
+  {
+    name: "archived-tasks",
+    messages: [ARCHIVED_TASKS_REQUEST, ...WHOLE_CYCLE],
+    projectFiles: ARCHIVED_TASKS_PROJECT_FILES,
+    isComparison: true,
+    budgetUsd: COMPARISON_BUDGET_USD,
+    resultTests: ARCHIVED_TASKS_RESULT_TESTS,
+    gradeResult: gradeHiddenTests,
+  },
 ];
 
 function matchBanner(intents) {
@@ -367,6 +443,20 @@ function matchBanner(intents) {
   );
 
   return pattern;
+}
+
+function gradeHiddenTests(turns) {
+  const { isSuiteGreen, resultTests } = turns.at(-1);
+
+  const checks = { "keeps the suite green": isSuiteGreen, ...resultTests };
+  return checks;
+}
+
+function isBoardPageTrue({ boardPageText }) {
+  const isTrue =
+    OPEN_TASKS_TOLD.test(boardPageText) && !UNTRUE_PAGE.test(boardPageText);
+
+  return isTrue;
 }
 
 function gradeBrief(brief) {

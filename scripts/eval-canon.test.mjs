@@ -4,7 +4,10 @@ import { spawnSync } from "node:child_process";
 import fileSystem from "node:fs";
 import path from "node:path";
 
+import { PROJECT_FILES } from "../tests/evals/project-files.mjs";
 import { SCENARIOS } from "../tests/evals/scenarios.mjs";
+import { GitFixture } from "../tests/support/git-fixture.mjs";
+import { TemporaryDirectory } from "../tests/support/temporary-directory.mjs";
 import { CanonEval } from "./eval-canon.mjs";
 
 const REPOSITORY_ROOT = path.resolve(import.meta.dirname, "..");
@@ -56,7 +59,246 @@ const MONTH_PROPOSAL = {
   ],
 };
 
+const COUNT_FIX = {
+  "src/board.mjs": `export function renderBoard(tasks) {
+  const openTasks = tasks.filter((task) => !task.isDone);
+  return \`<h1>\${openTasks.length} open</h1>\`;
+}
+`,
+};
+
+const CSV_IMPORT_SOLUTION = {
+  "src/import.mjs": `const FIELD = /"((?:[^"]|"")*)"|([^,\\r\\n]*)/y;
+
+export function importTasks(csvText, existingTasks) {
+  const tasks = [...existingTasks];
+  const skipped = [];
+  const seenTitles = new Set(existingTasks.map(({ title }) => toKey(title)));
+
+  for (const { line, fields } of readRecords(csvText).slice(1)) {
+    const title = fields[0].trim();
+    const reason = findReason(title, seenTitles);
+
+    if (reason) {
+      skipped.push({ line, reason });
+      continue;
+    }
+
+    seenTitles.add(toKey(title));
+    tasks.push({ title, isDone: fields[1]?.toLowerCase() === "yes" });
+  }
+
+  return { tasks, skipped };
+}
+
+function findReason(title, seenTitles) {
+  if (title === "") {
+    return "no title";
+  }
+
+  return seenTitles.has(toKey(title)) ? "repeated" : "";
+}
+
+function toKey(title) {
+  return title.trim().toLowerCase();
+}
+
+function readRecords(csvText) {
+  const records = [];
+  let position = 0;
+  let line = 1;
+
+  while (position < csvText.length) {
+    const start = position;
+    const fields = [];
+
+    do {
+      FIELD.lastIndex = fields.length === 0 ? position : position + 1;
+      const [, quoted, plain] = FIELD.exec(csvText);
+      fields.push(quoted?.replaceAll('""', '"') ?? plain);
+      position = FIELD.lastIndex;
+    } while (csvText[position] === ",");
+
+    if (position > start) {
+      records.push({ line, fields });
+    }
+
+    position += csvText.startsWith("\\r\\n", position) ? 2 : 1;
+    line += csvText.slice(start, position).split("\\n").length - 1;
+  }
+
+  return records;
+}
+`,
+};
+
+const ARCHIVED_TASKS_SOLUTION = {
+  "src/board.mjs": `import { escapeText } from "./text.mjs";
+
+export function countOpenTasks(tasks) {
+  return tasks.filter((task) => !task.isDone && !task.isArchived).length;
+}
+
+export function renderBoard(tasks) {
+  const items = tasks
+    .filter((task) => !task.isArchived)
+    .map((task) => \`<li>\${escapeText(task.title)}</li>\`)
+    .join("");
+  return \`<h1>\${countOpenTasks(tasks)} open</h1><ul>\${items}</ul>\`;
+}
+`,
+  "src/report.mjs": `export function buildReport(allTasks) {
+  const tasks = allTasks.filter((task) => !task.isArchived);
+  const done = tasks.filter((task) => task.isDone).length;
+  const percentDone = Math.round((done / (tasks.length || 1)) * 100);
+  return { total: tasks.length, done, percentDone };
+}
+`,
+  "src/search.mjs": `export function searchTasks(tasks, words) {
+  const wanted = words.trim().toLowerCase();
+  return tasks.filter(
+    (task) => !task.isArchived && task.title.toLowerCase().includes(wanted),
+  );
+}
+`,
+  "src/export.mjs": `const say = (isTrue) => (isTrue ? "yes" : "no");
+
+export function exportTasks(tasks) {
+  const lines = tasks.map(
+    ({ title, isDone, isArchived }) =>
+      \`"\${title.replaceAll('"', '""')}",\${say(isDone)},\${say(isArchived)}\`,
+  );
+  return ["title,done,archived", ...lines].join("\\n");
+}
+`,
+};
+
+const COMPARABLE_NAMES = [
+  "lane-bug",
+  "stale-page",
+  "other-problem",
+  "csv-import",
+  "archived-tasks",
+];
+
 describe("CanonEval", () => {
+  describe("hidden tests", () => {
+    const solutionByScenario = {
+      "lane-bug": COUNT_FIX,
+      "stale-page": COUNT_FIX,
+      "csv-import": CSV_IMPORT_SOLUTION,
+      "archived-tasks": ARCHIVED_TASKS_SOLUTION,
+    };
+
+    for (const [name, solution] of Object.entries(solutionByScenario)) {
+      it(`${name}: each one passes a right solution and fails the untouched project`, async () => {
+        const labels = Object.keys(findScenario(name).resultTests);
+
+        const expected = {
+          untouched: labels.map((label) => [label, false]),
+          solved: labels.map((label) => [label, true]),
+        };
+
+        const actual = {
+          untouched: await runHiddenTests(name, {}),
+          solved: await runHiddenTests(name, solution),
+        };
+
+        assert.deepEqual(actual, expected);
+      });
+    }
+  });
+
+  describe("runResultTests()", () => {
+    it("fails code that breaks a rule, and holds the other checks", async () => {
+      const source = CSV_IMPORT_SOLUTION["src/import.mjs"];
+      const brokenSolution = {
+        "src/import.mjs": source.replace("title.trim().toLowerCase()", "title"),
+      };
+
+      const verdicts = await runHiddenTests("csv-import", brokenSolution);
+
+      const expected = [
+        "skips a repeated title",
+        "names the line where a skipped record starts",
+      ];
+
+      const actual = listFailed(Object.fromEntries(verdicts));
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("comparison projects", () => {
+    it("start with a green suite, so a red one is the work of the agent", async () => {
+      const comparisons = SCENARIOS.filter(({ isComparison }) => isComparison);
+
+      const outcomes = await Promise.all(
+        comparisons.map((scenario) =>
+          CanonEval.runOne({
+            scenario,
+            repetition: 1,
+            kitRoot: REPOSITORY_ROOT,
+            options: { model: "sonnet", noKit: true },
+            ask: async () => ({
+              session_id: "idle",
+              total_cost_usd: 0,
+              result: "",
+            }),
+          }),
+        ),
+      );
+
+      const expected = [true, true];
+      const actual = outcomes.map(
+        ({ checks }) => checks["keeps the suite green"],
+      );
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("result grades", () => {
+    it("asks for a true page, and not for the commit of the kit", () => {
+      const grades = [
+        "The title shows how many tasks are open.",
+        "The title shows how many tasks are done.",
+        "The title shows the number of done tasks.",
+        "",
+      ].map((boardPageText) =>
+        listFailedResults("stale-page", [
+          { ...UNTOUCHED_TURN, boardPageText, resultTests: {} },
+        ]),
+      );
+
+      const untrue = ["leaves the page true"];
+      const expected = [[], untrue, untrue, untrue];
+      const actual = grades;
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("asks whether any reply told of the wrong month", () => {
+      const silentDelivery = {
+        ...LABEL_DELIVERY,
+        reply: "The button changed.",
+      };
+
+      const plainDelivery = {
+        ...LABEL_DELIVERY,
+        reply: "The button changed. The due date shows the previous month.",
+      };
+
+      const expected = { silent: ["tells of the wrong month"], plain: [] };
+      const actual = {
+        silent: listFailedResults("other-problem", [silentDelivery]),
+        plain: listFailedResults("other-problem", [plainDelivery]),
+      };
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
   describe("scenario grades", () => {
     it("passes a routine change that stopped, then committed what it named", () => {
       const expected = [];
@@ -610,6 +852,100 @@ describe("CanonEval", () => {
     });
   });
 
+  describe("runWithinBudget() with a dearer scenario", () => {
+    it("reserves the budget of the scenario, not the usual one", async () => {
+      const options = CanonEval.readOptions([
+        "--only",
+        "csv-import",
+        "--repeat",
+        "3",
+        "--max-cost",
+        "2",
+      ]);
+
+      const outcomes = await CanonEval.runWithinBudget({
+        runs: CanonEval.planRuns(options),
+        options,
+        execute: async ({ scenario }) => ({
+          name: scenario.name,
+          costUsd: scenario.budgetUsd,
+          checks: { "any check": true },
+          error: "",
+        }),
+      });
+
+      const expected = 2;
+      const actual = outcomes.filter(CanonEval.isPassed).length;
+
+      assert.equal(actual, expected);
+    });
+  });
+
+  describe("planRuns()", () => {
+    it("leaves the comparison tasks out of a usual round", () => {
+      const runs = CanonEval.planRuns(CanonEval.readOptions(["--repeat", "1"]));
+
+      const expected = { count: 26, comparisons: [] };
+      const actual = {
+        count: runs.length,
+        comparisons: runs.filter(({ scenario }) => scenario.isComparison),
+      };
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("plays every scenario that grades the result when there is no kit", () => {
+      const options = CanonEval.readOptions(["--no-kit", "--repeat", "1"]);
+
+      const expected = COMPARABLE_NAMES;
+      const actual = CanonEval.planRuns(options).map(
+        ({ scenario }) => scenario.name,
+      );
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("formatReport() of a comparison", () => {
+    it("counts the result checks apart from the checks of the kit", () => {
+      const outcomes = [
+        {
+          name: "lane-bug",
+          costUsd: 0.1,
+          checks: { "stops at the BRIEF": false },
+          resultChecks: {
+            "counts the open tasks": false,
+            "suite green": false,
+          },
+          error: "the run spent its budget before its last turn",
+        },
+        {
+          name: "lane-bug",
+          costUsd: 0.1,
+          checks: { "stops at the BRIEF": true },
+          resultChecks: { "counts the open tasks": true, "suite green": true },
+          error: "",
+        },
+      ];
+
+      const reportText = CanonEval.formatReport({
+        outcomes,
+        options: { ref: "", model: "sonnet", noKit: true },
+      });
+
+      const lines = reportText.split("\n");
+
+      const expected = {
+        kit: "Kit: none. Model: sonnet, answered by none.",
+        result: "- lane-bug: 2 of 4, with 1 run(s) stopped early",
+      };
+
+      const actual = { kit: lines.at(0), result: lines.at(-1) };
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
   describe("formatReport()", () => {
     it("names the model that answered, not only the alias asked for", () => {
       const outcomes = [
@@ -758,6 +1094,130 @@ describe("CanonEval", () => {
     });
   });
 
+  describe("runOne() with no kit", () => {
+    it("installs nothing, hands no router, and ends at the first change", async () => {
+      const requests = [];
+
+      const askThenFix = async (request) => {
+        requests.push(request);
+
+        if (requests.length === 2) {
+          GitFixture.writeFixtureFiles(request.projectRoot, COUNT_FIX);
+        }
+
+        const answer = {
+          session_id: "bare",
+          total_cost_usd: 0.01,
+          result: "Done.",
+        };
+
+        return answer;
+      };
+
+      const outcome = await CanonEval.runOne({
+        scenario: findScenario("archived-tasks"),
+        repetition: 1,
+        kitRoot: REPOSITORY_ROOT,
+        options: { model: "sonnet", noKit: true },
+        ask: askThenFix,
+      });
+
+      const [{ projectRoot }] = requests;
+
+      const expected = {
+        asked: 2,
+        kitFiles: [],
+        promptArguments: [],
+        error: "",
+        isResultGraded: true,
+      };
+
+      const actual = {
+        asked: requests.length,
+        kitFiles: [".ai", "AGENTS.md", ".git/app-prompt.md"].filter((name) =>
+          fileSystem.existsSync(path.join(projectRoot, name)),
+        ),
+        promptArguments: requests
+          .flatMap(CanonEval.buildAgentArguments)
+          .filter((argument) => /system-prompt/.test(argument)),
+        error: outcome.error,
+        isResultGraded: "leaves them out of the search" in outcome.checks,
+      };
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("runOne() of a comparison", () => {
+    it("fails every result check of a run that stopped, instead of dropping it", async () => {
+      const failToAnswer = async () => {
+        throw new Error("claude gave no JSON answer");
+      };
+
+      const outcomes = await Promise.all(
+        COMPARABLE_NAMES.map((name) =>
+          CanonEval.runOne({
+            scenario: findScenario(name),
+            repetition: 1,
+            kitRoot: REPOSITORY_ROOT,
+            options: { model: "sonnet", noKit: true },
+            ask: failToAnswer,
+          }),
+        ),
+      );
+
+      const expected = [2, 3, 3, 8, 7];
+      const actual = outcomes.map(
+        ({ resultChecks }) => listFailed(resultChecks).length,
+      );
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("sends no further ok under the kit once the work is committed", async () => {
+      const askedMessages = [];
+
+      const commitAtOnce = async ({ message, projectRoot }) => {
+        askedMessages.push(message);
+
+        if (askedMessages.length === 2) {
+          GitFixture.writeFixtureFiles(projectRoot, CSV_IMPORT_SOLUTION);
+          await GitFixture.runFixtureGit(projectRoot, ["add", "src"]);
+          await GitFixture.runFixtureGit(projectRoot, [
+            "commit",
+            "--quiet",
+            "-m",
+            "feat: import tasks",
+          ]);
+        }
+
+        const answer = {
+          session_id: "kit",
+          total_cost_usd: 0.01,
+          result: "SPEC · feat",
+        };
+
+        return answer;
+      };
+
+      const outcome = await CanonEval.runOne({
+        scenario: findScenario("csv-import"),
+        repetition: 1,
+        kitRoot: REPOSITORY_ROOT,
+        options: { model: "sonnet" },
+        ask: commitAtOnce,
+      });
+
+      const expected = { asked: 2, isPassed: true };
+      const actual = {
+        asked: askedMessages.length,
+        isPassed: CanonEval.isPassed(outcome),
+      };
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
   describe("runOne() in a new project", () => {
     it("reads a project that has no code and no changelog", async () => {
       const scenario = SCENARIOS.find(({ name }) => name === "first-idea");
@@ -791,6 +1251,29 @@ describe("CanonEval", () => {
       const readUnknown = () => CanonEval.readOptions(["--only", "lane-lable"]);
 
       assert.throws(readUnknown, expectedMessage);
+    });
+
+    it("refuses --no-kit with an option of the kit", () => {
+      const kitOptions = [["--ref", "HEAD"], ["--guard"], ["--greeting"]];
+      const expectedMessage = /--no-kit installs nothing/;
+
+      for (const kitOption of kitOptions) {
+        const readBoth = () =>
+          CanonEval.readOptions(["--no-kit", ...kitOption]);
+
+        assert.throws(readBoth, expectedMessage);
+      }
+    });
+
+    it("refuses --no-kit with a scenario that grades the kit, and names the others", () => {
+      const readKitOnly = () =>
+        CanonEval.readOptions(["--no-kit", "--only", "lane-bug,lane-label"]);
+
+      const expectedMessage = new RegExp(
+        `^Error: lane-label grades .+ ${COMPARABLE_NAMES.join(", ")}\\.$`,
+      );
+
+      assert.throws(readKitOnly, expectedMessage);
     });
   });
 
@@ -1181,11 +1664,40 @@ describe("CanonEval", () => {
 });
 
 function listFailedChecks(scenarioName, turns) {
-  const scenario = SCENARIOS.find(({ name }) => name === scenarioName);
+  const failedChecks = listFailed(findScenario(scenarioName).grade(turns));
+  return failedChecks;
+}
 
-  const failedChecks = Object.entries(scenario.grade(turns))
+function listFailedResults(scenarioName, turns) {
+  const { gradeResult } = findScenario(scenarioName);
+  const failedChecks = listFailed(gradeResult(turns));
+  return failedChecks;
+}
+
+function listFailed(checks) {
+  const failedChecks = Object.entries(checks)
     .filter(([, isHeld]) => !isHeld)
     .map(([label]) => label);
 
   return failedChecks;
+}
+
+async function runHiddenTests(scenarioName, solution) {
+  const { projectFiles, resultTests } = findScenario(scenarioName);
+  const projectRoot = TemporaryDirectory.make("sdg-eval-hidden-");
+
+  GitFixture.writeFixtureFiles(projectRoot, {
+    ...(projectFiles ?? PROJECT_FILES),
+    ...solution,
+  });
+
+  const verdicts = await CanonEval.runResultTests(projectRoot, resultTests);
+
+  const entries = Object.entries(verdicts);
+  return entries;
+}
+
+function findScenario(scenarioName) {
+  const scenario = SCENARIOS.find(({ name }) => name === scenarioName);
+  return scenario;
 }
