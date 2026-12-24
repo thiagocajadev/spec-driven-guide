@@ -91,7 +91,7 @@ The cycle itself needs only `AGENTS.md`. Two optional pieces of the tooling cata
 
 ## Who can name a conversation
 
-The router asks the agent to title an untitled conversation at its first BRIEF or SPEC, as `BRIEF - <up to five words>` or `SPEC - <up to five words>`. The rule takes effect only where the harness gives the agent a way to rename, and elsewhere the agent says nothing. Read on 2026-12-19:
+The router asks the agent to title an untitled conversation at its first BRIEF or SPEC, as `BRIEF - <up to five words>` or `SPEC - <up to five words>`, and Phase SPEC opens with the same request. The rule takes effect only where the harness gives the agent a way to rename, and elsewhere the agent says nothing. Read on 2026-12-19:
 
 | Harness                  | Who names the conversation                                                                                       | Official page                                                                                        |
 | :----------------------- | :--------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |

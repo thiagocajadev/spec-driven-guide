@@ -313,6 +313,14 @@ const CANON_COPIES = [
     ],
   },
   {
+    rule: "the title of a conversation, asked again when Phase SPEC opens",
+    contains: [
+      [ROUTER, "At the first BRIEF or SPEC, title a conversation"],
+      [WORKFLOW, "and title the conversation as `AGENTS.md` says."],
+    ],
+    plant: [WORKFLOW, ", and title the conversation as `AGENTS.md` says", ""],
+  },
+  {
     rule: "the stop at the end of each gated phase",
     lastItem: [
       [WORKFLOW, "PhaseSPEC", "**Approval Gate**: Stop."],

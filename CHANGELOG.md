@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The agent gives the conversation its title as it writes the SPEC.** The rule sat in one line at the end of `AGENTS.md`, and the agent often skipped it. Phase SPEC now opens with it. A title you chose stays as it is.
 - **One command installs the plugin, from Claude's own directory.** The READMEs still told you to add a marketplace first, although the plugin has been in the directory since 2026-12-21. They now give `claude plugin install spec-driven-guide@anthropic-plugin-directory`, and say where to find it in Cowork and the Claude apps.
 
 ## [14.5.0] - 2026-12-24

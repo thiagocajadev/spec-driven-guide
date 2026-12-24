@@ -49,7 +49,7 @@ A new request routes through `AGENTS.md`, with a prefix or without. Inside an ac
 
 <rule name="PhaseSPEC">
 
-1. **Intent Classification**: Identify cycle type.
+1. **Intent Classification**: Identify cycle type, and title the conversation as `AGENTS.md` says.
 2. **Goal**: One sentence saying what will be built and why.
 3. **Domain & Contracts**: Backend/Frontend/Fullstack. Inputs and outputs.
 4. **Verification Checklist**: Up to 5 yes/no checkpoints.
