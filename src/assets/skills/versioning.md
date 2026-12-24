@@ -38,7 +38,7 @@ A type releases when its cycle writes a changelog entry, and `chore` and `test` 
 
 ## Release mode
 
-Declared once as `release` in `context.md`. When the key is absent, read it as `manual`: that is what a project predating this rule was already doing, and defaulting the other way would silently stop its changelog. `land:` asks the question for new projects and recommends `derived` for teams.
+Declared once as `release` in `context.md`. When the key is absent, read it as `manual`: that is what a project predating this rule was already doing, and defaulting the other way would silently stop its changelog. `land:` declares it for a new project: `derived` for a team, else `manual`.
 
 ### `derived` (recommended for teams)
 

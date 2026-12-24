@@ -133,6 +133,23 @@ describe("hooks, what it writes", { concurrency: true }, () => {
     assert.deepEqual(actualMentions, expectedMentions);
   });
 
+  it("names in the help each thing it wires", async () => {
+    const outcome = await runCli(kitProject, ["--help"]);
+
+    const helpLine = outcome.stdout
+      .split("\n")
+      .find((line) => line.trim().startsWith("hooks "));
+
+    const expectedMissing = [];
+    const actualMissing = listMissing(helpLine, [
+      "guards",
+      "greeting",
+      "commit hooks",
+    ]);
+
+    assert.deepEqual(actualMissing, expectedMissing);
+  });
+
   it("makes git refuse a credential and an untyped subject, and accept a good commit", async () => {
     const projectDirectory = makeProject();
     const leakPath = path.join(projectDirectory, "leak.txt");

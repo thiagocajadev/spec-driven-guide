@@ -446,6 +446,10 @@ describe("canon agreement", () => {
       path.join(ASSETS, "instructions", "commands", "sdg-land.md"),
     );
 
+    const versioningText = readText(
+      path.join(ASSETS, "skills", "versioning.md"),
+    );
+
     const questionBeforeProposal =
       /\b(?:Ask the developer|Ask once|The developer confirms\.|let the developer decide)/g;
 
@@ -456,6 +460,7 @@ describe("canon agreement", () => {
       showsBanner: true,
       showsChoices: true,
       questions: [],
+      isAskedElsewhere: false,
     };
 
     const actual = {
@@ -470,6 +475,7 @@ describe("canon agreement", () => {
           landText,
         ),
       questions: landText.match(questionBeforeProposal) ?? [],
+      isAskedElsewhere: /`land:` asks/.test(versioningText),
     };
 
     assert.deepEqual(actual, expected);
