@@ -270,7 +270,7 @@ A maioria dos guardrails é orientação, texto que o modelo lê e segue. Os out
 | **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                         | o hook `git-guard` e uma permissão `ask`, se configurados             |
 | **Evidência**                 | Uma afirmação sobre o seu código feita de memória, e não de um arquivo que ela leu                     | orientação; `check-citations` confere se um `file:line` citado existe |
 
-O `init` não liga o `git-guard`, o `approval-guard`, os hooks de commit, o `check-scope`, a permissão nem as regras do ESLint. `npx spec-driven-guide hooks --yes` liga os três primeiros: os dois guards só no Claude Code, os hooks de commit para qualquer agente.
+O `init` não liga o `git-guard`, o `approval-guard`, os hooks de commit, o `check-scope`, a permissão nem as regras do ESLint. `npx spec-driven-guide hooks --yes` liga os três primeiros: os dois guards só no Claude Code, os hooks de commit para qualquer agente. O mesmo comando liga a saudação, também só no Claude Code.
 
 O `approval-guard` evita um deslize, não uma intenção. É a própria agente que registra a sua aprovação, então ela poderia registrar uma que você não deu, e um comando de terminal ainda consegue gravar um arquivo.
 

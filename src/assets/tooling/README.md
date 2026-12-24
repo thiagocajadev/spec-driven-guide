@@ -385,7 +385,7 @@ machine, where `npx` runs the package's code, and the commit gate.
 
 Gives the agent the line that opens a conversation: a hello to the developer by
 name, spoken by Cadija, the agent of the README. The router's Session Start runs
-it, and it takes no argument:
+it:
 
 ```
 node .ai/kit/tooling/scripts/greet.mjs
@@ -410,6 +410,10 @@ node .ai/kit/tooling/scripts/greet.mjs
   `tmp/sdg/greeting.json`. The agent uses the language the developer writes in,
   and on bad news says only the hello.
 - The exit code is always 0: a greeting never blocks a session.
+- An agent can skip that step. In Claude Code, the
+  [greeting hook](#activate-greeting-hook) runs the script with
+  `--session-start` as a conversation opens. The agent that runs it too gets the
+  same line again.
 
 ### `scripts/context-guard-suggestion.mjs`
 
@@ -746,7 +750,8 @@ Or ask your agent: "wire the SDG ESLint rules into my eslint.config.mjs."
 
 ### Activate the commit hooks
 
-One command wires them, together with `git-guard` and `approval-guard`:
+One command wires them, together with `git-guard`, `approval-guard` and the
+greeting hook:
 
 ```
 npx spec-driven-guide hooks         # prints the plan and writes nothing
@@ -764,8 +769,8 @@ npx spec-driven-guide hooks --yes   # writes it
   settings file it cannot parse is left as it is, and the command prints the
   line to add. It wires no commit hook when `.git/hooks` already runs one, or
   when the kit sits below the root of the repository.
-- **To undo it**: delete the files it wrote, the `PreToolUse` entries and the
-  `prepare` script, and run `git config --unset core.hooksPath`.
+- **To undo it**: delete the files it wrote, the kit's `PreToolUse`
+  and `SessionStart` entries and the `prepare` script, and run `git config --unset core.hooksPath`.
 
 By hand, with husky:
 
@@ -1198,6 +1203,37 @@ Test it in a project with no task in progress. It exits 2 with the reason:
 ```
 echo '{"tool_input":{"file_path":"src/form.mjs"}}' | node .ai/kit/tooling/hooks/approval-guard.mjs
 ```
+
+### Activate greeting hook
+
+`npx spec-driven-guide hooks --yes` registers it beside the two guards. By hand,
+add this entry to `hooks.SessionStart` in `.claude/settings.json`:
+
+```json
+{
+  "matcher": "startup|clear",
+  "hooks": [
+    {
+      "type": "command",
+      "command": "node",
+      "args": [
+        "${CLAUDE_PROJECT_DIR}/.ai/kit/tooling/scripts/greet.mjs",
+        "--session-start"
+      ]
+    }
+  ]
+}
+```
+
+- It hands the agent Cadija's opening line, the question about your name while it
+  is unknown, and the language notice of a new project. Where Cadija is off, it
+  says nothing.
+- It runs when a conversation starts or is cleared, never when one is resumed.
+- It has no `onFailure`: a hook that cannot run costs the greeting, and the
+  conversation opens as usual.
+- The name is asked in one conversation only. If you close it before the first
+  reply, the agent does not ask again: tell it your name, or write `name:` under
+  `## Developer` in `session.md`.
 
 ### Activate context-guard hook
 

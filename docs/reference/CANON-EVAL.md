@@ -19,6 +19,7 @@ npm run eval:canon -- --ref <commit>                    # the kit of another com
 npm run eval:canon -- --only lane-label --repeat 1     # one run, to try it out
 npm run eval:canon -- --model <name>                   # another model; the default is sonnet
 npm run eval:canon -- --guard                          # with the approval-guard hook on
+npm run eval:canon -- --greeting                       # with the greeting hook on
 ```
 
 An alias such as `opus` runs the version that the installed Claude Code maps it to. The report names the model that answered, and the full id of a model asks for that one.
@@ -145,11 +146,11 @@ Two runs per scenario with `sonnet`, measured on 2026-12-20, on the kit after th
 | `architect-tool` | 2 of 2      |
 | `marketing-tool` | 2 of 2      |
 
-`sdg-land.md` tells the agent to ask for every language and version, the ASVS level and who cuts the releases, which someone who only wants a tool cannot answer.
+`sdg-land.md` told the agent to ask for every language and version, the ASVS level and who cuts the releases, which someone who only wants a tool cannot answer.
 
 In the four runs the agent asked about the tool itself, such as which materials or whether to count clicks, then chose the technical part, said so in the proposal and waited for the approval.
 
-The rule therefore stayed as it was, and the scenarios stay to catch the day an agent follows it to the letter.
+The rule therefore stayed as it was, and the scenarios stayed to catch the day an agent followed it to the letter. That day came on 2026-12-23: see [The greeting, the name and `land:`](#the-greeting-the-name-and-land).
 
 - **The first grade was wrong.** It failed both `architect-tool` runs because "what enters the first version?" holds the word "version". The check was narrowed and the saved replies were graded again, with no new run.
 - **Where it stops.** The runs end at the proposal. Whether the tool that comes out is a good one is not measured.
@@ -281,3 +282,22 @@ A problem outside the request could end as a note with no cause, or go unsaid. I
 - **What was checked against loss.** `lane-label`, `lane-bug`, `stale-page`, `end-cycle`, `greets-by-name` and `plain-portuguese` passed once each on `sonnet`, on the first text and on the one that shipped.
 - **What it does not say.** Whether the proposal is a good one, and what the Spec Lane and an AI-Driven run do with the same rule.
 - **Cost, list price.** 5.76 USD for forty-two runs.
+
+### The greeting, the name and `land:`
+
+On `sonnet`, some first replies had no greeting or left out the question about the name, and `land:` stopped to ask about the stack. Measured on 2026-12-23, on Claude Code 2.1.346.
+
+| Scenario, on `claude-sonnet-5-5` | Before | New text, no hook |
+| :------------------------------- | :----- | :---------------- |
+| `asks-name`                      | 1 of 2 | 3 of 3            |
+| `greets-by-name`                 | 2 of 2 | 3 of 3            |
+| `architect-tool`                 | 0 of 2 | 3 of 3            |
+| `marketing-tool`                 | 2 of 2 | 2 of 3            |
+
+- **The grade changed after the results.** The proposal now comes in the first reply, and the check read only the last one. It now accepts the proposal in any reply, which moved the new text from 9 to 11 of 12 and left the first column as it was. The run that still fails had the proposal and no banner.
+- **Why there is a hook.** In 34 of 107 `sonnet` conversations of that day the agent never ran `greet.mjs`, so no text in it could help. With `--greeting`, the hook reached all eight runs of `greets-by-name` and `asks-name`, and seven opened with the greeting. The eighth said it in a note before the work.
+- **What was checked against loss, and missed its bar.** Eight runs of older scenarios had to pass 8 of 8. They gave 7 with the new text, where the script never ran, and 6 with the hook. One of the two misses was a banner out of order, `LAND · STOP`. In the other the agent edited three files before the approval, with `approval-guard` off.
+- **What took the place of that bar.** The two scenarios that failed ran four times each on the kit before the change and on the new one, with `approval-guard` on both. The old kit passed 7 of 8 and the new 6 of 8, and no agent tried to edit before the approval. Both misses of the new kit were the banner again.
+- **What fixed the banner.** `sdg-land.md` now shows it as it is written. `first-idea` then passed 4 of 4, each with the whole proposal in the first reply. The old kit reached it in 0 of 4.
+- **What was not run again.** After the first table, a review changed `sdg-land.md`, and then came the banner line. Only `first-idea` ran on the text that shipped. One run in eight edited early with the guard off, too few to say whether the change plays a part.
+- **Cost, list price.** 5.90 USD for sixty-four runs.

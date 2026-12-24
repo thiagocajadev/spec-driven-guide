@@ -40,9 +40,13 @@ function makeProject({ contextText = CADIJA_ON, sessionText = "" } = {}) {
   return projectRoot;
 }
 
-function greet(projectRoot, { gitName = "", random = () => 0 } = {}) {
+function greet(
+  projectRoot,
+  { gitName = "", random = () => 0, isSessionStart = false } = {},
+) {
   const greetingText = composeGreeting({
     startDirectory: projectRoot,
+    isSessionStart,
     readGitName: () => gitName,
     random,
   }).join("\n");
@@ -158,6 +162,36 @@ describe("Greeting", () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("repeats to the agent what the hook of the same conversation said, once", () => {
+    const projectRoot = makeProject();
+    const hook = { isSessionStart: true };
+
+    const [hookText, agentText, nextHookText, unreadHookText] = [
+      hook,
+      {},
+      hook,
+      { ...hook, random: () => 0.99 },
+    ].map((options) => greet(projectRoot, options));
+
+    const expected = {
+      agentText: hookText,
+      hookAsksName: true,
+      nextAsksName: false,
+      isNextFresh: true,
+      isUnreadFresh: true,
+    };
+
+    const actual = {
+      agentText,
+      hookAsksName: hookText.includes(NAME_REQUEST),
+      nextAsksName: nextHookText.includes(NAME_REQUEST),
+      isNextFresh: nextHookText !== agentText,
+      isUnreadFresh: unreadHookText !== nextHookText,
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("still asks for the name when bad news cuts the line to a hello", () => {
     const projectRoot = makeProject();
 
@@ -166,6 +200,31 @@ describe("Greeting", () => {
     const expected = [true, false];
     const actual = [firstText, secondText].map((greetingText) =>
       greetingText.includes("ask the name at the end of that reply"),
+    );
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("opens with a real line when the file that holds the last one is damaged", () => {
+    const damagedIndexes = ["length", 99, -1, { toString: 1, valueOf: 1 }];
+
+    const greetingTexts = damagedIndexes.map((lastIndex) => {
+      const projectRoot = makeProject();
+      const statePath = path.join(projectRoot, STATE_FILE);
+
+      fileSystem.mkdirSync(path.dirname(statePath), { recursive: true });
+      fileSystem.writeFileSync(
+        statePath,
+        JSON.stringify({ isUnrepeated: true, lastIndex }),
+      );
+
+      const greetingText = greet(projectRoot);
+      return greetingText;
+    });
+
+    const expected = damagedIndexes.map(() => true);
+    const actual = greetingTexts.map((greetingText) =>
+      PHRASES.some(({ pt }) => greetingText.includes(pt)),
     );
 
     assert.deepEqual(actual, expected);

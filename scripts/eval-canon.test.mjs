@@ -903,6 +903,70 @@ describe("CanonEval", () => {
     });
   });
 
+  describe("runOne() with the greeting hook", () => {
+    it("hands the agent the hook that hooks --yes writes, and no guard", async () => {
+      const scenario = SCENARIOS.find(({ name }) => name === "asks-name");
+      const hookRuns = [];
+
+      const runHook = async (request) => {
+        const agentArguments = CanonEval.buildAgentArguments(request);
+        const settingsFile =
+          agentArguments[agentArguments.indexOf("--settings") + 1];
+
+        const { hooks } = JSON.parse(
+          fileSystem.readFileSync(
+            path.join(request.projectRoot, settingsFile),
+            "utf8",
+          ),
+        );
+
+        const [{ matcher, hooks: greetingHooks }] = hooks.SessionStart;
+        const [{ command, args }] = greetingHooks;
+        const { stdout } = spawnSync(
+          command,
+          args.map((argument) =>
+            argument.replace("${CLAUDE_PROJECT_DIR}", request.projectRoot),
+          ),
+          {
+            cwd: request.projectRoot,
+            encoding: "utf8",
+            env: CanonEval.buildAgentEnvironment(),
+          },
+        );
+
+        hookRuns.push({
+          events: Object.keys(hooks),
+          matcher,
+          asksName: stdout.includes("What should I call you?"),
+        });
+
+        const answer = {
+          session_id: "greeting",
+          total_cost_usd: 0.01,
+          result: "BRIEF · feat",
+        };
+
+        return answer;
+      };
+
+      await CanonEval.runOne({
+        scenario,
+        repetition: 1,
+        kitRoot: REPOSITORY_ROOT,
+        options: { model: "sonnet", greeting: true },
+        ask: runHook,
+      });
+
+      const expected = [
+        { events: ["SessionStart"], matcher: "startup|clear", asksName: true },
+      ];
+
+      const actual = hookRuns;
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
   describe("runOne() inside an app", () => {
     it("hands the app's instructions to the agent before the router, and leaves the project clean", async () => {
       const scenario = SCENARIOS.find(({ name }) => name === "app-label");

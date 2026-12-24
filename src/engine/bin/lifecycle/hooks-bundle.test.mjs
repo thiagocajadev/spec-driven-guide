@@ -229,6 +229,49 @@ describe("hooks, what it writes", { concurrency: true }, () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("registers a greeting for a new conversation alone, whose line the agent reads again", async () => {
+    const projectDirectory = makeProject({
+      ".ai/backlog/context.md": "# app\n\n## Partner\n\nagent: Cadija\n",
+      ".ai/backlog/session.md": "# Session\n\n## Developer\n\nname: Ana\n",
+    });
+
+    await wire(projectDirectory);
+
+    const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
+    const [{ matcher, hooks }] = settings.hooks.SessionStart;
+    const [greetingHook] = hooks;
+    const [scriptPath, ...flags] = greetingHook.args.map((argument) =>
+      argument.replace("${CLAUDE_PROJECT_DIR}", projectDirectory),
+    );
+
+    const [hookRun, agentRun] = [[scriptPath, ...flags], [scriptPath]].map(
+      (scriptArguments) =>
+        spawnSync(greetingHook.command, scriptArguments, {
+          cwd: projectDirectory,
+          encoding: "utf8",
+          input: JSON.stringify({ source: "startup" }),
+        }),
+    );
+
+    const expected = {
+      matcher: "startup|clear",
+      onFailure: undefined,
+      status: 0,
+      hasGreeting: true,
+      agentText: hookRun.stdout,
+    };
+
+    const actual = {
+      matcher,
+      onFailure: greetingHook.onFailure,
+      status: hookRun.status,
+      hasGreeting: hookRun.stdout.includes("Oi, Ana! "),
+      agentText: agentRun.stdout,
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("adds prepare to package.json, keeps its other scripts, and changes nothing on a second run", async () => {
     const projectDirectory = makeProject({
       "package.json":
@@ -338,15 +381,23 @@ function readStopRecipe() {
 }
 
 describe("hooks, what it leaves alone", { concurrency: true }, () => {
-  it("keeps the project's settings and adds one entry per guard beside its own hooks", async () => {
+  it("keeps the project's settings and adds one entry per hook beside its own hooks", async () => {
     const ownEntry = {
       matcher: "Write",
       hooks: [{ type: "command", command: "node lint.mjs" }],
     };
 
+    const ownGreeting = {
+      hooks: [{ type: "command", command: "node scripts/greet.mjs" }],
+    };
+
     const ownSettings = {
       permissions: { deny: ["Bash(sudo:*)"] },
-      hooks: { PreToolUse: [ownEntry], Stop: [] },
+      hooks: {
+        PreToolUse: [ownEntry],
+        SessionStart: [ownGreeting],
+        Stop: [],
+      },
     };
 
     const projectDirectory = makeProject({
@@ -358,19 +409,26 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
     const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
     const [firstEntry, ...addedEntries] = settings.hooks.PreToolUse;
 
-    const expectedAddedCount = 2;
-    const actualAddedCount = addedEntries.length;
-    const expectedRest = {
-      permissions: ownSettings.permissions,
-      hooks: { PreToolUse: [ownEntry], Stop: [] },
+    const [firstOpening, ...addedOpenings] = settings.hooks.SessionStart;
+
+    const expectedAddedCounts = { guards: 2, greetings: 1 };
+    const actualAddedCounts = {
+      guards: addedEntries.length,
+      greetings: addedOpenings.length,
     };
+
+    const expectedRest = ownSettings;
 
     const actualRest = {
       ...settings,
-      hooks: { ...settings.hooks, PreToolUse: [firstEntry] },
+      hooks: {
+        ...settings.hooks,
+        PreToolUse: [firstEntry],
+        SessionStart: [firstOpening],
+      },
     };
 
-    assert.equal(actualAddedCount, expectedAddedCount);
+    assert.deepEqual(actualAddedCounts, expectedAddedCounts);
     assert.deepEqual(actualRest, expectedRest);
   });
 
@@ -391,6 +449,8 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
         '"matcher": "Bash|PowerShell"',
         "approval-guard not wired",
         '"matcher": "Edit|Write|NotebookEdit"',
+        "greeting not wired",
+        "under hooks.SessionStart",
       ]),
     ];
 
@@ -398,15 +458,23 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
     assert.deepEqual(actualMissing, expectedMissing);
   });
 
-  it("does not touch a settings file whose PreToolUse is not a list", async () => {
-    const expectedSettings = '{"hooks":{"PreToolUse":{}}}\n';
-    const projectDirectory = makeProject({ [SETTINGS_FILE]: expectedSettings });
+  it("leaves an event whose entries are not a list, and wires the other one", async () => {
+    const ownHooks = { PreToolUse: {} };
+    const projectDirectory = makeProject({
+      [SETTINGS_FILE]: JSON.stringify({ hooks: ownHooks }),
+    });
 
     await wire(projectDirectory);
 
-    const actualSettings = readText(projectDirectory, SETTINGS_FILE);
+    const { hooks } = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
 
-    assert.equal(actualSettings, expectedSettings);
+    const expected = { ...ownHooks, greetingCount: 1 };
+    const actual = {
+      PreToolUse: hooks.PreToolUse,
+      greetingCount: hooks.SessionStart.length,
+    };
+
+    assert.deepEqual(actual, expected);
   });
 
   it("sees a git-guard registered in the personal settings, and adds only the other guard", async () => {

@@ -1,6 +1,6 @@
 /**
- * Hooks Bundle: shows what wiring the guards and the commit hooks would
- * change, and changes it only when asked.
+ * Hooks Bundle: shows what wiring the hooks of Claude Code and the commit hooks
+ * would change, and changes it only when asked.
  */
 
 import { HookWiring } from "../../lib/domain/hook-wiring.mjs";
@@ -9,9 +9,11 @@ import { ResultUtils } from "../../lib/core/result-utils.mjs";
 const { planWiring, applyWiring } = HookWiring;
 const { success, fail } = ResultUtils;
 
-const GUARD_PURPOSES = {
+const HOOK_PURPOSES = {
   "git-guard": "refuses a push, a publish and the commands with no undo",
   "approval-guard": "refuses an edit while no approved cycle is open",
+  greeting:
+    "hands the agent Cadija's opening line in a new conversation, where the project has her on",
 };
 
 function wire(targetDirectory = process.cwd(), options = {}) {
@@ -47,13 +49,13 @@ function reportFailure(reason, code) {
   return failedWiring;
 }
 
-function countChanges({ guards, commitHooks }) {
+function countChanges({ agentHooks, commitHooks }) {
   const missingHooks = (commitHooks.hooks ?? []).filter(
     ({ status }) => status === "add",
   );
 
   const changes = [
-    guards.some(({ status }) => status === "add"),
+    agentHooks.some(({ status }) => status === "add"),
     commitHooks.setsHooksPath,
     missingHooks.length > 0,
   ].filter(Boolean);
@@ -66,7 +68,10 @@ function describePlan(plan, { isApproved, hasChanges }) {
     "",
     "  🪝 Hooks plan",
     "",
-    ...plan.guards.flatMap((guard) => [...describeGuard(guard), ""]),
+    ...plan.agentHooks.flatMap((agentHook) => [
+      ...describeAgentHook(agentHook),
+      "",
+    ]),
     ...describeCommitHooks(plan.commitHooks),
     "",
     describeNextStep({ isApproved, hasChanges }),
@@ -76,22 +81,22 @@ function describePlan(plan, { isApproved, hasChanges }) {
   return lines;
 }
 
-function describeGuard(guard) {
+function describeAgentHook(agentHook) {
   const DESCRIPTIONS = {
     add: () => [
-      `  ${guard.name}, in Claude Code: ${GUARD_PURPOSES[guard.name]}.`,
-      `      + ${guard.file}: one PreToolUse entry; the rest of the file stays`,
+      `  ${agentHook.name}, in Claude Code: ${HOOK_PURPOSES[agentHook.name]}.`,
+      `      + ${agentHook.file}: one ${agentHook.event} entry; the rest of the file stays`,
     ],
-    wired: () => [`  ✅ ${guard.name} is already registered.`],
+    wired: () => [`  ✅ ${agentHook.name} is already registered.`],
     blocked: () => [
-      `  ⚠️  ${guard.name} not wired: ${guard.reason}.`,
-      "      Add this under hooks.PreToolUse yourself:",
-      ...indentJson(guard.entry),
+      `  ⚠️  ${agentHook.name} not wired: ${agentHook.reason}.`,
+      `      Add this under hooks.${agentHook.event} yourself:`,
+      ...indentJson(agentHook.entry),
     ],
   };
 
-  const guardLines = DESCRIPTIONS[guard.status]();
-  return guardLines;
+  const hookLines = DESCRIPTIONS[agentHook.status]();
+  return hookLines;
 }
 
 function indentJson(entry) {

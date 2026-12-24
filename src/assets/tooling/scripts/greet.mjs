@@ -16,6 +16,10 @@
  * introduces her, and every later one with a random line, never the last used:
  * an agent told to vary a line on its own repeats the first of the list.
  *
+ * Where `hooks --yes` wired it, Claude Code also runs it with `--session-start`
+ * as a conversation opens, for the agent that skips the step. An agent that runs
+ * it too then reads the same line again, never a second one.
+ *
  * While `language:` in `context.md` reads `[undeclared]`, as `init` writes it in
  * a new project, the agent also picks the language of the project, writes it
  * there and says so. A project with no such line stays in English.
@@ -31,6 +35,7 @@ import { TextFile } from "./text-file.mjs";
 const CONTEXT_FILE = path.join(".ai", "backlog", "context.md");
 const SESSION_FILE = path.join(".ai", "backlog", "session.md");
 const STATE_FILE = path.join("tmp", "sdg", "greeting.json");
+const SESSION_START_FLAG = "--session-start";
 const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 const PARTNER_SECTION = /^## Partner\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m;
 const DEVELOPER_SECTION = /^## Developer\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m;
@@ -143,7 +148,8 @@ function run() {
 }
 
 function printGreeting() {
-  const lines = composeGreeting();
+  const isSessionStart = process.argv.includes(SESSION_START_FLAG);
+  const lines = composeGreeting({ isSessionStart });
 
   if (lines.length > 0) {
     console.log(lines.join("\n"));
@@ -154,6 +160,7 @@ function composeGreeting({
   startDirectory = process.cwd(),
   readGitName = readGitUserName,
   random = Math.random,
+  isSessionStart = false,
 } = {}) {
   const projectRoot = findProjectRoot(path.resolve(startDirectory));
 
@@ -164,13 +171,20 @@ function composeGreeting({
 
   const state = readState(projectRoot);
   const name = resolveName(projectRoot, readGitName);
-  const phraseIndex = choosePhrase(state.lastIndex, random);
-  const shouldAskName = name === null && !state.hasAskedName;
+  const { phraseIndex, isNameDue } = chooseOpening({
+    state,
+    random,
+    isSessionStart,
+  });
+
+  const shouldAskName = name === null && isNameDue;
   const isLanguageMissing = isLanguageUndeclared(projectRoot);
 
   writeState(projectRoot, {
     lastIndex: phraseIndex,
     hasAskedName: shouldAskName || Boolean(state.hasAskedName),
+    isUnrepeated: isSessionStart,
+    isAskingName: shouldAskName,
   });
 
   const lines = formatGreeting({
@@ -284,6 +298,35 @@ function resolveName(projectRoot, readGitName) {
 function isSpokenName(text) {
   const isSpoken = text.length <= SPOKEN_NAME_LIMIT && SPOKEN_NAME.test(text);
   return isSpoken;
+}
+
+/**
+ * why: the hook and the agent can both run this in one conversation. A second
+ * line would leave two to choose from, and the second run would drop the name
+ * question, which the first one already counted as asked.
+ */
+function chooseOpening({ state, random, isSessionStart }) {
+  const isRepeat =
+    !isSessionStart &&
+    Boolean(state.isUnrepeated) &&
+    Number.isInteger(state.lastIndex) &&
+    Object.hasOwn(PHRASES, state.lastIndex);
+
+  if (isRepeat) {
+    const sameOpening = {
+      phraseIndex: state.lastIndex,
+      isNameDue: Boolean(state.isAskingName),
+    };
+
+    return sameOpening;
+  }
+
+  const freshOpening = {
+    phraseIndex: choosePhrase(state.lastIndex, random),
+    isNameDue: !state.hasAskedName,
+  };
+
+  return freshOpening;
 }
 
 function choosePhrase(lastIndex, random) {

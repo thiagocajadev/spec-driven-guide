@@ -126,7 +126,7 @@ One file per cycle, loaded when its prefix opens the cycle: `sdg-feat.md`, `sdg-
 
 ## .ai/kit/tooling/
 
-A catalog, with no hook, linter or CI file wired by default. `npx spec-driven-guide hooks --yes` wires `git-guard`, `approval-guard` and the commit hooks, and the developer activates the rest by hand, following [`tooling/README.md`](../../src/assets/tooling/README.md).
+A catalog, with no hook, linter or CI file wired by default. `npx spec-driven-guide hooks --yes` wires `git-guard`, `approval-guard`, the greeting and the commit hooks, and the developer activates the rest by hand, following [`tooling/README.md`](../../src/assets/tooling/README.md).
 
 | Directory         | What it holds                                                                                                                                                                                                                                                                   |
 | :---------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

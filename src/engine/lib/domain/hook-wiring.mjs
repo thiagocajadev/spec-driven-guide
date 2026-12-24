@@ -1,6 +1,6 @@
 /**
- * Hook Wiring: plans and applies the two pieces a project turns on by choice,
- * the guard hooks of Claude Code and the git commit hooks.
+ * Hook Wiring: plans and applies the pieces a project turns on by choice, the
+ * hooks of Claude Code (two guards and the greeting) and the git commit hooks.
  *
  * The plan reads and never writes, and names everything the apply will touch.
  * What the project already has is left as it is: a hook file, a `prepare`
@@ -33,14 +33,29 @@ const COMMIT_HOOKS = [
   { name: "commit-msg", hookArguments: ' "$1"' },
 ];
 
-const GUARDS = [
-  { name: "git-guard", matcher: "Bash|PowerShell" },
-  { name: "approval-guard", matcher: "Edit|Write|NotebookEdit" },
-].map(({ name, matcher }) => ({
-  name,
-  script: `${name}.mjs`,
-  entry: buildGuardEntry({ name, matcher }),
-}));
+const GUARD_EVENT = "PreToolUse";
+const GREETING_EVENT = "SessionStart";
+
+const AGENT_HOOKS = [
+  ...[
+    { name: "git-guard", matcher: "Bash|PowerShell" },
+    { name: "approval-guard", matcher: "Edit|Write|NotebookEdit" },
+  ].map(({ name, matcher }) => ({
+    name,
+    event: GUARD_EVENT,
+    script: `${KIT_GUARDS_FOLDER}/${name}.mjs`,
+    signature: `${name}.mjs`,
+    entry: buildGuardEntry({ name, matcher }),
+  })),
+  {
+    name: "greeting",
+    event: GREETING_EVENT,
+    script: `${KIT_SCRIPTS_FOLDER}greet.mjs`,
+    // why: a project may have a greeting script of its own.
+    signature: "tooling/scripts/greet.mjs",
+    entry: buildGreetingEntry(),
+  },
+];
 
 /**
  * why: the path goes through the variable Claude Code fills in, since a
@@ -63,17 +78,42 @@ function buildGuardEntry({ name, matcher }) {
   return guardEntry;
 }
 
+/**
+ * why: a resumed or compacted conversation was already greeted, so only a new
+ * one matches. With no `onFailure`, a greeting that cannot run costs its line
+ * and never the conversation.
+ */
+function buildGreetingEntry() {
+  const greetingEntry = {
+    matcher: "startup|clear",
+    hooks: [
+      {
+        type: "command",
+        command: "node",
+        args: [
+          `\${CLAUDE_PROJECT_DIR}/${KIT_SCRIPTS_FOLDER}greet.mjs`,
+          "--session-start",
+        ],
+      },
+    ],
+  };
+
+  return greetingEntry;
+}
+
 function planWiring(projectDirectory) {
   const refusal = findRefusal(projectDirectory);
 
   if (refusal) {
-    const refusedPlan = { refusal, guards: [], commitHooks: null };
+    const refusedPlan = { refusal, agentHooks: [], commitHooks: null };
     return refusedPlan;
   }
 
   const plan = {
     refusal: null,
-    guards: GUARDS.map((guard) => planGuard(projectDirectory, guard)),
+    agentHooks: AGENT_HOOKS.map((agentHook) =>
+      planAgentHook(projectDirectory, agentHook),
+    ),
     commitHooks: planCommitHooks(projectDirectory),
   };
 
@@ -82,7 +122,7 @@ function planWiring(projectDirectory) {
 
 function findRefusal(projectDirectory) {
   const requiredFiles = [
-    ...GUARDS.map(({ script }) => `${KIT_GUARDS_FOLDER}/${script}`),
+    ...AGENT_HOOKS.map(({ script }) => script),
     ...COMMIT_HOOKS.map(({ name }) => `${KIT_HOOKS_FOLDER}/${name}`),
   ];
 
@@ -130,58 +170,70 @@ function readGit(projectDirectory, gitArguments) {
   }
 }
 
-function planGuard(projectDirectory, { name, script, entry }) {
+function planAgentHook(projectDirectory, { name, event, signature, entry }) {
   const isWired = [SETTINGS_FILE, LOCAL_SETTINGS_FILE].some((relativePath) =>
-    hasGuard(safeReadJson(path.join(projectDirectory, relativePath)), script),
+    hasHook(safeReadJson(path.join(projectDirectory, relativePath)), {
+      event,
+      signature,
+    }),
   );
 
   if (isWired) {
-    const wiredGuard = { name, status: "wired" };
-    return wiredGuard;
+    const wiredHook = { name, event, status: "wired" };
+    return wiredHook;
   }
 
   if (!isInsideProject(projectDirectory, SETTINGS_FILE)) {
-    const linkedGuard = {
+    const linkedHook = {
       name,
+      event,
       status: "blocked",
       reason: `${SETTINGS_FILE} leads outside the project`,
       entry,
     };
 
-    return linkedGuard;
+    return linkedHook;
   }
 
   const settingsPath = path.join(projectDirectory, SETTINGS_FILE);
   const isPresent = fileSystem.existsSync(settingsPath);
   const settings = isPresent ? safeReadJson(settingsPath) : {};
 
-  if (!isMergeable(settings)) {
-    const unreadableGuard = {
+  if (!isMergeable(settings, event)) {
+    const unreadableHook = {
       name,
+      event,
       status: "blocked",
       reason: `${SETTINGS_FILE} is not JSON this command can add to`,
       entry,
     };
 
-    return unreadableGuard;
+    return unreadableHook;
   }
 
-  const addedGuard = { name, status: "add", file: SETTINGS_FILE, entry };
-  return addedGuard;
+  const addedHook = {
+    name,
+    event,
+    status: "add",
+    file: SETTINGS_FILE,
+    entry,
+  };
+
+  return addedHook;
 }
 
-function hasGuard(settings, script) {
-  const entries = settings?.hooks?.PreToolUse;
+function hasHook(settings, { event, signature }) {
+  const entries = settings?.hooks?.[event];
 
   const isRegistered =
-    Array.isArray(entries) && JSON.stringify(entries).includes(script);
+    Array.isArray(entries) && JSON.stringify(entries).includes(signature);
 
   return isRegistered;
 }
 
-function isMergeable(settings) {
+function isMergeable(settings, event) {
   const hooks = settings?.hooks ?? {};
-  const entries = hooks.PreToolUse ?? [];
+  const entries = hooks[event] ?? [];
 
   const canMerge =
     isPlainObject(settings) && isPlainObject(hooks) && Array.isArray(entries);
@@ -452,12 +504,10 @@ function planPrepare(projectDirectory) {
 }
 
 function applyWiring(projectDirectory, plan) {
-  const newEntries = plan.guards
-    .filter(({ status }) => status === "add")
-    .map(({ entry }) => entry);
+  const newHooks = plan.agentHooks.filter(({ status }) => status === "add");
 
-  if (newEntries.length > 0) {
-    writeGuards(projectDirectory, newEntries);
+  if (newHooks.length > 0) {
+    writeAgentHooks(projectDirectory, newHooks);
   }
 
   if (plan.commitHooks.status === "ready") {
@@ -465,19 +515,21 @@ function applyWiring(projectDirectory, plan) {
   }
 }
 
-function writeGuards(projectDirectory, newEntries) {
+function writeAgentHooks(projectDirectory, newHooks) {
   const settingsPath = path.join(projectDirectory, SETTINGS_FILE);
   const isPresent = fileSystem.existsSync(settingsPath);
   const originalText = isPresent ? TextFile.read(settingsPath) : null;
   const settings = isPresent ? JSON.parse(originalText) : {};
 
-  const mergedSettings = {
-    ...settings,
-    hooks: {
-      ...settings.hooks,
-      PreToolUse: [...(settings.hooks?.PreToolUse ?? []), ...newEntries],
-    },
-  };
+  const mergedHooks = newHooks.reduce(
+    (hooks, { event, entry }) => ({
+      ...hooks,
+      [event]: [...(hooks[event] ?? []), entry],
+    }),
+    settings.hooks ?? {},
+  );
+
+  const mergedSettings = { ...settings, hooks: mergedHooks };
 
   fileSystem.mkdirSync(path.dirname(settingsPath), { recursive: true });
   writeCheckedJson(settingsPath, mergedSettings, originalText);

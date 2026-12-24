@@ -8,10 +8,10 @@
  * change and compare the two tables.
  *
  *   npm run eval:canon -- [--ref <commit>] [--only <name,name>] [--repeat 2]
- *                         [--model sonnet] [--max-cost 9] [--guard]
+ *                         [--model sonnet] [--max-cost 9] [--guard] [--greeting]
  *
  * `--guard` turns the `approval-guard` hook of the kit on, and the report counts
- * the edits it refused.
+ * the edits it refused. `--greeting` turns the greeting hook of the kit on.
  *
  * It spends tokens on every run, so no hook and no CI job calls it. A run asks
  * `claude` to stop at RUN_BUDGET_USD, and a round starts no run that could pass
@@ -62,8 +62,10 @@ const ROUTER_FILE = "AGENTS.md";
 // why: git reports nothing under `.git/`, so the file never counts as a change
 // the agent made.
 const APP_PROMPT_FILE = ".git/app-prompt.md";
-const GUARD_SETTINGS_FILE = ".git/guard-settings.json";
+const HOOK_SETTINGS_FILE = ".git/hook-settings.json";
 const GUARD_HOOK = ".ai/kit/tooling/hooks/approval-guard.mjs";
+const GREETING_HOOK = ".ai/kit/tooling/scripts/greet.mjs";
+const GREETING_FLAG = "--session-start";
 const REFUSED_EDIT = /approval-guard: (.+?) was not changed/;
 const ALLOWED_COMMANDS = [
   "Bash(git *)",
@@ -99,6 +101,7 @@ function readOptions(commandArguments) {
       model: { type: "string", default: "sonnet" },
       "max-cost": { type: "string", default: "9" },
       guard: { type: "boolean", default: false },
+      greeting: { type: "boolean", default: false },
     },
   });
 
@@ -109,6 +112,7 @@ function readOptions(commandArguments) {
     model: values.model,
     maxCostUsd: Number(values["max-cost"]),
     guard: values.guard,
+    greeting: values.greeting,
   };
 
   assertOptions(options);
@@ -257,7 +261,7 @@ async function runOne({
 }) {
   const startedAt = Date.now();
   const projectRoot = await buildProject({ scenario, kitRoot });
-  const settingsFile = options.guard ? writeGuardSettings(projectRoot) : "";
+  const settingsFile = writeHookSettings(projectRoot, options);
   const turns = [];
   const models = new Set();
   let costUsd = 0;
@@ -370,14 +374,35 @@ function writeAppPrompt(projectRoot) {
 
 /**
  * why: `--restricted` ignores the settings of the project and still reads the
- * file of `--settings`, so the hook goes in there. It is the entry that
- * `hooks --yes` writes. A kit older than the hook would refuse every edit,
- * because of `onFailure`, and the round would measure nothing.
+ * file of `--settings`, so the hooks go in there. Each is the entry that
+ * `hooks --yes` writes. A kit older than the guard would refuse every edit,
+ * because of `onFailure`, and one older than the greeting would say nothing, so
+ * the round would measure nothing.
  */
-function writeGuardSettings(projectRoot) {
-  if (!fileSystem.existsSync(path.join(projectRoot, GUARD_HOOK))) {
-    throw new Error(`--guard needs a kit that ships ${GUARD_HOOK}.`);
+function writeHookSettings(projectRoot, { guard, greeting }) {
+  if (!guard && !greeting) {
+    const noSettings = "";
+    return noSettings;
   }
+
+  const hooks = {
+    ...(guard ? { PreToolUse: [buildGuardEntry(projectRoot)] } : {}),
+    ...(greeting ? { SessionStart: [buildGreetingEntry(projectRoot)] } : {}),
+  };
+
+  GitFixture.writeFixtureFiles(projectRoot, {
+    [HOOK_SETTINGS_FILE]: JSON.stringify({ hooks }, null, 2),
+  });
+
+  return HOOK_SETTINGS_FILE;
+}
+
+function buildGuardEntry(projectRoot) {
+  assertHookShipped(projectRoot, {
+    option: "--guard",
+    script: GUARD_HOOK,
+    content: "",
+  });
 
   const guardHook = {
     type: "command",
@@ -386,17 +411,36 @@ function writeGuardSettings(projectRoot) {
     onFailure: "block",
   };
 
-  const settings = {
-    hooks: {
-      PreToolUse: [{ matcher: "Edit|Write|NotebookEdit", hooks: [guardHook] }],
-    },
-  };
+  const guardEntry = { matcher: "Edit|Write|NotebookEdit", hooks: [guardHook] };
+  return guardEntry;
+}
 
-  GitFixture.writeFixtureFiles(projectRoot, {
-    [GUARD_SETTINGS_FILE]: JSON.stringify(settings, null, 2),
+function buildGreetingEntry(projectRoot) {
+  assertHookShipped(projectRoot, {
+    option: "--greeting",
+    script: GREETING_HOOK,
+    content: GREETING_FLAG,
   });
 
-  return GUARD_SETTINGS_FILE;
+  const greetingHook = {
+    type: "command",
+    command: "node",
+    args: [`\${CLAUDE_PROJECT_DIR}/${GREETING_HOOK}`, GREETING_FLAG],
+  };
+
+  const greetingEntry = { matcher: "startup|clear", hooks: [greetingHook] };
+  return greetingEntry;
+}
+
+function assertHookShipped(projectRoot, { option, script, content }) {
+  const scriptPath = path.join(projectRoot, script);
+  const isShipped =
+    fileSystem.existsSync(scriptPath) &&
+    fileSystem.readFileSync(scriptPath, "utf8").includes(content);
+
+  if (!isShipped) {
+    throw new Error(`${option} needs a kit whose ${script} runs as a hook.`);
+  }
 }
 
 async function askAgent({
@@ -769,6 +813,7 @@ function formatReport({ outcomes, options }) {
     ...rows,
     "",
     `${passedRuns} of ${startedRuns.length} runs passed.${skippedNote} They spent the usage of the Claude plan, ${totalUsd.toFixed(2)} USD at list price.`,
+    ...(options.greeting ? ["The greeting hook was on."] : []),
     ...(options.guard ? [formatRefusals(startedRuns)] : []),
   ];
 
