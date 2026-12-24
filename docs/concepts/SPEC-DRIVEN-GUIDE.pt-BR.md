@@ -124,7 +124,7 @@ O END só roda com `end:` ou com um sinal verde explícito.
 
 Para deixar a release com o CI no GitHub, peça à agente para ligar o versionamento `derived`. Ela copia o workflow de release e grava `release: derived`, e você permite que o GitHub Actions abra pull requests, nas configurações do repositório.
 
-[A receita do `derived`](../../src/assets/tooling/README.md#activate-derived-versioning-github-actions)
+[A receita do `derived`](../../src/assets/tooling/recipes/derived-versioning.md#activate-derived-versioning-github-actions)
 
 As mudanças que quebram compatibilidade esperam no backlog, para que os usuários migrem uma vez por várias delas.
 
@@ -274,7 +274,7 @@ O `init` não liga o `git-guard`, o `approval-guard`, os hooks de commit, o `che
 
 O `approval-guard` evita um deslize, não uma intenção. É a própria agente que registra a sua aprovação, então ela poderia registrar uma que você não deu, e um comando de terminal ainda consegue gravar um arquivo.
 
-A receita do resto está em [`tooling/README.md`](../../src/assets/tooling/README.md), instalado como `.ai/kit/tooling/README.md`.
+As receitas do resto estão listadas em [`tooling/README.md`](../../src/assets/tooling/README.md), instalado como `.ai/kit/tooling/README.md`.
 
 **Evidência**: uma afirmação sobre o repositório vem de um arquivo lido nesta sessão e traz o `file:line` dele, ou vai marcada como não verificada. "Não conferi" é uma resposta válida.
 

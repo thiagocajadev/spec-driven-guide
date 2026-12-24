@@ -175,6 +175,10 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: `land:` re-measured by the greeting-and-land run (2026-12-23), with the
  * developer's approval by name. One reply takes it to the proposal, and the
  * agent chooses what the developer left open: 62290.
+ *
+ * why: `land:` re-measured by the smaller-recipes run (2026-12-24), with the
+ * developer's approval by name. The rules name the file of the recipe, a
+ * longer path that saves reading 82 KB: 62309, rounded up to the next ten.
  */
 const AUDIT_LOAD_BUDGET_BYTES = 27220;
 const DOCS_LOAD_BUDGET_BYTES = 53440;
@@ -182,7 +186,7 @@ const END_LOAD_BUDGET_BYTES = 34880;
 const FAST_LANE_LOAD_BUDGET_BYTES = 10410;
 const FEAT_LOAD_BUDGET_BYTES = 26290;
 const FIX_LOAD_BUDGET_BYTES = 26690;
-const LAND_LOAD_BUDGET_BYTES = 62290;
+const LAND_LOAD_BUDGET_BYTES = 62310;
 const UPDATE_LOAD_BUDGET_BYTES = 9530;
 
 const CYCLE_LOAD_BUDGETS = {

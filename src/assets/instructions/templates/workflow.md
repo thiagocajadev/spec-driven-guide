@@ -134,7 +134,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 | **Commit gate**              | A commit the developer never approved, or a push nobody reviewed                      | `git-guard` hook and an `ask` permission, if set                    |
 | **Evidence**                 | A claim about this codebase asserted from memory                                      | advisory; `check-citations` checks that a cited `file:line` exists  |
 
-**Advisory or enforced.** An advisory gate is text the model reads and follows; an enforced one is a check outside the model that refuses. The text stays either way, as the reason the check exists. A gate that has to hold every time, on every harness that supports it, gets its hook: `tooling/README.md` carries the `git-guard` recipe for the commit gate.
+**Advisory or enforced.** An advisory gate is text the model reads and follows; an enforced one is a check outside the model that refuses. The text stays either way, as the reason the check exists. A gate that has to hold every time, on every harness that supports it, gets its hook: `tooling/recipes/git-guard.md` carries the recipe for the commit gate.
 
 **Unattended runs.** A run with no developer between turns (a `/goal`, a loop, a scheduled agent) starts only with four things written down: a done condition a command can verify, the scope it may touch, a cap on turns or spend, and who signs off the result. The harness enforces them (`/goal`, a Stop hook that runs the done check, the permission mode); the protocol does not reimplement them.
 

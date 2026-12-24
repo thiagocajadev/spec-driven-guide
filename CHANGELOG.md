@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Each tooling recipe has a file of its own.** An agent that needed one recipe could read all of them, 82 KB in one README. `.ai/kit/tooling/README.md` is now a short index, and each recipe is a file under `recipes/`, the largest with 13 KB. The rules of the kit point straight at the one they mean.
+
 ### Fixed
 
 - **One command installs the plugin, from Claude's own directory.** The READMEs still told you to add a marketplace first, although the plugin has been in the directory since 2026-12-21. They now give `claude plugin install spec-driven-guide@anthropic-plugin-directory`, and say where to find it in Cowork and the Claude apps.

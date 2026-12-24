@@ -155,8 +155,12 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: raised from 41190 by the next-fix run (2026-12-23), with the
  * developer's approval by name. Every close proposes one next step: 41959,
  * rounded to the next ten.
+ *
+ * why: raised from 41960 by the smaller-recipes run (2026-12-24), with the
+ * developer's approval by name. `code-style.md` names the file of the ESLint
+ * recipe: 41966, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 41960;
+const PHASE_CODE_BUDGET_BYTES = 41970;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

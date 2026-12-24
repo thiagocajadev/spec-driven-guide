@@ -18,7 +18,7 @@
  * why: a credential that reaches a commit stays in the history after it is
  * removed, and an agent writes configuration as readily as code. GitHub push
  * protection is the server half; Gitleaks is the fuller local scanner
- * (tooling/README.md). This one needs nothing installed, so it can ship wired.
+ * (tooling/recipes/commit-hooks.md). This one needs nothing installed, so it can ship wired.
  */
 
 import fileSystem from "node:fs";

@@ -124,7 +124,7 @@ END runs only on `end:` or an explicit go-ahead.
 
 To leave the release to CI on GitHub, ask the agent to wire `derived` versioning. It copies the release workflow and sets `release: derived`, and you let GitHub Actions open pull requests in the repository settings.
 
-[The recipe for `derived`](../../src/assets/tooling/README.md#activate-derived-versioning-github-actions)
+[The recipe for `derived`](../../src/assets/tooling/recipes/derived-versioning.md#activate-derived-versioning-github-actions)
 
 Breaking changes wait in the backlog, so users migrate once for several.
 
@@ -274,7 +274,7 @@ Most guardrails are advisory, text the model reads and follows. The rest have a 
 
 `approval-guard` stops a slip, not an intent. The agent itself records your approval, so it could record one you never gave, and a shell command can still write a file.
 
-The recipe for the rest is in [`tooling/README.md`](../../src/assets/tooling/README.md), installed as `.ai/kit/tooling/README.md`.
+The recipes for the rest are listed in [`tooling/README.md`](../../src/assets/tooling/README.md), installed as `.ai/kit/tooling/README.md`.
 
 **Evidence**: a statement about the repository comes from a file read this session and carries its `file:line`, or it ships marked unverified. "I did not check" is a valid answer.
 

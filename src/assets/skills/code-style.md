@@ -142,6 +142,6 @@ Climb it in order and stop at the first rung that answers:
 | `padding-line-between-statements`       | Blank line before/after top-level function declarations                                                                                                  |
 | `prettier`                              | Formatting, indentation, quotes, semicolons, dot-chain wrapping (width from `.prettierrc`)                                                               |
 
-Activation recipe: `.ai/kit/tooling/eslint-config/snippet.mjs` + `.ai/kit/tooling/README.md`.
+Activation recipe: `.ai/kit/tooling/eslint-config/snippet.mjs` + `.ai/kit/tooling/recipes/eslint.md`.
 
 </ruleset>

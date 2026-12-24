@@ -41,7 +41,8 @@ const CODE_STYLE = "skills/code-style.md";
 const NARRATIVE_HEURISTICS =
   "../engine/config/heuristics/narrative-heuristics.mjs";
 const LITE_PRINCIPLES = "instructions/flavors/lite/principles.md";
-const TOOLING_README = "tooling/README.md";
+const ESLINT_RECIPE = "tooling/recipes/eslint.md";
+const GIT_GUARD_RECIPE = "tooling/recipes/git-guard.md";
 const SDG_UPDATE = "instructions/commands/sdg-update.md";
 const CONTEXT_TEMPLATE = "instructions/templates/backlog/context.md";
 const README = "../../README.md";
@@ -490,14 +491,14 @@ const CANON_COPIES = [
     rule: "the ESLint rules the snippet configures and its two tables",
     sameNames: [
       [
-        [TOOLING_README, (text) => readTableNames(text, TOOLING_LINTER_TABLE)],
+        [ESLINT_RECIPE, (text) => readTableNames(text, TOOLING_LINTER_TABLE)],
         [ESLINT_SNIPPET, readConfiguredRules],
       ],
     ],
     includesNames: [
       [
         [CODE_STYLE, (text) => readTableNames(text, CODE_STYLE_LINTER_TABLE)],
-        [TOOLING_README, (text) => readTableNames(text, TOOLING_LINTER_TABLE)],
+        [ESLINT_RECIPE, (text) => readTableNames(text, TOOLING_LINTER_TABLE)],
       ],
     ],
     plant: [ESLINT_SNIPPET, "'local/no-inline-assert': 'error',", ""],
@@ -615,7 +616,7 @@ const CANON_COPIES = [
         AI_DRIVEN,
         "The distinct `Scope-Map` values the run's commits carry, and any run commit that carries none.",
       ],
-      [TOOLING_README, "adds the `Scope-Map` trailer to each run commit"],
+      [GIT_GUARD_RECIPE, "adds the `Scope-Map` trailer to each run commit"],
     ],
     plant: [AI_DRIVEN, ", and any run commit that carries none", ""],
   },
@@ -1134,9 +1135,9 @@ function resolveKitSources(kitPath) {
 }
 
 /**
- * why: the ESLint table had drifted to five rows in `tooling/README.md` while
+ * why: the ESLint table had drifted to five rows in the tooling README while
  * the snippet configured nine rules. The snippet is the one that runs, so
- * the README lists exactly what it configures (plus the formatter, which is
+ * the recipe lists exactly what it configures (plus the formatter, which is
  * a plugin, not a rule), and `code-style.md` names a subset of it.
  */
 function findNameSetGaps(claims, read, isExact) {

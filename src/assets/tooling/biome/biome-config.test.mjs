@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const configPath = path.join(currentDirectory, "biome.json");
-const readmePath = path.join(currentDirectory, "..", "README.md");
+const recipePath = path.join(currentDirectory, "..", "recipes", "biome.md");
 
 function loadConfig() {
   const rawConfig = fileSystem.readFileSync(configPath, "utf8");
@@ -14,9 +14,9 @@ function loadConfig() {
   return parsedConfig;
 }
 
-function loadReadme() {
-  const readmeContent = fileSystem.readFileSync(readmePath, "utf8");
-  return readmeContent;
+function loadRecipe() {
+  const recipeContent = fileSystem.readFileSync(recipePath, "utf8");
+  return recipeContent;
 }
 
 describe("BiomeConfig", () => {
@@ -77,12 +77,12 @@ describe("BiomeConfig", () => {
   });
 });
 
-describe("BiomeReadme", () => {
+describe("BiomeRecipe", () => {
   it("never claims Biome covers visual density", () => {
-    const readmeContent = loadReadme();
+    const recipeContent = loadRecipe();
 
-    const biomeSection = readmeContent.slice(
-      readmeContent.indexOf("### Activate Biome"),
+    const biomeSection = recipeContent.slice(
+      recipeContent.indexOf("## Activate Biome"),
     );
 
     const actualHasFalseClaim =
@@ -94,7 +94,7 @@ describe("BiomeReadme", () => {
   });
 
   it("tells the reader which SDG rules Biome leaves uncovered", () => {
-    const readmeContent = loadReadme();
+    const recipeContent = loadRecipe();
 
     const uncoveredRuleNames = [
       "local/semantic-spacing",
@@ -104,7 +104,7 @@ describe("BiomeReadme", () => {
     ];
 
     const actualMissing = uncoveredRuleNames.filter(
-      (ruleName) => !readmeContent.includes(ruleName),
+      (ruleName) => !recipeContent.includes(ruleName),
     );
 
     const expectedMissing = [];

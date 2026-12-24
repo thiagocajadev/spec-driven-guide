@@ -130,7 +130,7 @@ If a role has no entries, keep the header with `_(none)_` placeholder, because d
 Write `release` in `context.md` from who cuts the releases, as the developer said it or the repository shows it:
 
 - **Single maintainer** → `manual`. Record the command that bumps the version as `bump` in `context.md`. The bump runs locally when the maintainer asks for a release, the release commit carries the version, and `CHANGELOG.md` is maintained by hand under `## [Unreleased]`. Nothing to configure and no CI minutes spent.
-- **Team** → `derived`. Offer to wire `.ai/kit/tooling/github-actions/`, following the recipe in `.ai/kit/tooling/README.md`. From then on the agent writes neither the version nor the changelog, because the commits already carry both.
+- **Team** → `derived`. Offer to wire `.ai/kit/tooling/github-actions/`, following the recipe in `.ai/kit/tooling/recipes/derived-versioning.md`. From then on the agent writes neither the version nor the changelog, because the commits already carry both.
 
 Both modes compute the same bump from the same commit types, and they differ only in where that happens. `versioning.md`, `VersionControl`, holds the table.
 

@@ -12,7 +12,9 @@ const SCRIPT_PATH = fileURLToPath(
   new URL("./check-secrets.mjs", import.meta.url),
 );
 
-const TOOLING_README = fileURLToPath(new URL("../README.md", import.meta.url));
+const COMMIT_HOOKS_RECIPE = fileURLToPath(
+  new URL("../recipes/commit-hooks.md", import.meta.url),
+);
 
 // why: built by concatenation, so no literal credential shape sits in this
 // repository for a scanner, this one included, to find.
@@ -303,10 +305,10 @@ describe("check-secrets, in a repository", () => {
 
 describe("check-secrets, the recipe", () => {
   it("names the local scan, Gitleaks and GitHub push protection", () => {
-    const readmeText = fileSystem.readFileSync(TOOLING_README, "utf8");
+    const recipeText = fileSystem.readFileSync(COMMIT_HOOKS_RECIPE, "utf8");
     const expectedNames = ["check-secrets.mjs", "Gitleaks", "push protection"];
     const actualNames = expectedNames.filter((name) =>
-      readmeText.includes(name),
+      recipeText.includes(name),
     );
 
     assert.deepEqual(actualNames, expectedNames);

@@ -63,7 +63,7 @@ describe("context-guard-suggestion.suggest", () => {
     const expectedMentions = [true];
     const actualMentions = suggestionLines.map(
       (line) =>
-        line.includes(".ai/kit/tooling/README.md") &&
+        line.includes(".ai/kit/tooling/recipes/context-guard.md") &&
         line.includes("context-guard: declined"),
     );
 

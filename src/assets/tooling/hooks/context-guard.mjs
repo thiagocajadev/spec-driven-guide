@@ -16,7 +16,7 @@
  * `SDG_CONTEXT_LIMIT`. It never blocks: a payload, a transcript or a state
  * file it cannot read means no warning.
  *
- * Inert by default. The recipe is in `tooling/README.md`, Activate
+ * Inert by default. The recipe is in `tooling/recipes/context-guard.md`, Activate
  * context-guard hook.
  */
 

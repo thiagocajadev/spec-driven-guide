@@ -14,6 +14,11 @@ const FLAVORS_DIRECTORY = path.resolve(
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 
+const RECIPES_SOURCE = path.resolve(
+  currentDirectory,
+  "../../../assets/tooling/recipes",
+);
+
 const {
   buildMasterInstructions,
   writeAgentConfig,
@@ -78,6 +83,15 @@ const FOREIGN_CLAUDE = ["# Team Claude Notes", "", "Hand-maintained.", ""].join(
 );
 
 const IMPORTING_CLAUDE = ["@AGENTS.md", "", "## Claude Code", ""].join("\n");
+
+function listRecipePaths() {
+  const recipePaths = fileSystem
+    .readdirSync(RECIPES_SOURCE)
+    .filter((fileName) => fileName.endsWith(".md"))
+    .map((fileName) => path.join(".ai", "kit", "tooling", "recipes", fileName));
+
+  return recipePaths;
+}
 
 function makeTempDir() {
   return fileSystem.mkdtempSync(path.join(os.tmpdir(), "sdg-test-"));
@@ -1336,6 +1350,7 @@ describe("InstructionAssembler", () => {
         path.join(".ai", "kit", "tooling", "husky", "pre-commit"),
         path.join(".ai", "kit", "tooling", "husky", "commit-msg"),
         path.join(".ai", "kit", "tooling", "README.md"),
+        ...listRecipePaths(),
       ];
 
       try {

@@ -15,7 +15,7 @@ The default on every harness:
 - **Planning mindset** during SPEC/PLAN (MODE: PLANNING, stop for approval). Focus on analysis/constraints.
 - **Fast mindset** during CODE/TEST (MODE: FAST, no strategic detours). Execute the contract only.
 - Mode annotations = behavioral discipline markers, not execution boundaries. Do not deviate from approved PLAN during CODE.
-- **Commit gate**: no `git commit` until the developer approves that specific message. The one exception is `workflow.md`, Phase END: the local commits of an active AI-Driven run, which its approved package signs off. A commit is where the work leaves the agent's hands; the `git-guard` recipe in `tooling/README.md` holds pushes, and its `ask` permission holds commits, where the harness runs them.
+- **Commit gate**: no `git commit` until the developer approves that specific message. The one exception is `workflow.md`, Phase END: the local commits of an active AI-Driven run, which its approved package signs off. A commit is where the work leaves the agent's hands; the `git-guard` recipe in `tooling/recipes/git-guard.md` holds pushes, and its `ask` permission holds commits, where the harness runs them.
 
 ## Extension: Multi-Agent Mode (Native Orchestration)
 

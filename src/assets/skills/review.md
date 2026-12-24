@@ -66,7 +66,7 @@ The agent that wrote the code reads its own intent into the diff. A fresh contex
 - **A turn cap**, where the harness has one.
 - **Never a fork.** A fork inherits the conversation, which is exactly the reading the review exists to avoid.
 
-On a harness with subagents, a reviewer agent defined once carries these limits on every review instead of relying on the author to restate them. `tooling/agents/` holds one per harness, inert until copied; `tooling/README.md` has the recipe.
+On a harness with subagents, a reviewer agent defined once carries these limits on every review instead of relying on the author to restate them. `tooling/agents/` holds one per harness, inert until copied; `tooling/recipes/reviewer-agent.md` has the recipe.
 
 </rule>
 

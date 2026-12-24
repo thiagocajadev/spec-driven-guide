@@ -9,7 +9,7 @@ It is a dated record: the counts below describe that run, not the repository tod
 | Concept        | What it is                                                                                                                                                  |
 | :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Canon**      | The files every other copy of a rule answers to: `src/assets/instructions/**`, `src/assets/skills/**`, and the router `instruction-assembler.mjs` assembles |
-| **Copy**       | A rule, number, list or step restated outside its canon: the READMEs, `docs/`, `tooling/README.md`, another canon file                                      |
+| **Copy**       | A rule, number, list or step restated outside its canon: the READMEs, `docs/`, `tooling/README.md` and its recipes, another canon file                      |
 | **Round**      | One run of the four briefs below, in parallel, each in a fresh context                                                                                      |
 | **Verified**   | A finding the person running the round read on both sides, the copy and its canon, before counting it                                                       |
 | **Regression** | A defect a round finds that an earlier fix of the same run introduced                                                                                       |
@@ -56,9 +56,9 @@ For each finding, report the copy's `file:line`, the canon's `file:line`, a quot
 
 ### Brief D (docs), model sonnet
 
-The canon is the same set as Brief R, plus `src/assets/tooling/README.md`. CLI behavior lives in `src/engine/bin/**` and `src/engine/lib/infra/cli-parser.mjs`.
+The canon is the same set as Brief R, plus `src/assets/tooling/README.md` and `src/assets/tooling/recipes/`. CLI behavior lives in `src/engine/bin/**` and `src/engine/lib/infra/cli-parser.mjs`.
 
-Scope: every file under `docs/` except `CHANGELOG-archive.md` and the images, plus `src/assets/tooling/README.md`.
+Scope: every file under `docs/` except `CHANGELOG-archive.md` and the images, plus `src/assets/tooling/README.md` and `src/assets/tooling/recipes/`.
 
 Find five things:
 

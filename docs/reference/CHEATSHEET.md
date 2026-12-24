@@ -178,7 +178,7 @@ At every session start the agent runs `node .ai/kit/tooling/scripts/check-update
 
 The agent saves where it stopped in `session.md` and asks you to open a new conversation, which continues from there.
 
-In Claude Code, it offers a hook that warns in time, `context-guard`. Say no, and it does not ask you again. `SDG_CONTEXT_LIMIT` changes the limit, in tokens. [The recipe](../../src/assets/tooling/README.md#activate-context-guard-hook)
+In Claude Code, it offers a hook that warns in time, `context-guard`. Say no, and it does not ask you again. `SDG_CONTEXT_LIMIT` changes the limit, in tokens. [The recipe](../../src/assets/tooling/recipes/context-guard.md#activate-context-guard-hook)
 
 </details>
 
@@ -201,7 +201,7 @@ To turn them off, delete the kit's `PreToolUse` and `SessionStart` entries from 
 
 If the command created `.githooks/`, also run `git config --unset core.hooksPath`. With husky or a hooks folder of your own, leave that setting.
 
-[Every refusal](../../src/assets/tooling/README.md#hooksgit-guardmjs), and [how the wiring works](../../src/assets/tooling/README.md#activate-the-commit-hooks)
+[Every refusal](../../src/assets/tooling/recipes/git-guard.md#hooksgit-guardmjs), and [how the wiring works](../../src/assets/tooling/recipes/commit-hooks.md#activate-the-commit-hooks)
 
 </details>
 

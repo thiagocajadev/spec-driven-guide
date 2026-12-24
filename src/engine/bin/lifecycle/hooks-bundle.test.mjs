@@ -14,7 +14,10 @@ const { FIXTURE_GIT_ENVIRONMENT, makeTemplate, copyTemplate, runFixtureGit } =
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI_ENTRY = path.join(HERE, "..", "index.mjs");
-const TOOLING_README = path.join(HERE, "../../../assets/tooling/README.md");
+const GIT_GUARD_RECIPE = path.join(
+  HERE,
+  "../../../assets/tooling/recipes/git-guard.md",
+);
 const JSON_BLOCK = /```json\r?\n([\s\S]*?)```/g;
 const SETTINGS_FILE = ".claude/settings.json";
 const PREPARE_COMMAND = "git config core.hooksPath .githooks || exit 0";
@@ -365,7 +368,7 @@ describe("hooks, what it writes", { concurrency: true }, () => {
   });
 });
 
-describe("the Stop recipe of the tooling README", () => {
+describe("the Stop recipe of git-guard", () => {
   it("refuses the end of a turn on a red suite only", async () => {
     const recipe = readStopRecipe();
     const redProject = makeProject({
@@ -387,8 +390,8 @@ describe("the Stop recipe of the tooling README", () => {
 });
 
 function readStopRecipe() {
-  const readmeText = fileSystem.readFileSync(TOOLING_README, "utf8");
-  const stopBlock = [...readmeText.matchAll(JSON_BLOCK)]
+  const recipeText = fileSystem.readFileSync(GIT_GUARD_RECIPE, "utf8");
+  const stopBlock = [...recipeText.matchAll(JSON_BLOCK)]
     .map(([, blockText]) => blockText)
     .find((blockText) => blockText.includes('"Stop"'));
 
