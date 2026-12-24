@@ -101,7 +101,7 @@ Claude shows you the plan and waits for your yes.
 ## Meet Cadija
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-pointing.webp" alt="Cadija, in a dark suit and sunglasses, points with a baton" width="220">
+  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-building.webp" alt="Cadija, in a dark suit and sunglasses, types on a glowing keyboard" width="220">
 </p>
 
 In a new project, **Cadija** takes over as your "secret" agent. She calls you by name, shows the plan and waits for your yes before she touches the code.
@@ -194,6 +194,10 @@ npx spec-driven-guide audit
 Fork the guide and fit it to your team.
 
 The code and the guide use the [ISC license](LICENSE). The characters have [their own terms](CHARACTERS.md).
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-delivering.webp" alt="Cadija hands over a box labeled 0101, with a seal of approval" width="220">
+</p>
 
 <p align="center">
   <em>“Avoid the complex; prefer the simple and sophisticated.”</em><br>

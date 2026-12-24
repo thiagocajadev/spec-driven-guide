@@ -101,7 +101,7 @@ O Claude mostra o plano e espera o seu sim.
 ## Conheça a Cadija
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-pointing.webp" alt="Cadija, de terno escuro e óculos de sol, aponta com uma vareta" width="220">
+  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-building.webp" alt="Cadija, de terno escuro e óculos de sol, digita em um teclado luminoso" width="220">
 </p>
 
 Em um projeto novo, a **Cadija** assume como agente "secreta". Ela chama você pelo nome, mostra o plano e espera o seu sim antes de mexer no código.
@@ -194,6 +194,10 @@ npx spec-driven-guide audit
 Faça um fork e adapte à sua equipe.
 
 O código e o guia usam a [licença ISC](../LICENSE). Os personagens têm [termos próprios](../CHARACTERS.md).
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-delivering.webp" alt="Cadija entrega uma caixa com a etiqueta 0101 e um selo de aprovação" width="220">
+</p>
 
 <p align="center">
   <em>“Evite o complexo, prefira o simples e sofisticado.”</em><br>
