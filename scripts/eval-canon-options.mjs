@@ -1,0 +1,89 @@
+/**
+ * Eval Options: reads the options of a round, and refuses the ones that do not go
+ * together.
+ */
+
+import { parseArgs } from "node:util";
+
+import { SCENARIOS } from "../tests/evals/scenarios.mjs";
+
+function readOptions(commandArguments) {
+  const { values } = parseArgs({
+    args: commandArguments,
+    options: {
+      ref: { type: "string", default: "" },
+      only: { type: "string", default: "" },
+      repeat: { type: "string", default: "2" },
+      model: { type: "string", default: "sonnet" },
+      "max-cost": { type: "string", default: "9" },
+      guard: { type: "boolean", default: false },
+      greeting: { type: "boolean", default: false },
+      reminder: { type: "boolean", default: false },
+      "no-kit": { type: "boolean", default: false },
+    },
+  });
+
+  const options = {
+    ref: values.ref,
+    only: values.only.split(",").filter(Boolean),
+    repeat: Number(values.repeat),
+    model: values.model,
+    maxCostUsd: Number(values["max-cost"]),
+    guard: values.guard,
+    greeting: values.greeting,
+    reminder: values.reminder,
+    noKit: values["no-kit"],
+  };
+
+  assertOptions(options);
+  return options;
+}
+
+function assertOptions({ only, repeat, maxCostUsd, ...kitOptions }) {
+  const knownNames = SCENARIOS.map(({ name }) => name);
+  const unknownNames = only.filter((name) => !knownNames.includes(name));
+
+  if (unknownNames.length > 0) {
+    throw new Error(
+      `No scenario named ${unknownNames.join(", ")}. The names are ${knownNames.join(", ")}.`,
+    );
+  }
+
+  const isCountValid = Number.isInteger(repeat) && repeat > 0;
+
+  if (!isCountValid || !(maxCostUsd > 0)) {
+    throw new Error("--repeat takes a whole number and --max-cost an amount.");
+  }
+
+  if (kitOptions.noKit) {
+    assertNoKitOptions({ only, ...kitOptions });
+  }
+}
+
+/**
+ * why: a check that reads a banner or a changelog entry fails every agent that
+ * never read the kit, so only a scenario that grades the result can compare.
+ */
+function assertNoKitOptions({ only, ref, guard, greeting, reminder }) {
+  if (ref !== "" || guard || greeting || reminder) {
+    throw new Error(
+      "--no-kit installs nothing, so --ref, --guard, --greeting and --reminder do not go with it.",
+    );
+  }
+
+  const comparableNames = SCENARIOS.filter(
+    ({ gradeResult }) => gradeResult,
+  ).map(({ name }) => name);
+
+  const kitOnlyNames = only.filter((name) => !comparableNames.includes(name));
+
+  if (kitOnlyNames.length > 0) {
+    throw new Error(
+      `${kitOnlyNames.join(", ")} grades what the kit asks for. With --no-kit, choose among ${comparableNames.join(", ")}.`,
+    );
+  }
+}
+
+export const EvalOptions = {
+  readOptions,
+};
