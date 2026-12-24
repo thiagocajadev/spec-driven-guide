@@ -28,7 +28,7 @@ const GUARD_EVENT = "PreToolUse";
 const TURN_START_EVENT = "UserPromptSubmit";
 const TURN_END_EVENT = "Stop";
 const GREETING_EVENT = "SessionStart";
-const REMINDER_EVENT = "PostToolUse";
+const AFTER_TOOL_EVENT = "PostToolUse";
 const APPROVAL_GUARD_SCRIPT = `${KIT_GUARDS_FOLDER}/approval-guard.mjs`;
 
 const AGENT_HOOKS = [
@@ -51,13 +51,18 @@ const AGENT_HOOKS = [
   ...[
     { name: "approval-guard (turn start)", event: TURN_START_EVENT },
     { name: "approval-guard (turn end)", event: TURN_END_EVENT },
-  ].map(({ name, event }) => ({
+    {
+      name: "approval-guard (answer by button)",
+      event: AFTER_TOOL_EVENT,
+      matcher: "AskUserQuestion|ExitPlanMode",
+    },
+  ].map(({ name, event, matcher }) => ({
     name,
     event,
     isDefault: true,
     script: APPROVAL_GUARD_SCRIPT,
     signature: "approval-guard.mjs",
-    entry: buildTurnEntry(),
+    entry: buildTurnEntry(matcher),
   })),
   {
     name: "greeting",
@@ -70,7 +75,7 @@ const AGENT_HOOKS = [
   },
   {
     name: "plan-reminder",
-    event: REMINDER_EVENT,
+    event: AFTER_TOOL_EVENT,
     isDefault: true,
     script: `${KIT_GUARDS_FOLDER}/plan-reminder.mjs`,
     signature: "plan-reminder.mjs",
@@ -118,8 +123,10 @@ function buildApprovalGuardEntry() {
   return guardEntry;
 }
 
-function buildTurnEntry() {
+// why: an answer by button sends no message, so the tool that asked says it.
+function buildTurnEntry(matcher) {
   const turnEntry = {
+    ...(matcher ? { matcher } : {}),
     hooks: [
       {
         type: "command",
@@ -258,12 +265,16 @@ function turnOnDefaultHooks(projectDirectory) {
   const newHooks = plannedHooks.filter(({ status }) => status === "add");
   const blockedHook = plannedHooks.find(({ status }) => status === "blocked");
 
+  const isGuardOn = plannedHooks.some(
+    ({ name, status }) => name === "approval-guard" && status !== "blocked",
+  );
+
   const outcome = {
-    isTurnedOn: newHooks.length > 0,
+    isTurnedOn: isGuardOn && newHooks.length > 0,
     problem: blockedHook?.reason ?? null,
   };
 
-  if (!outcome.isTurnedOn) {
+  if (newHooks.length === 0) {
     return outcome;
   }
 

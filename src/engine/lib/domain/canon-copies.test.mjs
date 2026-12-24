@@ -389,7 +389,12 @@ const CANON_COPIES = [
       [AI_DRIVEN, "The agent tries no alternative"],
       [AI_DRIVEN, "**Always an impediment**, whatever the package says:"],
       [AI_DRIVEN, "**The run ends on a clean pass.**"],
-      [AI_DRIVEN, "at the third pass"],
+      [AI_DRIVEN, "at the first clean pass or at the third one"],
+      [AI_DRIVEN, "**The run always ends.**"],
+      [
+        AI_DRIVEN,
+        "**A finding opens no epic when its fix touches anything under Always an impediment**",
+      ],
       [AI_DRIVEN, "**What still needs the developer parks**"],
       [
         AI_DRIVEN,

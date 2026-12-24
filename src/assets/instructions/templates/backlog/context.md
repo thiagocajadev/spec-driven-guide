@@ -24,7 +24,7 @@ language: [undeclared]. What people read follows it: docs, changelog entries, sc
 
 ## Tooling (optional)
 
-Pre-made scripts live in `.ai/kit/tooling/`. Not wired by default.
+Pre-made scripts live in `.ai/kit/tooling/`. In Claude Code, `approval-guard`, the greeting and `plan-reminder` come on with the install. The rest waits for a request.
 Ask the agent: "set up husky hooks", "wire the bump script".
 See `.ai/kit/tooling/README.md` for inventory.
 

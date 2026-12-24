@@ -1,7 +1,7 @@
 # Tooling
 
 Pre-made scripts and hooks. **In Claude Code, `approval-guard`, the greeting and
-`plan-reminder` come on by default.** No other hook, linter or CI file does. The cycle
+`plan-reminder` come on by default.** No other hook of Claude Code, linter or CI file does. The cycle
 itself runs a few scripts, such as `check-update.mjs` at session start.
 `spec-driven-guide init` copies these files into `.ai/kit/tooling/`: no devDep is added,
 `package.json` gains only the `bump` script of [bump](recipes/bump.md), and the one git hook

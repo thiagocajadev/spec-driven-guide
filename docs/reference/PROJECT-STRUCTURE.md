@@ -49,7 +49,7 @@ your-project/
 │   │   │   ├── flavors/         ← principles.md of every flavor; the router names the one chosen
 │   │   │   └── competencies/    ← delivery.md: BFF envelope and UI contract
 │   │   ├── commands/            ← One file per cycle (feat, fix, docs, audit, land, end), and update
-│   │   └── tooling/             ← Hooks, lint rules, release scripts, reviewer agents, samples. No tests. Nothing wired by default
+│   │   └── tooling/             ← Hooks, lint rules, release scripts, reviewer agents, samples. No tests. Three Claude Code hooks come on with the install
 │   └── backlog/                 ← The developer and the agent write it, classified by volatility
 │       ├── context.md           ← Project brief: vision, commands, decisions
 │       ├── stack.md             ← Languages, runtimes and versions, written by land:

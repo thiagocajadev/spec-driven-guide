@@ -8,6 +8,9 @@ import os from "node:os";
 import path from "node:path";
 
 import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
+import { SettingsFile } from "./settings-file.mjs";
+
+const { SETTINGS_FILE, isInsideProject } = SettingsFile;
 
 const KIT_DIRECTORY = ".ai/kit/";
 const HUSKY_DIRECTORY = ".husky";
@@ -43,11 +46,32 @@ function previewInstall(targetDirectory, writeInstall) {
     writeInstall(scratchDirectory);
     const treeAfter = readTree(scratchDirectory);
 
-    const changes = compareTrees(treeBefore, treeAfter);
+    const changes = dropRefusedSettings(
+      targetDirectory,
+      compareTrees(treeBefore, treeAfter),
+    );
+
     return changes;
   } finally {
     fileSystem.rmSync(scratchDirectory, { recursive: true, force: true });
   }
+}
+
+// why: the scratch copy holds what a link reaches, and the install writes no
+// settings through a link that leads outside the project.
+function dropRefusedSettings(targetDirectory, changes) {
+  if (isInsideProject(targetDirectory, SETTINGS_FILE)) {
+    return changes;
+  }
+
+  const keptChanges = Object.fromEntries(
+    Object.entries(changes).map(([kind, filePaths]) => [
+      kind,
+      filePaths.filter((filePath) => filePath !== SETTINGS_FILE),
+    ]),
+  );
+
+  return keptChanges;
 }
 
 function copyInputs(targetDirectory, scratchDirectory) {

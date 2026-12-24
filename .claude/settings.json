@@ -24,12 +24,26 @@
             "command": "node",
             "args": [
               "${CLAUDE_PROJECT_DIR}/src/assets/tooling/hooks/approval-guard.mjs"
-            ]
+            ],
+            "onFailure": "block"
           }
         ]
       }
     ],
     "PostToolUse": [
+      {
+        "matcher": "AskUserQuestion|ExitPlanMode",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/src/assets/tooling/hooks/approval-guard.mjs",
+              "--turn"
+            ]
+          }
+        ]
+      },
       {
         "matcher": "TaskCreate|TaskUpdate|TodoWrite|mcp__ccd_turn__update_plan",
         "hooks": [

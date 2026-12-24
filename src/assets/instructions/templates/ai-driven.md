@@ -88,10 +88,12 @@ The run solves what it finds, and calls the developer once, at the end.
 
 - **A finding is something wrong the run meets**, shown by a `file:line` or a failing command: a bug, a red check, a page or a test that says something untrue. Who wrote it does not matter. An improvement nobody asked for is not a finding, and goes to `## Backlog`.
 - **Inside the epic's impact map, it is fixed in the epic. Outside it, it becomes a new epic of the run**, with a short SPEC, an impact map of its own, a done condition a command verifies and a line in `session.md`. The approval of the package covers it, so nobody is asked. It runs after the epic that met it, with the same review, checks and commit, and the commit body says where it was found.
-- **The run ends on a clean pass.** After the last epic, a fresh-context review reads the whole branch and the checks run again. What they find runs as new epics, and another pass follows. The loop stops at the first pass with nothing to fix, at the third pass, or at the cap the package set, whichever comes first. What is still open goes to the report and to `## Backlog`.
+- **A finding opens no epic when its fix touches anything under Always an impediment**, or needs a choice only the developer can make: it parks. Its own SPEC cannot foresee an item of that list. Only the approved package can.
+- **The run ends on a clean pass.** After the last epic, a fresh-context review reads the whole branch and the checks run again. What they find runs as new epics, and another pass follows. A pass is clean when it finds nothing wrong, and a finding declined with a reason is not raised again. The loop stops at the first clean pass or at the third one. What is still open goes to the report and to `## Backlog`.
+- **The run always ends.** What a finding epic meets outside its map waits for the next pass, and the cap of the package covers the whole run, these epics included.
 - **A finding that comes back after its fix** counts as a failed attempt of the Circuit Breaker.
 - **An ok that decides nothing is not asked for.** After the package is approved, the agent answers each stop whose only answer is "go on". Where it was a choice, it goes into the Decision Log.
-- **What still needs the developer parks**, and the run goes on with the rest: everything under Always an impediment, the push, the release, and a choice only they can make, such as what the product should do. The report brings them all at once.
+- **What still needs the developer parks**, and the run goes on with the rest: everything under Always an impediment, spending money, the push, the release, and a choice only they can make, such as what the product should do. The report brings them all at once.
 
 </rule>
 

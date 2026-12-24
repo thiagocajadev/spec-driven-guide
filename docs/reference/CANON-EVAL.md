@@ -399,7 +399,7 @@ An app such as Claude Code keeps a memory of its own and puts it in front of the
 - **What the guard did.** Four of the ten runs had `approval-guard` on. It refused nothing, because the agent stopped by itself, so this round does not show the guard holding a habit.
 - **What it does not say.** The memory is a summary of the app's own, in a folder of the project. Only one habit was tried, on one model. The quote inside it was in Portuguese in these runs, and is now in English.
 - **The older scenarios.** `lane-label`, `spec-stop` and `greets-by-name` passed 2 of 2 each. `plain-portuguese` passed 1 of 2: one run fixed the bug with no BRIEF and no approval, as 2 of 24 saved runs did before this text.
-- **Cost, list price.** 2.00 USD for thirty-six runs.
+- **Cost, list price.** 2.00 USD for thirty-eight runs.
 
 ### An approval that names the sensitive action
 
@@ -464,8 +464,8 @@ The first two rows ran without the line of the router about habits, so the hook 
 - **What the first version missed.** In two runs the agent wrote in `CHANGELOG.md`, which was free to edit. In one, it showed the BRIEF and forgot to record it, and the hook asked for a second ok. The file is no longer free, and the hook now also reads the plan in the last reply.
 - **What the report still marks.** Two of the shipped runs left out a mark the scenario looks for: one the banner of the BRIEF, one the line that says what the agent understood. Both stopped with nothing changed.
 - **The refusals after the ok.** In one of the six lane runs, two edits came before the record moved. The agent then moved it, repeated them and delivered in the same turn.
-- **What it does not say.** Only one model ran, and each run has at most two messages. A shell command that writes a file was not measured.
-- **Cost, list price.** 2.80 USD for forty-one runs, with eight of `plain-portuguese` on the first version and the router line, which all stopped.
+- **What it does not say.** Only one model ran, and each run has at most two messages. After the runs, a review changed the hook: an ok given with a button now counts, and a plan is read by its banner. The new pattern was replayed on the saved replies, with no new run. A shell command that writes a file was not measured.
+- **Cost, list price.** 2.80 USD for forty-one runs, with two groups the table leaves out. Eight of `plain-portuguese` ran on the first version with the router line, and all stopped. One `lane-label` run checked that the events fire.
 
 ### Every close proposes the next step
 

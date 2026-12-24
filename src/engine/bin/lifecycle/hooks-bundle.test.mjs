@@ -255,7 +255,7 @@ describe("hooks, what it writes", { concurrency: true }, () => {
     await wire(projectDirectory);
 
     const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
-    const [{ matcher, hooks }] = settings.hooks.PostToolUse;
+    const { matcher, hooks } = settings.hooks.PostToolUse.at(1);
     const [reminderHook] = hooks;
     const reminderArguments = reminderHook.args.map((argument) =>
       argument.replace("${CLAUDE_PROJECT_DIR}", projectDirectory),
@@ -432,7 +432,7 @@ describe("the guardrails, on since the install", { concurrency: true }, () => {
         UserPromptSubmit: ["approval-guard.mjs"],
         Stop: ["approval-guard.mjs"],
         SessionStart: ["greet.mjs"],
-        PostToolUse: ["plan-reminder.mjs"],
+        PostToolUse: ["approval-guard.mjs", "plan-reminder.mjs"],
       },
       isAnnounced: [true, false],
       secondText: firstText,
@@ -614,7 +614,7 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
     const [firstOpening, ...addedOpenings] = settings.hooks.SessionStart;
 
     const {
-      PostToolUse: addedReminders,
+      PostToolUse: addedAfterTools,
       UserPromptSubmit: addedTurnStarts,
       Stop: addedTurnEnds,
       ...otherHooks
@@ -624,14 +624,14 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
       guards: 2,
       turns: [1, 1],
       greetings: 1,
-      reminders: 1,
+      afterTools: 2,
     };
 
     const actualAddedCounts = {
       guards: addedEntries.length,
       turns: [addedTurnStarts.length, addedTurnEnds.length],
       greetings: addedOpenings.length,
-      reminders: addedReminders.length,
+      afterTools: addedAfterTools.length,
     };
 
     const expectedRest = ownSettings;

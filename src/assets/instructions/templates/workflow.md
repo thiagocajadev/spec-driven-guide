@@ -125,7 +125,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 | **Prefix named**             | A cycle guessed in silence. No prefix, the banner and one line say how it was read    | advisory                                                            |
 | **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                         | advisory                                                            |
 | **Assumptions stated**       | An unstated reading shipped as the request. Two readings that diverge materially: ask | advisory                                                            |
-| **SPEC and PLAN gates**      | Code written before the contract is agreed                                            | `approval-guard` hook, if set                                       |
+| **SPEC and PLAN gates**      | Code written before the contract is agreed                                            | `approval-guard` hook, on in Claude Code                            |
 | **Form check**               | Code that drifts from the standards reaching review                                   | `audit` Code Style (`.mjs`) and the ESLint rules                    |
 | **Scope lock**               | The refactor nobody asked for, riding along with the fix                              | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle |
 | **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                 | advisory                                                            |
@@ -158,7 +158,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 
 "Later" needs a reason and an item in `## Backlog` of `tasks.md`.
 
-**A problem outside the request gets its cause**, from what you already read plus a few more files, changing nothing. The closing message brings the problem, the cause with its `file:line`, the fix you propose and one question to start it. It also goes to `## Backlog` with the same three, and leaves when it is fixed. A security hole or a loss of data is said at the next stop, without waiting for the close.
+**A problem outside the request gets its cause**, from what you already read plus a few more files, changing nothing. The closing message brings the problem, the cause with its `file:line`, the fix you propose and one question to start it. It also goes to `## Backlog` with the same three, and leaves when it is fixed. An AI-Driven run fixes it instead (`ai-driven.md`, Findings). A security hole or a loss of data is said at the next stop, without waiting for the close.
 
 **Every close proposes one next step**: that fix, or else the first item of `## Backlog` that waits on nobody, with the reason. Nothing left: say so. It starts only on the developer's word.
 

@@ -8,8 +8,8 @@
  * after the developer's ok. The backlog, where that task is written, stays open.
  *
  * The agent writes that record, so it could approve itself in one step. With
- * `--turn`, on the UserPromptSubmit and Stop events, the hook notes how each turn
- * started and ended (`approval-turn.mjs`), and the record then opens the edits
+ * `--turn`, on the UserPromptSubmit and Stop events and after a question answered
+ * by button, the hook notes how each turn went (`approval-turn.mjs`), and the record then opens the edits
  * only in a turn that found a plan waiting: a message has to come between the
  * plan and the edit.
  * With no such note, the record alone decides.
@@ -37,6 +37,7 @@ import { ApprovalTurn } from "./approval-turn.mjs";
 const REFUSED_EXIT_CODE = 2;
 const TURN_FLAG = "--turn";
 const TURN_END_EVENT = "Stop";
+const TOOL_ANSWER_EVENT = "PostToolUse";
 const BACKLOG_FOLDER = path.join(".ai", "backlog");
 
 async function run() {
@@ -71,6 +72,15 @@ async function noteTurn() {
       return;
     }
 
+    if (payload.hook_event_name === TOOL_ANSWER_EVENT) {
+      ApprovalTurn.answerPlan({
+        sessionId: payload.session_id,
+        projectDirectory,
+      });
+
+      return;
+    }
+
     ApprovalTurn.startTurn({
       sessionId: payload.session_id,
       projectDirectory,
@@ -88,7 +98,7 @@ async function guardEdit() {
     return;
   }
 
-  markRefusal(payload.session_id);
+  markRefusal(payload.session_id, refusal);
   process.stderr.write(formatRefusal(refusal));
   process.exitCode = REFUSED_EXIT_CODE;
 }
@@ -109,9 +119,9 @@ async function readPayload() {
   }
 }
 
-function markRefusal(sessionId) {
+function markRefusal(sessionId, refusal) {
   try {
-    ApprovalTurn.markRefusal(sessionId);
+    ApprovalTurn.markRefusal(sessionId, refusal);
   } catch {
     return;
   }
@@ -131,7 +141,12 @@ function findRefusal(payload) {
 
   // why: the agent that writes the note would open its own edits.
   if (isInside(path.relative(ApprovalTurn.STATE_DIRECTORY, absolutePath))) {
-    const guardedNote = { filePath: absolutePath, isSelfApproved: false };
+    const guardedNote = {
+      filePath: absolutePath,
+      isSelfApproved: false,
+      isOwnNote: true,
+    };
+
     return guardedNote;
   }
 
@@ -222,7 +237,12 @@ function isRecord(projectPath) {
   return isCycleRecord;
 }
 
-function formatRefusal({ filePath, isSelfApproved }) {
+function formatRefusal({ filePath, isSelfApproved, isOwnNote = false }) {
+  if (isOwnNote) {
+    const noteRefusal = `approval-guard: ${filePath} was not changed, because it is the guard's own note of the conversation.\n`;
+    return noteRefusal;
+  }
+
   const reasonLines = isSelfApproved
     ? [
         `approval-guard: ${filePath} was not changed, because the cycle was opened and marked approved with no message of the developer in between.`,

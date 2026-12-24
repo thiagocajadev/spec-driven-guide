@@ -173,7 +173,7 @@ seu-projeto/
 Faça o commit, e um clone já funciona. [Cada arquivo, e no que mais a instalação mexe](reference/PROJECT-STRUCTURE.md)
 
 > [!WARNING]
-> A próxima instalação apaga edições nos arquivos que ela criou, menos em `backlog/`. Suas regras ficam em `## Decisions`, no `.ai/backlog/context.md`.
+> A próxima instalação apaga edições no `AGENTS.md` e em `.ai/kit/`. Suas regras ficam em `## Decisions`, no `.ai/backlog/context.md`.
 
 ## Manutenção
 

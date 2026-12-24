@@ -8,6 +8,10 @@
  * such as the report of a background task, starts a turn too: the harness
  * marks no difference.
  *
+ * An app may ask for the ok with buttons, and that answer starts no turn. The
+ * harness reports the tool that asked, and with a plan on record it counts as
+ * the message.
+ *
  * When a turn ends, the state also keeps whether the agent's last message showed
  * a plan. An agent that showed the BRIEF and forgot to record it would
  * otherwise cost the developer a second ok.
@@ -19,16 +23,24 @@
 import fileSystem from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import process from "node:process";
 
 import { SessionMode } from "../scripts/session-mode.mjs";
 import { TextFile } from "../scripts/text-file.mjs";
 
 const { CYCLE_STATES, readCycleState } = SessionMode;
 
-const STATE_DIRECTORY = path.join(os.tmpdir(), "sdg-approval-guard");
+// why: on a shared machine the first user would own the folder, and the notes of
+// every other one would fail. Windows gives no id, and a folder to each user.
+const STATE_DIRECTORY = path.join(
+  os.tmpdir(),
+  `sdg-approval-guard${process.getuid?.() ?? ""}`,
+);
 const UNSAFE_FILE_CHARACTER = /[^\w-]/g;
-// why: the banner of a plan keeps these words in every language.
-const PLAN_BANNER = /\b(?:BRIEF|SPEC|PLAN)\b/;
+// why: the banner of a plan keeps these words in every language, and opens its
+// line. A sentence that names the SPEC-DRIVEN-GUIDE, or a past plan, is none.
+const PLAN_BANNER = /(?:^[\s>#*`_]*|· (?:Phase )?)(?:BRIEF|SPEC|PLAN)\b(?!-)/m;
+const PLAN_NAME = /\b(?:BRIEF|SPEC|PLAN)\b(?!-)/;
 
 function startTurn({ sessionId, projectDirectory }) {
   const statePath = resolveStatePath(sessionId);
@@ -46,6 +58,14 @@ function startTurn({ sessionId, projectDirectory }) {
   });
 }
 
+function answerPlan({ sessionId, projectDirectory }) {
+  if (readCycleState(projectDirectory) !== CYCLE_STATES.pending) {
+    return;
+  }
+
+  updateTurn(sessionId, () => ({ isPlanAnswered: true }));
+}
+
 function endTurn({ sessionId, lastMessage }) {
   const currentTurn = readTurn(sessionId);
 
@@ -56,14 +76,22 @@ function endTurn({ sessionId, lastMessage }) {
   writeTurn(resolveStatePath(sessionId), {
     ...currentTurn,
     // why: the report of a delivery may name its BRIEF, and it asks for nothing.
-    isPlanShown: !currentTurn.hasEdit && PLAN_BANNER.test(lastMessage ?? ""),
+    isPlanShown: !currentTurn.hasEdit && isPlan(currentTurn, lastMessage),
   });
 }
 
+// why: an agent the guard refused may show the plan with no banner, and naming
+// it is then enough.
+function isPlan({ hasRefusal }, lastMessage) {
+  const planMark = hasRefusal ? PLAN_NAME : PLAN_BANNER;
+  const isShown = planMark.test(lastMessage ?? "");
+  return isShown;
+}
+
 /**
- * why: the developer may answer a plan the agent forgot to record. A refusal in
- * the turn before says the agent already stopped once, so their next message
- * opens the edits and nobody is asked a third time.
+ * why: the developer may answer a plan the agent forgot to record. A cycle marked
+ * approved and refused in the turn before says they were already asked once
+ * more, so their next message opens the edits and nobody is asked a third time.
  */
 function isOpenForEdits(sessionId) {
   const currentTurn = readTurn(sessionId);
@@ -83,11 +111,18 @@ function isOpenForEdits(sessionId) {
   return isOpen;
 }
 
-function markRefusal(sessionId) {
-  updateTurn(sessionId, ({ turn }) => ({ refusedTurn: turn }));
+function markRefusal(sessionId, { isSelfApproved }) {
+  updateTurn(sessionId, ({ turn, refusedTurn }) => ({
+    hasRefusal: true,
+    refusedTurn: isSelfApproved ? turn : refusedTurn,
+  }));
 }
 
 function markEdit(sessionId) {
+  if (readTurn(sessionId)?.hasEdit) {
+    return;
+  }
+
   updateTurn(sessionId, () => ({ hasEdit: true }));
 }
 
@@ -114,9 +149,13 @@ function readTurn(sessionId) {
   }
 }
 
+// why: two hooks may run at once, and one that read half a note would find none,
+// which leaves the record alone to decide.
 function writeTurn(statePath, turn) {
+  const draftPath = `${statePath}.${process.pid}`;
   fileSystem.mkdirSync(path.dirname(statePath), { recursive: true });
-  fileSystem.writeFileSync(statePath, JSON.stringify(turn));
+  fileSystem.writeFileSync(draftPath, JSON.stringify(turn));
+  fileSystem.renameSync(draftPath, statePath);
 }
 
 function resolveStatePath(sessionId) {
@@ -129,6 +168,7 @@ function resolveStatePath(sessionId) {
 export const ApprovalTurn = {
   STATE_DIRECTORY,
   startTurn,
+  answerPlan,
   endTurn,
   isOpenForEdits,
   markRefusal,

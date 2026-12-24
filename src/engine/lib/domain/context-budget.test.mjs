@@ -168,8 +168,13 @@ import { LoadMeasure } from "./load-measure.mjs";
  * the standing approval in `context.md`. The router says where a rule the
  * developer gives is written, and that the memory of the app skips no stop:
  * 42269, rounded to the next ten.
+ *
+ * why: raised from 42270 by the guardrails-by-default run (2026-12-24), under
+ * the same approval. `workflow.md` says that `approval-guard` comes on with the
+ * install, and that an AI-Driven run fixes what it finds: 42331, rounded to the
+ * next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 42270;
+const PHASE_CODE_BUDGET_BYTES = 42340;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

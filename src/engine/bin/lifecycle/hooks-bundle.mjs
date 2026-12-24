@@ -15,6 +15,8 @@ const HOOK_PURPOSES = {
   "approval-guard (turn start)":
     "notes each message of yours, which the guard waits for",
   "approval-guard (turn end)": "notes a plan the agent showed you",
+  "approval-guard (answer by button)":
+    "counts an ok you gave with a button as your message",
   greeting:
     "hands the agent Cadija's opening line in a new conversation, where the project has her on",
   "plan-reminder":

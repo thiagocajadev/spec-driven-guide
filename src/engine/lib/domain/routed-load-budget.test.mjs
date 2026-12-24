@@ -208,14 +208,20 @@ import { LoadMeasure } from "./load-measure.mjs";
  * the same approval. It records the BRIEF before it is shown, so that
  * `approval-guard` can tell a plan that waits from no plan: 10766, rounded up
  * to the next ten.
+ *
+ * why: every cycle re-measured by the guardrails-by-default run (2026-12-24),
+ * under the same approval. `workflow.md` says that `approval-guard` comes on
+ * with the install, and that an AI-Driven run fixes what it finds: audit 27577,
+ * docs 54123, end 35240, feat 26647, fix 27046, land 64241, each rounded up to
+ * the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 27520;
-const DOCS_LOAD_BUDGET_BYTES = 54070;
-const END_LOAD_BUDGET_BYTES = 35180;
+const AUDIT_LOAD_BUDGET_BYTES = 27580;
+const DOCS_LOAD_BUDGET_BYTES = 54130;
+const END_LOAD_BUDGET_BYTES = 35240;
 const FAST_LANE_LOAD_BUDGET_BYTES = 10770;
-const FEAT_LOAD_BUDGET_BYTES = 26590;
-const FIX_LOAD_BUDGET_BYTES = 26990;
-const LAND_LOAD_BUDGET_BYTES = 64180;
+const FEAT_LOAD_BUDGET_BYTES = 26650;
+const FIX_LOAD_BUDGET_BYTES = 27050;
+const LAND_LOAD_BUDGET_BYTES = 64250;
 const UPDATE_LOAD_BUDGET_BYTES = 9760;
 
 const CYCLE_LOAD_BUDGETS = {

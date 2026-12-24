@@ -84,7 +84,7 @@ OpenRouter works the same way, and documents it [for Claude Code](https://openro
 
 ## What depends on the harness
 
-The cycle itself needs only `AGENTS.md`. These optional pieces are tied to a harness:
+The cycle itself needs only `AGENTS.md`. These pieces are tied to a harness. In Claude Code, `approval-guard`, `plan-reminder` and the greeting come on with the install:
 
 - **`git-guard`, `approval-guard`, `context-guard`, `plan-reminder` and `writing-lint`** read Claude Code's hook input. The greeting hook also runs in Claude Code alone; elsewhere the agent runs `greet.mjs` itself, and can skip it. The `pre-commit` and `commit-msg` hooks work in every harness, since git runs them.
 - **`npx spec-driven-guide permissions`** reads the settings files of Claude Code. On any other harness it finds no rule.

@@ -234,10 +234,40 @@ describe("clear", () => {
 
   it("leaves no settings file, nor its folder, where only the kit's hooks were in it", () => {
     const presenceBefore = readPresence([SETTINGS_FILE]);
+    const plan = callCli(["clear"]);
     callCli(["clear", "--yes"]);
 
-    const expected = [{ [SETTINGS_FILE]: true }, { ".claude": false }];
-    const actual = [presenceBefore, readPresence([".claude"])];
+    const expected = [{ [SETTINGS_FILE]: true }, true, { ".claude": false }];
+    const actual = [
+      presenceBefore,
+      plan.stdout.includes("and the file, which holds only them"),
+      readPresence([".claude"]),
+    ];
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("takes the hooks out of a settings folder that is a link inside the project", () => {
+    fileSystem.renameSync(
+      path.join(projectRoot, ".claude"),
+      path.join(projectRoot, "agent"),
+    );
+
+    fileSystem.symlinkSync(
+      path.join(projectRoot, "agent"),
+      path.join(projectRoot, ".claude"),
+      "junction",
+    );
+
+    const outcome = callCli(["clear", "--yes"]);
+
+    const expected = { status: 0, settings: {} };
+    const actual = {
+      status: outcome.status,
+      settings: JSON.parse(readFile("agent/settings.json")),
+    };
+
+    fileSystem.unlinkSync(path.join(projectRoot, ".claude"));
 
     assert.deepEqual(actual, expected);
   });

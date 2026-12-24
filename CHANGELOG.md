@@ -9,14 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **The guardrails come on when you install.** In Claude Code, `init` and `update` turn on `approval-guard`, the greeting and `plan-reminder` in `.claude/settings.json`, with no question. The rest of the file stays as it is. One that cannot run holds no work. `git-guard` and the commit hooks still wait for `npx spec-driven-guide hooks --yes`.
+- **The guardrails come on when you install.** In Claude Code, `init` and `update` turn on `approval-guard`, the greeting and `plan-reminder` in `.claude/settings.json`, with no question. The rest of the file stays as it is. One that cannot run holds no work. An `approval-guard` entry you already had stays as it is, `onFailure` included. `git-guard` and the commit hooks still wait for `npx spec-driven-guide hooks --yes`.
 - **A rule you give stays in your project.** Ask the agent to remember something, and it shows you the line and writes it in `.ai/backlog/context.md`, where git and your team see it. Before, it went to the memory of the app, which is lost with the machine.
-- **A habit the app remembers no longer skips your approval.** With "apply it at once" saved in the memory of the app, the agent changed the code with no plan in 8 of 8 test runs. It now stops for your ok in 9 of 10, and `approval-guard` holds the edit when it does not.
+- **A habit the app remembers no longer skips your approval.** With "apply it at once" saved in the memory of the app, the agent changed the code with no plan in 4 of 4 test runs. It now stops for your ok in 9 of 10, and `approval-guard` holds the edit when it does not.
 
 ### Changed
 
 - **AI-Driven solves what it finds, and calls you once.** A problem outside the scope of an epic parked it, and you had to answer each one. It now becomes a new epic of the run, under the approval you already gave, and the run ends when a review of the whole branch finds nothing, or at the third one. A push, a release, money, secrets, data loss, a new dependency, a change to a guardrail and a choice only you can make still wait for you, all in the final report.
-- **`approval-guard` waits for your message.** The agent writes down that you approved, so it could approve itself and edit in the same turn. The hook now opens the edits only after a message of yours that follows the plan. It knows that a message came, not what it says. `CHANGELOG.md` is no longer free to edit before that.
+- **`approval-guard` waits for your message.** The agent writes down that you approved, so it could approve itself and edit in the same turn. The hook now opens the edits only after a message of yours that follows the plan. An ok given with a button counts too. It knows that a message came, not what it says. `CHANGELOG.md` is no longer free to edit before that.
 - **Documentation is written in three levels.** The page keeps what you need to decide or to start. The detail goes inside `<details>`, and the full reference to a linked document. The writing skills also keep out of a document the versions and counts that go stale.
 - **The README is shorter.** What shows on opening the page went from 737 to 410 words, in both languages. The rest is one click away.
 

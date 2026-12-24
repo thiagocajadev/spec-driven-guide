@@ -207,7 +207,7 @@ What each one prevents, and what enforces it: [Guardrails](../concepts/SPEC-DRIV
 
 The install turns on the first one, plus the greeting and the plan reminder, which refuse nothing. `npx spec-driven-guide hooks --yes` adds the other two:
 
-- **`approval-guard`**, in Claude Code alone, refuses an edit to a project file until a message of yours follows the plan. The backlog stays free. It knows that a message came, not what it says, and it does not see a file written by a shell command.
+- **`approval-guard`**, in Claude Code alone, refuses an edit to a project file until a message of yours, or an ok by button, follows the plan. The backlog stays free. It knows that a message came, not what it says, and it does not see a file written by a shell command.
 - **`git-guard`**, in Claude Code alone, refuses the agent's push, merge, publish and release, commands with no undo, a recursive delete outside the project, and a download piped into a shell. To run a refused command, use your own terminal.
 - **The commit hooks**, in git, refuse a credential, a package the registry does not know, a subject with no type, and a cited `file:line` that does not exist.
 

@@ -164,8 +164,12 @@ function printPlan({ removals, unwirings, keptBacklogs }, applyCommand) {
     console.log(`    ${relativePath}`);
   }
 
-  for (const { file, commands } of unwirings) {
-    console.log(`\n    From ${file}, the hooks that call the kit:`);
+  for (const { file, commands, isFileRemoved } of unwirings) {
+    const fileNote = isFileRemoved
+      ? ", and the file, which holds only them"
+      : "";
+
+    console.log(`\n    From ${file}, the hooks that call the kit${fileNote}:`);
 
     for (const command of commands) {
       console.log(`      ${command}`);

@@ -82,7 +82,12 @@ function planSettingsUnwiring(projectDirectory, file) {
     ? null
     : "leads outside the project";
 
-  const settingsPlan = { file, commands, blockedBy };
+  const isFileRemoved =
+    blockedBy === null &&
+    Object.keys(dropKitSettings(settings)).length === 0 &&
+    !isLinked(settingsPath);
+
+  const settingsPlan = { file, commands, blockedBy, isFileRemoved };
   return settingsPlan;
 }
 
@@ -140,11 +145,20 @@ function namesKit(text) {
   return isNamed;
 }
 
-function applyUnwiring(projectDirectory, { file }) {
+function applyUnwiring(projectDirectory, { file, isFileRemoved }) {
   const settingsPath = path.join(projectDirectory, file);
-  const originalText = TextFile.read(settingsPath);
-  const { hooks, ...otherSettings } = JSON.parse(originalText);
 
+  if (isFileRemoved) {
+    removeEmptySettings(settingsPath);
+    return;
+  }
+
+  const originalText = TextFile.read(settingsPath);
+  const keptSettings = dropKitSettings(JSON.parse(originalText));
+  writeCheckedJson(settingsPath, keptSettings, originalText);
+}
+
+function dropKitSettings({ hooks, ...otherSettings }) {
   const keptEvents = Object.entries(hooks)
     .map(([event, entries]) => [event, dropKitHooks(entries)])
     .filter(([event, entries]) => entries.length > 0 || !hooks[event].length);
@@ -154,12 +168,16 @@ function applyUnwiring(projectDirectory, { file }) {
       ? otherSettings
       : { ...otherSettings, hooks: Object.fromEntries(keptEvents) };
 
-  if (Object.keys(keptSettings).length === 0) {
-    removeEmptySettings(settingsPath);
-    return;
-  }
+  return keptSettings;
+}
 
-  writeCheckedJson(settingsPath, keptSettings, originalText);
+// why: removing a link would leave the hooks in the file it leads to.
+function isLinked(settingsPath) {
+  const isLink = [settingsPath, path.dirname(settingsPath)].some((linkPath) =>
+    fileSystem.lstatSync(linkPath).isSymbolicLink(),
+  );
+
+  return isLink;
 }
 
 // why: the install creates the file for its hooks, so with nothing else in it,

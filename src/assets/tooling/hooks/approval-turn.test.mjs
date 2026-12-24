@@ -76,6 +76,16 @@ function endReply(conversation, lastMessage) {
   return outcome;
 }
 
+function answerByButton(conversation) {
+  const outcome = callHook(
+    conversation,
+    { hook_event_name: "PostToolUse", tool_name: "AskUserQuestion" },
+    ["--turn"],
+  );
+
+  return outcome;
+}
+
 function edit(conversation, filePath = "src/form.mjs") {
   const outcome = callHook(conversation, {
     tool_name: "Edit",
@@ -183,10 +193,54 @@ describe("approval-guard, turn by turn", { concurrency: true }, () => {
     assert.equal(actual, expected);
   });
 
+  it("takes an answer by button for the message, only with a plan on record", () => {
+    const recordedLines = [PENDING_BRIEF, NO_CYCLE];
+
+    const expected = [PASSED, REFUSED];
+    const actual = recordedLines.map((line) => {
+      const conversation = openConversation();
+      sendMessage(conversation);
+      record(conversation, line);
+      answerByButton(conversation);
+      record(conversation, APPROVED);
+
+      const { status } = edit(conversation);
+      return status;
+    });
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("does not open a turn because an edit with no plan was refused before it", () => {
+    const replies = [
+      "The hook refused the edit.",
+      "The hook refused it. The BRIEF: change the button. Ok?",
+    ];
+
+    const expected = [REFUSED, PASSED];
+    const actual = replies.map((reply) => {
+      const conversation = openConversation();
+      record(conversation, NO_CYCLE);
+      sendMessage(conversation);
+      edit(conversation);
+      endReply(conversation, reply);
+      sendMessage(conversation, "why?");
+      record(conversation, APPROVED);
+
+      const { status } = edit(conversation);
+      return status;
+    });
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("counts a plan the agent showed and forgot to record, for one message", () => {
     const replies = [
       "`BRIEF · fix`\n\n# The title",
+      "**Understood**: a feature.\n\n**SPEC · feat · AI-Driven**",
       "The form has one button.",
+      "The rule is in docs/SPEC-DRIVEN-GUIDE.md, and the PLAN had it.",
+      "SPEC-DRIVEN-GUIDE.md has the rule.",
     ];
 
     const actual = replies.map((reply) => {
@@ -201,7 +255,7 @@ describe("approval-guard, turn by turn", { concurrency: true }, () => {
       return status;
     });
 
-    const expected = [PASSED, REFUSED];
+    const expected = [PASSED, PASSED, REFUSED, REFUSED, REFUSED];
 
     assert.deepEqual(actual, expected);
   });

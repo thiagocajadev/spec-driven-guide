@@ -12,10 +12,12 @@ open, and tells the agent to show the BRIEF or the SPEC and stop for the ok.
 - **A message has to come in between**: the agent writes that record itself, so
   `--turn` notes how each turn of the conversation started and ended. The record
   opens the edits only in a turn that found a plan waiting, a plan shown in the
-  last reply, or a cycle already approved. So no edit happens in the turn that
-  opened the cycle, whatever the agent recorded or remembers.
-- **It never asks for a third ok**: when it refuses in one turn, the next message
-  opens the edits.
+  last reply, or a cycle already approved. With none of the three, no edit happens
+  in the turn that opened the cycle, whatever the agent recorded or remembers.
+- **It never asks for a third ok**: when it refuses a cycle marked approved, the
+  next message opens the edits.
+- **An ok by button counts**: an app that asks with buttons sends no message, so
+  the answer opens a plan already on record.
 - **What stays free**: `.ai/backlog/`, where the agent records the task, and any
   file outside the project. A project without `.ai/backlog/` is left alone.
 - **What it does not stop**: it knows that a message came, not what it says, and
@@ -46,8 +48,9 @@ is a file they cannot add to, such as one with comments, add this entry to
 }
 ```
 
-Then add this entry to `hooks.UserPromptSubmit` and to `hooks.Stop`. Without the
-two, the record alone decides:
+Then add this entry to `hooks.UserPromptSubmit`, to `hooks.Stop`, and to
+`hooks.PostToolUse` with `"matcher": "AskUserQuestion|ExitPlanMode"`, which counts
+an ok given by button. Without them, the record alone decides:
 
 ```json
 {
@@ -64,8 +67,8 @@ two, the record alone decides:
 }
 ```
 
-The notes are one small file per conversation, in `sdg-approval-guard/` of the
-temporary folder.
+The notes are one small file per conversation, in a folder of the system's
+temporary one whose name starts with `sdg-approval-guard`.
 
 - It has no `onFailure`: a guard that cannot run, as where the kit is missing, holds
   no work. An entry that 14.5 or 14.6 wrote has it, and an update leaves it. Take

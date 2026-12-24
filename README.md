@@ -155,7 +155,7 @@ You approve **one package** at the start, and the agent delivers the epics witho
 
 The guide asks for the **file and line** behind each claim.
 
-Most guardrails are instructions; in Claude Code, hooks refuse edits before your ok. [What enforces each guardrail](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
+Most guardrails are instructions; in Claude Code, a hook refuses edits before your ok. [What enforces each guardrail](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
 
 > [!IMPORTANT]
 > The agent commits only what you approved. **By default, push and release are yours.**
@@ -173,7 +173,7 @@ your-project/
 Commit it, and a clone works at once. [Each file, and what else the install touches](docs/reference/PROJECT-STRUCTURE.md)
 
 > [!WARNING]
-> The next install erases edits in the files it wrote, `backlog/` aside. Your rules go under `## Decisions` in `.ai/backlog/context.md`.
+> The next install erases edits in `AGENTS.md` and `.ai/kit/`. Your rules go under `## Decisions` in `.ai/backlog/context.md`.
 
 ## Maintenance
 
