@@ -86,12 +86,12 @@ OpenRouter works the same way, and documents it [for Claude Code](https://openro
 
 The cycle itself needs only `AGENTS.md`. Two optional pieces of the tooling catalog are tied to a harness:
 
-- **`git-guard`, `approval-guard`, `context-guard` and `writing-lint`** read Claude Code's hook input. The greeting hook also runs in Claude Code alone; elsewhere the agent runs `greet.mjs` itself, and can skip it. The `pre-commit` and `commit-msg` hooks work in every harness, since git runs them.
+- **`git-guard`, `approval-guard`, `context-guard`, `plan-reminder` and `writing-lint`** read Claude Code's hook input. The greeting hook also runs in Claude Code alone; elsewhere the agent runs `greet.mjs` itself, and can skip it. The `pre-commit` and `commit-msg` hooks work in every harness, since git runs them.
 - **The fresh-context reviewer** ships an adapter for some of the harnesses that define subagents in a file: [the reviewer recipe](../../src/assets/tooling/recipes/reviewer-agent.md#activate-reviewer-agent) lists them. On any other, run the review in a new session.
 
 ## Who can name a conversation
 
-The router asks the agent to title an untitled conversation at its first BRIEF or SPEC, as `BRIEF - <up to five words>` or `SPEC - <up to five words>`, and Phase SPEC opens with the same request. The rule takes effect only where the harness gives the agent a way to rename, and elsewhere the agent says nothing. Read on 2026-12-19:
+The router asks the agent to title an untitled conversation at its first BRIEF or SPEC, as `BRIEF - <up to five words>` or `SPEC - <up to five words>`, and Phase SPEC opens with the same request. In Claude Code, the `plan-reminder` hook asks once more when the agent posts a task list. The rule takes effect only where the harness gives the agent a way to rename, and elsewhere the agent says nothing. Read on 2026-12-19:
 
 | Harness                  | Who names the conversation                                                                                       | Official page                                                                                        |
 | :----------------------- | :--------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |

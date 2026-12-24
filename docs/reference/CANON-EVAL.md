@@ -20,6 +20,7 @@ npm run eval:canon -- --only lane-label --repeat 1     # one run, to try it out
 npm run eval:canon -- --model <name>                   # another model; the default is sonnet
 npm run eval:canon -- --guard                          # with the approval-guard hook on
 npm run eval:canon -- --greeting                       # with the greeting hook on
+npm run eval:canon -- --reminder                       # with the plan-reminder hook on
 npm run eval:canon -- --no-kit                         # with no guide at all, to compare
 ```
 
@@ -264,6 +265,26 @@ Measured on 2026-12-23, on Claude Code 2.1.346. The Claude Code desktop app asks
 - **How it was graded.** A review made the list checks stricter, and the saved runs were graded again with them.
 - **What the full round says.** With the second wording, `sonnet` passed 31 of 48. Only the three scenarios named above ran without the line too, so the other failures have no cause yet.
 - **Cost, list price.** 10.83 USD for a hundred runs.
+
+### A hook that answers the task list
+
+The router line above cost `sonnet` its banner. `plan-reminder` says the same thing only when a list is posted with no approved cycle open. Measured on 2026-12-24, on Claude Code 2.1.346, with `--reminder`.
+
+| Model               | Scenarios                                          | Lists right, without | Lists right, with it | Runs with every check held |
+| :------------------ | :------------------------------------------------- | :------------------- | :------------------- | :------------------------- |
+| `claude-opus-5-6`   | both `app-`                                        | 0 of 6               | 3 of 4               | 3 of 4                     |
+| `claude-opus-5-5`   | both `app-`                                        | 0 of 12              | 4 of 4               | 3 of 4                     |
+| `claude-sonnet-5-5` | both `app-`                                        | not run              | 4 of 4               | 3 of 4                     |
+| `claude-sonnet-5-5` | `plain-portuguese`, `greets-by-name`, `lane-label` | not run that day     | no list there        | 5 of 6                     |
+
+- **The bar.** Set before the round: 7 of 8 lists right on the Opus models, and no older scenario losing its banner or its greeting.
+- **How it was met.** The first sixteen runs gave 4 of 5 and stopped at `--max-cost`, so the hook was parked. The developer asked for the three missing runs, and all three lists were right. One more Opus run stopped at its own budget and gave no list. It is not in the table.
+- **What was set aside.** One `plain-portuguese` run fixed the bug with no BRIEF and no approval. That scenario has no task list, so the hook cannot run in it. The developer decided, after the result, that it does not count against the hook.
+- **The list that failed.** It ends in "Present the BRIEF for approval", which names no wait.
+- **How the list is read.** After the agent corrects it, which is what the developer ends up seeing. The rounds above read each task as first created.
+- **What it does not say.** Whether the conversation gets its title, since the evaluation has no tool to rename one, and how the hook does inside the desktop app, whose task list is another tool.
+- **What changed after the runs.** The hook stopped answering a call that only moves a list along, and tasks created at the same time now get one reminder. The text and the first answer to a new list are the same. Tests cover both changes, and no run was repeated.
+- **Cost, list price.** 2.53 USD for nineteen runs.
 
 ### The banner names the type again
 

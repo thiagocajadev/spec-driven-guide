@@ -19,14 +19,15 @@ One file per recipe. Open only the one you need.
 
 ### Hooks and agents
 
-| Open                                        | When you want to                              | It covers                                                                                      |
-| :------------------------------------------ | :-------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| [git-guard](recipes/git-guard.md)           | refuse a push, a discard or a history rewrite | `hooks/git-guard.mjs`; Activate git-guard hook                                                 |
-| [approval-guard](recipes/approval-guard.md) | refuse an edit before your approval           | `hooks/approval-guard.mjs`; Activate approval-guard hook                                       |
-| [context-guard](recipes/context-guard.md)   | be warned when a conversation grows long      | `hooks/context-guard.mjs`, `scripts/context-guard-suggestion.mjs`; Activate context-guard hook |
-| [greeting](recipes/greeting.md)             | greet in each new conversation                | `scripts/greet.mjs`; Activate greeting hook                                                    |
-| [writing-lint](recipes/writing-lint.md)     | catch weak writing in Markdown                | `hooks/writing-lint.mjs`; Activate writing-lint hook                                           |
-| [reviewer-agent](recipes/reviewer-agent.md) | review a change in a fresh context            | `agents/reviewer.<harness>.*`; Activate reviewer agent                                         |
+| Open                                        | When you want to                                             | It covers                                                                                      |
+| :------------------------------------------ | :----------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
+| [git-guard](recipes/git-guard.md)           | refuse a push, a discard or a history rewrite                | `hooks/git-guard.mjs`; Activate git-guard hook                                                 |
+| [approval-guard](recipes/approval-guard.md) | refuse an edit before your approval                          | `hooks/approval-guard.mjs`; Activate approval-guard hook                                       |
+| [context-guard](recipes/context-guard.md)   | be warned when a conversation grows long                     | `hooks/context-guard.mjs`, `scripts/context-guard-suggestion.mjs`; Activate context-guard hook |
+| [greeting](recipes/greeting.md)             | greet in each new conversation                               | `scripts/greet.mjs`; Activate greeting hook                                                    |
+| [plan-reminder](recipes/plan-reminder.md)   | end a task list at your approval, and title the conversation | `hooks/plan-reminder.mjs`; Activate plan-reminder hook                                         |
+| [writing-lint](recipes/writing-lint.md)     | catch weak writing in Markdown                               | `hooks/writing-lint.mjs`; Activate writing-lint hook                                           |
+| [reviewer-agent](recipes/reviewer-agent.md) | review a change in a fresh context                           | `agents/reviewer.<harness>.*`; Activate reviewer agent                                         |
 
 ### Commits, releases and CI
 

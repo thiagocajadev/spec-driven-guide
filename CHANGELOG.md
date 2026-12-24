@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A hook reminds the agent that a task list ends at your approval.** In an app that shows the plan as a list, the steps ran on to the change, as if your ok were not a stop. `npx spec-driven-guide hooks --yes` turns `plan-reminder` on, in Claude Code. It also asks for the title of the conversation, and it never blocks.
 - **Each tooling recipe has a file of its own.** An agent that needed one recipe could read all of them, 82 KB in one README. `.ai/kit/tooling/README.md` is now a short index, and each recipe is a file under `recipes/`, the largest with 13 KB. The rules of the kit point straight at the one they mean.
 
 ### Changed

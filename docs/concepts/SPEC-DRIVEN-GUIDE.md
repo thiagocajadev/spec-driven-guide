@@ -270,7 +270,7 @@ Most guardrails are advisory, text the model reads and follows. The rest have a 
 | **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | `git-guard` hook and an `ask` permission, if set                    |
 | **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read      | advisory; `check-citations` checks that a cited `file:line` exists  |
 
-`init` does not wire `git-guard`, `approval-guard`, the commit hooks, `check-scope`, the permission or the ESLint rules. `npx spec-driven-guide hooks --yes` wires the first three: the two guards in Claude Code only, the commit hooks for any agent. The same command wires the greeting, also in Claude Code only.
+`init` does not wire `git-guard`, `approval-guard`, the commit hooks, `check-scope`, the permission or the ESLint rules. `npx spec-driven-guide hooks --yes` wires the first three: the two guards in Claude Code only, the commit hooks for any agent. The same command wires the greeting and `plan-reminder`, which says that a task list ends at your approval, also in Claude Code only.
 
 `approval-guard` stops a slip, not an intent. The agent itself records your approval, so it could record one you never gave, and a shell command can still write a file.
 

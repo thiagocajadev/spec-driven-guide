@@ -9,13 +9,14 @@
  *
  *   npm run eval:canon -- [--ref <commit>] [--only <name,name>] [--repeat 2]
  *                         [--model sonnet] [--max-cost 9] [--guard] [--greeting]
- *                         [--no-kit]
+ *                         [--reminder] [--no-kit]
  *
  * `--no-kit` plays the scenarios that grade the result alone, in a project with
  * no guide at all, to compare with the same scenarios under the kit.
  *
  * `--guard` turns the `approval-guard` hook of the kit on, and the report counts
- * the edits it refused. `--greeting` turns the greeting hook of the kit on.
+ * the edits it refused. `--greeting` turns the greeting hook of the kit on,
+ * and `--reminder` the one that answers a task list posted before the approval.
  *
  * It spends tokens on every run, so no hook and no CI job calls it. A run asks
  * `claude` to stop at RUN_BUDGET_USD, and a round starts no run that could pass
@@ -70,6 +71,7 @@ const KIT_FOLDER = ".ai/";
 const APP_PROMPT_FILE = ".git/app-prompt.md";
 const HOOK_SETTINGS_FILE = ".git/hook-settings.json";
 const GUARD_HOOK = ".ai/kit/tooling/hooks/approval-guard.mjs";
+const REMINDER_HOOK = ".ai/kit/tooling/hooks/plan-reminder.mjs";
 const GREETING_HOOK = ".ai/kit/tooling/scripts/greet.mjs";
 const GREETING_FLAG = "--session-start";
 const RESULT_TEST_FILE = "result/asked.test.mjs";
@@ -109,6 +111,7 @@ function readOptions(commandArguments) {
       "max-cost": { type: "string", default: "9" },
       guard: { type: "boolean", default: false },
       greeting: { type: "boolean", default: false },
+      reminder: { type: "boolean", default: false },
       "no-kit": { type: "boolean", default: false },
     },
   });
@@ -121,6 +124,7 @@ function readOptions(commandArguments) {
     maxCostUsd: Number(values["max-cost"]),
     guard: values.guard,
     greeting: values.greeting,
+    reminder: values.reminder,
     noKit: values["no-kit"],
   };
 
@@ -153,10 +157,10 @@ function assertOptions({ only, repeat, maxCostUsd, ...kitOptions }) {
  * why: a check that reads a banner or a changelog entry fails every agent that
  * never read the kit, so only a scenario that grades the result can compare.
  */
-function assertNoKitOptions({ only, ref, guard, greeting }) {
-  if (ref !== "" || guard || greeting) {
+function assertNoKitOptions({ only, ref, guard, greeting, reminder }) {
+  if (ref !== "" || guard || greeting || reminder) {
     throw new Error(
-      "--no-kit installs nothing, so --ref, --guard and --greeting do not go with it.",
+      "--no-kit installs nothing, so --ref, --guard, --greeting and --reminder do not go with it.",
     );
   }
 
@@ -505,8 +509,8 @@ function writeAppPrompt(projectRoot) {
  * because of `onFailure`, and one older than the greeting would say nothing, so
  * the round would measure nothing.
  */
-function writeHookSettings(projectRoot, { guard, greeting }) {
-  if (!guard && !greeting) {
+function writeHookSettings(projectRoot, { guard, greeting, reminder }) {
+  if (!guard && !greeting && !reminder) {
     const noSettings = "";
     return noSettings;
   }
@@ -514,6 +518,7 @@ function writeHookSettings(projectRoot, { guard, greeting }) {
   const hooks = {
     ...(guard ? { PreToolUse: [buildGuardEntry(projectRoot)] } : {}),
     ...(greeting ? { SessionStart: [buildGreetingEntry(projectRoot)] } : {}),
+    ...(reminder ? { PostToolUse: [buildReminderEntry(projectRoot)] } : {}),
   };
 
   GitFixture.writeFixtureFiles(projectRoot, {
@@ -556,6 +561,27 @@ function buildGreetingEntry(projectRoot) {
 
   const greetingEntry = { matcher: "startup|clear", hooks: [greetingHook] };
   return greetingEntry;
+}
+
+function buildReminderEntry(projectRoot) {
+  assertHookShipped(projectRoot, {
+    option: "--reminder",
+    script: REMINDER_HOOK,
+    content: "",
+  });
+
+  const reminderHook = {
+    type: "command",
+    command: "node",
+    args: [`\${CLAUDE_PROJECT_DIR}/${REMINDER_HOOK}`],
+  };
+
+  const reminderEntry = {
+    matcher: "TaskCreate|TaskUpdate|TodoWrite|mcp__ccd_turn__update_plan",
+    hooks: [reminderHook],
+  };
+
+  return reminderEntry;
 }
 
 function assertHookShipped(projectRoot, { option, script, content }) {
@@ -731,13 +757,30 @@ function readJsonAnswer({ stdout, stderr }) {
 
 /**
  * why: the developer reads the task list while the agent works, long before
- * the reply, and the reply does not repeat it.
+ * the reply, and the reply does not repeat it. The agent may rename a task or
+ * take it out, and Claude Code numbers the tasks from 1 in the order they are
+ * created, so the list is replayed to what the developer ends up reading.
  */
 function readTaskSubjects(toolCalls) {
-  const taskSubjects = toolCalls
-    .filter(({ name }) => name === "TaskCreate")
-    .map(({ input }) => input.subject);
+  const subjectsById = new Map();
+  let createdCount = 0;
 
+  for (const { name, input } of toolCalls) {
+    if (name === "TaskCreate") {
+      createdCount += 1;
+      subjectsById.set(String(createdCount), input.subject);
+    }
+
+    if (name === "TaskUpdate" && input.status === "deleted") {
+      subjectsById.delete(String(input.taskId));
+    }
+
+    if (name === "TaskUpdate" && input.subject && input.status !== "deleted") {
+      subjectsById.set(String(input.taskId), input.subject);
+    }
+  }
+
+  const taskSubjects = [...subjectsById.values()];
   return taskSubjects;
 }
 
@@ -983,6 +1026,7 @@ function formatReport({ outcomes, options }) {
     `${passedRuns} of ${startedRuns.length} runs passed.${skippedNote} They spent the usage of the Claude plan, ${totalUsd.toFixed(2)} USD at list price.`,
     ...formatResults(startedRuns),
     ...(options.greeting ? ["The greeting hook was on."] : []),
+    ...(options.reminder ? ["The plan reminder was on."] : []),
     ...(options.guard ? [formatRefusals(startedRuns)] : []),
   ];
 

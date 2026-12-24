@@ -147,6 +147,7 @@ describe("hooks, what it writes", { concurrency: true }, () => {
     const actualMissing = listMissing(helpLine, [
       "guards",
       "greeting",
+      "plan reminder",
       "commit hooks",
     ]);
 
@@ -244,6 +245,49 @@ describe("hooks, what it writes", { concurrency: true }, () => {
       matcher,
       status: guardRun.status,
       onFailure: guardHook.onFailure,
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("registers a reminder that answers a list posted before the approval, and never blocks", async () => {
+    const projectDirectory = makeProject();
+
+    await wire(projectDirectory);
+
+    const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
+    const [{ matcher, hooks }] = settings.hooks.PostToolUse;
+    const [reminderHook] = hooks;
+    const reminderArguments = reminderHook.args.map((argument) =>
+      argument.replace("${CLAUDE_PROJECT_DIR}", projectDirectory),
+    );
+
+    const reminderRun = spawnSync(reminderHook.command, reminderArguments, {
+      cwd: path.join(projectDirectory, ".ai"),
+      encoding: "utf8",
+      env: { ...process.env, CLAUDE_PROJECT_DIR: projectDirectory },
+      input: JSON.stringify({
+        session_id: path.basename(projectDirectory),
+        hook_event_name: "PostToolUse",
+        tool_name: "TaskCreate",
+        cwd: projectDirectory,
+      }),
+    });
+
+    const expected = {
+      matcher: "TaskCreate|TaskUpdate|TodoWrite|mcp__ccd_turn__update_plan",
+      status: 0,
+      isReminded: true,
+      onFailure: undefined,
+    };
+
+    const actual = {
+      matcher,
+      status: reminderRun.status,
+      isReminded: reminderRun.stdout.includes(
+        "ends at the developer's approval",
+      ),
+      onFailure: reminderHook.onFailure,
     };
 
     assert.deepEqual(actual, expected);
@@ -431,10 +475,13 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
 
     const [firstOpening, ...addedOpenings] = settings.hooks.SessionStart;
 
-    const expectedAddedCounts = { guards: 2, greetings: 1 };
+    const { PostToolUse: addedReminders, ...otherHooks } = settings.hooks;
+
+    const expectedAddedCounts = { guards: 2, greetings: 1, reminders: 1 };
     const actualAddedCounts = {
       guards: addedEntries.length,
       greetings: addedOpenings.length,
+      reminders: addedReminders.length,
     };
 
     const expectedRest = ownSettings;
@@ -442,7 +489,7 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
     const actualRest = {
       ...settings,
       hooks: {
-        ...settings.hooks,
+        ...otherHooks,
         PreToolUse: [firstEntry],
         SessionStart: [firstOpening],
       },
@@ -471,6 +518,8 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
         '"matcher": "Edit|Write|NotebookEdit"',
         "greeting not wired",
         "under hooks.SessionStart",
+        "plan-reminder not wired",
+        "under hooks.PostToolUse",
       ]),
     ];
 

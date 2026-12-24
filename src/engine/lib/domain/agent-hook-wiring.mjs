@@ -1,6 +1,7 @@
 /**
  * Agent Hook Wiring: the hooks of Claude Code a project turns on by choice, two
- * guards and the greeting, and the entry each one gains in the settings file.
+ * guards, the greeting and the plan reminder, and the entry each one gains in
+ * the settings file.
  */
 
 import fileSystem from "node:fs";
@@ -24,6 +25,7 @@ const {
 const KIT_GUARDS_FOLDER = `${KIT_FOLDER}tooling/hooks`;
 const GUARD_EVENT = "PreToolUse";
 const GREETING_EVENT = "SessionStart";
+const REMINDER_EVENT = "PostToolUse";
 
 const AGENT_HOOKS = [
   ...[
@@ -43,6 +45,13 @@ const AGENT_HOOKS = [
     // why: a project may have a greeting script of its own.
     signature: "tooling/scripts/greet.mjs",
     entry: buildGreetingEntry(),
+  },
+  {
+    name: "plan-reminder",
+    event: REMINDER_EVENT,
+    script: `${KIT_GUARDS_FOLDER}/plan-reminder.mjs`,
+    signature: "plan-reminder.mjs",
+    entry: buildReminderEntry(),
   },
 ];
 
@@ -88,6 +97,26 @@ function buildGreetingEntry() {
   };
 
   return greetingEntry;
+}
+
+/**
+ * why: the matcher names the tools that post a task list, in the terminal and
+ * in the desktop app, whose tool comes from a server of its own. The reminder
+ * only advises, so with no `onFailure` one that cannot run costs nothing else.
+ */
+function buildReminderEntry() {
+  const reminderEntry = {
+    matcher: "TaskCreate|TaskUpdate|TodoWrite|mcp__ccd_turn__update_plan",
+    hooks: [
+      {
+        type: "command",
+        command: "node",
+        args: [`\${CLAUDE_PROJECT_DIR}/${KIT_GUARDS_FOLDER}/plan-reminder.mjs`],
+      },
+    ],
+  };
+
+  return reminderEntry;
 }
 
 function planAgentHook(projectDirectory, { name, event, signature, entry }) {

@@ -1,6 +1,7 @@
 /**
  * Hook Wiring: plans and applies the pieces a project turns on by choice, the
- * hooks of Claude Code (two guards and the greeting) and the git commit hooks.
+ * hooks of Claude Code (two guards, the greeting and the plan reminder) and the
+ * git commit hooks.
  * It also takes the Claude Code hooks back out, for the `clear` command.
  *
  * The plan reads and never writes, and names everything the apply will touch.

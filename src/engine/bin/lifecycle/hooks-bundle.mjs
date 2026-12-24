@@ -14,6 +14,8 @@ const HOOK_PURPOSES = {
   "approval-guard": "refuses an edit while no approved cycle is open",
   greeting:
     "hands the agent Cadija's opening line in a new conversation, where the project has her on",
+  "plan-reminder":
+    "reminds the agent that a task list ends at your approval, and to title the conversation",
 };
 
 function wire(targetDirectory = process.cwd(), options = {}) {

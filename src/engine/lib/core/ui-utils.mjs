@@ -280,7 +280,7 @@ function printHelp(version) {
     init         Install the guide with the defaults, or with the options below; asks nothing
     restore      Repair .ai/kit/ to the release the manifest pins
     update       Plan the move to this release; --yes applies it
-    hooks        Plan the wiring of the guards, the greeting and the commit hooks; --yes applies it
+    hooks        Plan the wiring of the guards, the greeting, the plan reminder and the commit hooks; --yes applies it
     clear        List what the guide wrote; --yes removes it and keeps your backlog
     audit        Detect drift and governance gaps
     review       Same as update: print the plan and write nothing

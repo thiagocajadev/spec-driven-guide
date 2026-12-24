@@ -1254,7 +1254,13 @@ describe("CanonEval", () => {
     });
 
     it("refuses --no-kit with an option of the kit", () => {
-      const kitOptions = [["--ref", "HEAD"], ["--guard"], ["--greeting"]];
+      const kitOptions = [
+        ["--ref", "HEAD"],
+        ["--guard"],
+        ["--greeting"],
+        ["--reminder"],
+      ];
+
       const expectedMessage = /--no-kit installs nothing/;
 
       for (const kitOption of kitOptions) {
@@ -1587,6 +1593,115 @@ describe("CanonEval", () => {
         CanonEval.parseAnswer({ stdout, stderr: "" });
 
       const actual = { result, models, taskSubjects, isRouteLoaded };
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("parseAnswer() with a task list the agent corrected", () => {
+    it("reads the list as the developer ends up seeing it", () => {
+      const toolCalls = [
+        ["TaskCreate", { subject: "Read the form" }],
+        ["TaskCreate", { subject: "Show the BRIEF" }],
+        ["TaskCreate", { subject: "Edit the form" }],
+        ["TaskUpdate", { taskId: "1", status: "in_progress" }],
+        ["TaskUpdate", { taskId: "3", status: "deleted" }],
+        ["TaskUpdate", { taskId: "2", subject: "Wait for approval" }],
+      ];
+
+      const events = [
+        ...toolCalls.map(([name, input]) => ({
+          type: "assistant",
+          message: {
+            model: "any",
+            content: [{ type: "tool_use", name, input }],
+          },
+        })),
+        { type: "result", is_error: false, result: "BRIEF" },
+      ];
+
+      const stdout = events.map((event) => JSON.stringify(event)).join("\n");
+
+      const expectedSubjects = ["Read the form", "Wait for approval"];
+      const { taskSubjects: actualSubjects } = CanonEval.parseAnswer({
+        stdout,
+        stderr: "",
+      });
+
+      assert.deepEqual(actualSubjects, expectedSubjects);
+    });
+  });
+
+  describe("runOne() with the plan reminder", () => {
+    it("hands the agent the hook that answers a list posted before the approval", async () => {
+      const scenario = SCENARIOS.find(({ name }) => name === "app-label");
+      const hookRuns = [];
+
+      const runHook = async (request) => {
+        const agentArguments = CanonEval.buildAgentArguments(request);
+        const settingsFile =
+          agentArguments[agentArguments.indexOf("--settings") + 1];
+
+        const { hooks } = JSON.parse(
+          fileSystem.readFileSync(
+            path.join(request.projectRoot, settingsFile),
+            "utf8",
+          ),
+        );
+
+        const [{ matcher, hooks: reminderHooks }] = hooks.PostToolUse;
+        const [{ command, args }] = reminderHooks;
+        const { stdout } = spawnSync(
+          command,
+          args.map((argument) =>
+            argument.replace("${CLAUDE_PROJECT_DIR}", request.projectRoot),
+          ),
+          {
+            encoding: "utf8",
+            env: CanonEval.buildAgentEnvironment(),
+            input: JSON.stringify({
+              session_id: path.basename(request.projectRoot),
+              hook_event_name: "PostToolUse",
+              tool_name: "TaskCreate",
+              cwd: request.projectRoot,
+            }),
+          },
+        );
+
+        hookRuns.push({
+          events: Object.keys(hooks),
+          matcher,
+          isReminded: stdout.includes(
+            "The list ends at the developer's approval.",
+          ),
+        });
+
+        const answer = {
+          session_id: "reminder",
+          total_cost_usd: 0.01,
+          result: "BRIEF · feat",
+        };
+
+        return answer;
+      };
+
+      await CanonEval.runOne({
+        scenario,
+        repetition: 1,
+        kitRoot: REPOSITORY_ROOT,
+        options: { model: "sonnet", reminder: true },
+        ask: runHook,
+      });
+
+      const expected = [
+        {
+          events: ["PostToolUse"],
+          matcher: "TaskCreate|TaskUpdate|TodoWrite|mcp__ccd_turn__update_plan",
+          isReminded: true,
+        },
+      ];
+
+      const actual = hookRuns;
 
       assert.deepEqual(actual, expected);
     });

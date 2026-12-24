@@ -29,6 +29,20 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "TaskCreate|TaskUpdate|TodoWrite|mcp__ccd_turn__update_plan",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/src/assets/tooling/hooks/plan-reminder.mjs"
+            ]
+          }
+        ]
+      }
     ]
   }
 }

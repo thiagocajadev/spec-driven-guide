@@ -91,8 +91,8 @@ in a project without the kit, and the order of the two checks.
 
 ## Activate the commit hooks
 
-One command wires them, together with `git-guard`, `approval-guard` and the
-greeting hook:
+One command wires them, together with `git-guard`, `approval-guard`, the
+greeting and the plan reminder:
 
 ```
 npx spec-driven-guide hooks         # prints the plan and writes nothing
@@ -110,8 +110,8 @@ npx spec-driven-guide hooks --yes   # writes it
   settings file it cannot parse is left as it is, and the command prints the
   line to add. It wires no commit hook when `.git/hooks` already runs one, or
   when the kit sits below the root of the repository.
-- **To undo it**: delete the files it wrote, the kit's `PreToolUse`
-  and `SessionStart` entries and the `prepare` script, and run `git config --unset core.hooksPath`.
+- **To undo it**: delete the files it wrote, the kit's `PreToolUse`,
+  `PostToolUse` and `SessionStart` entries and the `prepare` script, and run `git config --unset core.hooksPath`.
 
 By hand, with husky:
 
