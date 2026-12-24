@@ -11,7 +11,7 @@
 
 - **[PARKED] The directory refuses every new text of the plugin** (run `empty-backlog`, E2, 2026-12-24): 15.0.2 is published and stays so. 15.0.3 changed two banners and was refused: "Text changed in a plugin with commands". An update of the text is refused while the plugin holds web addresses, and it names `README.md`, `PRIVACY.md`, `CHARACTERS.md` and `plugin.json`. 15.0.4 adds the icon Thiago chose and carries the same text, so it is expected to be refused too. The icon of the listing, replaced by hand, still waits for Anthropic's review. **Needs Thiago**: appeal once at `claude.ai/directory/manage` (until 2027-06-24), or take the addresses out of the plugin's text, which nobody has shown to be enough, since the listing reads three of them from `plugin.json`.
 
-- **Smaller code files in the package** (Thiago, in chat, 2026-12-24): nine code files, tests aside, run past 500 lines, from `dependency-manifests.mjs` (2375) and `git-guard.mjs` (1520) down to `check-sync.mjs` (716). **Next**: one at a time, each when a change already touches it. Done on 2026-12-24: the recipes, a file each, and `hook-wiring.mjs` (772), now five files. Then, one commit each: `dependency-manifests.mjs`, `git-guard.mjs`.
+- **Smaller code files in the package** (Thiago, in chat, 2026-12-24): nine code files, tests aside, run past 500 lines, from `dependency-manifests.mjs` (2375) and `git-guard.mjs` (1520) down to `check-sync.mjs` (716). **Next**: one at a time, each when a change already touches it. Done on 2026-12-24: the recipes, a file each, and `hook-wiring.mjs` (772), now five files. Then, one commit each: `dependency-manifests.mjs`, `git-guard.mjs`, `instruction-assembler.mjs`.
 
 ### Decided against
 
