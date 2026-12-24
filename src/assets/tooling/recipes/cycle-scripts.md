@@ -58,7 +58,8 @@ reads any other standing answer under `## Mode`, and
 `isCycleApproved` tells `approval-guard` whether the developer approved the
 cycle that is open: an `[IN_PROGRESS]` task under `## Active` whose phase is
 past the planning ones. A task that names no phase counts as approved, and a
-missing `session.md` as not.
+missing `session.md` as not. `readCycleState` also tells a plan that waits for
+the developer from no plan at all.
 
 ## `scripts/set-flavor.mjs`
 

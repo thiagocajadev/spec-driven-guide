@@ -203,11 +203,16 @@ import { LoadMeasure } from "./load-measure.mjs";
  * where a rule the developer gives is written, and that the memory of the app
  * skips no stop: audit 27515, docs 54061, end 35178, feat 26585, fix 26984,
  * land 64179, update 9760, the lane 10660, each rounded up to the next ten.
+ *
+ * why: the lane re-measured by the guard-counts-the-turn run (2026-12-24), under
+ * the same approval. It records the BRIEF before it is shown, so that
+ * `approval-guard` can tell a plan that waits from no plan: 10766, rounded up
+ * to the next ten.
  */
 const AUDIT_LOAD_BUDGET_BYTES = 27520;
 const DOCS_LOAD_BUDGET_BYTES = 54070;
 const END_LOAD_BUDGET_BYTES = 35180;
-const FAST_LANE_LOAD_BUDGET_BYTES = 10660;
+const FAST_LANE_LOAD_BUDGET_BYTES = 10770;
 const FEAT_LOAD_BUDGET_BYTES = 26590;
 const FIX_LOAD_BUDGET_BYTES = 26990;
 const LAND_LOAD_BUDGET_BYTES = 64180;

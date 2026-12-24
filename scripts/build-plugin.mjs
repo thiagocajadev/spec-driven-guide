@@ -41,6 +41,11 @@ const GENERATED_NOTICE = `<!-- Written from ${LANE_SOURCE}. Edit the source, not
  * the Claude directory refuses, and the text the plugin carries instead.
  */
 const STANDALONE_PASSAGES = [
+  // why: the record is a file only the kit brings.
+  [
+    "Before you show it, record it: one `- [IN_PROGRESS] fast lane: <change>. phase: BRIEF` line under `## Active` in `.ai/backlog/session.md`.\n\n",
+    "",
+  ],
   ["a simple form field, a setting,", "a simple form field, an option,"],
   [
     "no security (auth, secrets, permissions, input validation)",
@@ -64,7 +69,7 @@ const STANDALONE_PASSAGES = [
     "every path the change touches.",
   ],
   [
-    "1. **Scope**: before any code or test changes, in a step of its own, write the paths under `## Changed` in `.ai/backlog/impact-map.md` and one `- [IN_PROGRESS] fast lane: <change>` line under `## Active` in `session.md`.",
+    "1. **Scope**: before any code or test changes, in a step of its own, write the paths under `## Changed` in `.ai/backlog/impact-map.md` and move the line in `session.md` to `phase: MAKE`.",
     "1. **Scope**: touch only the files the BRIEF named.",
   ],
   [

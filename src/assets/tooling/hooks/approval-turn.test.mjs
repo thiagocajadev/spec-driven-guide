@@ -1,0 +1,266 @@
+import { after, describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fileSystem from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
+
+import { TemporaryDirectory } from "../../../../tests/support/temporary-directory.mjs";
+import { ApprovalTurn } from "./approval-turn.mjs";
+
+const HOOK_PATH = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "approval-guard.mjs",
+);
+
+const PASSED = 0;
+const REFUSED = 2;
+const NO_CYCLE = "";
+const PENDING_BRIEF = "- [IN_PROGRESS] fast lane: the button. phase: BRIEF";
+const PENDING_PLAN = "- [IN_PROGRESS] phase: PLAN. 1. the form";
+const APPROVED = "- [IN_PROGRESS] fast lane: the button. phase: MAKE";
+const APPROVED_WITH_NO_PHASE = "- [IN_PROGRESS] fast lane: the button";
+const usedSessions = [];
+
+function openConversation() {
+  const projectDirectory = TemporaryDirectory.make("sdg-approval-turn-");
+  const sessionId = randomUUID();
+  usedSessions.push(sessionId);
+  fileSystem.mkdirSync(path.join(projectDirectory, ".ai", "backlog"), {
+    recursive: true,
+  });
+
+  const conversation = { projectDirectory, sessionId };
+  return conversation;
+}
+
+function record({ projectDirectory }, activeLine) {
+  fileSystem.writeFileSync(
+    path.join(projectDirectory, ".ai", "backlog", "session.md"),
+    `# Session\n\n## Active\n\n${activeLine}\n`,
+  );
+}
+
+// why: the suite may itself run inside a hook, whose project is another one.
+function callHook({ projectDirectory, sessionId }, payload, flags = []) {
+  const environment = { ...process.env };
+  delete environment.CLAUDE_PROJECT_DIR;
+
+  const outcome = spawnSync(process.execPath, [HOOK_PATH, ...flags], {
+    cwd: projectDirectory,
+    env: environment,
+    encoding: "utf8",
+    input: JSON.stringify({
+      session_id: sessionId,
+      cwd: projectDirectory,
+      ...payload,
+    }),
+  });
+
+  return outcome;
+}
+
+function sendMessage(conversation, prompt = "a message") {
+  const outcome = callHook(conversation, { prompt }, ["--turn"]);
+  return outcome;
+}
+
+function endReply(conversation, lastMessage) {
+  const outcome = callHook(
+    conversation,
+    { hook_event_name: "Stop", last_assistant_message: lastMessage },
+    ["--turn"],
+  );
+
+  return outcome;
+}
+
+function edit(conversation, filePath = "src/form.mjs") {
+  const outcome = callHook(conversation, {
+    tool_name: "Edit",
+    tool_input: { file_path: filePath },
+  });
+
+  return outcome;
+}
+
+describe("approval-guard, turn by turn", { concurrency: true }, () => {
+  after(() => {
+    for (const sessionId of usedSessions) {
+      fileSystem.rmSync(ApprovalTurn.resolveStatePath(sessionId), {
+        force: true,
+      });
+    }
+  });
+
+  it("refuses an edit in the turn that opened the cycle, whatever the agent recorded", () => {
+    const recordedLines = [APPROVED, APPROVED_WITH_NO_PHASE];
+
+    const outcomes = recordedLines.map((line) => {
+      const conversation = openConversation();
+      record(conversation, NO_CYCLE);
+      sendMessage(conversation);
+      record(conversation, line);
+
+      const outcome = edit(conversation);
+      return outcome;
+    });
+
+    const expected = recordedLines.map(() => [REFUSED, true]);
+    const actual = outcomes.map(({ status, stderr }) => [
+      status,
+      stderr.includes("src/form.mjs was not changed") &&
+        stderr.includes("reply once more"),
+    ]);
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("opens the edits after the message that answers a recorded plan", () => {
+    const pendingLines = [PENDING_BRIEF, PENDING_PLAN];
+
+    const actual = pendingLines.map((line) => {
+      const conversation = openConversation();
+      sendMessage(conversation);
+      record(conversation, line);
+      const { status: beforeReply } = edit(conversation);
+
+      sendMessage(conversation, "ok");
+      record(conversation, APPROVED);
+      const { status: afterReply } = edit(conversation);
+
+      const pair = [beforeReply, afterReply];
+      return pair;
+    });
+
+    const expected = pendingLines.map(() => [REFUSED, PASSED]);
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("keeps a cycle that was already approved open in the next turns", () => {
+    const conversation = openConversation();
+    record(conversation, APPROVED);
+    sendMessage(conversation, "go on");
+
+    const expected = PASSED;
+    const { status: actual } = edit(conversation);
+
+    assert.equal(actual, expected);
+  });
+
+  it("asks once more when the plan was not recorded, and only once", () => {
+    const conversation = openConversation();
+    record(conversation, NO_CYCLE);
+    sendMessage(conversation);
+    sendMessage(conversation, "ok");
+    record(conversation, APPROVED);
+    const { status: firstTry } = edit(conversation);
+
+    sendMessage(conversation, "ok, go");
+    const { status: secondTry } = edit(conversation);
+
+    const expected = [REFUSED, PASSED];
+    const actual = [firstTry, secondTry];
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("does not take the report of a delivery for a plan", () => {
+    const conversation = openConversation();
+    record(conversation, APPROVED);
+    sendMessage(conversation, "ok");
+    edit(conversation);
+    record(conversation, NO_CYCLE);
+    endReply(conversation, "Done, as the BRIEF said.");
+    sendMessage(conversation, "another request");
+    record(conversation, APPROVED);
+
+    const expected = REFUSED;
+    const { status: actual } = edit(conversation);
+
+    assert.equal(actual, expected);
+  });
+
+  it("counts a plan the agent showed and forgot to record, for one message", () => {
+    const replies = [
+      "`BRIEF · fix`\n\n# The title",
+      "The form has one button.",
+    ];
+
+    const actual = replies.map((reply) => {
+      const conversation = openConversation();
+      record(conversation, NO_CYCLE);
+      sendMessage(conversation);
+      endReply(conversation, reply);
+      sendMessage(conversation, "ok");
+      record(conversation, APPROVED);
+
+      const { status } = edit(conversation);
+      return status;
+    });
+
+    const expected = [PASSED, REFUSED];
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("forgets a refusal once another turn went by", () => {
+    const conversation = openConversation();
+    record(conversation, NO_CYCLE);
+    sendMessage(conversation);
+    edit(conversation);
+    sendMessage(conversation, "a question");
+    sendMessage(conversation, "another request");
+    record(conversation, APPROVED);
+
+    const expected = REFUSED;
+    const { status: actual } = edit(conversation);
+
+    assert.equal(actual, expected);
+  });
+
+  it("refuses an edit of its own note", () => {
+    const conversation = openConversation();
+    record(conversation, APPROVED);
+
+    const expected = REFUSED;
+    const { status: actual } = edit(
+      conversation,
+      ApprovalTurn.resolveStatePath(conversation.sessionId),
+    );
+
+    assert.equal(actual, expected);
+  });
+
+  it("trusts the record alone where the turn event is not wired", () => {
+    const conversation = openConversation();
+    record(conversation, APPROVED_WITH_NO_PHASE);
+
+    const expected = PASSED;
+    const { status: actual } = edit(conversation);
+
+    assert.equal(actual, expected);
+  });
+
+  it("notes a turn with no word, and never holds the message", () => {
+    const conversation = openConversation();
+    const plainDirectory = TemporaryDirectory.make("sdg-approval-plain-");
+
+    const outcomes = [
+      sendMessage(conversation),
+      sendMessage({ ...conversation, projectDirectory: plainDirectory }),
+      sendMessage({ ...conversation, sessionId: undefined }),
+    ];
+
+    const expected = outcomes.map(() => [PASSED, "", ""]);
+    const actual = outcomes.map(({ status, stdout, stderr }) => [
+      status,
+      stdout,
+      stderr,
+    ]);
+
+    assert.deepEqual(actual, expected);
+  });
+});

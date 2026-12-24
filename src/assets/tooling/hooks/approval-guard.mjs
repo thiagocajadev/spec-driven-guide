@@ -5,12 +5,18 @@
  * Reads Claude Code's hook JSON from stdin and refuses an edit to a project
  * file while no approved cycle is open. `session-mode.mjs` says whether one is,
  * from the task and the phase the agent records in `.ai/backlog/session.md`
- * after the developer's ok. The records of the cycle stay open to it: the
- * backlog, where that task is written, and the root `CHANGELOG.md`.
+ * after the developer's ok. The backlog, where that task is written, stays open.
  *
- * It stops the slip, not the intent. The agent writes the record itself, so it
- * can record an ok nobody gave, and a shell command can still write a file:
- * this hook reads the path of a file tool, never a command.
+ * The agent writes that record, so it could approve itself in one step. With
+ * `--turn`, on the UserPromptSubmit and Stop events, the hook notes how each turn
+ * started and ended (`approval-turn.mjs`), and the record then opens the edits
+ * only in a turn that found a plan waiting: a message has to come between the
+ * plan and the edit.
+ * With no such note, the record alone decides.
+ *
+ * It stops the slip, not the intent. It knows that a message came, not what it
+ * says, and a shell command can still write a file: this hook reads the path of
+ * a file tool, never a command.
  *
  * A refusal exits 2 with the reason on stderr, which the harness hands back to
  * the agent. A project without the guide, a file outside the project and a
@@ -26,24 +32,64 @@ import fileSystem from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { SessionMode } from "../scripts/session-mode.mjs";
+import { ApprovalTurn } from "./approval-turn.mjs";
 
 const REFUSED_EXIT_CODE = 2;
+const TURN_FLAG = "--turn";
+const TURN_END_EVENT = "Stop";
 const BACKLOG_FOLDER = path.join(".ai", "backlog");
-const CHANGELOG_FILE = "CHANGELOG.md";
 
 async function run() {
-  await guardEdit();
+  await answerEvent();
+}
+
+async function answerEvent() {
+  const isTurnEvent = process.argv.includes(TURN_FLAG);
+  await (isTurnEvent ? noteTurn() : guardEdit());
+}
+
+/**
+ * why: what this event prints reaches the agent, and a failure here would hold
+ * the developer's own message, so the note is silent and never fails.
+ */
+async function noteTurn() {
+  const payload = await readPayload();
+  const workingDirectory = path.resolve(payload?.cwd ?? process.cwd());
+  const [projectDirectory] = findProjectRoots(workingDirectory);
+
+  if (!payload?.session_id || projectDirectory === undefined) {
+    return;
+  }
+
+  try {
+    if (payload.hook_event_name === TURN_END_EVENT) {
+      ApprovalTurn.endTurn({
+        sessionId: payload.session_id,
+        lastMessage: payload.last_assistant_message,
+      });
+
+      return;
+    }
+
+    ApprovalTurn.startTurn({
+      sessionId: payload.session_id,
+      projectDirectory,
+    });
+  } catch {
+    return;
+  }
 }
 
 async function guardEdit() {
   const payload = await readPayload();
-  const refusedFile = findRefusedFile(payload);
+  const refusal = findRefusal(payload);
 
-  if (refusedFile === null) {
+  if (refusal === null) {
     return;
   }
 
-  process.stderr.write(formatRefusal(refusedFile));
+  markRefusal(payload.session_id);
+  process.stderr.write(formatRefusal(refusal));
   process.exitCode = REFUSED_EXIT_CODE;
 }
 
@@ -63,7 +109,15 @@ async function readPayload() {
   }
 }
 
-function findRefusedFile(payload) {
+function markRefusal(sessionId) {
+  try {
+    ApprovalTurn.markRefusal(sessionId);
+  } catch {
+    return;
+  }
+}
+
+function findRefusal(payload) {
   const filePath =
     payload?.tool_input?.file_path ?? payload?.tool_input?.notebook_path;
 
@@ -74,6 +128,12 @@ function findRefusedFile(payload) {
 
   const workingDirectory = path.resolve(payload.cwd ?? process.cwd());
   const absolutePath = path.resolve(workingDirectory, filePath);
+
+  // why: the agent that writes the note would open its own edits.
+  if (isInside(path.relative(ApprovalTurn.STATE_DIRECTORY, absolutePath))) {
+    const guardedNote = { filePath: absolutePath, isSelfApproved: false };
+    return guardedNote;
+  }
 
   const projectRoot = findProjectRoots(workingDirectory).find((root) =>
     isInside(path.relative(root, absolutePath)),
@@ -86,11 +146,36 @@ function findRefusedFile(payload) {
 
   const projectPath = path.relative(projectRoot, absolutePath);
 
+  const isApproved = SessionMode.isCycleApproved(projectRoot);
   const isFree =
-    isRecord(projectPath) || SessionMode.isCycleApproved(projectRoot);
+    isRecord(projectPath) ||
+    (isApproved && ApprovalTurn.isOpenForEdits(payload.session_id));
 
-  const refusedFile = isFree ? null : projectPath.replaceAll(path.sep, "/");
-  return refusedFile;
+  if (isFree) {
+    noteEdit({ projectPath, sessionId: payload.session_id });
+
+    const freeFile = null;
+    return freeFile;
+  }
+
+  const refusal = {
+    filePath: projectPath.replaceAll(path.sep, "/"),
+    isSelfApproved: isApproved,
+  };
+
+  return refusal;
+}
+
+function noteEdit({ projectPath, sessionId }) {
+  if (isRecord(projectPath)) {
+    return;
+  }
+
+  try {
+    ApprovalTurn.markEdit(sessionId);
+  } catch {
+    return;
+  }
 }
 
 /**
@@ -133,18 +218,25 @@ function isInside(projectPath) {
 }
 
 function isRecord(projectPath) {
-  const isCycleRecord =
-    projectPath === CHANGELOG_FILE ||
-    projectPath.startsWith(`${BACKLOG_FOLDER}${path.sep}`);
-
+  const isCycleRecord = projectPath.startsWith(`${BACKLOG_FOLDER}${path.sep}`);
   return isCycleRecord;
 }
 
-function formatRefusal(refusedFile) {
+function formatRefusal({ filePath, isSelfApproved }) {
+  const reasonLines = isSelfApproved
+    ? [
+        `approval-guard: ${filePath} was not changed, because the cycle was opened and marked approved with no message of the developer in between.`,
+        "If they already said ok to a plan you did not record, say so in one line and ask them to reply once more.",
+        "Otherwise show the BRIEF or the SPEC and stop for their ok. Their next message opens the edits.",
+      ]
+    : [
+        `approval-guard: ${filePath} was not changed, because no approved cycle is open.`,
+        "Show the developer the BRIEF or the SPEC, with its task as [IN_PROGRESS] and phase: BRIEF or phase: PLAN under ## Active in .ai/backlog/session.md, and stop for their ok.",
+        "After their ok, move that task to phase: MAKE or phase: CODE and edit again.",
+      ];
+
   const refusal = [
-    `approval-guard: ${refusedFile} was not changed, because no approved cycle is open.`,
-    "Show the developer the BRIEF or the SPEC and stop for their ok.",
-    "After their ok, write the task as [IN_PROGRESS], with its phase, under ## Active in .ai/backlog/session.md, and edit again.",
+    ...reasonLines,
     "Never record an ok the developer did not give, and do not write the file by another tool.",
     "",
   ].join("\n");
@@ -153,7 +245,7 @@ function formatRefusal(refusedFile) {
 }
 
 export const ApprovalGuard = {
-  findRefusedFile,
+  findRefusal,
   formatRefusal,
   run,
 };

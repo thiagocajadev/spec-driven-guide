@@ -42,6 +42,11 @@ const UNAPPROVED_PHASES = new Set([
 // without it counts only in capitals and right after the marker, so a task that
 // mentions the SPEC, or says "stop the timer", is not read as a phase.
 const LABELED_PHASE = /\bphase\b\W*:\W*(\w+)/i;
+const CYCLE_STATES = {
+  none: "none",
+  pending: "pending",
+  approved: "approved",
+};
 const BARE_PHASE = /\[IN_PROGRESS\]\W*(?:[Pp]hase\W*)?([A-Z]+)\b/;
 
 function isAiDrivenRun(startDirectory) {
@@ -79,6 +84,23 @@ function isCycleApproved(startDirectory) {
 
   const isApproved = sessionText !== null && isApprovedInText(sessionText);
   return isApproved;
+}
+
+/**
+ * why: a plan on record and not approved yet is what a developer's message
+ * answers, and `approval-guard` has to tell it from no plan at all.
+ */
+function readCycleState(startDirectory) {
+  if (isCycleApproved(startDirectory)) {
+    const approved = CYCLE_STATES.approved;
+    return approved;
+  }
+
+  const cycleState = isTaskInProgress(startDirectory)
+    ? CYCLE_STATES.pending
+    : CYCLE_STATES.none;
+
+  return cycleState;
 }
 
 /**
@@ -199,9 +221,11 @@ function readSections(text) {
 }
 
 export const SessionMode = {
+  CYCLE_STATES,
   isAiDrivenRun,
   isTaskInProgress,
   isCycleApproved,
+  readCycleState,
   hasModeLine,
   isRunInText,
   isTaskInText,

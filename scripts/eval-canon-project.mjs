@@ -23,6 +23,7 @@ const APP_MEMORY = path.join("tests", "evals", "app-memory.md");
 const KIT_FOLDER = ".ai/";
 const HOOK_SETTINGS_FILE = ".git/hook-settings.json";
 const GUARD_HOOK = ".ai/kit/tooling/hooks/approval-guard.mjs";
+const TURN_FLAG = "--turn";
 const REMINDER_HOOK = ".ai/kit/tooling/hooks/plan-reminder.mjs";
 const GREETING_HOOK = ".ai/kit/tooling/scripts/greet.mjs";
 const GREETING_FLAG = "--session-start";
@@ -152,7 +153,13 @@ function writeHookSettings(projectRoot, { guard, greeting, reminder }) {
   }
 
   const hooks = {
-    ...(guard ? { PreToolUse: [buildGuardEntry(projectRoot)] } : {}),
+    ...(guard
+      ? {
+          PreToolUse: [buildGuardEntry(projectRoot)],
+          UserPromptSubmit: [buildTurnEntry(projectRoot)],
+          Stop: [buildTurnEntry(projectRoot)],
+        }
+      : {}),
     ...(greeting ? { SessionStart: [buildGreetingEntry(projectRoot)] } : {}),
     ...(reminder ? { PostToolUse: [buildReminderEntry(projectRoot)] } : {}),
   };
@@ -175,11 +182,27 @@ function buildGuardEntry(projectRoot) {
     type: "command",
     command: "node",
     args: [`\${CLAUDE_PROJECT_DIR}/${GUARD_HOOK}`],
-    onFailure: "block",
   };
 
   const guardEntry = { matcher: "Edit|Write|NotebookEdit", hooks: [guardHook] };
   return guardEntry;
+}
+
+function buildTurnEntry(projectRoot) {
+  assertHookShipped(projectRoot, {
+    option: "--guard",
+    script: GUARD_HOOK,
+    content: TURN_FLAG,
+  });
+
+  const turnHook = {
+    type: "command",
+    command: "node",
+    args: [`\${CLAUDE_PROJECT_DIR}/${GUARD_HOOK}`, TURN_FLAG],
+  };
+
+  const turnEntry = { hooks: [turnHook] };
+  return turnEntry;
 }
 
 function buildGreetingEntry(projectRoot) {

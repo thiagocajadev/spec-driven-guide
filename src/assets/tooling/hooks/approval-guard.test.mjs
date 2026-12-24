@@ -117,6 +117,7 @@ describe("approval-guard", { concurrency: true }, () => {
       }),
       editFile(projectDirectory, ".ai/backlog/../../src/form.mjs"),
       editFile(projectDirectory, "docs/CHANGELOG.md"),
+      editFile(projectDirectory, "CHANGELOG.md"),
     ];
 
     const expectedStatuses = outcomes.map(() => REFUSED);
@@ -168,7 +169,6 @@ describe("approval-guard", { concurrency: true }, () => {
 
     const outcomes = [
       editFile(projectDirectory, ".ai/backlog/session.md"),
-      editFile(projectDirectory, "CHANGELOG.md"),
       editFile(projectDirectory, path.join(outsideDirectory, "notes.md")),
     ];
 
