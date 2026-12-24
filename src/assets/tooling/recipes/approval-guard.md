@@ -17,7 +17,8 @@ open, and tells the agent to show the BRIEF or the SPEC and stop for the ok.
 - **It never asks for a third ok**: when it refuses a cycle marked approved, the
   next message opens the edits.
 - **An ok by button counts**: an app that asks with buttons sends no message, so
-  the answer opens a plan already on record.
+  the answer opens a plan on record, one of the plan mode, or the ok a refusal
+  asked for.
 - **What stays free**: `.ai/backlog/`, where the agent records the task, and any
   file outside the project. A project without `.ai/backlog/` is left alone.
 - **What it does not stop**: it knows that a message came, not what it says, and

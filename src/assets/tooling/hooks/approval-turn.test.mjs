@@ -76,10 +76,10 @@ function endReply(conversation, lastMessage) {
   return outcome;
 }
 
-function answerByButton(conversation) {
+function answerByButton(conversation, toolName = "AskUserQuestion") {
   const outcome = callHook(
     conversation,
-    { hook_event_name: "PostToolUse", tool_name: "AskUserQuestion" },
+    { hook_event_name: "PostToolUse", tool_name: toolName },
     ["--turn"],
   );
 
@@ -211,13 +211,43 @@ describe("approval-guard, turn by turn", { concurrency: true }, () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("takes the approval of the plan mode, whose plan the agent could not record", () => {
+    const conversation = openConversation();
+    record(conversation, NO_CYCLE);
+    sendMessage(conversation);
+    answerByButton(conversation, "ExitPlanMode");
+    record(conversation, APPROVED);
+
+    const expected = PASSED;
+    const { status: actual } = edit(conversation);
+
+    assert.equal(actual, expected);
+  });
+
+  it("takes an answer by button to the ok a refusal asked for", () => {
+    const conversation = openConversation();
+    record(conversation, NO_CYCLE);
+    sendMessage(conversation);
+    record(conversation, APPROVED);
+    const { status: firstTry } = edit(conversation);
+
+    answerByButton(conversation);
+    const { status: secondTry } = edit(conversation);
+
+    const expected = [REFUSED, PASSED];
+    const actual = [firstTry, secondTry];
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("does not open a turn because an edit with no plan was refused before it", () => {
     const replies = [
       "The hook refused the edit.",
-      "The hook refused it. The BRIEF: change the button. Ok?",
+      "The guard refused it, since no BRIEF was approved.",
+      "`BRIEF · fix`\n\nChange the button. Ok?",
     ];
 
-    const expected = [REFUSED, PASSED];
+    const expected = [REFUSED, REFUSED, PASSED];
     const actual = replies.map((reply) => {
       const conversation = openConversation();
       record(conversation, NO_CYCLE);

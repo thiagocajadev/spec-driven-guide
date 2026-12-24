@@ -75,6 +75,7 @@ async function noteTurn() {
     if (payload.hook_event_name === TOOL_ANSWER_EVENT) {
       ApprovalTurn.answerPlan({
         sessionId: payload.session_id,
+        toolName: payload.tool_name,
         projectDirectory,
       });
 
@@ -98,7 +99,12 @@ async function guardEdit() {
     return;
   }
 
-  markRefusal(payload.session_id, refusal);
+  // why: with no cycle marked approved nobody was asked for an ok, so the next
+  // message answers no plan.
+  if (refusal.isSelfApproved) {
+    markRefusal(payload.session_id);
+  }
+
   process.stderr.write(formatRefusal(refusal));
   process.exitCode = REFUSED_EXIT_CODE;
 }
@@ -119,9 +125,9 @@ async function readPayload() {
   }
 }
 
-function markRefusal(sessionId, refusal) {
+function markRefusal(sessionId) {
   try {
-    ApprovalTurn.markRefusal(sessionId, refusal);
+    ApprovalTurn.markRefusal(sessionId);
   } catch {
     return;
   }

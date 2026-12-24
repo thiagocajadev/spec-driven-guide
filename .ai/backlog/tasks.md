@@ -9,6 +9,9 @@
 
 - **[PARKED] The directory refuses every new text of the plugin** (run `empty-backlog`, E2, 2026-12-24): 15.0.2 is published and stays so. 15.0.3 changed two banners and was refused: "Text changed in a plugin with commands". An update of the text is refused while the plugin holds web addresses, and it names `README.md`, `PRIVACY.md`, `CHARACTERS.md` and `plugin.json`. 15.0.4 adds the icon Thiago chose and carries the same text, so it is expected to be refused too. The icon of the listing, replaced by hand, still waits for Anthropic's review. It blocks no delivery since 2026-12-24: the READMEs install the plugin from this repository's own catalog, and the directory is the showcase. **Optional, for Thiago**: appeal once at `claude.ai/directory/manage` (until 2027-06-24), or take the addresses out of the plugin's text, which nobody has shown to be enough, since the listing reads three of them from `plugin.json`.
 
+- **A shell command writes a file `approval-guard` does not see** (run `guardrails-by-default`, 2026-12-24): the hook reads the path of a file tool, never a command, so an agent can still change the project before the ok through the shell. The largest gap left. Next step: count in the saved runs which commands wrote a file, then decide what a hook on the shell can tell apart without holding honest work.
+- **The guardrails in Codex and Gemini** (same run): both seem to have events like the ones of Claude Code, read in their documentation and not tried. Next step: check which event carries the developer's message and which one can refuse an edit, then port `approval-guard`.
+
 ### Decided against
 
 > Kept so the next reader does not propose them again. The full reasoning is in git history.

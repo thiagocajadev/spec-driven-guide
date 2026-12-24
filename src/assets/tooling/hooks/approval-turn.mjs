@@ -9,8 +9,8 @@
  * marks no difference.
  *
  * An app may ask for the ok with buttons, and that answer starts no turn. The
- * harness reports the tool that asked, and with a plan on record it counts as
- * the message.
+ * harness reports the tool that asked, and it counts as the message where a plan
+ * was waiting for the answer.
  *
  * When a turn ends, the state also keeps whether the agent's last message showed
  * a plan. An agent that showed the BRIEF and forgot to record it would
@@ -40,7 +40,8 @@ const UNSAFE_FILE_CHARACTER = /[^\w-]/g;
 // why: the banner of a plan keeps these words in every language, and opens its
 // line. A sentence that names the SPEC-DRIVEN-GUIDE, or a past plan, is none.
 const PLAN_BANNER = /(?:^[\s>#*`_]*|· (?:Phase )?)(?:BRIEF|SPEC|PLAN)\b(?!-)/m;
-const PLAN_NAME = /\b(?:BRIEF|SPEC|PLAN)\b(?!-)/;
+// why: this tool shows the plan itself, and is reported only once approved.
+const PLAN_TOOL = "ExitPlanMode";
 
 function startTurn({ sessionId, projectDirectory }) {
   const statePath = resolveStatePath(sessionId);
@@ -58,12 +59,18 @@ function startTurn({ sessionId, projectDirectory }) {
   });
 }
 
-function answerPlan({ sessionId, projectDirectory }) {
-  if (readCycleState(projectDirectory) !== CYCLE_STATES.pending) {
-    return;
-  }
+function answerPlan({ sessionId, projectDirectory, toolName }) {
+  const isPlanOnRecord =
+    readCycleState(projectDirectory) === CYCLE_STATES.pending;
 
-  updateTurn(sessionId, () => ({ isPlanAnswered: true }));
+  updateTurn(sessionId, ({ turn, refusedTurn, isPlanAnswered }) => ({
+    isPlanAnswered:
+      isPlanAnswered ||
+      isPlanOnRecord ||
+      toolName === PLAN_TOOL ||
+      // why: the refusal told the agent to ask once more, and this answers it.
+      refusedTurn === turn,
+  }));
 }
 
 function endTurn({ sessionId, lastMessage }) {
@@ -76,16 +83,8 @@ function endTurn({ sessionId, lastMessage }) {
   writeTurn(resolveStatePath(sessionId), {
     ...currentTurn,
     // why: the report of a delivery may name its BRIEF, and it asks for nothing.
-    isPlanShown: !currentTurn.hasEdit && isPlan(currentTurn, lastMessage),
+    isPlanShown: !currentTurn.hasEdit && PLAN_BANNER.test(lastMessage ?? ""),
   });
-}
-
-// why: an agent the guard refused may show the plan with no banner, and naming
-// it is then enough.
-function isPlan({ hasRefusal }, lastMessage) {
-  const planMark = hasRefusal ? PLAN_NAME : PLAN_BANNER;
-  const isShown = planMark.test(lastMessage ?? "");
-  return isShown;
 }
 
 /**
@@ -111,11 +110,8 @@ function isOpenForEdits(sessionId) {
   return isOpen;
 }
 
-function markRefusal(sessionId, { isSelfApproved }) {
-  updateTurn(sessionId, ({ turn, refusedTurn }) => ({
-    hasRefusal: true,
-    refusedTurn: isSelfApproved ? turn : refusedTurn,
-  }));
+function markRefusal(sessionId) {
+  updateTurn(sessionId, ({ turn }) => ({ refusedTurn: turn }));
 }
 
 function markEdit(sessionId) {
