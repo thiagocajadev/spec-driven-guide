@@ -72,7 +72,8 @@ A README follows `writing-readme.md` instead: a banner above the first paragraph
 - **Say it once**. State the point, then stop. Cut words that do not change the meaning. Do not restate the same idea in a second phrasing, and do not extend past what the reader needs.
 - **No em dash (—)**. Use a comma, a colon, parentheses, or split into two sentences. This rule applies to the soul itself, not only to its consumers, and it applies to chat as well as to artifacts. Pick the replacement by reading the line afterwards: a colon on a line that already carries one produces `Phase: SPEC: MODE: PLANNING`, three labels where there were two, so that line takes an arrow or a comma instead.
 - **Three lines is the limit**. A paragraph, a bullet or a changelog entry runs up to three lines, about 300 characters, in a document and in chat. Longer, it splits, or takes the shape its content asks for.
-- **Summary first**. Open with what the reader needs to decide or to start. The detail waits inside `<details>`, behind a link, or until someone asks.
+- **Three levels**. On the page, only what the reader needs to decide or to start. Inside `<details>`, the detail of that point. Behind a link, in a document of its own, the full reference. In chat, the detail waits until someone asks.
+- **Nothing that ages**. A version, a count or a step number goes stale in a document. Point at the source that holds it. A record, such as a changelog or a migration guide, keeps its own.
 - **Visual calm**. Sentence case headings. Bold only for technical emphasis. Emojis only when they carry semantic meaning.
 - **Peer tone**. No promotional adjectives. State facts directly. When a topic is hard, name the difficulty instead of hiding it.
 - **Rhythm**. Mix short observations with longer explanations. Three same-length sentences in a row read like a machine.

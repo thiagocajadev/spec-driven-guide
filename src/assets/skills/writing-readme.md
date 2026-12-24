@@ -114,10 +114,12 @@ A README shows before it explains. The reader decides in the first screen, so th
 2. **The command that starts it**, ready to copy.
 3. **The main feature on screen**: an animation, a screenshot or a short example, with at most 60 words of prose above it.
 4. **The sections the first use needs**, in the order the reader needs them. They follow the project: install and commands for a CLI, routes and local development for a site, a reading order for a guide.
-5. **The rest collapsed in `<details>` or behind a link**: options, shortcuts, the full index, and the concepts table once three technical terms appear. A term the visible text needs is explained where it appears.
+5. **The rest one or two levels down** (`writing-soul.md`, How to write). In `<details>`: an example, a second way to install, the full index, and the concepts table once three technical terms appear. In a linked document: options, triggers and reference tables. A term the visible text needs is explained where it appears.
+
+A short README gets read. When a section grows, move its detail down a level instead of adding to the page. Text never follows a table directly, since npm shows no space between them: the table closes its section.
 
 No block runs past three lines, about 300 characters (`writing-soul.md`, How to write). A project with nothing to show on screen opens with an example of its output.
 
 ## Quick checks before delivering
 
-Logo carries `width` and `height`? Title inside the banner as `<h1 align="center">`? Tagline one sentence, with the translation link after the `<br>`? Live link present only if the project is published? Every badge inside an `<a>` pointing at what it reports? Badge groups in the order identity, stack, meta? A bare `<br>` after `</div>`? First paragraph directly under the banner, no heading between? Main feature on screen within 60 words? Every block within three lines? Concepts table collapsed, there once three technical terms appear?
+Logo carries `width` and `height`? Title inside the banner as `<h1 align="center">`? Tagline one sentence, with the translation link after the `<br>`? Live link present only if the project is published? Every badge inside an `<a>` pointing at what it reports? Badge groups in the order identity, stack, meta? A bare `<br>` after `</div>`? First paragraph directly under the banner, no heading between? Main feature on screen within 60 words? Every block within three lines? Each detail in `<details>`, and each reference in a linked document? No text right under a table? Concepts table collapsed, there once three technical terms appear?

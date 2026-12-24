@@ -192,14 +192,19 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: `land:` re-measured by the plain-scripts run (2026-12-24), with the
  * developer's approval by name. The scripts of a page keep their names apart:
  * 63604, rounded up to the next ten.
+ *
+ * why: `docs:` and `land:` re-measured by the three-levels run (2026-12-24),
+ * under the standing approval in `context.md`. The writing skills say what
+ * stays on the page, what goes inside `<details>` and what goes to a linked
+ * document: docs 53807, land 63925, each rounded up to the next ten.
  */
 const AUDIT_LOAD_BUDGET_BYTES = 27260;
-const DOCS_LOAD_BUDGET_BYTES = 53490;
+const DOCS_LOAD_BUDGET_BYTES = 53810;
 const END_LOAD_BUDGET_BYTES = 34930;
 const FAST_LANE_LOAD_BUDGET_BYTES = 10410;
 const FEAT_LOAD_BUDGET_BYTES = 26330;
 const FIX_LOAD_BUDGET_BYTES = 26730;
-const LAND_LOAD_BUDGET_BYTES = 63610;
+const LAND_LOAD_BUDGET_BYTES = 63930;
 const UPDATE_LOAD_BUDGET_BYTES = 9530;
 
 const CYCLE_LOAD_BUDGETS = {

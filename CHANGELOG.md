@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+- **Documentation is written in three levels.** The page keeps what you need to decide or to start. The detail goes inside `<details>`, and the full reference to a linked document. The writing skills also keep out of a document the versions and counts that go stale.
+- **The README is shorter.** What shows on opening the page went from 737 to 410 words, in both languages. The rest is one click away.
+
 ### Fixed
 
 ## [14.6.0] - 2026-12-24

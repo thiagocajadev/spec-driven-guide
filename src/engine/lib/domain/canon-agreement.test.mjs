@@ -81,10 +81,16 @@ const TRANSLATED_README_PATH = path.join(
 // first rule existed with no check, and the README grew to 2011 words around it.
 const README_BLOCK_LIMIT = 300;
 const README_OPENING_WORD_LIMIT = 60;
-// why: raised from 1100 for the picture that closes the page (2026-12-23), under
-// the standing approval in `context.md`. The count includes the tags of an image:
-// 1112 in English and 1119 in Portuguese, rounded to the next ten.
-const README_WORD_LIMIT = 1150;
+// why: a short README gets read (Thiago, 2026-12-24), so the detail goes inside
+// `<details>` and the reference to a linked document. The first limit counts the
+// whole file, the tags of an image included, and the second what shows on opening
+// the page. Both are the measured size, rounded to the next ten.
+const README_WORD_LIMIT = 990;
+const README_VISIBLE_WORD_LIMIT = 410;
+const COLLAPSED_BLOCK = /<details>[\s\S]*?<\/details>/g;
+const HIDDEN_MARKUP = /<!--[\s\S]*?-->|<[^>]+>|(?<=\])\([^)]*\)/g;
+// why: npm shows no space below a table, so the next line reads as glued to it.
+const TEXT_UNDER_TABLE = /^\|.*\|\n\n(?!#)(?=\S)/m;
 
 /**
  * why: each rule below is written once in its canon file and restated in
@@ -321,6 +327,18 @@ describe("canon agreement", () => {
         `${"word\n\n".repeat(README_WORD_LIMIT)}${paragraph}`,
         /^\d+ words$/,
       ],
+      [
+        "a detail left on the page",
+        paragraph,
+        `${"word\n\n".repeat(README_VISIBLE_WORD_LIMIT)}${paragraph}`,
+        /outside <details>$/,
+      ],
+      [
+        "text right under a table",
+        paragraph,
+        `| a | b |\n| - | - |\n| c | d |\n\n${paragraph}`,
+        /text under a table/,
+      ],
     ];
 
     const expectedSilentPlants = [];
@@ -337,7 +355,10 @@ describe("canon agreement", () => {
 
   it("reports a command renamed in one README only", () => {
     const translatedText = readText(TRANSLATED_README_PATH);
-    const plantedText = translatedText.replace("`.ai/kit/`", "`.ai/outro/`");
+    const plantedText = translatedText.replace(
+      "`.ai/backlog/context.md`",
+      "`.ai/backlog/outro.md`",
+    );
 
     const actualHasPlant = plantedText !== translatedText;
     const expectedSections = readParitySections(readText(README_PATH));
@@ -368,8 +389,14 @@ describe("canon agreement", () => {
     );
 
     const plants = [
-      ["`.ai/kit/`", "`.ai/kit/` (`.ai/kit/`)"],
-      ["npx spec-driven-guide audit\n", "npx spec-driven-guide audit --all\n"],
+      [
+        "`.ai/backlog/context.md`",
+        "`.ai/backlog/context.md` (`.ai/backlog/context.md`)",
+      ],
+      [
+        "```bash\nnpx spec-driven-guide\n",
+        "```bash\nnpx spec-driven-guide --all\n",
+      ],
     ];
 
     const actualSilentPlants = plants
@@ -383,14 +410,12 @@ describe("canon agreement", () => {
       })
       .map(([original]) => original);
 
-    const placeholderText = translatedText.replace(
-      "`land: <sua visão>`",
-      "`land: <outra visão>`",
-    );
+    const englishPlaceholder = `${readText(README_PATH)}\n\`land: <your vision>\`\n`;
+    const placeholderText = `${translatedText}\n\`land: <sua visão>\`\n`;
 
     const actualPlaceholderPasses =
-      placeholderText !== translatedText &&
-      JSON.stringify(readParitySections(placeholderText)) === expectedSections;
+      JSON.stringify(readParitySections(placeholderText)) ===
+      JSON.stringify(readParitySections(englishPlaceholder));
 
     const expectedSilentPlants = [];
     const expectedTrue = true;
@@ -675,6 +700,18 @@ function findLeanGaps(markdown) {
 
   if (totalWords > README_WORD_LIMIT) {
     gaps.push(`${totalWords} words`);
+  }
+
+  const visibleWords = countWords(
+    markdown.replace(COLLAPSED_BLOCK, "").replace(HIDDEN_MARKUP, ""),
+  );
+
+  if (visibleWords > README_VISIBLE_WORD_LIMIT) {
+    gaps.push(`${visibleWords} words outside <details>`);
+  }
+
+  if (TEXT_UNDER_TABLE.test(markdown)) {
+    gaps.push("text under a table");
   }
 
   return gaps;

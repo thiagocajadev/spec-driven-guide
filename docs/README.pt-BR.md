@@ -71,7 +71,9 @@ Cadija   MAKE    a mudança, os testes, a tela conferida
 Cadija   END     changelog, commit local, resumo curto
 ```
 
-O **BRIEF** junta SPEC e PLAN, o **MAKE** junta CODE e TEST, e o **END** entrega o commit. Cabem até 8 arquivos e cerca de 200 linhas. Passou disso ou é crítico, a agente abre a SPEC.
+O **BRIEF** junta SPEC e PLAN, o **MAKE** junta CODE e TEST, e o **END** entrega o commit.
+
+Cabem até 8 arquivos e cerca de 200 linhas. Passou disso ou é crítico, a agente abre a SPEC.
 
 [O que entra na Fast Lane](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#a-fast-lane-uma-parada-para-mudanças-de-rotina)
 
@@ -79,23 +81,36 @@ O **BRIEF** junta SPEC e PLAN, o **MAKE** junta CODE e TEST, e o **END** entrega
 
 ## Instalar
 
-**Você precisa** do **Node.js LTS** atual e de um agente que leia `AGENTS.md`, como Claude Code ou Codex. [Agentes confirmados](reference/HARNESSES.md)
-
-**Peça à sua agente**, no chat do projeto:
+Peça à sua agente, no chat do projeto:
 
 ```text
 Rode npx spec-driven-guide aqui, depois leia o AGENTS.md e siga.
 ```
 
-**Ou rode você.** O comando não faz perguntas, e `init --dry-run` mostra antes cada arquivo. [Opções de instalação](reference/CHEATSHEET.md#quick-setup)
+Depois diga o que você quer, **com as suas palavras**. Ela conta como entendeu e para antes de mudar o código. [Formas de pedir](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#como-abrir-um-ciclo)
 
-**Para experimentar só o método** no Claude Code, um plugin mostra o plano antes e não instala nada no projeto:
+**Você precisa** do **Node.js LTS** atual e de um agente que leia `AGENTS.md`, como Claude Code ou Codex.
+
+[Opções de instalação](reference/CHEATSHEET.md#quick-setup) e [agentes confirmados](reference/HARNESSES.md)
+
+<details>
+<summary><strong>Experimente só o método, com um plugin</strong></summary>
+
+Ele mostra o plano antes e não instala nada no projeto. No Claude Code:
 
 ```bash
 claude plugin install spec-driven-guide --marketplace thiagocajadev/spec-driven-guide
 ```
 
-No Cowork e nos apps, abra **Plugins**, escolha **Add marketplace** e informe `thiagocajadev/spec-driven-guide`. O diretório da Anthropic também tem o plugin, às vezes em uma versão mais antiga. Para atualizar: `claude plugin update spec-driven-guide@spec-driven-guide`.
+No Cowork e nos apps, abra **Plugins**, escolha **Add marketplace** e informe `thiagocajadev/spec-driven-guide`.
+
+O diretório da Anthropic também tem o plugin, às vezes em uma versão mais antiga. Para atualizar:
+
+```bash
+claude plugin update spec-driven-guide@spec-driven-guide
+```
+
+</details>
 
 ## Conheça a Cadija
 
@@ -103,7 +118,12 @@ No Cowork e nos apps, abra **Plugins**, escolha **Add marketplace** e informe `t
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-building.webp" alt="Cadija, de terno escuro e óculos de sol, digita em um teclado luminoso" width="220">
 </p>
 
-Em um projeto novo, a **Cadija** assume como agente "secreta". Ela chama você pelo nome, mostra o plano e espera o seu sim antes de mexer no código.
+Em um projeto novo, a **Cadija** assume como agente "secreta". Ela mostra o plano e espera o seu sim antes de mexer no código.
+
+Diga "desliga a Cadija" quando quiser. [Mais sobre ela](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
+
+<details>
+<summary><strong>Veja ela resolver o que você não pediu</strong></summary>
 
 O que dá, ela resolve agora; o resto traz com alternativas. Este pedido nem citava a página:
 
@@ -117,20 +137,7 @@ Cadija   END     um commit, só com os arquivos que ela citou
 
 O disfarce é só no chat: código, commits e documentação não levam o nome dela. Se você perguntar quem ela é, ela conta que é uma IA e qual é o modelo.
 
-Diga "desliga a Cadija" quando quiser. [Mais sobre ela e o idioma do projeto](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
-
-## Diga o que você quer
-
-Escreva no chat da agente, **com as suas palavras**. Ela conta como entendeu e para antes de mudar o código.
-
-| Você escreve                                         | O que a agente faz                  |
-| :--------------------------------------------------- | :---------------------------------- |
-| "vale a pena ter um modo escuro?"                    | Dá a opinião e não muda nada        |
-| "o botão de salvar devia dizer Salvar alterações"    | Escreve um BRIEF, um resumo curto   |
-| "o login aceita senha vazia"                         | Escreve uma SPEC: o login é crítico |
-| "quero criar um app de agendamento", em projeto novo | Pergunta pela visão e pela stack    |
-
-`spec <pedido>` segue a Spec Lane, e `brief <pedido>`, a Fast Lane, salvo mudança crítica. Prefixos como `fix:` e `land: <sua visão>` dispensam a dedução. [Todos os gatilhos](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
+</details>
 
 ## Modo AI-Driven
 
@@ -146,10 +153,12 @@ Você aprova **um pacote** no começo, e a agente entrega os épicos sem parar. 
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-rails.gif" alt="Um guardrail de cada lado da pista segura o kart da Cadija quando ela desvia" width="600">
 </p>
 
-O guia pede **arquivo e linha** de cada afirmação. Quase tudo orienta; os guards só recusam após `hooks --yes`. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
+O guia pede **arquivo e linha** de cada afirmação.
+
+Quase tudo orienta; os guards só recusam após `hooks --yes`. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
 
 > [!IMPORTANT]
-> A agente faz o commit do que você aprovou. **Por padrão, push e release são seus**, e você pode mudar: peça o push no chat, ou deixe a release com o CI.
+> A agente só faz o commit do que você aprovou. **Por padrão, push e release são seus.**
 
 ## O que é instalado
 
@@ -161,20 +170,18 @@ seu-projeto/
     └── backlog/    o que você e a agente escrevem sobre o projeto
 ```
 
-Faça o commit, e um clone já funciona. A instalação também mexe no `.gitignore`, nos arquivos de fim de linha e, em projeto Node, no `package.json`. [Cada arquivo e quando ele carrega](reference/PROJECT-STRUCTURE.md)
+Faça o commit, e um clone já funciona. [Cada arquivo, e no que mais a instalação mexe](reference/PROJECT-STRUCTURE.md)
 
 > [!WARNING]
-> A próxima instalação apaga edições em `.ai/kit/`, no `AGENTS.md` ou `AGENTS.sdg.md` que ela criou e em `scripts/bump.mjs`. Suas regras ficam em `## Decisions`, no `.ai/backlog/context.md`.
+> A próxima instalação apaga edições nos arquivos que ela criou, menos em `backlog/`. Suas regras ficam em `## Decisions`, no `.ai/backlog/context.md`.
 
 ## Manutenção
 
 Peça à agente para atualizar o spec-driven-guide. Ela mostra o plano e espera por você.
 
-Por padrão, versões **patch** e **minor** entram sozinhas, e você aprova o commit. Uma **major** espera uma mensagem que a nomeie. Para conferir o projeto:
+Versões **patch** e **minor** entram sozinhas, e você aprova o commit. Uma **major** espera uma mensagem que a nomeie.
 
-```bash
-npx spec-driven-guide audit
-```
+[Todos os comandos](reference/CHEATSHEET.md#maintenance-commands)
 
 <details>
 <summary><strong>Índice completo da documentação</strong></summary>
