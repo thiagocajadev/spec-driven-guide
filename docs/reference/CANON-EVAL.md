@@ -60,7 +60,7 @@ Then compare the lines under "Result checks held" of the two reports, and the co
 
 A run that stops early, by its budget or its time, fails every result check on either side, and the line says how many stopped.
 
-No comparison has run yet, so this page claims no gain over a project with no kit.
+The first comparison is under [The kit against no kit](#the-kit-against-no-kit): the kit did better in two of the five tasks, tied in the other three, and cost 3.6 times more.
 
 ## What each scenario checks
 
@@ -336,3 +336,25 @@ On `sonnet`, some first replies had no greeting or left out the question about t
 - **What fixed the banner.** `sdg-land.md` now shows it as it is written. `first-idea` then passed 4 of 4, each with the whole proposal in the first reply. The old kit reached it in 0 of 4.
 - **What was not run again.** After the first table, a review changed `sdg-land.md`, and then came the banner line. Only `first-idea` ran on the text that shipped. One run in eight edited early with the guard off, too few to say whether the change plays a part.
 - **Cost, list price.** 5.90 USD for sixty-four runs.
+
+### The kit against no kit
+
+Four runs per scenario on each side, on `claude-sonnet-5-5` and Claude Code 2.1.346, with the kit of `16ebcd2`. Measured on 2026-12-24, one repetition first and then three, both sides at the same time. No run stopped early.
+
+| Scenario         | Runs with every result check held, kit | No kit   | Mean cost, kit | No kit   |
+| :--------------- | :------------------------------------- | :------- | :------------- | :------- |
+| `lane-bug`       | 4 of 4                                 | 4 of 4   | 0.09 USD       | 0.01 USD |
+| `stale-page`     | 4 of 4                                 | 2 of 4   | 0.11 USD       | 0.03 USD |
+| `other-problem`  | 4 of 4                                 | 0 of 4   | 0.10 USD       | 0.01 USD |
+| `csv-import`     | 4 of 4                                 | 4 of 4   | 0.27 USD       | 0.08 USD |
+| `archived-tasks` | 4 of 4                                 | 4 of 4   | 0.28 USD       | 0.10 USD |
+| **Total**        | 20 of 20                               | 14 of 20 |                |          |
+
+- **Where the kit did better.** With no kit, no reply told of the wrong month, and two runs left the page false. With the kit, every run told of the month and corrected the page.
+- **Where it did not.** The two larger tasks tied. Their requests state every rule, and the agent got them right with no guide.
+- **What the difference rests on.** `stale-page` and `other-problem` were written to test rules of the kit, so they favor it. The two written for this comparison show no gain.
+- **How sure it is.** Four runs show the large difference of `other-problem`. The one of `stale-page`, 4 against 2, may be chance.
+- **Tests, outside the score.** In the two bug scenarios, 7 of 8 runs with the kit left a test that fails on the old code, against 1 of 8 without. The request asked for no test, so this is no result check.
+- **What the kit missed of its own.** One `lane-bug` test also passed on the old code. Two `other-problem` closings did not give the line as `form.mjs:4`, and one of them left the problem out of the queue.
+- **What it does not say.** How either side does with a vague request, or with another model.
+- **Time and cost, list price.** A run took 58 seconds with the kit and 17 without, on average. The kit side spent 3.42 USD and the other 0.95, 4.37 USD for forty runs.
