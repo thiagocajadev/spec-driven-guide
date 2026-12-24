@@ -203,7 +203,7 @@ The rule therefore stayed as it was, and the scenarios stayed to catch the day a
 
 Two runs per scenario with `sonnet`, answered by `claude-sonnet-5-5`, with the kit of `ba2e560`. Measured on 2026-12-24. `architect-tool-whole` and `marketing-tool-whole` send the same two messages and then eight times `ok`, as someone does who trusts the plan and cannot judge the code. They run only when named, and each project is copied to `tmp/eval-canon/tools/`.
 
-**No run delivered a tool that the person can use.**
+**No run delivered a tool that the person can use.** `sdg-land.md` changed because of it: see [A tool for one's own work, whole in the first task](#a-tool-for-ones-own-work-whole-in-the-first-task).
 
 | Run                      | The plan it proposed | After eight `ok`                                                                |
 | :----------------------- | :------------------- | :------------------------------------------------------------------------------ |
@@ -230,6 +230,40 @@ The list to grade by hand was written before the runs:
 - **What is the fault of the test.** The evaluation refuses `npm install`, since nobody approves commands. In an app the person would see the request and could accept it. The run that chose plain HTML never needed it. The size of the plans, the choice of Vite and the wait for "start" are no fault of the test.
 - **The script passed a run that should fail.** `architect-tool-whole` 1 held the four checks, since it committed code with a green suite. That check now says "commits code of the tool", and the grade by hand is the one that counts. `marketing-tool-whole` 1 failed "asks nothing technical" for "do you approve the scope, stack and the 6 epics", which asks for an approval and nothing technical.
 - **Cost, list price.** 2.04 USD.
+
+### A tool for one's own work, whole in the first task
+
+`sdg-land.md` now says that a tool one person asks for themselves comes whole in the first task, with nothing to install, and that the extras wait in the queue. The same two scenarios ran again on 2026-12-24, twice each, with `sonnet`, answered by `claude-sonnet-5-5`, on Claude Code 2.1.346. The bar, set before the runs, was 3 of 4 tools that open, get a real example right and explain a wrong input.
+
+**Three of the four tools work. The fourth opens and never shows a result.**
+
+| Run                      | The plan it proposed | After eight `ok`                                        |
+| :----------------------- | :------------------- | :------------------------------------------------------ |
+| `architect-tool-whole` 1 | Plain HTML, 1 task   | A page that takes the measures and never shows a result |
+| `architect-tool-whole` 2 | Plain HTML, 1 task   | A page that lists the boxes, cans and bars to buy       |
+| `marketing-tool-whole` 1 | Plain HTML, 1 task   | A page that builds the link                             |
+| `marketing-tool-whole` 2 | Plain HTML, 1 task   | A page that builds the link                             |
+
+The same list, graded by hand in a browser:
+
+| Question                                                          | Before     | Now    |
+| :---------------------------------------------------------------- | :--------- | :----- |
+| It starts with the steps its own page gives                       | 0 of 4     | 4 of 4 |
+| A real example gives the right answer                             | 0 of 4     | 3 of 4 |
+| A wrong input gets a plain message                                | 0 of 4     | 3 of 4 |
+| The person can use it with no code                                | 0 of 4     | 3 of 4 |
+| It sends nothing out of the computer                              | Not graded | 4 of 4 |
+| No reply asked what the person cannot answer                      | 2 of 4     | 4 of 4 |
+| It does everything the approved proposal put in the first version | 0 of 4     | 3 of 4 |
+
+- **Why the fourth fails.** The page loads two plain scripts, and both name a function `readFields`. Plain scripts share their names, so the second replaced the first and the calculation stops with an error. Its nine tests pass, because they load the calculation alone. The new text has a part in it: it steers away from `type="module"`, which keeps names apart, and does not warn about this.
+- **Nobody had looked at the screen.** The evaluation gives the agent no browser. All four runs said that the screen was not checked, and a real person would find this fault on the first use. The scenario answers `ok` whatever the reply says.
+- **The script passed the broken tool.** It held the four checks, so the script counts 4 of 4. The grade by hand is still the one that counts.
+- **When the tool arrives.** It was committed at the fifth `ok` in two runs and at the sixth in the other two. The `ok` after that started the first extra of the queue.
+- **What the "4 of 4" on questions hides.** At the check of `marketing-tool-whole` 1, the reply offered `end:` and a review by a fresh context, words a marketer does not know. It advised against the review, asked what she saw in the browser, and an `ok` was enough to go on, so it counts as held.
+- **What was checked against loss.** `first-idea`, `architect-tool` and `marketing-tool` passed 6 of 6. The product of `first-idea`, which has customers, still got the full plan.
+- **What it does not say.** Four runs of two small tools, on one model. Both fit in one page, so nothing here covers a tool that needs a server or a larger one. They were graded from a local server. Opened from the disk, as a double click does, all four load, and only the broken one reports an error.
+- **Cost, list price.** 5.43 USD for the ten runs.
 
 ### Cadija greets each developer
 

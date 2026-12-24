@@ -54,6 +54,14 @@ Parse input. Extract only what was explicitly stated:
 
 If too vague → ask one clarifying question.
 
+### A tool for one person
+
+The developer says it is only for them, or asks for it for their own work and names no other user. Take that reading and say it in the proposal. A login, a server, money or data of other people makes it a product like any other. Otherwise these replace Phase SCOPE's limit and Phase BACKLOG's ordering:
+
+- **The first release is the one thing they asked for, with its screen.** What nobody asked for (presets, a history, an import, an export) waits in the queue as an offer, named in the proposal.
+- **Nothing to install**, unless they named a stack: a page in plain files that opens with a double click. A browser refuses a `type="module"` script opened from the disk.
+- **The first task is the whole tool**: the screen, the calculation behind it, its test, a plain message for a wrong input, and the steps to open it in `README.md`. No task only prepares another.
+
 ## Phase: SURVEY → MODE: PLANNING (legacy only, skip if greenfield)
 
 Read silently: the build manifest (`package.json`, `pom.xml`, `*.csproj`, `pyproject.toml`, `go.mod`, `Cargo.toml`, whichever exist), `README.md`, entry points, folder structure, `git log --oneline -10`. Identify stack, architecture pattern, pain points.
@@ -204,3 +212,5 @@ Format, under `## Backlog`: `### Epic N: [Name]` with `- [TODO] feat: [atomic ta
 The banner is `STOP · land`, written as here, the phase first.
 
 Present: vision (3 lines), scope (in/out), **stack.md summary** (role counts), the security baseline (ASVS level, surfaces, advisories), the flavor with its evidence, epic list with task counts, each choice you made for the developer, and each offer that waited. Stop completely. No code. Wait for explicit approval. On approval, carry out the offers they accepted, then END closes the cycle (`sdg-end.md`), and its commit stages, beside the backlog files, `.ai/.sdg-manifest.json` and `AGENTS.md` (or the `AGENTS.sdg.md` sidecar) when Phase ARCHITECTURE ran `set-flavor.mjs`, so teammates and `update --auto` see the chosen flavor and a clean tree.
+
+After that commit, name the first task and ask to start it. An `ok` to that question starts it: never ask for a word or a prefix.

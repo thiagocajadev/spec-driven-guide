@@ -72,6 +72,8 @@ land: a Node.js + TypeScript API serving a React dashboard
 - **Flavor**: proposed from what the tree or the vision shows, `lite` with no evidence. `set-flavor.mjs` runs when you pick another than the installed one.
 - **Epics**: in order, in `tasks.md`, the security baseline among the foundation tasks.
 
+A tool you ask only for yourself skips that order. The first task is the whole tool, with its screen and nothing to install unless you name a stack, and what you did not ask for waits in the queue. A tool with a login, a server, money or data of other people gets the full plan.
+
 What you leave open, the agent chooses. The proposal shows each choice, and you approve it or change it there.
 
 ### WebFetch allow-list

@@ -481,6 +481,42 @@ describe("canon agreement", () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("delivers a tool for one person whole, in the first task of land:", () => {
+    const landText = readText(
+      path.join(ASSETS, "instructions", "commands", "sdg-land.md"),
+    );
+
+    const [, section = ""] =
+      landText.match(/^### A tool for one person\n([\s\S]*?)(?=^## )/m) ?? [];
+
+    const expected = {
+      isWholeFirstTask: true,
+      replacesTheOrder: true,
+      needsNoInstall: true,
+      queuesExtras: true,
+      keepsLargerProducts: true,
+      startsOnOk: true,
+    };
+
+    const actual = {
+      isWholeFirstTask: section.includes(
+        "**The first task is the whole tool**",
+      ),
+      replacesTheOrder: section.includes(
+        "these replace Phase SCOPE's limit and Phase BACKLOG's ordering",
+      ),
+      needsNoInstall: section.includes("**Nothing to install**"),
+      queuesExtras: /What nobody asked for .* waits in the queue/.test(section),
+      keepsLargerProducts: /makes it a product like any other/.test(section),
+      startsOnOk:
+        /^## Phase: STOP[\s\S]*An `ok` to that question starts it/m.test(
+          landText,
+        ),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("proposes one next step at the close of every lane", () => {
     const texts = {
       workflow: readText(WORKFLOW_PATH),
