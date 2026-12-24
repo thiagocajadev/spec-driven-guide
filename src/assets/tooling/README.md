@@ -21,7 +21,7 @@ One file per recipe. Open only the one you need.
 
 | Open                                        | When you want to                                             | It covers                                                                                      |
 | :------------------------------------------ | :----------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| [git-guard](recipes/git-guard.md)           | refuse a push, a discard or a history rewrite                | `hooks/git-guard.mjs`; Activate git-guard hook                                                 |
+| [git-guard](recipes/git-guard.md)           | refuse a push, a discard or a history rewrite                | `hooks/git-guard.mjs` with its `git-guard-*.mjs` parts; Activate git-guard hook                |
 | [approval-guard](recipes/approval-guard.md) | refuse an edit before your approval                          | `hooks/approval-guard.mjs`; Activate approval-guard hook                                       |
 | [context-guard](recipes/context-guard.md)   | be warned when a conversation grows long                     | `hooks/context-guard.mjs`, `scripts/context-guard-suggestion.mjs`; Activate context-guard hook |
 | [greeting](recipes/greeting.md)             | greet in each new conversation                               | `scripts/greet.mjs`; Activate greeting hook                                                    |
