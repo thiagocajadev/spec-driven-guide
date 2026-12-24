@@ -112,7 +112,7 @@ npx spec-driven-guide clear --yes --with-backlog  # Remove the backlog too; sess
 - **Your code**: the style and the tests of the `.mjs` files under `src/`, the line endings, and your own lint and tests.
 - **Your records**: a `README.md`, a changelog entry for staged changes on `manual`, the size and shape of the backlog, and each `file:line` it cites.
 
-A ❌ is a gap and prints its cause, and a ⏭️ was skipped. A new project with no `README.md` fails until you write one.
+A ❌ is a gap and prints its cause, and a ⏭️ was skipped. A project with no `README.md` or no changelog yet has that check skipped.
 
 **What `clear` leaves**: the git commit hooks, which skip without the kit, `.gitignore`, `.gitattributes`, `.editorconfig` and the bump.
 

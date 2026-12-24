@@ -540,6 +540,29 @@ describe("check-scope as a commit-msg script", () => {
     assert.deepEqual(actualOutcome, expectedOutcome);
   });
 
+  it("fails during a run when git passes no message file", () => {
+    const repositoryDirectory = makeRepository({
+      sessionText: RUN_SESSION,
+      mapText: MAP_FIXTURE,
+      stagedFiles: [],
+    });
+
+    const outcome = spawnSync(process.execPath, [SCRIPT_PATH, "--message"], {
+      cwd: repositoryDirectory,
+      encoding: "utf8",
+    });
+
+    fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+
+    const expectedOutcome = { status: 1, isExplained: true };
+    const actualOutcome = {
+      status: outcome.status,
+      isExplained: outcome.stderr.includes("needs the message file"),
+    };
+
+    assert.deepEqual(actualOutcome, expectedOutcome);
+  });
+
   it("keeps one Scope-Map line, the latest, when the map changes between tries", () => {
     const repositoryDirectory = makeRepository({
       sessionText: RUN_SESSION,

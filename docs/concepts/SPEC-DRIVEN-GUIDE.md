@@ -207,7 +207,7 @@ graph TD
 
 ## The Fast Lane: one stop for routine changes
 
-About half the changes in a small project are small enough for this lane: 52% of 636 past commits in seven of them. The agent checks each `feat:`, `fix:` and `docs:` against the lane first.
+The agent checks each `feat:`, `fix:` and `docs:` against the Fast Lane first.
 
 The lane combines the five phases into three steps, and the specification, the plan and the tests stay:
 

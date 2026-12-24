@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Removing the guide no longer locks Claude Code.** `clear` deleted the kit and left its hooks behind, so Claude Code refused every command and every edit. It now takes those hooks out of the settings first and leaves yours. If a project is already locked, run `npx spec-driven-guide clear --yes` again.
+- **The pages promise only what the guide does.** The README says that most guardrails are instructions, and that the guards refuse only after you run `hooks --yes`. The cheat sheet no longer says that `audit` fails without a `README.md`, and a share of past commits with no recorded method left the concept guide.
 - **The agent asks your name in the greeting itself.** The question came as a separate line at the end of the first reply, and some models left it out.
 - **The help lists everything `hooks` turns on.** `npx spec-driven-guide --help` left the greeting out.
 - **The README shows Cadija at work.** She types at a keyboard where she used to point with a baton, and hands over the finished box at the end of the page.

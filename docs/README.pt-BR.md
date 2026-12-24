@@ -147,7 +147,7 @@ Você aprova **um pacote** no começo, e a agente entrega os épicos sem parar. 
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-rails.gif" alt="Um guardrail de cada lado da pista segura o kart da Cadija quando ela desvia" width="600">
 </p>
 
-O que a agente afirma sobre o código traz **arquivo e linha**. O que não conferiu, ela marca. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
+O guia pede **arquivo e linha** de cada afirmação. Quase tudo orienta; os guards só recusam após `hooks --yes`. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
 
 > [!IMPORTANT]
 > A agente faz o commit do que você aprovou. **Por padrão, push e release são seus**, e você pode mudar: peça o push no chat, ou deixe a release com o CI.

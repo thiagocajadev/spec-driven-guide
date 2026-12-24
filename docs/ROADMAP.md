@@ -2,7 +2,7 @@
 
 What each release of **spec-driven-guide** brought, one line each. The link opens the full entry, or the migration guide where a release asked for one.
 
-**The core is closed.** The CLI, the 5-phase protocol, the narrative heuristics, the audit suite and the `land:`-driven stack context are the finished product. Every release below has shipped.
+Every release below has shipped. What comes next waits in the [backlog](../.ai/backlog/tasks.md).
 
 | Release                                                                                                         | What it brought                                                                                                                                                                                                                                                   |
 | :-------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

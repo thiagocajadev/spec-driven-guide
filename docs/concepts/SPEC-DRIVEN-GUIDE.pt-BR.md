@@ -207,7 +207,7 @@ graph TD
 
 ## A Fast Lane: uma parada para mudanças de rotina
 
-Cerca de metade das mudanças num projeto pequeno cabe no tamanho deste caminho: 52% de 636 commits antigos, em sete projetos. A agente confere cada `feat:`, `fix:` e `docs:` contra a Fast Lane primeiro.
+A agente confere cada `feat:`, `fix:` e `docs:` contra a Fast Lane primeiro.
 
 Ela combina as cinco fases em três passos, e a especificação, o plano e os testes continuam:
 
