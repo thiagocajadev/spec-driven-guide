@@ -1,6 +1,6 @@
 {
   "name": "spec-driven-guide",
-  "version": "14.6.0",
+  "version": "14.7.0",
   "description": "Your spec guide for developers and agents. A CLI that installs AGENTS.md and on-demand skills so Claude Code, Codex, Antigravity and any harness that reads AGENTS.md work in two lanes: a Spec Lane for new features and critical changes, and a Fast Lane for routine ones.",
   "type": "module",
   "main": "./src/engine/bin/index.mjs",
