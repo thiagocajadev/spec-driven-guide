@@ -272,12 +272,12 @@ describe("PermissionRules.holdsCredential()", () => {
       `Bash(npm login ${token})`,
       "Bash(DB_PASSWORD=abc npm test)",
       'Bash(curl -H "Authorization: Bearer abc" x)',
-      "Bash(git clone https://ana:abc@example.com/x)",
+      "Bash(git clone https://ana:abc@specdrivenguide.org/x)",
       "Bash(deploy --api-key abc)",
       "Bash(AWS_SECRET_ACCESS_KEY=abc aws s3 ls)",
       "Bash(SECRET_KEY=abc npm test)",
       "Bash(PGPASSWORD=abc psql)",
-      "Bash(curl -u ana:abc https://example.com)",
+      "Bash(curl -u ana:abc https://specdrivenguide.org)",
       "Bash(mysql -uana -pabc)",
     ];
 
@@ -286,8 +286,8 @@ describe("PermissionRules.holdsCredential()", () => {
       "Bash(node scripts/check-secrets.mjs)",
       "Bash(mkdir -p dist)",
       "Bash(NODE_ENV=test npm test)",
-      "Bash(git clone https://example.com/x)",
-      "WebFetch(domain:example.com)",
+      "Bash(git clone https://specdrivenguide.org/x)",
+      "WebFetch(domain:specdrivenguide.org)",
     ];
 
     const expectedFound = secretRules;

@@ -145,7 +145,7 @@ describe("AutoUpdatePolicy", () => {
       const registryDown = buildRegistryFetch({ body: "", status: 503 });
       const redirected = buildRegistryFetch({
         body: "{}",
-        url: "http://mirror.example.com/spec-driven-guide",
+        url: "http://mirror.specdrivenguide.org/spec-driven-guide",
       });
 
       const expectedOutcomes = ["unreachable", "unreachable", "unreachable"];

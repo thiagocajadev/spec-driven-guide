@@ -495,7 +495,7 @@ describe("check-scope as a commit-msg script", () => {
     const messagePath = path.join(repositoryDirectory, "COMMIT_MSG");
     fileSystem.writeFileSync(
       messagePath,
-      "feat: a change\n\nCo-Authored-By: A <a@example.com>\n",
+      "feat: a change\n\nCo-Authored-By: A <a@specdrivenguide.org>\n",
     );
 
     const outcome = spawnSync(
@@ -515,7 +515,7 @@ describe("check-scope as a commit-msg script", () => {
     const expectedOutcome = {
       status: 0,
       trailers: [
-        "Co-Authored-By: A <a@example.com>",
+        "Co-Authored-By: A <a@specdrivenguide.org>",
         `Scope-Map: ${computeScopeStamp(MAP_FIXTURE)}`,
       ],
     };
@@ -532,7 +532,7 @@ describe("check-scope as a commit-msg script", () => {
   it("writes nothing outside a run", () => {
     const expectedOutcome = {
       status: 0,
-      message: "feat: a change\n\nCo-Authored-By: A <a@example.com>\n",
+      message: "feat: a change\n\nCo-Authored-By: A <a@specdrivenguide.org>\n",
     };
 
     const actualOutcome = stampMessage("## Mode\n\n## Active\n");

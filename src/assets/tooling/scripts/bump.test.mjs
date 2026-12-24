@@ -98,7 +98,12 @@ function makeTaggedRepository(projectDir, subjects) {
   const gitOptions = { cwd: projectDir, stdio: "ignore" };
 
   execFileSync("git", ["init", "--quiet"], gitOptions);
-  execFileSync("git", ["config", "user.email", "test@example.com"], gitOptions);
+  execFileSync(
+    "git",
+    ["config", "user.email", "test@specdrivenguide.org"],
+    gitOptions,
+  );
+
   execFileSync("git", ["config", "user.name", "Test"], gitOptions);
 
   commitEmpty(projectDir, "chore: seed");

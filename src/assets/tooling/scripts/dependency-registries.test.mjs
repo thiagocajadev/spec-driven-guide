@@ -329,13 +329,13 @@ describe("dependency-registries, the Go proxy adapter", () => {
       "github.com/BurntSushi/toml",
       "golang.org/x/text",
       "gopkg.in/yaml.v3",
-      "example.com/a/v2",
+      "specdrivenguide.org/a/v2",
       "mycompany/internal",
       "Example.com/x",
-      "example.com/../x",
-      "example.com/./x",
+      "specdrivenguide.org/../x",
+      "specdrivenguide.org/./x",
       "-x.com/y",
-      "example.com/a b",
+      "specdrivenguide.org/a b",
     ];
 
     const expectedValidity = [

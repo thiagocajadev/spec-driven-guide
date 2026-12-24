@@ -1007,7 +1007,7 @@ describe("check-dependencies, Python manifests", { concurrency: true }, () => {
     try {
       await writeFiles(repositoryDirectory, {
         "requirements.txt":
-          "-r requirements-dev.txt\n-r extra/dev.txt\nrequests\nunknown-name\npkg @ https://example.com/pkg.zip\n",
+          "-r requirements-dev.txt\n-r extra/dev.txt\nrequests\nunknown-name\npkg @ https://specdrivenguide.org/pkg.zip\n",
         "requirements-dev.txt": "pytest\nother_Unknown\n",
         "extra/dev.txt": "flake8\nvia-include\n",
       });
@@ -1322,7 +1322,7 @@ describe("check-dependencies, Cargo manifests", { concurrency: true }, () => {
           'serde = "1"',
           'unknown-crate = "0.1"',
           'json = { package = "serde_json", version = "1" }',
-          'remote = { git = "https://example.com/remote" }',
+          'remote = { git = "https://specdrivenguide.org/remote" }',
           'internal = { version = "1", registry = "company" }',
         ].join("\n"),
       });
@@ -1382,7 +1382,7 @@ describe("check-dependencies, Cargo manifests", { concurrency: true }, () => {
 describe("check-dependencies, go.mod", () => {
   it("warns on a module the proxy does not know, never refuses, and skips a GOPRIVATE one", async () => {
     const repositoryDirectory = await makeRepository({
-      "go.mod": "module example.com/demo\n\ngo 1.22\n",
+      "go.mod": "module specdrivenguide.org/demo\n\ngo 1.22\n",
     });
 
     const asked = [];
@@ -1404,7 +1404,7 @@ describe("check-dependencies, go.mod", () => {
     try {
       await writeFiles(repositoryDirectory, {
         "go.mod": [
-          "module example.com/demo",
+          "module specdrivenguide.org/demo",
           "",
           "go 1.22",
           "",

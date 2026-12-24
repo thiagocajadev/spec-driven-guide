@@ -144,7 +144,7 @@ describe("dependency-manifests, requirements.txt", () => {
   it("leaves a URL, a VCS remote, a path and an editable install alone", () => {
     const reading = DependencyManifests.readRequirementsManifest(
       [
-        "pkg @ https://example.com/pkg.zip",
+        "pkg @ https://specdrivenguide.org/pkg.zip",
         "git+https://github.com/owner/repo.git#egg=repo",
         "./wheels/pkg.whl",
         "-e ./local",
@@ -233,7 +233,7 @@ describe("dependency-manifests, pyproject.toml", () => {
     'name = "demo"',
     "dependencies = [",
     '  "attrs>=22",  # pinned',
-    '  "pkg @ https://example.com/pkg.zip",',
+    '  "pkg @ https://specdrivenguide.org/pkg.zip",',
     "]",
     "[project.optional-dependencies]",
     'dev = ["Black"]',
@@ -820,7 +820,7 @@ describe("dependency-manifests, Cargo.toml", () => {
     'serde = { version = "1", features = ["derive"] }',
     'json = { package = "serde_json", version = "1" }',
     'local = { path = "../local" }',
-    'remote = { git = "https://example.com/remote" }',
+    'remote = { git = "https://specdrivenguide.org/remote" }',
     'internal = { version = "1", registry = "company" }',
     "shared.workspace = true",
     'mirrored = { version = "1", registry-index = "sparse+https://x" }',
@@ -849,7 +849,7 @@ describe("dependency-manifests, Cargo.toml", () => {
       ["local", "path = ../local", null, 6, "a path dependency"],
       [
         "remote",
-        "git = https://example.com/remote",
+        "git = https://specdrivenguide.org/remote",
         null,
         7,
         "a git dependency",
@@ -1057,7 +1057,7 @@ describe("dependency-manifests, a Cargo source that replaces crates.io", () => {
 
 describe("dependency-manifests, go.mod", () => {
   const goModText = [
-    "module example.com/demo",
+    "module specdrivenguide.org/demo",
     "",
     "go 1.22",
     "",
@@ -1067,22 +1067,22 @@ describe("dependency-manifests, go.mod", () => {
     "\tcorp.example/lib v1.0.0",
     "\tgithub.com/acme/private/tool v0.1.0",
     "\tgithub.com/acme/public v0.2.0",
-    "\t// example.com/commented-in-block v1.0.0",
+    "\t// specdrivenguide.org/commented-in-block v1.0.0",
     ")",
-    "// require example.com/commented v1.0.0",
+    "// require specdrivenguide.org/commented v1.0.0",
     "",
-    "require example.com/old v1.0.0 // a single line",
-    "require example.com/pinned v1.0.0",
-    "require example.com/parent v1.0.0",
-    "require example.com/forked v1.0.0",
+    "require specdrivenguide.org/old v1.0.0 // a single line",
+    "require specdrivenguide.org/pinned v1.0.0",
+    "require specdrivenguide.org/parent v1.0.0",
+    "require specdrivenguide.org/forked v1.0.0",
     "",
-    "replace example.com/old => ./old",
+    "replace specdrivenguide.org/old => ./old",
     "replace golang.org/x/text v0.14.0 => github.com/fork/text v0.14.1",
-    "replace example.com/pinned v9.9.9 => ../pinned",
-    "replace example.com/parent => ..",
-    "replace example.com/forked => ./forked",
-    "replace example.com/forked v1.0.0 => github.com/fork/forked v1.0.1",
-    "exclude example.com/excluded v1.0.0",
+    "replace specdrivenguide.org/pinned v9.9.9 => ../pinned",
+    "replace specdrivenguide.org/parent => ..",
+    "replace specdrivenguide.org/forked => ./forked",
+    "replace specdrivenguide.org/forked v1.0.0 => github.com/fork/forked v1.0.1",
+    "exclude specdrivenguide.org/excluded v1.0.0",
   ].join("\n");
 
   function makeContext(environment, localFiles = {}, platform = "linux") {
@@ -1124,10 +1124,25 @@ describe("dependency-manifests, go.mod", () => {
         9,
       ],
       ["github.com/acme/public", "v0.2.0", "github.com/acme/public", 10],
-      ["example.com/old", "v1.0.0", "a module replaced by a folder", 15],
-      ["example.com/pinned", "v1.0.0", "example.com/pinned", 16],
-      ["example.com/parent", "v1.0.0", "a module replaced by a folder", 17],
-      ["example.com/forked", "v1.0.0", "github.com/fork/forked", 18],
+      [
+        "specdrivenguide.org/old",
+        "v1.0.0",
+        "a module replaced by a folder",
+        15,
+      ],
+      [
+        "specdrivenguide.org/pinned",
+        "v1.0.0",
+        "specdrivenguide.org/pinned",
+        16,
+      ],
+      [
+        "specdrivenguide.org/parent",
+        "v1.0.0",
+        "a module replaced by a folder",
+        17,
+      ],
+      ["specdrivenguide.org/forked", "v1.0.0", "github.com/fork/forked", 18],
     ];
 
     const actualEntries = reading.entries.map(

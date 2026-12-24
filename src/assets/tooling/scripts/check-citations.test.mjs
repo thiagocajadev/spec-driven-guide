@@ -49,7 +49,7 @@ describe("check-citations.readCitations", () => {
     const inputText = [
       "See `src/a.mjs:4` and `docs/b.md:2-3`.",
       "Not citations: 12:30, a.md:4, `12:30`, `localhost:3000`,",
-      "`example.com:443`, `node:20`, `src/a.mjs: 4`.",
+      "`specdrivenguide.org:443`, `node:20`, `src/a.mjs: 4`.",
     ].join("\n");
 
     const expectedCitations = [
