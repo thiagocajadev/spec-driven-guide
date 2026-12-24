@@ -60,7 +60,7 @@ const STANDALONE_PASSAGES = [
     " A stricter rule in the project's own instructions wins over this lane.",
   ],
   [
-    "1. **Scope**: write the paths under `## Changed` in `.ai/backlog/impact-map.md` and one `- [IN_PROGRESS] fast lane: <change>` line under `## Active` in `session.md`.",
+    "1. **Scope**: before any code or test changes, in a step of its own, write the paths under `## Changed` in `.ai/backlog/impact-map.md` and one `- [IN_PROGRESS] fast lane: <change>` line under `## Active` in `session.md`.",
     "1. **Scope**: touch only the files the BRIEF named.",
   ],
   [

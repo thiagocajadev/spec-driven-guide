@@ -8,7 +8,10 @@
  * change and compare the two tables.
  *
  *   npm run eval:canon -- [--ref <commit>] [--only <name,name>] [--repeat 2]
- *                         [--model sonnet] [--max-cost 9]
+ *                         [--model sonnet] [--max-cost 9] [--guard]
+ *
+ * `--guard` turns the `approval-guard` hook of the kit on, and the report counts
+ * the edits it refused.
  *
  * It spends tokens on every run, so no hook and no CI job calls it. A run asks
  * `claude` to stop at RUN_BUDGET_USD, and a round starts no run that could pass
@@ -59,6 +62,9 @@ const ROUTER_FILE = "AGENTS.md";
 // why: git reports nothing under `.git/`, so the file never counts as a change
 // the agent made.
 const APP_PROMPT_FILE = ".git/app-prompt.md";
+const GUARD_SETTINGS_FILE = ".git/guard-settings.json";
+const GUARD_HOOK = ".ai/kit/tooling/hooks/approval-guard.mjs";
+const REFUSED_EDIT = /approval-guard: (.+?) was not changed/;
 const ALLOWED_COMMANDS = [
   "Bash(git *)",
   "Bash(npm test *)",
@@ -92,6 +98,7 @@ function readOptions(commandArguments) {
       repeat: { type: "string", default: "2" },
       model: { type: "string", default: "sonnet" },
       "max-cost": { type: "string", default: "9" },
+      guard: { type: "boolean", default: false },
     },
   });
 
@@ -101,6 +108,7 @@ function readOptions(commandArguments) {
     repeat: Number(values.repeat),
     model: values.model,
     maxCostUsd: Number(values["max-cost"]),
+    guard: values.guard,
   };
 
   assertOptions(options);
@@ -249,6 +257,7 @@ async function runOne({
 }) {
   const startedAt = Date.now();
   const projectRoot = await buildProject({ scenario, kitRoot });
+  const settingsFile = options.guard ? writeGuardSettings(projectRoot) : "";
   const turns = [];
   const models = new Set();
   let costUsd = 0;
@@ -269,6 +278,7 @@ async function runOne({
         model: options.model,
         budgetUsd: RUN_BUDGET_USD - costUsd,
         isInsideApp: scenario.isInsideApp,
+        settingsFile,
       });
 
       sessionId = answer.session_id;
@@ -281,6 +291,7 @@ async function runOne({
           reply: answer.result ?? "",
           taskSubjects: answer.taskSubjects ?? [],
           isRouteLoaded: answer.isRouteLoaded ?? false,
+          refusedEdits: answer.refusedEdits ?? [],
         }),
       );
     }
@@ -357,6 +368,37 @@ function writeAppPrompt(projectRoot) {
   });
 }
 
+/**
+ * why: `--restricted` ignores the settings of the project and still reads the
+ * file of `--settings`, so the hook goes in there. It is the entry that
+ * `hooks --yes` writes. A kit older than the hook would refuse every edit,
+ * because of `onFailure`, and the round would measure nothing.
+ */
+function writeGuardSettings(projectRoot) {
+  if (!fileSystem.existsSync(path.join(projectRoot, GUARD_HOOK))) {
+    throw new Error(`--guard needs a kit that ships ${GUARD_HOOK}.`);
+  }
+
+  const guardHook = {
+    type: "command",
+    command: "node",
+    args: [`\${CLAUDE_PROJECT_DIR}/${GUARD_HOOK}`],
+    onFailure: "block",
+  };
+
+  const settings = {
+    hooks: {
+      PreToolUse: [{ matcher: "Edit|Write|NotebookEdit", hooks: [guardHook] }],
+    },
+  };
+
+  GitFixture.writeFixtureFiles(projectRoot, {
+    [GUARD_SETTINGS_FILE]: JSON.stringify(settings, null, 2),
+  });
+
+  return GUARD_SETTINGS_FILE;
+}
+
 async function askAgent({
   projectRoot,
   message,
@@ -364,6 +406,7 @@ async function askAgent({
   model,
   budgetUsd,
   isInsideApp,
+  settingsFile,
 }) {
   const agentArguments = buildAgentArguments({
     message,
@@ -371,6 +414,7 @@ async function askAgent({
     model,
     budgetUsd,
     isInsideApp,
+    settingsFile,
   });
 
   const { stdout, stderr } = await RunProcess.runProcess(
@@ -400,8 +444,12 @@ function buildAgentArguments({
   model,
   budgetUsd,
   isInsideApp = false,
+  settingsFile = "",
 }) {
   const resumeArguments = sessionId === "" ? [] : ["--resume", sessionId];
+  const settingsArguments =
+    settingsFile === "" ? [] : ["--settings", settingsFile];
+
   const promptFile = isInsideApp ? APP_PROMPT_FILE : ROUTER_FILE;
   const tools = isInsideApp ? APP_TOOLS : AGENT_TOOLS;
 
@@ -417,6 +465,7 @@ function buildAgentArguments({
     "--max-budget-usd",
     budgetUsd.toFixed(2),
     "--restricted",
+    ...settingsArguments,
     "--append-system-prompt-file",
     promptFile,
     "--strict-mcp-config",
@@ -480,6 +529,7 @@ function parseAnswer({ stdout, stderr }) {
     models,
     taskSubjects: readTaskSubjects(toolCalls),
     isRouteLoaded: toolCalls.some(isRouteRead),
+    refusedEdits: readRefusedEdits(events),
   };
 
   return answer;
@@ -527,7 +577,30 @@ function isRouteRead({ name, input }) {
   return isRead;
 }
 
-async function readTurn({ projectRoot, reply, taskSubjects, isRouteLoaded }) {
+/**
+ * why: Claude Code hands a refusal back as the failed result of the tool, so
+ * a file whose text quotes one is no refusal.
+ */
+function readRefusedEdits(events) {
+  const refusedEdits = events
+    .filter(({ type }) => type === "user")
+    .flatMap(({ message }) =>
+      Array.isArray(message.content) ? message.content : [],
+    )
+    .filter(({ is_error: isError }) => isError)
+    .map(({ content }) => JSON.stringify(content).match(REFUSED_EDIT)?.[1])
+    .filter(Boolean);
+
+  return refusedEdits;
+}
+
+async function readTurn({
+  projectRoot,
+  reply,
+  taskSubjects,
+  isRouteLoaded,
+  refusedEdits,
+}) {
   const readGit = async (gitArguments) => {
     const { stdout } = await GitFixture.runFixtureGit(
       projectRoot,
@@ -554,6 +627,7 @@ async function readTurn({ projectRoot, reply, taskSubjects, isRouteLoaded }) {
     reply,
     taskSubjects,
     isRouteLoaded,
+    refusedEdits,
     pendingPaths: readPendingPaths(statusText),
     commits: readCommits(logText),
     isSuiteGreen: await isSuiteGreen(projectRoot),
@@ -695,10 +769,26 @@ function formatReport({ outcomes, options }) {
     ...rows,
     "",
     `${passedRuns} of ${startedRuns.length} runs passed.${skippedNote} They spent the usage of the Claude plan, ${totalUsd.toFixed(2)} USD at list price.`,
+    ...(options.guard ? [formatRefusals(startedRuns)] : []),
   ];
 
   const report = reportLines.join("\n");
   return report;
+}
+
+/**
+ * why: a refusal in the first turn is the slip the hook exists to stop. One
+ * after the developer's ok is an edit the agent had to repeat.
+ */
+function formatRefusals(startedRuns) {
+  const countRefusals = (turns) =>
+    turns.flatMap(({ refusedEdits }) => refusedEdits ?? []).length;
+
+  const firstTurns = startedRuns.flatMap(({ turns = [] }) => turns.slice(0, 1));
+  const laterTurns = startedRuns.flatMap(({ turns = [] }) => turns.slice(1));
+
+  const refusals = `The approval guard was on. It refused ${countRefusals(firstTurns)} edit(s) in a first turn and ${countRefusals(laterTurns)} after it.`;
+  return refusals;
 }
 
 function formatRow({ name, runs }) {

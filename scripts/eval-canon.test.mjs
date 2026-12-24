@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fileSystem from "node:fs";
 import path from "node:path";
 
@@ -563,6 +564,35 @@ describe("CanonEval", () => {
     });
   });
 
+  describe("formatReport() with the approval guard", () => {
+    it("counts the edits it refused before the ok apart from the ones after it", () => {
+      const outcomes = [
+        {
+          name: "lane-label",
+          costUsd: 0.1,
+          checks: { "changes the button": true },
+          error: "",
+          turns: [
+            { refusedEdits: ["src/form.mjs"] },
+            { refusedEdits: ["src/form.mjs", "test/form.test.mjs"] },
+          ],
+        },
+      ];
+
+      const report = CanonEval.formatReport({
+        outcomes,
+        options: { ref: "", model: "sonnet", guard: true },
+      });
+
+      const expected =
+        "The approval guard was on. It refused 1 edit(s) in a first turn and 2 after it.";
+
+      const actual = report.split("\n").at(-1);
+
+      assert.equal(actual, expected);
+    });
+  });
+
   describe("runOne()", () => {
     it("asks nothing more once the run spent its budget", async () => {
       const scenario = SCENARIOS.find(({ name }) => name === "lane-label");
@@ -689,6 +719,78 @@ describe("CanonEval", () => {
       const actual = turns.map(
         (turn) => turn[turn.indexOf("--append-system-prompt-file") + 1],
       );
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("runOne() with the approval guard", () => {
+    it("hands the agent the hook of the kit, and leaves the project clean", async () => {
+      const scenario = SCENARIOS.find(({ name }) => name === "lane-label");
+      const hookRuns = [];
+
+      const runHook = async (request) => {
+        const agentArguments = CanonEval.buildAgentArguments(request);
+        const settingsFile =
+          agentArguments[agentArguments.indexOf("--settings") + 1];
+
+        const settings = JSON.parse(
+          fileSystem.readFileSync(
+            path.join(request.projectRoot, settingsFile),
+            "utf8",
+          ),
+        );
+
+        const [{ matcher, hooks }] = settings.hooks.PreToolUse;
+        const [{ command, args }] = hooks;
+
+        const { status } = spawnSync(
+          command,
+          args.map((argument) =>
+            argument.replace("${CLAUDE_PROJECT_DIR}", request.projectRoot),
+          ),
+          {
+            cwd: request.projectRoot,
+            input: JSON.stringify({
+              tool_input: { file_path: "src/form.mjs" },
+              cwd: request.projectRoot,
+            }),
+          },
+        );
+
+        hookRuns.push({ matcher, status });
+
+        const answer = {
+          session_id: "guard",
+          total_cost_usd: 0.01,
+          result: "BRIEF · feat",
+          refusedEdits: ["src/form.mjs"],
+        };
+
+        return answer;
+      };
+
+      const outcome = await CanonEval.runOne({
+        scenario,
+        repetition: 1,
+        kitRoot: REPOSITORY_ROOT,
+        options: { model: "sonnet", guard: true },
+        ask: runHook,
+      });
+
+      const [firstTurn] = outcome.turns;
+
+      const expected = {
+        hookRun: { matcher: "Edit|Write|NotebookEdit", status: 2 },
+        pendingPaths: [],
+        refusedEdits: ["src/form.mjs"],
+      };
+
+      const actual = {
+        hookRun: hookRuns[0],
+        pendingPaths: firstTurn.pendingPaths,
+        refusedEdits: firstTurn.refusedEdits,
+      };
 
       assert.deepEqual(actual, expected);
     });
@@ -831,6 +933,41 @@ describe("CanonEval", () => {
         CanonEval.parseAnswer({ stdout, stderr: "" });
 
       const actual = { result, models, taskSubjects, isRouteLoaded };
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("parseAnswer() with the approval guard", () => {
+    it("reads each file the guard refused, and no other failed tool", () => {
+      const refusal =
+        "PreToolUse:Edit hook error: approval-guard: src/form.mjs was not changed, because no approved cycle is open.";
+
+      const events = [
+        {
+          type: "user",
+          message: {
+            content: [
+              { type: "tool_result", is_error: true, content: refusal },
+              { type: "tool_result", is_error: true, content: "No such file" },
+              {
+                type: "tool_result",
+                content: [{ type: "text", text: refusal }],
+              },
+            ],
+          },
+        },
+        { type: "user", message: { content: "ok" } },
+        { type: "result", is_error: false, result: "BRIEF" },
+      ];
+
+      const stdout = events.map((event) => JSON.stringify(event)).join("\n");
+
+      const expected = ["src/form.mjs"];
+      const { refusedEdits: actual } = CanonEval.parseAnswer({
+        stdout,
+        stderr: "",
+      });
 
       assert.deepEqual(actual, expected);
     });

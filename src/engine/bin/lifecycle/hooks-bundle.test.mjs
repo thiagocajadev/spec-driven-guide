@@ -192,6 +192,43 @@ describe("hooks, what it writes", { concurrency: true }, () => {
     assert.equal(actualOnFailure, expectedOnFailure);
   });
 
+  it("registers an approval-guard that refuses an edit with no approved cycle, from a subfolder too", async () => {
+    const projectDirectory = makeProject();
+
+    await wire(projectDirectory);
+
+    const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
+    const { matcher, hooks } = settings.hooks.PreToolUse.at(1);
+    const [guardHook] = hooks;
+    const guardArguments = guardHook.args.map((argument) =>
+      argument.replace("${CLAUDE_PROJECT_DIR}", projectDirectory),
+    );
+
+    const guardRun = spawnSync(guardHook.command, guardArguments, {
+      cwd: path.join(projectDirectory, ".ai"),
+      encoding: "utf8",
+      input: JSON.stringify({
+        tool_name: "Edit",
+        tool_input: { file_path: "src/form.mjs" },
+        cwd: projectDirectory,
+      }),
+    });
+
+    const expected = {
+      matcher: "Edit|Write|NotebookEdit",
+      status: 2,
+      onFailure: "block",
+    };
+
+    const actual = {
+      matcher,
+      status: guardRun.status,
+      onFailure: guardHook.onFailure,
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("adds prepare to package.json, keeps its other scripts, and changes nothing on a second run", async () => {
     const projectDirectory = makeProject({
       "package.json":
@@ -301,7 +338,7 @@ function readStopRecipe() {
 }
 
 describe("hooks, what it leaves alone", { concurrency: true }, () => {
-  it("keeps the project's settings and adds one entry beside its own hooks", async () => {
+  it("keeps the project's settings and adds one entry per guard beside its own hooks", async () => {
     const ownEntry = {
       matcher: "Write",
       hooks: [{ type: "command", command: "node lint.mjs" }],
@@ -321,7 +358,7 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
     const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
     const [firstEntry, ...addedEntries] = settings.hooks.PreToolUse;
 
-    const expectedAddedCount = 1;
+    const expectedAddedCount = 2;
     const actualAddedCount = addedEntries.length;
     const expectedRest = {
       permissions: ownSettings.permissions,
@@ -352,6 +389,8 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
       ...listMissing(output, [
         "git-guard not wired",
         '"matcher": "Bash|PowerShell"',
+        "approval-guard not wired",
+        '"matcher": "Edit|Write|NotebookEdit"',
       ]),
     ];
 
@@ -370,7 +409,7 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
     assert.equal(actualSettings, expectedSettings);
   });
 
-  it("sees a git-guard registered in the personal settings", async () => {
+  it("sees a git-guard registered in the personal settings, and adds only the other guard", async () => {
     const localSettings = {
       hooks: {
         PreToolUse: [
@@ -393,10 +432,14 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
 
     await wire(projectDirectory);
 
-    const expectedHasSettings = false;
-    const actualHasSettings = isPresent(projectDirectory, SETTINGS_FILE);
+    const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
 
-    assert.equal(actualHasSettings, expectedHasSettings);
+    const expectedMatchers = ["Edit|Write|NotebookEdit"];
+    const actualMatchers = settings.hooks.PreToolUse.map(
+      ({ matcher }) => matcher,
+    );
+
+    assert.deepEqual(actualMatchers, expectedMatchers);
   });
 
   it("keeps the project's own hook and prepare script, and prints the lines to add", async () => {

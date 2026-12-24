@@ -76,7 +76,7 @@ The kit needs nothing: `.ai/kit/` is committed, so the clone has it. If the proj
 
 When `audit` flags a changed kit, `npx spec-driven-guide@<pinned version> restore` repairs it to the release `.ai/.sdg-manifest.json` pins.
 
-If the kit is missing and your `git-guard` entry has `onFailure`, as `hooks --yes` writes it, Claude Code refuses every shell command of the agent. Run that `restore` in your own terminal.
+If the kit is missing and your `git-guard` and `approval-guard` entries have `onFailure`, as `hooks --yes` writes them, Claude Code refuses every shell command and every edit of the agent. Run that `restore` in your own terminal.
 
 Coming from v11: [MIGRATION-v12.md](../guides/MIGRATION-v12.md).
 
@@ -126,20 +126,20 @@ One file per cycle, loaded when its prefix opens the cycle: `sdg-feat.md`, `sdg-
 
 ## .ai/kit/tooling/
 
-A catalog, with no hook, linter or CI file wired by default. `npx spec-driven-guide hooks --yes` wires `git-guard` and the commit hooks, and the developer activates the rest by hand, following [`tooling/README.md`](../../src/assets/tooling/README.md).
+A catalog, with no hook, linter or CI file wired by default. `npx spec-driven-guide hooks --yes` wires `git-guard`, `approval-guard` and the commit hooks, and the developer activates the rest by hand, following [`tooling/README.md`](../../src/assets/tooling/README.md).
 
-| Directory         | What it holds                                                                                                                                                                                                    |
-| :---------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `agents/`         | The fresh-context reviewer, defined once per harness, inert until copied                                                                                                                                         |
-| `hooks/`          | `git-guard.mjs`, the enforced half of the commit gate and the AI-Driven limits; `context-guard.mjs`, which warns when a conversation grows too long; the advisory `writing-lint.mjs` with its `term-matcher.mjs` |
-| `husky/`          | `commit-msg` and `pre-commit` hooks                                                                                                                                                                              |
-| `eslint-rules/`   | The local ESLint rules behind the Form check                                                                                                                                                                     |
-| `eslint-config/`  | An ESLint snippet and a `.prettierrc`                                                                                                                                                                            |
-| `scripts/`        | The checks, the bump and the scripts the cycle runs, listed below                                                                                                                                                |
-| `line-endings/`   | A `.gitattributes` and an `.editorconfig` that agree on LF, which `init` and `update` write into a project that declares no ending of its own                                                                    |
-| `gitignore/`      | The managed `.gitignore` block                                                                                                                                                                                   |
-| `github-actions/` | A release-please workflow, its config and its manifest, for `derived`, and `kit-audit.yml`, which audits the committed kit on each pull request                                                                  |
-| `biome/`          | Baseline config for Biome                                                                                                                                                                                        |
+| Directory         | What it holds                                                                                                                                                                                                                                                                   |
+| :---------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `agents/`         | The fresh-context reviewer, defined once per harness, inert until copied                                                                                                                                                                                                        |
+| `hooks/`          | `git-guard.mjs`, the enforced half of the commit gate and the AI-Driven limits; `approval-guard.mjs`, the enforced half of the approval gates; `context-guard.mjs`, which warns when a conversation grows too long; the advisory `writing-lint.mjs` with its `term-matcher.mjs` |
+| `husky/`          | `commit-msg` and `pre-commit` hooks                                                                                                                                                                                                                                             |
+| `eslint-rules/`   | The local ESLint rules behind the Form check                                                                                                                                                                                                                                    |
+| `eslint-config/`  | An ESLint snippet and a `.prettierrc`                                                                                                                                                                                                                                           |
+| `scripts/`        | The checks, the bump and the scripts the cycle runs, listed below                                                                                                                                                                                                               |
+| `line-endings/`   | A `.gitattributes` and an `.editorconfig` that agree on LF, which `init` and `update` write into a project that declares no ending of its own                                                                                                                                   |
+| `gitignore/`      | The managed `.gitignore` block                                                                                                                                                                                                                                                  |
+| `github-actions/` | A release-please workflow, its config and its manifest, for `derived`, and `kit-audit.yml`, which audits the committed kit on each pull request                                                                                                                                 |
+| `biome/`          | Baseline config for Biome                                                                                                                                                                                                                                                       |
 
 <details>
 <summary><strong>The scripts</strong></summary>

@@ -96,7 +96,7 @@ npx spec-driven-guide update --yes  # Apply that plan with the manifest's select
                                  # exits 1 only on a check the update broke, and lists older gaps apart
 npx spec-driven-guide@<version> update --auto  # Apply a patch or minor on its own: refuses unless the policy allows it,
                                  # audits before and after, and puts the old kit back if the audit gets worse
-npx spec-driven-guide hooks      # Print the plan to wire git-guard and the commit hooks, and write nothing
+npx spec-driven-guide hooks      # Print the plan to wire the two guards and the commit hooks, and write nothing
 npx spec-driven-guide hooks --yes  # Write it; what the project already has stays
 npx spec-driven-guide narrative  # Check the code style of this package's own .mjs files
 npx spec-driven-guide clear      # List what the guide wrote and remove nothing
@@ -115,7 +115,7 @@ A ❌ is a gap and prints its cause, and a ⏭️ was skipped. A new project wit
 **What `clear` leaves**: the hooks, `.gitignore`, `.gitattributes`, `.editorconfig` and the bump.
 
 > [!WARNING]
-> If you wired `git-guard`, delete its `PreToolUse` entry from `.claude/settings.json` before `clear`. With the kit gone, an entry with `onFailure` makes Claude Code refuse every shell command of the agent.
+> If you wired the guards, delete their `PreToolUse` entries from `.claude/settings.json` before `clear`. With the kit gone, an entry with `onFailure` makes Claude Code refuse every shell command and every edit of the agent.
 
 ---
 
@@ -190,12 +190,13 @@ What each one prevents, and what enforces it: [Guardrails](../concepts/SPEC-DRIV
 <details>
 <summary><strong>What the hooks refuse, and how to turn them off</strong></summary>
 
-`npx spec-driven-guide hooks --yes` wires both:
+`npx spec-driven-guide hooks --yes` wires all three:
 
 - **`git-guard`**, in Claude Code alone, refuses the agent's push, merge, publish and release, commands with no undo, a recursive delete outside the project, and a download piped into a shell. To run a refused command, use your own terminal.
+- **`approval-guard`**, in Claude Code alone, refuses an edit to a project file while no approved cycle is open. The backlog and the root `CHANGELOG.md` stay free. It reads the approval from `.ai/backlog/session.md`, which the agent writes, and it does not see a file written by a shell command.
 - **The commit hooks**, in git, refuse a credential, a package the registry does not know, a subject with no type, and a cited `file:line` that does not exist.
 
-To turn them off, delete the `PreToolUse` entry from `.claude/settings.json`, the hook files and the `prepare` script the command added.
+To turn them off, delete the `PreToolUse` entries from `.claude/settings.json`, the hook files and the `prepare` script the command added.
 
 If the command created `.githooks/`, also run `git config --unset core.hooksPath`. With husky or a hooks folder of your own, leave that setting.
 
@@ -211,7 +212,7 @@ If the command created `.githooks/`, also run `git config --unset core.hooksPath
 | Prefix named             | `AGENTS.md` router and the banner                                                     |
 | Mid-cycle classification | `workflow.md`, Mid-cycle Messages                                                     |
 | Assumptions stated       | Phase SPEC, Assumptions                                                               |
-| SPEC and PLAN gates      | Phase SPEC and Phase PLAN, Approval Gate                                              |
+| SPEC and PLAN gates      | Phase SPEC and Phase PLAN, Approval Gate; `approval-guard` where installed            |
 | Form check               | Phase TEST, on changed files                                                          |
 | Scope lock               | Phase CODE, Plan Adherence; `check-scope`                                             |
 | Blocker surface          | Phase CODE, Blocker Surface                                                           |

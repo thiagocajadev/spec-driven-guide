@@ -164,3 +164,47 @@ describe("session-mode.isTaskInProgress", () => {
     assert.equal(actualMissing, expectedMissing);
   });
 });
+
+describe("session-mode.isApprovedInText", () => {
+  it("reads an approval in the phases that come after one, and in the Fast Lane", () => {
+    const inputLines = [
+      "- [IN_PROGRESS] phase: CODE. 1. the form",
+      "- [IN_PROGRESS] phase: TEST. waits for the review",
+      "- [IN_PROGRESS] phase: END",
+      "- [IN_PROGRESS] fast lane: rename the button",
+      "- [IN_PROGRESS] CODE: the SPEC names two files",
+      "- [IN_PROGRESS] fix the SPEC parser",
+      "- [IN_PROGRESS] stop the timer in the second phase",
+      "- [IN_PROGRESS] 1. the form, Phase: code",
+    ];
+
+    const expectedApprovals = inputLines.map(() => true);
+    const actualApprovals = inputLines.map((activeLine) =>
+      SessionMode.isApprovedInText(buildSession({ activeLine })),
+    );
+
+    assert.deepEqual(actualApprovals, expectedApprovals);
+  });
+
+  it("reads none while the plan is still being agreed, or with nothing in progress", () => {
+    const inputLines = [
+      "- [IN_PROGRESS] phase: SPEC. waits for the ok",
+      "- [IN_PROGRESS] phase: PLAN. three tasks",
+      "- [IN_PROGRESS] **phase**: BRIEF",
+      "- [IN_PROGRESS] SPEC: import from a file",
+      "- [IN_PROGRESS] phase: SCOPE · land",
+      "- [IN_PROGRESS] Phase: Plan. three tasks",
+      "- [IN_PROGRESS] phase: spec",
+      "- [IN_PROGRESS] 1. the form, phase: PLAN",
+      "- [DONE] phase: CODE. 1. the form",
+      "",
+    ];
+
+    const expectedApprovals = inputLines.map(() => false);
+    const actualApprovals = inputLines.map((activeLine) =>
+      SessionMode.isApprovedInText(buildSession({ activeLine })),
+    );
+
+    assert.deepEqual(actualApprovals, expectedApprovals);
+  });
+});

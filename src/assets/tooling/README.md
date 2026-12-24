@@ -294,6 +294,11 @@ file reads as no run. `git-guard` and `check-scope` import it. `hasModeLine`
 reads any other standing answer under `## Mode`, and
 `context-guard-suggestion` looks for a refusal there.
 
+`isCycleApproved` tells `approval-guard` whether the developer approved the
+cycle that is open: an `[IN_PROGRESS]` task under `## Active` whose phase is
+past the planning ones. A task that names no phase counts as approved, and a
+missing `session.md` as not.
+
 ### `scripts/set-flavor.mjs`
 
 Switches the project's architectural flavor without a reinstall:
@@ -611,6 +616,27 @@ hands back to the agent. Every other command exits 0, and so does a payload the
 hook cannot parse, with a warning on stderr: a guard that breaks the session on
 a malformed payload costs more than the one command it might miss.
 
+### `hooks/approval-guard.mjs`
+
+Blocking PreToolUse hook for the tools that write a file: `Edit`, `Write` and
+`NotebookEdit`. It refuses an edit to a project file while no approved cycle is
+open, and tells the agent to show the BRIEF or the SPEC and stop for the ok.
+
+- **What counts as approved**: what `scripts/session-mode.mjs`, above, reads in
+  `.ai/backlog/session.md`. With no such file, nothing is approved.
+- **What stays free**: `.ai/backlog/`, where the agent records the task, the
+  root `CHANGELOG.md`, and any file outside the project. A project without
+  `.ai/backlog/` is left alone.
+- **What it does not stop**: the agent writes that record itself, so it can
+  record an ok nobody gave. The Spec Lane writes its task list before the PLAN
+  is approved, and a first task marked `phase: CODE` too early opens the edits. A shell command, or a tool of an MCP server, can
+  also write a file, since the hook reads the path of a file tool and never a
+  command. It catches the slip, not the intent.
+
+It is the enforced half of the approval gates in `workflow.md` and
+`fast-lane.md`. A refusal exits 2 with the reason on stderr, and a payload it
+cannot read exits 0.
+
 ### `hooks/context-guard.mjs`
 
 Warning hook for conversations that grow too long. Every request sends the
@@ -720,7 +746,7 @@ Or ask your agent: "wire the SDG ESLint rules into my eslint.config.mjs."
 
 ### Activate the commit hooks
 
-One command wires them, together with `git-guard`:
+One command wires them, together with `git-guard` and `approval-guard`:
 
 ```
 npx spec-driven-guide hooks         # prints the plan and writes nothing
@@ -738,7 +764,7 @@ npx spec-driven-guide hooks --yes   # writes it
   settings file it cannot parse is left as it is, and the command prints the
   line to add. It wires no commit hook when `.git/hooks` already runs one, or
   when the kit sits below the root of the repository.
-- **To undo it**: delete the files it wrote, the `PreToolUse` entry and the
+- **To undo it**: delete the files it wrote, the `PreToolUse` entries and the
   `prepare` script, and run `git config --unset core.hooksPath`.
 
 By hand, with husky:
@@ -1139,6 +1165,39 @@ sandbox.
 
 `init` and `update` never write these files. Harness configuration is the
 developer's, so only the `hooks` command writes it, and only with `--yes`.
+
+### Activate approval-guard hook
+
+`npx spec-driven-guide hooks --yes` registers it beside `git-guard`. By hand,
+add this entry to `hooks.PreToolUse` in `.claude/settings.json`:
+
+```json
+{
+  "matcher": "Edit|Write|NotebookEdit",
+  "hooks": [
+    {
+      "type": "command",
+      "command": "node",
+      "args": [
+        "${CLAUDE_PROJECT_DIR}/.ai/kit/tooling/hooks/approval-guard.mjs"
+      ],
+      "onFailure": "block"
+    }
+  ]
+}
+```
+
+- `onFailure` works as in the `git-guard` recipe above: a missing kit stops
+  every edit of the agent, and you run `npx spec-driven-guide restore` in your
+  own terminal.
+- To let the agent edit with no cycle for a while, take the entry out. The hook
+  has no switch of its own.
+
+Test it in a project with no task in progress. It exits 2 with the reason:
+
+```
+echo '{"tool_input":{"file_path":"src/form.mjs"}}' | node .ai/kit/tooling/hooks/approval-guard.mjs
+```
 
 ### Activate context-guard hook
 

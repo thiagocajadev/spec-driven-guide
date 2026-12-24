@@ -67,7 +67,7 @@ A new request routes through `AGENTS.md`, with a prefix or without. Inside an ac
 3. **Effort Tagging**: `[S]` small, `[M]` medium, `[L]` large (must split).
 4. **Sub-task Split**: Every `[L]` → numbered steps (1.1, 1.2...).
 5. **Waves** (broad requests only): when one cycle takes several items or domains, group the tasks into waves by the files they share, so each file is edited once instead of once per item. Waves run in dependency order, each is lettered with its tasks numbered inside it (A1, A2, B1...), and each ends with the `test` command green, which keeps a break inside the wave that caused it. A cycle with one item has no waves; the plan is a plain list.
-6. **Session Sync**: Write the objective to `## Now` and the task list to `## Active` in `.ai/backlog/session.md`, first task `[IN_PROGRESS]` with its phase. The plan is this developer's working state, so it never enters the versioned `tasks.md`.
+6. **Session Sync**: Write the objective to `## Now` and the task list to `## Active` in `.ai/backlog/session.md`, first task `[IN_PROGRESS]` with `phase: PLAN`. After the ok, and before any edit, it becomes `phase: CODE`. The plan is this developer's working state, so it never enters the versioned `tasks.md`.
 7. **Impact Map**: Write `.ai/backlog/impact-map.md`. `## Changed` lists the files the tasks will touch; trace their imports for `## Blast Radius`, then `## Tests at Risk` and `## Safe`.
 8. **Approval Gate**: Stop. Wait for approval.
 
@@ -125,7 +125,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 | **Prefix named**             | A cycle guessed in silence. No prefix, the banner and one line say how it was read    | advisory                                                            |
 | **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                         | advisory                                                            |
 | **Assumptions stated**       | An unstated reading shipped as the request. Two readings that diverge materially: ask | advisory                                                            |
-| **SPEC and PLAN gates**      | Code written before the contract is agreed                                            | advisory                                                            |
+| **SPEC and PLAN gates**      | Code written before the contract is agreed                                            | `approval-guard` hook, if set                                       |
 | **Form check**               | Code that drifts from the standards reaching review                                   | `audit` Code Style (`.mjs`) and the ESLint rules                    |
 | **Scope lock**               | The refactor nobody asked for, riding along with the fix                              | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle |
 | **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                 | advisory                                                            |

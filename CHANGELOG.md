@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A hook stops the agent from editing before your approval.** In Claude Code, `approval-guard` refuses a change to a project file while no approved plan is open, and the agent has to ask you first. `npx spec-driven-guide hooks --yes` turns it on together with `git-guard`. It catches a slip, not every path: the agent records your approval itself, and a file written by a shell command passes.
+
+### Changed
+
+- **The agent records your approval before it touches the code.** Some models edited first and wrote the task down later, so a session cut short in between left no trace of what you had approved. A plan still waiting for your ok now says so in `session.md`.
+
 ### Fixed
 
 - **The README shows Cadija at work.** She types at a keyboard where she used to point with a baton, and hands over the finished box at the end of the page.

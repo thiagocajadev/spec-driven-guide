@@ -37,7 +37,7 @@ A `#` heading names the change, with no emoji, and a blank line separates the th
 
 <rule name="FastLaneRun">
 
-1. **Scope**: write the paths under `## Changed` in `.ai/backlog/impact-map.md` and one `- [IN_PROGRESS] fast lane: <change>` line under `## Active` in `session.md`.
+1. **Scope**: before any code or test changes, in a step of its own, write the paths under `## Changed` in `.ai/backlog/impact-map.md` and one `- [IN_PROGRESS] fast lane: <change>` line under `## Active` in `session.md`.
 2. **Code**: read the neighboring code and follow its pattern, components and tokens. From `.ai/kit/skills/`, load only what applies: `code-style.md` for new logic, `ui-ux.md` for a color or a component the project lacks, `writing-soul.md` and `checklist-soul.md` for public text longer than a label.
 3. **Test**: a bug gets a test that fails before the fix, and new logic gets one too.
 4. **Verify**: run the `lint` and `test` commands from `context.md`, and its `gate` where declared. A visual change is also looked at in the running app, at desktop and phone width, in light and dark where both exist. No reviewer runs.

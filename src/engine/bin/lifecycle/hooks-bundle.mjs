@@ -1,5 +1,5 @@
 /**
- * Hooks Bundle: shows what wiring `git-guard` and the commit hooks would
+ * Hooks Bundle: shows what wiring the guards and the commit hooks would
  * change, and changes it only when asked.
  */
 
@@ -8,6 +8,11 @@ import { ResultUtils } from "../../lib/core/result-utils.mjs";
 
 const { planWiring, applyWiring } = HookWiring;
 const { success, fail } = ResultUtils;
+
+const GUARD_PURPOSES = {
+  "git-guard": "refuses a push, a publish and the commands with no undo",
+  "approval-guard": "refuses an edit while no approved cycle is open",
+};
 
 function wire(targetDirectory = process.cwd(), options = {}) {
   const wiringOutcome = orchestrateWiring(targetDirectory, options);
@@ -42,13 +47,13 @@ function reportFailure(reason, code) {
   return failedWiring;
 }
 
-function countChanges({ guard, commitHooks }) {
+function countChanges({ guards, commitHooks }) {
   const missingHooks = (commitHooks.hooks ?? []).filter(
     ({ status }) => status === "add",
   );
 
   const changes = [
-    guard.status === "add",
+    guards.some(({ status }) => status === "add"),
     commitHooks.setsHooksPath,
     missingHooks.length > 0,
   ].filter(Boolean);
@@ -61,8 +66,7 @@ function describePlan(plan, { isApproved, hasChanges }) {
     "",
     "  🪝 Hooks plan",
     "",
-    ...describeGuard(plan.guard),
-    "",
+    ...plan.guards.flatMap((guard) => [...describeGuard(guard), ""]),
     ...describeCommitHooks(plan.commitHooks),
     "",
     describeNextStep({ isApproved, hasChanges }),
@@ -75,12 +79,12 @@ function describePlan(plan, { isApproved, hasChanges }) {
 function describeGuard(guard) {
   const DESCRIPTIONS = {
     add: () => [
-      "  git-guard, in Claude Code: refuses a push, a publish and the commands with no undo.",
+      `  ${guard.name}, in Claude Code: ${GUARD_PURPOSES[guard.name]}.`,
       `      + ${guard.file}: one PreToolUse entry; the rest of the file stays`,
     ],
-    wired: () => ["  ✅ git-guard is already registered."],
+    wired: () => [`  ✅ ${guard.name} is already registered.`],
     blocked: () => [
-      `  ⚠️  git-guard not wired: ${guard.reason}.`,
+      `  ⚠️  ${guard.name} not wired: ${guard.reason}.`,
       "      Add this under hooks.PreToolUse yourself:",
       ...indentJson(guard.entry),
     ],

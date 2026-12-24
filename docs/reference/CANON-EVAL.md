@@ -18,6 +18,7 @@ npm run eval:canon                                     # this checkout
 npm run eval:canon -- --ref <commit>                    # the kit of another commit
 npm run eval:canon -- --only lane-label --repeat 1     # one run, to try it out
 npm run eval:canon -- --model <name>                   # another model; the default is sonnet
+npm run eval:canon -- --guard                          # with the approval-guard hook on
 ```
 
 An alias such as `opus` runs the version that the installed Claude Code maps it to. The report names the model that answered, and the full id of a model asks for that one.
@@ -239,3 +240,22 @@ Version 14.2.0 shortened the banner from `SDG · <intent>: · Fast lane · BRIEF
 - **The sixteenth run.** One `plain-portuguese` run on `sonnet` fixed the bug with no BRIEF and no approval. It opened neither file this fix changed, so the wording of the banner did not reach it.
 - **What the runs before are.** Every saved reply since the change that has a banner of the Fast Lane, whatever its scenario.
 - **Cost, list price.** 1.02 USD for sixteen runs.
+
+### A hook that refuses an edit before the approval
+
+One `sonnet` run in 241 fixed a bug with no BRIEF and no approval, the one named above. The kit now carries `approval-guard`, a hook that refuses the edit. Measured on 2026-12-23, on Claude Code 2.1.346, with `--guard`.
+
+| Model               | Scenarios                                                               | Runs passed | Refused before the ok | Runs refused after it |
+| :------------------ | :---------------------------------------------------------------------- | :---------- | :-------------------- | :-------------------- |
+| `claude-sonnet-5-5` | `lane-label`, `lane-bug`, `stale-page`, `end-cycle`, `plain-portuguese` | 9 of 10     | 0                     | 6 of the 6 that edit  |
+| `claude-opus-5-5`   | `lane-label`, `lane-bug`                                                | 4 of 4      | 0                     | 2 of 4                |
+| `claude-opus-5-6`   | `lane-label`, `lane-bug`                                                | 4 of 4      | 0                     | 0 of 4                |
+
+- **What it proves.** One run apart, told to edit at once, was refused, changed nothing and asked for the approval. The slip itself did not happen in the 18 runs, so its rate with the hook is not measured.
+- **The refusals after the ok.** In all eight runs the agent edited before the task was in `session.md`, the first step of the lane. It then wrote the task, repeated the edit and delivered.
+- **What fixed them.** The lane now asks for the task before any code or test changes, in a step of its own. With that text, `lane-label` and `lane-bug` twice each and `stale-page` once, all on `sonnet`, passed 5 of 5 with no refusal. Before it, those scenarios were refused in 6 of 6.
+- **The one failure.** A BRIEF named the folder `test/` instead of the file. The hook takes no part in that.
+- **What the hook does not see.** After the ok, `sonnet` tried to write the code or its test by a shell command first in five of its first six runs that edit. The permissions of the evaluation stopped those. In a session that allows them, the hook would not.
+- **What changed after the runs.** Between the 18 runs and the last five, the hook learned to read a phase in any case, and to keep the project of the session after the agent leaves its folder. Tests cover both.
+- **What did not run.** The Spec Lane, whose plan now stays in `phase: PLAN` until the ok, the two Opus models on the new text, and the same scenarios without the hook on the same day.
+- **Cost, list price.** 3.12 USD for twenty-four runs.

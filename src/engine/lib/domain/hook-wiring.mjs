@@ -1,6 +1,6 @@
 /**
  * Hook Wiring: plans and applies the two pieces a project turns on by choice,
- * the `git-guard` hook of Claude Code and the git commit hooks.
+ * the guard hooks of Claude Code and the git commit hooks.
  *
  * The plan reads and never writes, and names everything the apply will touch.
  * What the project already has is left as it is: a hook file, a `prepare`
@@ -19,8 +19,7 @@ const { safeReadJson, writeJsonAtomic } = FsUtils;
 const SETTINGS_FILE = ".claude/settings.json";
 const LOCAL_SETTINGS_FILE = ".claude/settings.local.json";
 const PACKAGE_FILE = "package.json";
-const GUARD_SCRIPT = "git-guard.mjs";
-const KIT_GUARD_PATH = `.ai/kit/tooling/hooks/${GUARD_SCRIPT}`;
+const KIT_GUARDS_FOLDER = ".ai/kit/tooling/hooks";
 const KIT_HOOKS_FOLDER = ".ai/kit/tooling/husky";
 const KIT_SCRIPTS_FOLDER = ".ai/kit/tooling/scripts/";
 const HUSKY_FOLDER = ".husky";
@@ -34,34 +33,47 @@ const COMMIT_HOOKS = [
   { name: "commit-msg", hookArguments: ' "$1"' },
 ];
 
+const GUARDS = [
+  { name: "git-guard", matcher: "Bash|PowerShell" },
+  { name: "approval-guard", matcher: "Edit|Write|NotebookEdit" },
+].map(({ name, matcher }) => ({
+  name,
+  script: `${name}.mjs`,
+  entry: buildGuardEntry({ name, matcher }),
+}));
+
 /**
  * why: the path goes through the variable Claude Code fills in, since a
  * relative one stops resolving once the agent enters a subfolder. `onFailure`
- * refuses the command when the guard cannot run, which otherwise lets it pass.
+ * refuses the call when the guard cannot run, which otherwise lets it pass.
  */
-const GUARD_ENTRY = {
-  matcher: "Bash|PowerShell",
-  hooks: [
-    {
-      type: "command",
-      command: "node",
-      args: [`\${CLAUDE_PROJECT_DIR}/${KIT_GUARD_PATH}`],
-      onFailure: "block",
-    },
-  ],
-};
+function buildGuardEntry({ name, matcher }) {
+  const guardEntry = {
+    matcher,
+    hooks: [
+      {
+        type: "command",
+        command: "node",
+        args: [`\${CLAUDE_PROJECT_DIR}/${KIT_GUARDS_FOLDER}/${name}.mjs`],
+        onFailure: "block",
+      },
+    ],
+  };
+
+  return guardEntry;
+}
 
 function planWiring(projectDirectory) {
   const refusal = findRefusal(projectDirectory);
 
   if (refusal) {
-    const refusedPlan = { refusal, guard: null, commitHooks: null };
+    const refusedPlan = { refusal, guards: [], commitHooks: null };
     return refusedPlan;
   }
 
   const plan = {
     refusal: null,
-    guard: planGuard(projectDirectory),
+    guards: GUARDS.map((guard) => planGuard(projectDirectory, guard)),
     commitHooks: planCommitHooks(projectDirectory),
   };
 
@@ -70,7 +82,7 @@ function planWiring(projectDirectory) {
 
 function findRefusal(projectDirectory) {
   const requiredFiles = [
-    KIT_GUARD_PATH,
+    ...GUARDS.map(({ script }) => `${KIT_GUARDS_FOLDER}/${script}`),
     ...COMMIT_HOOKS.map(({ name }) => `${KIT_HOOKS_FOLDER}/${name}`),
   ];
 
@@ -118,21 +130,22 @@ function readGit(projectDirectory, gitArguments) {
   }
 }
 
-function planGuard(projectDirectory) {
+function planGuard(projectDirectory, { name, script, entry }) {
   const isWired = [SETTINGS_FILE, LOCAL_SETTINGS_FILE].some((relativePath) =>
-    hasGuard(safeReadJson(path.join(projectDirectory, relativePath))),
+    hasGuard(safeReadJson(path.join(projectDirectory, relativePath)), script),
   );
 
   if (isWired) {
-    const wiredGuard = { status: "wired" };
+    const wiredGuard = { name, status: "wired" };
     return wiredGuard;
   }
 
   if (!isInsideProject(projectDirectory, SETTINGS_FILE)) {
     const linkedGuard = {
+      name,
       status: "blocked",
       reason: `${SETTINGS_FILE} leads outside the project`,
-      entry: GUARD_ENTRY,
+      entry,
     };
 
     return linkedGuard;
@@ -144,23 +157,24 @@ function planGuard(projectDirectory) {
 
   if (!isMergeable(settings)) {
     const unreadableGuard = {
+      name,
       status: "blocked",
       reason: `${SETTINGS_FILE} is not JSON this command can add to`,
-      entry: GUARD_ENTRY,
+      entry,
     };
 
     return unreadableGuard;
   }
 
-  const addedGuard = { status: "add", file: SETTINGS_FILE };
+  const addedGuard = { name, status: "add", file: SETTINGS_FILE, entry };
   return addedGuard;
 }
 
-function hasGuard(settings) {
+function hasGuard(settings, script) {
   const entries = settings?.hooks?.PreToolUse;
 
   const isRegistered =
-    Array.isArray(entries) && JSON.stringify(entries).includes(GUARD_SCRIPT);
+    Array.isArray(entries) && JSON.stringify(entries).includes(script);
 
   return isRegistered;
 }
@@ -438,8 +452,12 @@ function planPrepare(projectDirectory) {
 }
 
 function applyWiring(projectDirectory, plan) {
-  if (plan.guard.status === "add") {
-    writeGuard(projectDirectory);
+  const newEntries = plan.guards
+    .filter(({ status }) => status === "add")
+    .map(({ entry }) => entry);
+
+  if (newEntries.length > 0) {
+    writeGuards(projectDirectory, newEntries);
   }
 
   if (plan.commitHooks.status === "ready") {
@@ -447,7 +465,7 @@ function applyWiring(projectDirectory, plan) {
   }
 }
 
-function writeGuard(projectDirectory) {
+function writeGuards(projectDirectory, newEntries) {
   const settingsPath = path.join(projectDirectory, SETTINGS_FILE);
   const isPresent = fileSystem.existsSync(settingsPath);
   const originalText = isPresent ? TextFile.read(settingsPath) : null;
@@ -457,7 +475,7 @@ function writeGuard(projectDirectory) {
     ...settings,
     hooks: {
       ...settings.hooks,
-      PreToolUse: [...(settings.hooks?.PreToolUse ?? []), GUARD_ENTRY],
+      PreToolUse: [...(settings.hooks?.PreToolUse ?? []), ...newEntries],
     },
   };
 

@@ -1,5 +1,6 @@
 /**
- * session-mode: tells a check whether an AI-Driven run is in progress.
+ * session-mode: tells a check whether an AI-Driven run is in progress, and
+ * whether the developer approved the cycle that is open.
  *
  * A run is in progress when `.ai/backlog/session.md` holds a line starting
  * with `ai-driven` under `## Mode` and an `[IN_PROGRESS]` task under
@@ -23,6 +24,25 @@ const LINE_BREAK = /\r?\n/;
 const SECTION_HEADING = /^## (.+?)\s*$/;
 const MODE_LINE = /^ai-driven\b/;
 const ACTIVE_TASK = /\[IN_PROGRESS\]/;
+// why: these phases come before the approval, the ones of `land:` included.
+const UNAPPROVED_PHASES = new Set([
+  "BRIEF",
+  "SPEC",
+  "PLAN",
+  "VISION",
+  "SURVEY",
+  "SECURITY",
+  "STACK",
+  "ARCHITECTURE",
+  "SCOPE",
+  "BACKLOG",
+  "STOP",
+]);
+// why: a phase with its label counts anywhere in the line and in any case. One
+// without it counts only in capitals and right after the marker, so a task that
+// mentions the SPEC, or says "stop the timer", is not read as a phase.
+const LABELED_PHASE = /\bphase\b\W*:\W*(\w+)/i;
+const BARE_PHASE = /\[IN_PROGRESS\]\W*(?:[Pp]hase\W*)?([A-Z]+)\b/;
 
 function isAiDrivenRun(startDirectory) {
   const sessionText = readSessionText(startDirectory);
@@ -46,6 +66,19 @@ function isTaskInProgress(startDirectory) {
 
   const hasTask = sessionText !== null && isTaskInText(sessionText);
   return hasTask;
+}
+
+/**
+ * why: a task in progress past the planning phases is the only record of the
+ * developer's ok. The Fast Lane writes it after the ok. The Spec Lane writes
+ * the plan before it, so a first task already marked CODE reads as approved.
+ * No session, or one nobody can read, records none.
+ */
+function isCycleApproved(startDirectory) {
+  const sessionText = readSessionText(startDirectory);
+
+  const isApproved = sessionText !== null && isApprovedInText(sessionText);
+  return isApproved;
 }
 
 /**
@@ -117,13 +150,34 @@ function hasModeLineInText(sessionText, modeLine) {
 }
 
 function isTaskInText(sessionText) {
+  const hasActiveTask = readActiveTasks(sessionText).length > 0;
+  return hasActiveTask;
+}
+
+function isApprovedInText(sessionText) {
+  const isApproved = readActiveTasks(sessionText).some(
+    (line) => !UNAPPROVED_PHASES.has(readPhase(line)),
+  );
+
+  return isApproved;
+}
+
+function readPhase(taskLine) {
+  const phaseMatch =
+    taskLine.match(LABELED_PHASE) ?? taskLine.match(BARE_PHASE);
+
+  const phase = (phaseMatch?.[1] ?? "").toUpperCase();
+  return phase;
+}
+
+function readActiveTasks(sessionText) {
   const sections = readSections(sessionText.replace(HTML_COMMENT, ""));
 
-  const hasActiveTask = (sections.get("Active") ?? []).some((line) =>
+  const activeTasks = (sections.get("Active") ?? []).filter((line) =>
     ACTIVE_TASK.test(line),
   );
 
-  return hasActiveTask;
+  return activeTasks;
 }
 
 function readSections(text) {
@@ -147,7 +201,9 @@ function readSections(text) {
 export const SessionMode = {
   isAiDrivenRun,
   isTaskInProgress,
+  isCycleApproved,
   hasModeLine,
   isRunInText,
   isTaskInText,
+  isApprovedInText,
 };

@@ -148,7 +148,7 @@ import { LoadMeasure } from "./load-measure.mjs";
  * developer's approval. The banner lists the types of change in place of a
  * placeholder: 41120, a round ten already.
  */
-const PHASE_CODE_BUDGET_BYTES = 41120;
+const PHASE_CODE_BUDGET_BYTES = 41190;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {
