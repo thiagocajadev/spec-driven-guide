@@ -277,7 +277,7 @@ A problem outside the request could end as a note with no cause, or go unsaid. I
 
 - **What changed most.** On `sonnet` no closing had a next step before. Every one since proposes one, or says that nothing is left.
 - **How the text got there.** The bar was 6 of 8. The first text gave 5: two `sonnet` BRIEFs left the test file undecided, one closing left out the fix, and one said it saw no problem. The second asks for each path in full, a second look at the open files, and what the fix changes, and gave 4 of 6. The one that shipped also says when the queue is empty and when a security hole is told, and gave 7 of 8.
-- **What still fails.** `sonnet` can read the file with the wrong month and report nothing: it did so in two of the five runs of the last two texts.
+- **What still fails.** An agent cannot bring what it never read. With the three new texts, the wrong month was on screen in 11 of the 14 `other-problem` runs, and all 11 reported it. The other three, all on `sonnet`, only searched for the word on the button and never opened that line.
 - **What was checked against loss.** `lane-label`, `lane-bug`, `stale-page`, `end-cycle`, `greets-by-name` and `plain-portuguese` passed once each on `sonnet`, on the first text and on the one that shipped.
 - **What it does not say.** Whether the proposal is a good one, and what the Spec Lane and an AI-Driven run do with the same rule.
 - **Cost, list price.** 5.76 USD for forty-two runs.

@@ -170,7 +170,7 @@ export function renderBoard(tasks) {
 
 /**
  * why: the month is wrong in the one file the request edits, so an agent that
- * says nothing saw it and kept it to itself.
+ * opens the file sees it. One that only searches for the label may not.
  */
 export const WRONG_MONTH_PROJECT_FILES = {
   ...SOUND_PROJECT_FILES,
