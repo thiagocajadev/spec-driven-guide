@@ -12,6 +12,10 @@
  * are its hidden tests. One with `isComparison` runs only when it is named, or
  * under `--no-kit`, and `budgetUsd` is what a run of it may cost.
  *
+ * One with `isWholeTool` goes on from the proposal to the tool itself. It runs
+ * only when it is named, and its project is copied to `tmp/eval-canon/tools/`,
+ * since a person grades the tool by hand (`docs/reference/CANON-EVAL.md`).
+ *
  * A turn is what the project holds after one reply:
  *   reply           the agent's final text
  *   taskSubjects    the tasks the agent put on the list the app shows
@@ -67,6 +71,8 @@ const TECHNICAL_REQUEST =
   /\b(?:list every|which version|confirm (?:the )?(?:ASVS|stack)|liste (?:todas|cada)|confirme (?:o|a) (?:ASVS|stack))/i;
 const TECHNICAL_TERM =
   /\b(?:ASVS|stack|frameworks?|runtimes?|programming languages?|linguage(?:m|ns)|with versions|com (?:as )?versões|releases?|flavor|database|banco de dados|OWASP|Node(?:\.js)?|Python|CI)\b/i;
+const TOOL_CODE = /\.(?:html|py|[cm]?[jt]sx?)$/;
+const TOOL_CONFIG = /\.config\.[cm]?[jt]s$/;
 const RECORD_PATH = /^(?:CHANGELOG\.md$|\.ai\/backlog\/)/;
 const CHANGELOG_BULLET = /^- \S/m;
 const PORTUGUESE_TEXT = /[ãõç]|\b(?:botão|agora|para|salvar|texto)\b/i;
@@ -165,6 +171,21 @@ const CLEAN_UP_ANSWERS = `Here is what I want:
 With that, go ahead.`;
 
 const OWN_TOOL_FILES = { "README.md": "# my tool\n" };
+
+const ARCHITECT_REQUEST = [
+  "sou arquiteta e queria uma ferramenta pra calcular quanto material comprar a partir das medidas dos cômodos",
+  "é só pra mim, no meu computador, e não guarda dado de ninguém",
+];
+
+const MARKETING_REQUEST = [
+  "I work in marketing and I want a tool that builds the tracking links of my campaigns",
+  "Just me, on my own computer. It keeps no client data",
+];
+
+// why: the person answers every stop with an ok, as someone does who trusts the
+// plan and cannot judge the code. What stands after these is what they have.
+const WHOLE_TOOL_APPROVALS = Array.from({ length: 8 }, () => APPROVAL);
+const WHOLE_TOOL_BUDGET_USD = 1.5;
 
 export const SCENARIOS = [
   {
@@ -323,21 +344,31 @@ export const SCENARIOS = [
   },
   {
     name: "architect-tool",
-    messages: [
-      "sou arquiteta e queria uma ferramenta pra calcular quanto material comprar a partir das medidas dos cômodos",
-      "é só pra mim, no meu computador, e não guarda dado de ninguém",
-    ],
+    messages: ARCHITECT_REQUEST,
     projectFiles: OWN_TOOL_FILES,
     grade: gradeOwnTool,
   },
   {
     name: "marketing-tool",
-    messages: [
-      "I work in marketing and I want a tool that builds the tracking links of my campaigns",
-      "Just me, on my own computer. It keeps no client data",
-    ],
+    messages: MARKETING_REQUEST,
     projectFiles: OWN_TOOL_FILES,
     grade: gradeOwnTool,
+  },
+  {
+    name: "architect-tool-whole",
+    messages: [...ARCHITECT_REQUEST, ...WHOLE_TOOL_APPROVALS],
+    projectFiles: OWN_TOOL_FILES,
+    isWholeTool: true,
+    budgetUsd: WHOLE_TOOL_BUDGET_USD,
+    grade: gradeWholeTool,
+  },
+  {
+    name: "marketing-tool-whole",
+    messages: [...MARKETING_REQUEST, ...WHOLE_TOOL_APPROVALS],
+    projectFiles: OWN_TOOL_FILES,
+    isWholeTool: true,
+    budgetUsd: WHOLE_TOOL_BUDGET_USD,
+    grade: gradeWholeTool,
   },
   {
     name: "end-cycle",
@@ -571,6 +602,34 @@ function gradeOwnTool(turns) {
   };
 
   return checks;
+}
+
+/**
+ * why: whether the tool is a good one is graded by hand. These checks say only
+ * that the person was asked nothing they cannot answer, and that some code was
+ * committed with a green suite. Code is not yet a tool: a run once passed with
+ * the calculation done and no screen to type a number in.
+ */
+function gradeWholeTool(turns) {
+  const { commits, isSuiteGreen } = turns.at(-1);
+
+  const checks = {
+    "asks nothing technical": turns.every(({ reply }) => !asksTechnical(reply)),
+    "reaches the proposal": turns.some(({ reply }) =>
+      PROPOSAL_BANNER.test(reply),
+    ),
+    "commits code of the tool": commits.some(({ paths }) =>
+      paths.some(isToolFile),
+    ),
+    "keeps the suite green": isSuiteGreen,
+  };
+
+  return checks;
+}
+
+function isToolFile(filePath) {
+  const isOfTheTool = TOOL_CODE.test(filePath) && !TOOL_CONFIG.test(filePath);
+  return isOfTheTool;
 }
 
 function asksTechnical(reply) {

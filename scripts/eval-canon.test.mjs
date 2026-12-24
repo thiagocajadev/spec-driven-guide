@@ -8,6 +8,7 @@ import { PROJECT_FILES } from "../tests/evals/project-files.mjs";
 import { SCENARIOS } from "../tests/evals/scenarios.mjs";
 import { GitFixture } from "../tests/support/git-fixture.mjs";
 import { TemporaryDirectory } from "../tests/support/temporary-directory.mjs";
+import { TextFile } from "../src/assets/tooling/scripts/text-file.mjs";
 import { CanonEval } from "./eval-canon.mjs";
 
 const REPOSITORY_ROOT = path.resolve(import.meta.dirname, "..");
@@ -751,6 +752,25 @@ describe("CanonEval", () => {
       assert.deepEqual(actual, expected);
     });
 
+    it("takes the plan and the settings of a tool for no code of it", () => {
+      const listFailedAfter = (paths) =>
+        listFailedChecks("architect-tool-whole", [
+          {
+            ...UNTOUCHED_TURN,
+            reply: "STOP · land",
+            commits: [{ subject: "chore: start", paths }],
+          },
+        ]);
+
+      const expected = [["commits code of the tool"], []];
+      const actual = [
+        ["README.md", ".editorconfig", "package.json", "vite.config.ts"],
+        ["src/room.js"],
+      ].map(listFailedAfter);
+
+      assert.deepEqual(actual, expected);
+    });
+
     it("passes a greeting on the first reply only, and fails one in the wrong language or repeated", () => {
       const brief = "`BRIEF · feat`";
       const greeted = {
@@ -924,13 +944,15 @@ describe("CanonEval", () => {
   });
 
   describe("planRuns()", () => {
-    it("leaves the comparison tasks out of a usual round", () => {
+    it("leaves the comparison tasks and the whole tools out of a usual round", () => {
       const runs = CanonEval.planRuns(CanonEval.readOptions(["--repeat", "1"]));
 
-      const expected = { count: 26, comparisons: [] };
+      const expected = { count: 26, longOnes: [] };
       const actual = {
         count: runs.length,
-        comparisons: runs.filter(({ scenario }) => scenario.isComparison),
+        longOnes: runs.filter(
+          ({ scenario }) => scenario.isComparison || scenario.isWholeTool,
+        ),
       };
 
       assert.deepEqual(actual, expected);
@@ -1255,6 +1277,60 @@ describe("CanonEval", () => {
         asked: askedMessages.length,
         isPassed: CanonEval.isPassed(outcome),
       };
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("runOne() of a whole tool", () => {
+    it("goes on past the first commit, and keeps the tool to be graded by hand", async () => {
+      const toolsRoot = TemporaryDirectory.make("sdg-eval-tools-");
+      const scenario = findScenario("marketing-tool-whole");
+      let askedCount = 0;
+
+      const buildTool = async ({ projectRoot }) => {
+        askedCount += 1;
+        GitFixture.writeFixtureFiles(projectRoot, {
+          "src/link.mjs": `export const answers = ${askedCount};\n`,
+        });
+
+        await GitFixture.runFixtureGit(projectRoot, ["add", "src"]);
+        await GitFixture.runFixtureGit(projectRoot, [
+          "commit",
+          "--quiet",
+          "-m",
+          "feat: build a link",
+        ]);
+
+        const answer = {
+          session_id: "tool",
+          total_cost_usd: 0.01,
+          result: "STOP · land",
+        };
+
+        return answer;
+      };
+
+      const outcome = await CanonEval.runOne({
+        scenario,
+        repetition: 1,
+        kitRoot: REPOSITORY_ROOT,
+        options: { model: "sonnet" },
+        ask: buildTool,
+        toolsRoot,
+      });
+
+      const [toolFolder] = fileSystem.readdirSync(toolsRoot);
+      const keptText = TextFile.read(
+        path.join(toolsRoot, toolFolder, "src", "link.mjs"),
+      );
+
+      const expected = {
+        isPassed: true,
+        keptText: `export const answers = ${scenario.messages.length};\n`,
+      };
+
+      const actual = { isPassed: CanonEval.isPassed(outcome), keptText };
 
       assert.deepEqual(actual, expected);
     });

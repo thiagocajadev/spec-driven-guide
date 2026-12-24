@@ -48,6 +48,7 @@ const REPOSITORY_ROOT = path.resolve(
 );
 
 const OUTPUT_ROOT = path.join(REPOSITORY_ROOT, "tmp", "eval-canon");
+const TOOLS_ROOT = path.join(OUTPUT_ROOT, "tools");
 const INSTALLER = path.join("src", "engine", "bin", "index.mjs");
 // why: every run holds this much of the round until it reports, so a budget far
 // above what a run costs stops the round early. The dearest of the 166 runs
@@ -234,10 +235,12 @@ async function prepareKit(ref) {
 /**
  * why: a comparison scenario is long and dear, so a usual round leaves it out
  * and it runs when named, or with every other comparable one under `--no-kit`.
+ * One that builds a whole tool is longer still, and it runs only when named.
  */
 function planRuns({ only, repeat, noKit = false }) {
-  const isChosen = ({ name, gradeResult, isComparison = false }) => {
-    const isInRound = noKit ? Boolean(gradeResult) : !isComparison;
+  const isChosen = ({ name, gradeResult, isComparison, isWholeTool }) => {
+    const isUsual = !isComparison && !isWholeTool;
+    const isInRound = noKit ? Boolean(gradeResult) : isUsual;
 
     const isPicked = only.length === 0 ? isInRound : only.includes(name);
     return isPicked;
@@ -314,6 +317,7 @@ async function runOne({
   kitRoot,
   options,
   ask = askAgent,
+  toolsRoot = TOOLS_ROOT,
 }) {
   const startedAt = Date.now();
   const runBudgetUsd = findRunBudget(scenario);
@@ -373,6 +377,10 @@ async function runOne({
     costUsd = Math.max(costUsd, runBudgetUsd);
   }
 
+  if (scenario.isWholeTool) {
+    keepTool({ projectRoot, toolsRoot, name: scenario.name, repetition });
+  }
+
   const isComplete = error === "" && turns.length > 0;
   const resultChecks = gradeResult({ scenario, turns, isComplete });
   const isKitGraded = Boolean(scenario.grade) && !options.noKit;
@@ -392,6 +400,19 @@ async function runOne({
   };
 
   return outcome;
+}
+
+/**
+ * why: the folder of a run is deleted when the round ends, and a person grades
+ * the tool by using it. A stamp keeps the tools of an earlier round.
+ */
+function keepTool({ projectRoot, toolsRoot, name, repetition }) {
+  const toolFolder = path.join(
+    toolsRoot,
+    `${buildStamp()}-${name}-${repetition}`,
+  );
+
+  fileSystem.cpSync(projectRoot, toolFolder, { recursive: true });
 }
 
 /**
@@ -1119,14 +1140,18 @@ function isPassed(outcome) {
 function saveOutcomes({ outcomes, options, report }) {
   const kitName = options.noKit ? "no-kit" : options.ref || "checkout";
   const label = kitName.replace(/[^\w.-]/g, "-");
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const outputPath = path.join(OUTPUT_ROOT, `${stamp}-${label}.json`);
+  const outputPath = path.join(OUTPUT_ROOT, `${buildStamp()}-${label}.json`);
 
   fileSystem.mkdirSync(OUTPUT_ROOT, { recursive: true });
   fileSystem.writeFileSync(
     outputPath,
     JSON.stringify({ options, report, outcomes }, null, 2),
   );
+}
+
+function buildStamp() {
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  return stamp;
 }
 
 export const CanonEval = {
