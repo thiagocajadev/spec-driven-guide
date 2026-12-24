@@ -42,12 +42,12 @@ One file per recipe. Open only the one you need.
 
 ### Code and interface
 
-| Open                                    | When you want to            | It covers                                                |
-| :-------------------------------------- | :-------------------------- | :------------------------------------------------------- |
-| [eslint](recipes/eslint.md)             | enforce the code style      | `eslint-config/`, `eslint-rules/`; Activate ESLint rules |
-| [biome](recipes/biome.md)               | start from a Biome baseline | `biome/biome.json`; Activate Biome                       |
-| [line-endings](recipes/line-endings.md) | keep one line ending        | `line-endings/`; Activate line endings                   |
-| [ui-checks](recipes/ui-checks.md)       | check and capture a screen  | `scripts/check-ui.mjs`, `scripts/capture-ui.mjs`         |
+| Open                                    | When you want to            | It covers                                                                        |
+| :-------------------------------------- | :-------------------------- | :------------------------------------------------------------------------------- |
+| [eslint](recipes/eslint.md)             | enforce the code style      | `eslint-config/`, `eslint-rules/`; Activate ESLint rules                         |
+| [biome](recipes/biome.md)               | start from a Biome baseline | `biome/biome.json`; Activate Biome                                               |
+| [line-endings](recipes/line-endings.md) | keep one line ending        | `line-endings/`; Activate line endings                                           |
+| [ui-checks](recipes/ui-checks.md)       | check and capture a screen  | `scripts/check-ui.mjs` with its `check-ui-*.mjs` parts, `scripts/capture-ui.mjs` |
 
 ### What the cycle runs
 
