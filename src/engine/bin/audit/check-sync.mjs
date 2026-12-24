@@ -7,25 +7,30 @@ import { FsUtils } from "../../lib/core/fs-utils.mjs";
 import { ManifestUtils } from "../../lib/domain/manifest-utils.mjs";
 import { ResultUtils } from "../../lib/core/result-utils.mjs";
 import { KitEmission } from "../../lib/domain/kit-emission.mjs";
-import { InstructionAssembler } from "../../lib/domain/instruction-assembler.mjs";
-import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
+import { SyncManifest } from "./check-sync-manifest.mjs";
+import { SyncReferences } from "./check-sync-references.mjs";
+import { SyncRouter } from "./check-sync-router.mjs";
+import { SyncReport } from "./check-sync-report.mjs";
 
 const { bootstrapIfDirect, isMaintainerMode } = FsUtils;
-const { computeHashes, inspectManifest, isPackageOnlyAsset, MANIFEST_STATE } =
-  ManifestUtils;
+const { computeHashes, inspectManifest, isPackageOnlyAsset } = ManifestUtils;
 const { success, fail } = ResultUtils;
 const { listStrayFiles, resolveKitDirectory, verifyAgainstManifest } =
   KitEmission;
 const {
-  buildMasterInstructions,
-  findManagedRootFiles,
-  findMissingRouterLines,
-} = InstructionAssembler;
+  INCOMPLETE_MANIFEST_STATE,
+  MANIFEST_REPAIR,
+  describeManifestProblem,
+  isCompleteManifest,
+} = SyncManifest;
+const { collectLegacyReferences } = SyncReferences;
+const { checkRouterDrift, checkRouterReach, judgeRouter } = SyncRouter;
+const { reportMissingKit, reportResult } = SyncReport;
 
 const require = createRequire(import.meta.url);
 const packageJson = require("../../../../package.json");
-
 const PROJECT_ROOT = process.cwd();
+
 const ASSETS_ROOT = path.join(PROJECT_ROOT, "src", "assets");
 const KIT_ROOT = resolveKitDirectory(PROJECT_ROOT);
 
@@ -39,51 +44,6 @@ const MIRRORED_TREES = [
   { live: "skills", source: "skills" },
   { live: "tooling", source: "tooling" },
 ];
-
-const ROUTER_FILES = ["AGENTS.md", "AGENTS.sdg.md"];
-
-const MISSING_MANIFEST = {
-  code: "MANIFEST_MISSING",
-  problem: ".ai/.sdg-manifest.json is missing",
-};
-
-const UNREADABLE_MANIFEST = {
-  code: "MANIFEST_UNREADABLE",
-  problem: ".ai/.sdg-manifest.json does not parse as JSON",
-};
-
-/**
- * why: a manifest that parses but names no pin or no selections is as
- * unreadable to both checks as one that does not parse: there is no release
- * to compare the kit with and no router to rebuild.
- */
-const INCOMPLETE_MANIFEST = {
-  code: "MANIFEST_UNREADABLE",
-  problem: ".ai/.sdg-manifest.json lacks sdgAgentVersion or selections",
-};
-
-const INCOMPLETE_MANIFEST_STATE = "incomplete";
-
-const MANIFEST_REPAIR =
-  "bring it back from the base branch (`git checkout <base-branch> -- .ai/.sdg-manifest.json`), then audit again";
-
-const LEGACY_PATH_PATTERN = /\.ai\/(skills|instructions|commands|tooling)\//;
-
-const REFERENCE_SCAN_ROOTS = ["src/assets", "docs", "README.md"];
-
-/**
- * why: these documents have to name the old layout. Three describe what earlier
- * versions did, and rewriting a record to match the present is how a record
- * stops being one; the v10 guide has to print the paths a reader is about to
- * untrack. They are named here so the scan stays a guard instead of a reason to
- * falsify history or to break the instructions that depend on the old names.
- */
-const RECORD_FILES = new Set([
-  path.join("docs", "CHANGELOG-archive.md"),
-  path.join("docs", "guides", "MIGRATION-v8.md"),
-  path.join("docs", "guides", "MIGRATION-v10.md"),
-  path.join("docs", "ROADMAP.md"),
-]);
 
 function checkDrift() {
   const syncCheckOutcome = orchestrateSyncCheck();
@@ -216,30 +176,6 @@ function judgeKitWithoutManifest(projectRoot, manifestState) {
   return manifestFailure;
 }
 
-function describeManifestProblem(manifestState) {
-  const problemsByState = {
-    [MANIFEST_STATE.absent]: MISSING_MANIFEST,
-    [INCOMPLETE_MANIFEST_STATE]: INCOMPLETE_MANIFEST,
-  };
-
-  const manifestProblem = problemsByState[manifestState] ?? UNREADABLE_MANIFEST;
-  return manifestProblem;
-}
-
-function isCompleteManifest(manifest) {
-  const hasPin =
-    typeof manifest?.sdgAgentVersion === "string" &&
-    manifest.sdgAgentVersion !== "";
-
-  const hasSelections =
-    typeof manifest?.selections === "object" &&
-    manifest.selections !== null &&
-    !Array.isArray(manifest.selections);
-
-  const isComplete = hasPin && hasSelections;
-  return isComplete;
-}
-
 function compareWithManifestOnly({
   projectRoot,
   manifest,
@@ -334,14 +270,6 @@ function listManifestDrifts(contentHashes, releaseHashes) {
   return driftedKeys;
 }
 
-function reportMissingKit(rebuildCommand) {
-  console.error("\n  ❌ .ai/kit/ is missing, so there is nothing to compare.");
-  console.error(`      Rebuild it with: ${rebuildCommand}\n`);
-
-  const missingKit = fail({ message: "KIT_MISSING" });
-  return missingKit;
-}
-
 /**
  * why: walking only the live tree reports what changed and never what is
  * absent, so a file the canon carries and the kit lost passed as in sync.
@@ -375,69 +303,6 @@ function collectMissingFiles(sourceDirectory, liveDirectory, relativePrefix) {
   }
 
   return gaps;
-}
-
-/**
- * why: the files that describe the tree are text an agent reads and follows, so
- * a path the move under `.ai/kit/` left behind resolves to nothing with no error
- * raised anywhere. Only a scan catches that, and only here: `src/assets` and
- * `docs` ship with this repository and never with an install.
- */
-function collectLegacyReferences() {
-  const offenders = [];
-
-  for (const scanRoot of REFERENCE_SCAN_ROOTS) {
-    const absoluteRoot = path.join(PROJECT_ROOT, scanRoot);
-    scanForLegacyReferences(absoluteRoot, scanRoot, offenders);
-  }
-
-  return offenders;
-}
-
-function scanForLegacyReferences(absolutePath, relativePath, offenders) {
-  if (!fileSystem.existsSync(absolutePath)) {
-    return;
-  }
-
-  if (RECORD_FILES.has(relativePath)) {
-    return;
-  }
-
-  const stats = fileSystem.statSync(absolutePath);
-
-  if (stats.isDirectory()) {
-    scanDirectoryForLegacyReferences(absolutePath, relativePath, offenders);
-    return;
-  }
-
-  const isScannableFile = /\.(md|mjs|json)$/.test(relativePath);
-  if (!isScannableFile) {
-    return;
-  }
-
-  const lines = TextFile.read(absolutePath).split("\n");
-
-  for (const [lineIndex, line] of lines.entries()) {
-    if (LEGACY_PATH_PATTERN.test(line)) {
-      offenders.push(`${relativePath}:${lineIndex + 1}`);
-    }
-  }
-}
-
-function scanDirectoryForLegacyReferences(
-  absolutePath,
-  relativePath,
-  offenders,
-) {
-  const entries = fileSystem.readdirSync(absolutePath);
-
-  for (const entryName of entries) {
-    scanForLegacyReferences(
-      path.join(absolutePath, entryName),
-      path.join(relativePath, entryName),
-      offenders,
-    );
-  }
 }
 
 function collectDriftedFiles(liveDirectory, sourceDirectory, relativePrefix) {
@@ -506,198 +371,6 @@ function hashFile(filePath) {
   const content = fileSystem.readFileSync(filePath);
   const fileHash = crypto.createHash("sha256").update(content).digest("hex");
   return fileHash;
-}
-
-function reportResult(drifts, legacyReferences, repairCommand = null) {
-  if (legacyReferences.length > 0) {
-    const legacyFailure = reportLegacyReferences(legacyReferences);
-    return legacyFailure;
-  }
-
-  if (drifts.length === 0) {
-    console.log("\n  ✅ .ai/kit/ is in sync with its source\n");
-
-    const syncOk = success();
-    return syncOk;
-  }
-
-  console.error("\n  ❌ Drift detected: .ai/kit/ differs from its source:\n");
-
-  for (const drift of drifts) {
-    console.error(`     ${drift.relativePath} (${drift.reason})`);
-  }
-
-  const repairLine = repairCommand
-    ? `Repair it with \`${repairCommand}\`, then review \`git diff -- .ai/kit\``
-    : "Re-run `npx spec-driven-guide init` to regenerate it";
-
-  console.error(
-    `\n  Fix: .ai/kit/ is never edited by hand. ${repairLine}; a change it needs belongs in its source, \`src/assets/\` of spec-driven-guide.\n`,
-  );
-
-  const driftFailure = fail({ message: "SYNC_DRIFT", count: drifts.length });
-  return driftFailure;
-}
-
-function reportLegacyReferences(legacyReferences) {
-  console.error(
-    `\n  ❌ ${legacyReferences.length} reference(s) still point outside .ai/kit/:\n`,
-  );
-
-  for (const offender of legacyReferences) {
-    console.error(`     ${offender}`);
-  }
-
-  console.error(
-    "\n  Fix: rewrite them under `.ai/kit/`. An agent follows a stale path into nothing, silently.\n",
-  );
-
-  const legacyFailure = fail({
-    message: "LEGACY_PATH_REFERENCE",
-    count: legacyReferences.length,
-  });
-
-  return legacyFailure;
-}
-
-/**
- * why: the router is the one file every agent loads on every turn, and the kit
- * comparison never reads it, so a pull request that dropped an `→ STOP` or
- * the Persistence Policy from `AGENTS.md` left the audit green. The router is
- * a pure function of the manifest's selections, so the check rebuilds it and
- * compares. A manifest written by another version describes another router:
- * that comparison would blame the project for the upgrade, so it is skipped
- * and says why.
- */
-function checkRouterDrift(projectRoot = PROJECT_ROOT) {
-  const { manifest, state } = inspectManifest(projectRoot);
-  const isKitPresent = fileSystem.existsSync(resolveKitDirectory(projectRoot));
-  const managedFiles = findManagedRootFiles(projectRoot);
-
-  const routerName =
-    ROUTER_FILES.find((name) => managedFiles.includes(name)) ?? null;
-
-  const routerContent = routerName
-    ? TextFile.read(path.join(projectRoot, routerName))
-    : null;
-
-  const routerVerdict = judgeRouter({
-    manifest,
-    manifestState: state,
-    isKitPresent,
-    packageVersion: packageJson.version,
-    routerName,
-    routerContent,
-    buildRouter: buildMasterInstructions,
-  });
-
-  return routerVerdict;
-}
-
-/**
- * why: a router that matches its canon still governs nothing when a file the
- * developer wrote stands in front of it, and the audit called that compliant.
- */
-function checkRouterReach(projectRoot = PROJECT_ROOT) {
-  const managedFiles = findManagedRootFiles(projectRoot);
-  const hasRouter = ROUTER_FILES.some((name) => managedFiles.includes(name));
-
-  if (!hasRouter) {
-    const noRouter = skipRouter("skipped: no router of the guide to reach");
-    return noRouter;
-  }
-
-  const missingLines = findMissingRouterLines(projectRoot);
-  const isReached = missingLines.length === 0;
-  const lineList = missingLines
-    .map(({ file, line }) => `add "${line}" at the top of ${file}`)
-    .join(", and ");
-
-  const reachVerdict = {
-    isFailure: !isReached,
-    reason: isReached
-      ? "no file of the project hides the guide"
-      : `an agent does not read the guide: ${lineList}`,
-  };
-
-  return reachVerdict;
-}
-
-/**
- * why: without a manifest, or with one that names no pin or no selections, the
- * router has no canon to be compared with, so a pull request that removed or
- * broke the manifest skipped this check too. With
- * the kit on disk that is a failure, named apart from a router that drifted.
- */
-function judgeRouter({
-  manifest,
-  manifestState = MANIFEST_STATE.absent,
-  isKitPresent = false,
-  packageVersion,
-  routerName,
-  routerContent,
-  buildRouter,
-}) {
-  if (isKitPresent && !isCompleteManifest(manifest)) {
-    const { problem } = describeManifestProblem(
-      manifest ? INCOMPLETE_MANIFEST_STATE : manifestState,
-    );
-
-    const manifestFailure = {
-      isFailure: true,
-      reason: `.ai/kit/ is on disk, but ${problem}; ${MANIFEST_REPAIR}`,
-    };
-
-    return manifestFailure;
-  }
-
-  if (!manifest?.selections) {
-    const noManifest = skipRouter("skipped: no manifest");
-    return noManifest;
-  }
-
-  if (manifest.sdgAgentVersion !== packageVersion) {
-    const otherVersion = skipRouter(
-      `skipped: installed by v${manifest.sdgAgentVersion}, audited by v${packageVersion}; run init to compare`,
-    );
-
-    return otherVersion;
-  }
-
-  if (routerName === null) {
-    const noRouter = {
-      isFailure: true,
-      reason: "no AGENTS.md carries the governance; run init",
-    };
-
-    return noRouter;
-  }
-
-  const expectedLines = buildRouter(manifest.selections).split("\n");
-  // why: a consumer checkout with `core.autocrlf` turns every line into a
-  // false drift; the router's text is what is compared, not its line endings.
-  const actualLines = TextFile.normalize(routerContent).split("\n");
-  const lineCount = Math.max(expectedLines.length, actualLines.length);
-
-  const differingIndex = Array.from(
-    { length: lineCount },
-    (_, index) => index,
-  ).find((index) => expectedLines[index] !== actualLines[index]);
-
-  const routerVerdict =
-    differingIndex === undefined
-      ? { isFailure: false, reason: `${routerName} matches its canon` }
-      : {
-          isFailure: true,
-          reason: `${routerName}:${differingIndex + 1} differs from its canon; run init to regenerate it`,
-        };
-
-  return routerVerdict;
-}
-
-function skipRouter(reason) {
-  const skippedVerdict = { isFailure: false, isSkipped: true, reason };
-  return skippedVerdict;
 }
 
 export const SyncChecker = {
