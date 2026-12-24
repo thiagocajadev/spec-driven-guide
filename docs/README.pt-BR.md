@@ -89,14 +89,13 @@ Rode npx spec-driven-guide aqui, depois leia o AGENTS.md e siga.
 
 **Ou rode você.** O comando não faz perguntas, e `init --dry-run` mostra antes cada arquivo. [Opções de instalação](reference/CHEATSHEET.md#quick-setup)
 
-**Para experimentar só o método**, um plugin do Claude Code não instala nada no projeto:
+**Para experimentar só o método** no Claude Code, um plugin mostra o plano antes e não instala nada no projeto:
 
 ```bash
-claude plugin marketplace add thiagocajadev/spec-driven-guide
-claude plugin install spec-driven-guide@spec-driven-guide
+claude plugin install spec-driven-guide@anthropic-plugin-directory
 ```
 
-O Claude mostra o plano e espera o seu sim.
+No Cowork e nos apps, procure no diretório de plugins.
 
 ## Conheça a Cadija
 
