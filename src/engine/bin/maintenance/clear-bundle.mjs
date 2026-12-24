@@ -1,7 +1,7 @@
 /**
  * Clear Bundle: takes the guide out of a project. The plan comes first and
  * removes nothing; `--yes` applies it, and `--with-backlog` adds what the team
- * wrote.
+ * wrote. The hooks that call the kit leave before it, so none is left to fail.
  */
 
 import fileSystem from "node:fs";
@@ -9,11 +9,13 @@ import path from "node:path";
 
 import { ResultUtils } from "../../lib/core/result-utils.mjs";
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
+import { HookWiring } from "../../lib/domain/hook-wiring.mjs";
 import { InstructionAssembler } from "../../lib/domain/instruction-assembler.mjs";
 
 const { success, fail } = ResultUtils;
 const { bootstrapIfDirect, getDirectories, isSamePath } = FsUtils;
 const { findManagedRootFiles } = InstructionAssembler;
+const { planUnwiring, applyUnwiring } = HookWiring;
 
 const GUIDE_DIRECTORY = ".ai";
 const BACKLOG_DIRECTORY = "backlog";
@@ -30,7 +32,14 @@ function orchestrateCleanup(
 ) {
   const plan = planCleanup(targetDirectory, isBacklogIncluded);
 
-  if (plan.removals.length === 0) {
+  const blockedSettings = plan.unwirings.filter(({ blockedBy }) => blockedBy);
+
+  if (blockedSettings.length > 0) {
+    const refusal = refuseCleanup(blockedSettings);
+    return refusal;
+  }
+
+  if (plan.removals.length === 0 && plan.unwirings.length === 0) {
     console.log("\n  ✅ Nothing to clear.");
     printKeptBacklogs(plan.keptBacklogs);
 
@@ -45,9 +54,30 @@ function orchestrateCleanup(
     return plannedOnly;
   }
 
+  unwireAll(targetDirectory, plan.unwirings);
+
   const failures = removeAll(targetDirectory, plan.removals);
   const cleanupOutcome = reportCleanup(plan, failures);
   return cleanupOutcome;
+}
+
+/**
+ * why: with the kit gone, a hook left in a file this command cannot edit makes
+ * Claude Code refuse every command, so nothing is removed until it is out.
+ */
+function refuseCleanup(blockedSettings) {
+  for (const { file, blockedBy } of blockedSettings) {
+    console.error(`\n  ❌ ${file} calls the kit and ${blockedBy}.`);
+    console.error(
+      "      Take its .ai/kit/ hooks out by hand and run this again.",
+    );
+  }
+
+  console.error("\n  Nothing was removed.\n");
+  process.exitCode = 1;
+
+  const refusal = fail("A hook would outlive the kit.", "CLEAR_BLOCKED");
+  return refusal;
 }
 
 /**
@@ -80,6 +110,7 @@ function planCleanup(targetDirectory, isBacklogIncluded) {
 
   const plan = {
     removals: [...removals, ...findManagedRootFiles(targetDirectory)],
+    unwirings: planUnwiring(targetDirectory, ["", ...packageRoots]),
     keptBacklogs,
   };
 
@@ -126,11 +157,19 @@ function buildApplyCommand(targetDirectory, isBacklogIncluded) {
   return commandText;
 }
 
-function printPlan({ removals, keptBacklogs }, applyCommand) {
+function printPlan({ removals, unwirings, keptBacklogs }, applyCommand) {
   console.log("\n  This would be removed, and nothing was yet:\n");
 
   for (const relativePath of removals) {
     console.log(`    ${relativePath}`);
+  }
+
+  for (const { file, commands } of unwirings) {
+    console.log(`\n    From ${file}, the hooks that call the kit:`);
+
+    for (const command of commands) {
+      console.log(`      ${command}`);
+    }
   }
 
   printKeptBacklogs(keptBacklogs);
@@ -155,6 +194,15 @@ function printKeptBacklogs(keptBacklogs) {
   );
 
   console.log("  To remove it too, add --with-backlog.\n");
+}
+
+// why: a write that fails throws here, before the kit leaves, so no hook is
+// left calling a kit that is gone.
+function unwireAll(targetDirectory, unwirings) {
+  for (const unwiring of unwirings) {
+    applyUnwiring(targetDirectory, unwiring);
+    console.log(`  Removed the kit's hooks from ${unwiring.file}`);
+  }
 }
 
 function removeAll(targetDirectory, removals) {

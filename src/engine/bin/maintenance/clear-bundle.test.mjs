@@ -10,6 +10,10 @@ const SESSION_FILE = ".ai/backlog/session.md";
 const KIT_FILE = ".ai/kit/skills/code-style.md";
 const ROUTER_FILE = "AGENTS.md";
 const OWN_FILE = "src/main.js";
+const SETTINGS_FILE = ".claude/settings.json";
+const LOCAL_SETTINGS_FILE = ".claude/settings.local.json";
+const KIT_HOOK_SETTINGS =
+  '{"hooks":{"PreToolUse":[{"hooks":[{"command":"node .ai/kit/a.mjs"}]}]}}';
 
 let projectRoot;
 
@@ -17,6 +21,15 @@ function writeFile(relativePath, content) {
   const filePath = path.join(projectRoot, relativePath);
   fileSystem.mkdirSync(path.dirname(filePath), { recursive: true });
   fileSystem.writeFileSync(filePath, content);
+}
+
+function readFile(relativePath) {
+  const content = fileSystem.readFileSync(
+    path.join(projectRoot, relativePath),
+    "utf8",
+  );
+
+  return content;
 }
 
 function callCli(cliArguments) {
@@ -133,6 +146,177 @@ describe("clear", () => {
     };
 
     const actual = readPresence(Object.keys(expected));
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("takes the kit's hooks out of the settings and leaves the project's own", () => {
+    const ownHook = { type: "command", command: "node scripts/mine.mjs" };
+    const kitHook = {
+      type: "command",
+      command: "node",
+      args: ["${CLAUDE_PROJECT_DIR}/.ai/kit/tooling/hooks/git-guard.mjs"],
+      onFailure: "block",
+    };
+
+    const typedHook = {
+      type: "command",
+      command: "node .ai\\kit\\tooling\\hooks\\writing-lint.mjs",
+    };
+
+    writeFile(
+      SETTINGS_FILE,
+      JSON.stringify({
+        model: "opus",
+        hooks: {
+          PreToolUse: [
+            { matcher: "Bash", hooks: [kitHook, ownHook] },
+            { matcher: "Edit", hooks: [kitHook] },
+          ],
+          PostToolUse: [{ matcher: "Write", hooks: [typedHook] }],
+        },
+      }),
+    );
+
+    writeFile(
+      LOCAL_SETTINGS_FILE,
+      JSON.stringify({ hooks: { SessionStart: [{ hooks: [kitHook] }] } }),
+    );
+
+    const plan = callCli(["clear"]);
+    const settingsAfterPlan = readFile(SETTINGS_FILE);
+    callCli(["clear", "--yes"]);
+
+    const expected = {
+      isPlanNamed: true,
+      isPlanDry: true,
+      settings: {
+        model: "opus",
+        hooks: { PreToolUse: [{ matcher: "Bash", hooks: [ownHook] }] },
+      },
+      localSettings: {},
+      presence: { [KIT_FILE]: false },
+    };
+
+    const actual = {
+      isPlanNamed: plan.stdout.includes(`From ${SETTINGS_FILE}`),
+      isPlanDry: settingsAfterPlan.includes("git-guard"),
+      settings: JSON.parse(readFile(SETTINGS_FILE)),
+      localSettings: JSON.parse(readFile(LOCAL_SETTINGS_FILE)),
+      presence: readPresence([KIT_FILE]),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("leaves a hook that only names the kit, and settings with no hooks", () => {
+    const ownSettings = JSON.stringify({
+      hooks: {
+        PreToolUse: [
+          { hooks: [{ type: "prompt", prompt: "Refuse edits in .ai/kit/" }] },
+        ],
+      },
+    });
+
+    const emptySettings = '{"hooks":null}';
+    writeFile(SETTINGS_FILE, ownSettings);
+    writeFile(LOCAL_SETTINGS_FILE, emptySettings);
+
+    const outcome = callCli(["clear", "--yes"]);
+
+    const expected = [0, ownSettings, emptySettings];
+    const actual = [
+      outcome.status,
+      readFile(SETTINGS_FILE),
+      readFile(LOCAL_SETTINGS_FILE),
+    ];
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("takes the hooks out of the settings of a package too", () => {
+    const packageSettings = "packages/api/.claude/settings.json";
+    writeFile("packages/api/.ai/kit/a.mjs", "");
+    writeFile(packageSettings, KIT_HOOK_SETTINGS);
+    callCli(["clear", "--yes"]);
+
+    const expected = {};
+    const actual = JSON.parse(readFile(packageSettings));
+
+    assert.deepEqual(actual, expected);
+  });
+
+  // why: a junction links a folder on Windows with no privilege.
+  it("removes nothing while the settings that call the kit sit outside the project", () => {
+    const outsideFolder = fileSystem.mkdtempSync(
+      path.join(os.tmpdir(), "sdg-outside-"),
+    );
+
+    const outsidePath = path.join(outsideFolder, "settings.json");
+    fileSystem.writeFileSync(outsidePath, KIT_HOOK_SETTINGS);
+    fileSystem.symlinkSync(
+      outsideFolder,
+      path.join(projectRoot, ".claude"),
+      "junction",
+    );
+
+    const outcome = callCli(["clear", "--yes"]);
+    const outsideText = fileSystem.readFileSync(outsidePath, "utf8");
+    fileSystem.unlinkSync(path.join(projectRoot, ".claude"));
+    fileSystem.rmSync(outsideFolder, { recursive: true, force: true });
+
+    const expected = {
+      status: 1,
+      outsideText: KIT_HOOK_SETTINGS,
+      presence: { [KIT_FILE]: true },
+    };
+
+    const actual = {
+      status: outcome.status,
+      outsideText,
+      presence: readPresence([KIT_FILE]),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  // why: an earlier release removed the kit and left the hooks behind.
+  it("frees a project whose kit is already gone", () => {
+    callCli(["clear", "--yes"]);
+    writeFile(SETTINGS_FILE, KIT_HOOK_SETTINGS);
+
+    const outcome = callCli(["clear", "--yes"]);
+
+    const expected = { status: 0, settings: {} };
+    const actual = {
+      status: outcome.status,
+      settings: JSON.parse(readFile(SETTINGS_FILE)),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("removes nothing while a settings file it cannot edit calls the kit", () => {
+    const brokenSettings =
+      '{ "hooks": node .ai/kit/tooling/hooks/git-guard.mjs';
+
+    writeFile(SETTINGS_FILE, brokenSettings);
+
+    const outcome = callCli(["clear", "--yes"]);
+
+    const expected = {
+      status: 1,
+      isNamed: true,
+      settings: brokenSettings,
+      presence: { [KIT_FILE]: true, [ROUTER_FILE]: true },
+    };
+
+    const actual = {
+      status: outcome.status,
+      isNamed: outcome.stderr.includes(SETTINGS_FILE),
+      settings: readFile(SETTINGS_FILE),
+      presence: readPresence([KIT_FILE, ROUTER_FILE]),
+    };
 
     assert.deepEqual(actual, expected);
   });

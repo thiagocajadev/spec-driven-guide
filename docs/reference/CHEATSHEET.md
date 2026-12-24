@@ -114,10 +114,9 @@ npx spec-driven-guide clear --yes --with-backlog  # Remove the backlog too; sess
 
 A ❌ is a gap and prints its cause, and a ⏭️ was skipped. A new project with no `README.md` fails until you write one.
 
-**What `clear` leaves**: the hooks, `.gitignore`, `.gitattributes`, `.editorconfig` and the bump.
+**What `clear` leaves**: the git commit hooks, which skip without the kit, `.gitignore`, `.gitattributes`, `.editorconfig` and the bump.
 
-> [!WARNING]
-> If you wired the guards, delete their `PreToolUse` entries from `.claude/settings.json` before `clear`. With the kit gone, an entry with `onFailure` makes Claude Code refuse every shell command and every edit of the agent. Delete the greeting's `SessionStart` entry too, or each new conversation runs a script that is gone.
+It takes the hooks that call the kit out of `.claude/settings.json` and `.claude/settings.local.json` first, and leaves yours. When it cannot edit one of those files, it says which and removes nothing. A project cleared by an older release, where Claude Code now refuses every command, is fixed by running `clear --yes` again.
 
 ---
 
