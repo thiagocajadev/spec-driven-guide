@@ -283,6 +283,7 @@ The router line above cost `sonnet` its banner. `plan-reminder` says the same th
 - **The list that failed.** It ends in "Present the BRIEF for approval", which names no wait.
 - **How the list is read.** After the agent corrects it, which is what the developer ends up seeing. The rounds above read each task as first created.
 - **What it does not say.** Whether the conversation gets its title, since the evaluation has no tool to rename one, and how the hook does inside the desktop app, whose task list is another tool.
+- **Seen in the desktop app.** On 2026-12-24 the hook answered two lists of one conversation, each before its approval, with an approved cycle between them, and that conversation got its title each time. Both lists already ended at the approval, so nobody has seen it correct a wrong one there.
 - **What changed after the runs.** The hook stopped answering a call that only moves a list along, and tasks created at the same time now get one reminder. The text and the first answer to a new list are the same. Tests cover both changes, and no run was repeated.
 - **Cost, list price.** 2.53 USD for nineteen runs.
 
