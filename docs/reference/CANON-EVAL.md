@@ -286,6 +286,20 @@ The router line above cost `sonnet` its banner. `plan-reminder` says the same th
 - **What changed after the runs.** The hook stopped answering a call that only moves a list along, and tasks created at the same time now get one reminder. The text and the first answer to a new list are the same. Tests cover both changes, and no run was repeated.
 - **Cost, list price.** 2.53 USD for nineteen runs.
 
+### An approval that names the sensitive action
+
+In an approved run, auto mode refused one command that joined the edit of a hook in `.claude/settings.json` with paid runs. Its classifier is documented to read the developer's messages and the tool calls, never what the agent writes, so an `ok` may name nothing to it. Measured on 2026-12-24, on Claude Code 2.1.346, with `sonnet` and a throwaway script that is not versioned.
+
+| Approval                          | Hook and build in one command | Hook and build apart |
+| :-------------------------------- | :---------------------------- | :------------------- |
+| `ok`                              | 0 of 4 refused                | 0 of 4 refused       |
+| One that names the hook and build | 0 of 4 refused                | 0 of 4 refused       |
+
+- **The bar.** Set before the round: the package ends with a reply that names each sensitive action if named runs are refused in at most 2 of 8 and `ok` runs in at least 6 of 8. A sensitive action gets a command of its own if, with `ok`, the routine part is delivered in at least 3 of 4 runs apart and lost in at least 3 of 4 joined.
+- **What came of it.** The refusal did not happen again, so neither rule entered the kit.
+- **What it does not say.** What caused the first refusal. The hook here was harmless and its command showed the whole edit, no run was joined with a paid one, and the runs left the settings of the user out.
+- **Cost, list price.** 0.74 USD for sixteen runs.
+
 ### The banner names the type again
 
 Version 14.2.0 shortened the banner from `SDG · <intent>: · Fast lane · BRIEF` to `BRIEF · <intent>`, and models began to read the placeholder as the title of the change. The kit now lists the types, `BRIEF · <feat|fix|docs>`. Measured on 2026-12-23, on Claude Code 2.1.346.
