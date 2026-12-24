@@ -35,6 +35,29 @@ describe("CliParser", () => {
       assert.equal(actualFlavor, expectedFlavor);
     });
 
+    it("takes --each beside update alone, and names it as no option elsewhere", () => {
+      const commandLines = [
+        ["update", "--each", "projects"],
+        ["review", "--each", "projects"],
+        ["--each=projects"],
+      ];
+
+      const expected = [
+        { parentDirectory: "projects", unknownFlags: [] },
+        { parentDirectory: "projects", unknownFlags: ["--each"] },
+        { parentDirectory: "projects", unknownFlags: ["--each=projects"] },
+      ];
+
+      const actual = commandLines.map((commandLine) => {
+        const { parentDirectory, unknownFlags } = parseCliArgs(commandLine);
+
+        const parsedFlags = { parentDirectory, unknownFlags };
+        return parsedFlags;
+      });
+
+      assert.deepEqual(actual, expected);
+    });
+
     it("handles missing subcommand and default to null", () => {
       const input = ["--help"];
 

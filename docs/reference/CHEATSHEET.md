@@ -96,6 +96,8 @@ npx spec-driven-guide update     # Print the update plan and write nothing: the 
 npx spec-driven-guide review     # The same plan, under an older name
 npx spec-driven-guide update --yes  # Apply that plan with the manifest's selections, then run the audit;
                                  # exits 1 only on a check the update broke, and lists older gaps apart
+npx spec-driven-guide update --each <folder>  # One plan for every project right under a folder; --yes applies it,
+                                 # skips, with the reason, one it cannot update safely, and commits none
 npx spec-driven-guide@<version> update --auto  # Apply a patch or minor on its own: refuses unless the policy allows it,
                                  # audits before and after, and puts the old kit back if the audit gets worse
 npx spec-driven-guide hooks      # Print the plan to wire the two guards, the greeting, the plan reminder and the commit hooks, and write nothing

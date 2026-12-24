@@ -303,6 +303,8 @@ function printHelp(version) {
 
   Update Options:
     --yes                Apply the plan with the saved selections, then audit (without it, nothing is written)
+    --each <folder>      One plan for every project right under the folder; with --yes, updates the ones with
+                         no uncommitted install file and no task in progress, and commits none
     --auto               Apply a patch or minor release on its own: refuses a major, a release under 7 days old,
                          CI, SDG_AUTO_UPDATE=off, a task in progress or uncommitted install files; audits
                          before and after, and puts the old kit back if a check starts failing

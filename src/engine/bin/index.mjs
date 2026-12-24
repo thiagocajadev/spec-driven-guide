@@ -211,6 +211,11 @@ async function dispatchSubcommand(args) {
       return clearResult;
     }
     case "update": {
+      if (args.parentDirectory !== null) {
+        const eachResult = await updateEachProject(args);
+        return eachResult;
+      }
+
       const { Updater } = await import("./lifecycle/update-bundle.mjs");
       const updateResult = await Updater.update(args.targetDirectory, {
         isApproved: args.isApproved,
@@ -256,6 +261,19 @@ async function dispatchSubcommand(args) {
       return;
     }
   }
+}
+
+async function updateEachProject({ parentDirectory, isApproved, isAuto }) {
+  const { EachUpdater } = await import("./lifecycle/update-each.mjs");
+
+  // why: `--auto` is the update an agent applies with no word from the
+  // developer, one project at a time, so beside it nothing is approved here.
+  const eachResult = EachUpdater.updateEach(
+    parentDirectory === "" ? "" : path.resolve(parentDirectory),
+    { isApproved: isApproved && !isAuto },
+  );
+
+  return eachResult;
 }
 
 export const CLI = { run };

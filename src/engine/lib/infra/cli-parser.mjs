@@ -1,4 +1,4 @@
-const VALUE_FLAGS = ["--flavor", "--mode", "--track", "--require"];
+const VALUE_FLAGS = ["--flavor", "--mode", "--track", "--require", "--each"];
 const SWITCHES = [
   "--help",
   "-h",
@@ -18,6 +18,9 @@ const SWITCHES = [
 // why: a command that took this one in silence would install where the caller
 // asked it not to, so beside a command it is named as not an option.
 const BARE_SWITCH = "--new-only";
+// why: beside another command it would vanish, and the command would act on
+// the current folder instead of the one named.
+const UPDATE_FLAG = "--each";
 
 function parseCliArgs(argv) {
   const isDryRun = argv.some(isDryRunFlag);
@@ -48,6 +51,7 @@ function parseCliArgs(argv) {
     isApproved: argv.includes("--yes") && !isDryRun,
     isBacklogIncluded: argv.includes("--with-backlog"),
     isAuto: argv.includes("--auto") && !isDryRun,
+    parentDirectory: getArgValue(argv, "--each"),
   };
 
   return parsedArgs;
@@ -67,9 +71,17 @@ function listUnknownFlags(argv, subcommand) {
     .filter((argument) => !SWITCHES.includes(argument))
     .filter((argument) => argument !== BARE_SWITCH || subcommand !== null)
     .filter((argument) => !isDryRunFlag(argument))
-    .filter((argument) => !VALUE_FLAGS.includes(argument.split("=").at(0)));
+    .filter((argument) => !isValueFlag(argument.split("=").at(0), subcommand));
 
   return unknownFlags;
+}
+
+function isValueFlag(flag, subcommand) {
+  const isKnown =
+    VALUE_FLAGS.includes(flag) &&
+    (flag !== UPDATE_FLAG || subcommand === "update");
+
+  return isKnown;
 }
 
 function isPositionalArg(arg, index, tokens) {
