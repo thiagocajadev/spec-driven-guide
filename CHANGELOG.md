@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Each tooling recipe has a file of its own.** An agent that needed one recipe could read all of them, 82 KB in one README. `.ai/kit/tooling/README.md` is now a short index, and each recipe is a file under `recipes/`, the largest with 13 KB. The rules of the kit point straight at the one they mean.
 
+### Changed
+
+- **The code that wires the hooks is in five files, each on one concern.** It was one file of 772 lines. `npx spec-driven-guide hooks` and `clear` work as before.
+
 ### Fixed
 
 - **The agent gives the conversation its title as it writes the SPEC.** The rule sat in one line at the end of `AGENTS.md`, and the agent often skipped it. Phase SPEC now opens with it. A title you chose stays as it is.

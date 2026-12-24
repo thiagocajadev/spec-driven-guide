@@ -1,0 +1,183 @@
+/**
+ * Hook Unwiring: takes the Claude Code hooks of the kit back out of the
+ * settings files, for the `clear` command, and leaves the project's own.
+ */
+
+import path from "node:path";
+
+import { FsUtils } from "../core/fs-utils.mjs";
+import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
+import { SettingsFile } from "./settings-file.mjs";
+
+const { safeReadJson } = FsUtils;
+const {
+  SETTINGS_FILE,
+  LOCAL_SETTINGS_FILE,
+  KIT_FOLDER,
+  isPlainObject,
+  isInsideProject,
+  isOnDisk,
+  resolveRealPath,
+  writeCheckedJson,
+} = SettingsFile;
+
+/**
+ * why: `onFailure` makes Claude Code refuse every shell command and every edit
+ * when a guard cannot run, so a kit removed under its hooks locks the agent.
+ * Any hook that calls the kit counts, one wired by hand from a recipe too. The
+ * git commit hooks stay: each one checks for the kit and skips without it.
+ */
+function planUnwiring(projectDirectory, folders = [""]) {
+  const settingsFiles = folders
+    .flatMap((folder) =>
+      [SETTINGS_FILE, LOCAL_SETTINGS_FILE].map((file) => `${folder}${file}`),
+    )
+    .filter((file) => isOnDisk(path.join(projectDirectory, file)));
+
+  const plans = dropLinkedTwins(projectDirectory, settingsFiles)
+    .map((file) => planSettingsUnwiring(projectDirectory, file))
+    .filter((plan) => plan !== null);
+
+  return plans;
+}
+
+// why: two names of one file would be edited twice, the second time from a
+// plan the first edit made untrue.
+function dropLinkedTwins(projectDirectory, files) {
+  const filesByRealPath = new Map();
+
+  for (const file of files) {
+    const filePath = path.join(projectDirectory, file);
+    const realPath = resolveRealPath(filePath) ?? filePath;
+
+    if (!filesByRealPath.has(realPath)) {
+      filesByRealPath.set(realPath, file);
+    }
+  }
+
+  const distinctFiles = [...filesByRealPath.values()];
+  return distinctFiles;
+}
+
+function planSettingsUnwiring(projectDirectory, file) {
+  const settingsPath = path.join(projectDirectory, file);
+  const settings = safeReadJson(settingsPath);
+
+  if (!hasReadableHooks(settings)) {
+    const unreadablePlan = namesKit(readTextOrEmpty(settingsPath))
+      ? { file, commands: [], blockedBy: "is not JSON this command can edit" }
+      : null;
+
+    return unreadablePlan;
+  }
+
+  const commands = listKitCommands(settings.hooks ?? {});
+
+  if (commands.length === 0) {
+    return null;
+  }
+
+  const blockedBy = isInsideProject(projectDirectory, file)
+    ? null
+    : "leads outside the project";
+
+  const settingsPlan = { file, commands, blockedBy };
+  return settingsPlan;
+}
+
+function hasReadableHooks(settings) {
+  const hooks = settings?.hooks ?? {};
+  const isReadable =
+    isPlainObject(settings) &&
+    isPlainObject(hooks) &&
+    Object.values(hooks).every(Array.isArray);
+
+  return isReadable;
+}
+
+function readTextOrEmpty(filePath) {
+  try {
+    const text = TextFile.read(filePath);
+    return text;
+  } catch {
+    return "";
+  }
+}
+
+function listKitCommands(hooks) {
+  const commands = Object.values(hooks)
+    .flat()
+    .flatMap(listEntryHooks)
+    .filter(isKitHook)
+    .map(spellCommand);
+
+  return commands;
+}
+
+// why: the file is the developer's, so an entry may have any shape.
+function listEntryHooks(entry) {
+  const entryHooks = Array.isArray(entry?.hooks) ? entry.hooks : [];
+  return entryHooks;
+}
+
+// why: a prompt or a status message may name the kit and still be the
+// project's own, so only what the hook runs is read.
+function isKitHook(hook) {
+  const isKit = namesKit(spellCommand(hook));
+  return isKit;
+}
+
+function spellCommand(hook) {
+  const commandArguments = Array.isArray(hook?.args) ? hook.args : [];
+  const commandText = [hook?.command ?? "", ...commandArguments].join(" ");
+  return commandText;
+}
+
+// why: a command typed on Windows may hold backslashes, doubled inside JSON.
+function namesKit(text) {
+  const isNamed = text.replace(/\\+/g, "/").includes(KIT_FOLDER);
+  return isNamed;
+}
+
+function applyUnwiring(projectDirectory, { file }) {
+  const settingsPath = path.join(projectDirectory, file);
+  const originalText = TextFile.read(settingsPath);
+  const { hooks, ...otherSettings } = JSON.parse(originalText);
+
+  const keptEvents = Object.entries(hooks)
+    .map(([event, entries]) => [event, dropKitHooks(entries)])
+    .filter(([event, entries]) => entries.length > 0 || !hooks[event].length);
+
+  const keptSettings =
+    keptEvents.length === 0
+      ? otherSettings
+      : { ...otherSettings, hooks: Object.fromEntries(keptEvents) };
+
+  writeCheckedJson(settingsPath, keptSettings, originalText);
+}
+
+// why: an entry may hold a hook of the project beside one of the kit, and it
+// leaves whole only when nothing else is in it.
+function dropKitHooks(entries) {
+  const keptEntries = entries.flatMap((entry) => {
+    const entryHooks = listEntryHooks(entry);
+    const keptHooks = entryHooks.filter((hook) => !isKitHook(hook));
+
+    if (keptHooks.length === entryHooks.length) {
+      const untouchedEntry = [entry];
+      return untouchedEntry;
+    }
+
+    const trimmedEntry =
+      keptHooks.length === 0 ? [] : [{ ...entry, hooks: keptHooks }];
+
+    return trimmedEntry;
+  });
+
+  return keptEntries;
+}
+
+export const HookUnwiring = {
+  planUnwiring,
+  applyUnwiring,
+};

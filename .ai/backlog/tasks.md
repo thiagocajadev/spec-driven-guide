@@ -28,7 +28,7 @@
 
 - **The kit against no kit, with a vague request** (Thiago, in chat, 2026-12-24): the first comparison tied in the two tasks whose requests state every rule (`docs/reference/CANON-EVAL.md`, The kit against no kit). The kit asks before it builds, so a request that leaves a decision open is where it should help most, and nothing measured it. **To decide first**: who answers the questions, since a scenario sends fixed messages, and how both sides get the same answers. The hidden tests would then check what the answers settle. A paid round, so it waits for his word and a cost.
 
-- **Smaller code files in the package** (Thiago, in chat, 2026-12-24): ten code files, tests aside, run past 500 lines, from `dependency-manifests.mjs` (2375) and `git-guard.mjs` (1520) down to `check-sync.mjs` (716). **Next**: one at a time, each when a change already touches it. The recipes, which came first, have a file each since 2026-12-24.
+- **Smaller code files in the package** (Thiago, in chat, 2026-12-24): nine code files, tests aside, run past 500 lines, from `dependency-manifests.mjs` (2375) and `git-guard.mjs` (1520) down to `check-sync.mjs` (716). **Next**: one at a time, each when a change already touches it. Done on 2026-12-24: the recipes, a file each, and `hook-wiring.mjs` (772), now five files.
 
 ### Decided against
 
