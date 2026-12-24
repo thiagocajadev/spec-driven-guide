@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The plugin carries the new icon, version 15.0.4.** It shows the face of Cadija alone, which reads better at the small size of a list.
 - **The code that wires the hooks is in five files, each on one concern.** It was one file of 772 lines. `npx spec-driven-guide hooks` and `clear` work as before.
-- **Long code files are split, each file on one concern.** The reader of dependency manifests was one file of 2375 lines and is now fourteen, one per format. `git-guard` went from 1520 lines to eight files. The code that writes `AGENTS.md` and the starting files is in nine. What each one does, and the command that runs it, stay the same.
+- **Long code files are split, each file on one concern.** The reader of dependency manifests was one file of 2375 lines and is now fourteen, one per format. `git-guard` went from 1520 lines to eight files. The code that writes `AGENTS.md` and the starting files is in nine. The one behind `audit` is in seven. What each one does, and the command that runs it, stay the same.
 
 ### Fixed
 
