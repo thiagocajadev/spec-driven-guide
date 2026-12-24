@@ -67,10 +67,12 @@ land: a Node.js + TypeScript API serving a React dashboard
 [How `land:` runs](#governance-cycles) shows its phases. What each one writes:
 
 - **Security**: the product's threats (`security.md`, Phase 0) and the ASVS level, as `## Security baseline` in `context.md`. It is dated, with the URL of each allow-list source read, or "not fetched" when you decline.
-- **Stack**: every language, runtime and framework you list, with its version and role (Backend, Frontend, Data, Scripts), in `stack.md`. Phase CODE reads it on every session, and you edit it directly when versions change.
-- **Declarations** in `context.md`: who cuts releases (`release`, `manual` when the answer is unclear) and, when the first conversation did not set it, the `language`. `init` already recorded the line endings (`eol`).
+- **Stack**: every language, runtime and framework you list, or the agent's choice where you name none, with its version and role (Backend, Frontend, Data, Scripts), in `stack.md`. Phase CODE reads it on every session, and you edit it directly when versions change.
+- **Declarations** in `context.md`: who cuts releases (`release`, `manual` when neither you nor the project says) and, when the first conversation did not set it, the `language`. `init` already recorded the line endings (`eol`).
 - **Flavor**: proposed from what the tree or the vision shows, `lite` with no evidence. `set-flavor.mjs` runs when you pick another than the installed one.
 - **Epics**: in order, in `tasks.md`, the security baseline among the foundation tasks.
+
+What you leave open, the agent chooses. The proposal shows each choice, and you approve it or change it there.
 
 ### WebFetch allow-list
 

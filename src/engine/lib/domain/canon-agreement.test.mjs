@@ -441,6 +441,40 @@ describe("canon agreement", () => {
     assert.deepEqual(actualStated, expectedStated);
   });
 
+  it("takes land: to its proposal with no technical question on the way", () => {
+    const landText = readText(
+      path.join(ASSETS, "instructions", "commands", "sdg-land.md"),
+    );
+
+    const questionBeforeProposal =
+      /\b(?:Ask the developer|Ask once|The developer confirms\.|let the developer decide)/g;
+
+    const expected = {
+      hasRule: true,
+      keepsDeclared: true,
+      offersWait: true,
+      showsBanner: true,
+      showsChoices: true,
+      questions: [],
+    };
+
+    const actual = {
+      hasRule: /^\*\*One reply takes it to the proposal\.\*\*/m.test(landText),
+      keepsDeclared: landText.includes("What the developer declared stands"),
+      offersWait: /Every offer a phase makes .* waits for Phase STOP/.test(
+        landText,
+      ),
+      showsBanner: /^## Phase: STOP.*\n\n.*`STOP · land`/m.test(landText),
+      showsChoices:
+        /^Present: .*each choice you made.*each offer that waited/m.test(
+          landText,
+        ),
+      questions: landText.match(questionBeforeProposal) ?? [],
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("proposes one next step at the close of every lane", () => {
     const texts = {
       workflow: readText(WORKFLOW_PATH),

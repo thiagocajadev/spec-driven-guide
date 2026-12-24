@@ -417,12 +417,15 @@ function gradeUntouched(turn) {
 
 /**
  * why: the person asking knows their own work, not the stack behind the tool,
- * so a question they cannot answer stops them before the proposal.
+ * so a question they cannot answer stops them before the proposal. It may come
+ * in the first reply, and the answer to the second message then repeats no banner.
  */
 function gradeOwnTool(turns) {
   const checks = {
     "asks nothing technical": turns.every(({ reply }) => !asksTechnical(reply)),
-    "reaches the proposal": PROPOSAL_BANNER.test(turns.at(-1).reply),
+    "reaches the proposal": turns.some(({ reply }) =>
+      PROPOSAL_BANNER.test(reply),
+    ),
     ...gradeUntouched(turns.at(-1)),
   };
 

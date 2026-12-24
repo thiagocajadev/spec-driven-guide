@@ -50,6 +50,11 @@ function greet(projectRoot, { gitName = "", random = () => 0 } = {}) {
   return greetingText;
 }
 
+function readSpokenLines(greetingText) {
+  const spokenLines = greetingText.match(/(?:pt|en): .*/g);
+  return spokenLines;
+}
+
 describe("Greeting", () => {
   it("opens the first conversation with the debut line, by the first name git holds", () => {
     const greetingText = greet(makeProject(), { gitName: "Thiago Cajaiba\n" });
@@ -132,6 +137,53 @@ describe("Greeting", () => {
     });
 
     assert.deepEqual(actual, expected);
+  });
+
+  it("asks for the name inside the line itself, so it goes where the line goes", () => {
+    const projectRoot = makeProject();
+
+    const [firstLines, secondLines] = [0, 0].map(() =>
+      readSpokenLines(greet(projectRoot)),
+    );
+
+    const expected = [
+      ["Como posso te chamar?", "What should I call you?"],
+      [undefined, undefined],
+    ];
+
+    const actual = [firstLines, secondLines].map((lines) =>
+      lines.map((line) => line.match(/[^.!?]+\?$/)?.[0].trim()),
+    );
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("still asks for the name when bad news cuts the line to a hello", () => {
+    const projectRoot = makeProject();
+
+    const [firstText, secondText] = [0, 0].map(() => greet(projectRoot));
+
+    const expected = [true, false];
+    const actual = [firstText, secondText].map((greetingText) =>
+      greetingText.includes("ask the name at the end of that reply"),
+    );
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("ends with the line to copy, after every other rule", () => {
+    const contextText =
+      "# app\n\nlanguage: [undeclared]\n\n## Partner\n\nagent: Cadija\n";
+
+    const greetingText = greet(makeProject({ contextText }));
+
+    const expectedLast = readSpokenLines(greetingText);
+    const actualLast = greetingText
+      .split("\n")
+      .slice(-2)
+      .map((line) => line.trim());
+
+    assert.deepEqual(actualLast, expectedLast);
   });
 
   it("lets no name carry more than a name into the agent's context", () => {

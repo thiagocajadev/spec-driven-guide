@@ -14,11 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Every delivery ends with a proposed next step.** The agent brings another problem it saw on the way, with its cause and the fix, or else the next item of your queue that can start, and asks whether to begin. Before, such a problem could end as a note, or go unsaid. It changes nothing without your ok.
+- **`land:` goes straight to the proposal.** It asked you for the stack, the security level and who cuts the releases before it showed a plan. It now chooses what you left open, shows each choice in the proposal, and you approve or change it there. It stops earlier only for a doubt about the product itself.
 - **A short plan names every file in full.** Some plans said "a test, if one is missing", so you approved a change without knowing which files it touched.
 - **The agent records your approval before it touches the code.** Some models edited first and wrote the task down later, so a session cut short in between left no trace of what you had approved. A plan still waiting for your ok now says so in `session.md`.
 
 ### Fixed
 
+- **The agent asks your name in the greeting itself.** The question came as a separate line at the end of the first reply, and some models left it out.
 - **The README shows Cadija at work.** She types at a keyboard where she used to point with a baton, and hands over the finished box at the end of the page.
 - **The line above a plan names the type of change again.** Since version 14.2.0, some models wrote the title of the change there, such as `BRIEF · Save button copy`, in place of `BRIEF · feat`. The plugin gets the same fix in version 15.0.3.
 - **The Claude Code plugin no longer suggests running another package.** Version 15.0.0 mentioned the npm command after a larger delivery, and the Claude directory's policy check refused that version. Since version 15.0.1, it only links to the site, and its icon is now Cadija with the clipboard, on a background that shows on a dark screen.

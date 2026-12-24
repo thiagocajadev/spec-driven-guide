@@ -4,12 +4,14 @@ Landing on project: $ARGUMENTS. Runs once before the first `feat:`. It turns raw
 
 Its phases, VISION, SURVEY (only on an existing codebase), SECURITY, STACK, ARCHITECTURE, SCOPE, BACKLOG and STOP, run in that order and stand in for SPEC and PLAN. The Phase Banner and `session.md` name them, as in `SCOPE · land`, and Phase STOP is its one approval gate.
 
+**One reply takes it to the proposal.** Only a doubt about the product itself stops it before, once, in Phase VISION. Every technical choice the developer left open (stack, versions, ASVS level, release mode, flavor) is yours: take the simplest that serves the vision, go on to the next phase in the same reply, and show it in Phase STOP in plain words, where they approve or change it. Every offer a phase makes (a source to read, an advisory lookup, the GitHub Actions, a commit) also waits for Phase STOP. What the developer declared stands.
+
 > **Load now**: `.ai/kit/instructions/templates/workflow.md`, `.ai/kit/skills/writing-soul.md`, `.ai/kit/skills/checklist-soul.md`
 
 ## Outputs
 
 - `## Vision` and `## Security baseline` sections → `.ai/backlog/context.md`
-- `.ai/backlog/stack.md` populated with developer-declared languages/versions (SSOT for Phase CODE stack context)
+- `.ai/backlog/stack.md` populated with the project's languages/versions (SSOT for Phase CODE stack context)
 - The flavor, proposed from evidence → `.ai/.sdg-manifest.json` and the router, through `set-flavor.mjs`
 - Ordered epics → `.ai/backlog/tasks.md`
 - STOP: explicit approval required before any `feat:`
@@ -61,7 +63,7 @@ Read silently: the build manifest (`package.json`, `pom.xml`, `*.csproj`, `pypro
 Security comes before the stack and the scope: the baseline depends on no language, and it should shape both.
 
 1. **Threat model of the product**: `security.md`, Phase 0, run once for the whole product. Map the attack surfaces and data flows the vision implies (auth, money, personal data, uploads, calls to third parties) and classify them by STRIDE. A product with none says so in one line.
-2. **ASVS level**: propose L1 by default, L2 for a product that holds personal data or money or authenticates users for others, L3 only on the developer's word. The developer confirms.
+2. **ASVS level**: propose L1 by default, L2 for a product that holds personal data or money or authenticates users for others, L3 only on the developer's word. The developer confirms it in Phase STOP.
 3. **Dated research**: offer to read, from the security sources of the Allow-list only, the OWASP Top 10 edition `security.md` names under `## Baseline` and the ASVS requirements of the chosen level.
 4. **Write `## Security baseline`** in `context.md`, the date first, so the next `audit:` knows how old it is:
 
@@ -70,7 +72,7 @@ Security comes before the stack and the scope: the baseline depends on no langua
 
 **Date:** YYYY-MM-DD · **ASVS level:** L1
 **Threat model:** [one line per surface, or "none: no auth, money or personal data"]
-**Sources read:** [URL, YYYY-MM-DD] per source, or "not fetched, YYYY-MM-DD" when the developer declined
+**Sources read:** [URL, YYYY-MM-DD] per source, or "not fetched, YYYY-MM-DD" until one is read
 **Advisories:** [identifier and entry, one per line, from Phase STACK, or "lookup not run"]
 ```
 
@@ -78,21 +80,19 @@ Security comes before the stack and the scope: the baseline depends on no langua
 
 Stack discovery is the SSOT for what Phase CODE will load in future cycles. Replace any static idiom catalogs.
 
-### 1. Elicit languages + versions (free-form)
+### 1. Take the languages and versions
 
-Ask the developer once, open-ended:
+Take every language, runtime and major framework the developer named, or Phase SURVEY found, with its version. To a stack they declared, add nothing. Where they declared none, choose it, as the rule at the top says.
 
-> "List every language, runtime, and major framework this project uses, with versions. One line per entry. Example: `Node.js <major> LTS`, `TypeScript <major.minor>`, `Postgres <major>`."
-
-Then classify each entry by role: **Backend**, **Frontend**, **Data**, **Scripts**. Do not add entries the dev did not declare.
+Then classify each entry by role: **Backend**, **Frontend**, **Data**, **Scripts**.
 
 ### 2. Offer optional WebFetch enrichment
 
-Offer the doc source of each declared entry from the Allow-list, per entry (not per fetch URL). Enrichment adds one-line "what's new / LTS status" notes to each entry. Do not bloat `stack.md` with doc quotes.
+Offer the doc source of each entry from the Allow-list, per entry (not per fetch URL). Enrichment adds one-line "what's new / LTS status" notes to each entry. Do not bloat `stack.md` with doc quotes.
 
 ### 3. Check advisories
 
-For each entry declared with a version, offer a lookup at `osv.dev` (advisories per ecosystem) and `nvd.nist.gov`. A known vulnerability in the declared version goes into `## Security baseline` in `context.md` as one line with its identifier, and becomes a Foundation task in Phase BACKLOG. Refusal is valid, and the baseline then says the lookup was not run.
+For each entry with a version, offer a lookup at `osv.dev` (advisories per ecosystem) and `nvd.nist.gov`. A known vulnerability in that version goes into `## Security baseline` in `context.md` as one line with its identifier, and becomes a Foundation task in Phase BACKLOG. Refusal is valid, and the baseline then says the lookup was not run.
 
 ### 4. Write `.ai/backlog/stack.md`
 
@@ -127,9 +127,7 @@ If a role has no entries, keep the header with `_(none)_` placeholder, because d
 
 ### 5. Declare the release mode
 
-Ask once, and write the answer as `release` in `context.md`:
-
-> "Who cuts releases here: a single maintainer on their own machine, or a team through pull requests?"
+Write `release` in `context.md` from who cuts the releases, as the developer said it or the repository shows it:
 
 - **Single maintainer** → `manual`. Record the command that bumps the version as `bump` in `context.md`. The bump runs locally when the maintainer asks for a release, the release commit carries the version, and `CHANGELOG.md` is maintained by hand under `## [Unreleased]`. Nothing to configure and no CI minutes spent.
 - **Team** → `derived`. Offer to wire `.ai/kit/tooling/github-actions/`, following the recipe in `.ai/kit/tooling/README.md`. From then on the agent writes neither the version nor the changelog, because the commits already carry both.
@@ -153,13 +151,13 @@ Default to `manual` when the answer is unclear: it needs no infrastructure, and 
 
 ## Phase: ARCHITECTURE → MODE: PLANNING
 
-Propose the flavor from evidence, and let the developer decide. The flavors are the folders of `.ai/kit/instructions/flavors/`; each `principles.md` says what it fits.
+Choose the flavor from evidence; the developer decides in Phase STOP. The flavors are the folders of `.ai/kit/instructions/flavors/`; each `principles.md` says what it fits.
 
 - **Existing code**, from Phase SURVEY: layers by technical role (controllers, models, views) → `mvc`; folders per feature → `vertical-slice`; Domain, Application and Infrastructure projects (or Onion and Clean layouts) → `hexagonal`; no pattern the tree shows → `legacy`.
 - **Greenfield**: `lite`, or `vertical-slice` when the vision names several independent features.
 - **No evidence either way**: `lite`.
 
-State the evidence in one line (the folders, how many). When the developer picks a flavor other than `selections.flavor` in `.ai/.sdg-manifest.json`, run `node .ai/kit/tooling/scripts/set-flavor.mjs <flavor>`: it rewrites the manifest and the router's flavor line, with no reinstall.
+State the evidence in one line (the folders, how many). When the approved flavor is not the `selections.flavor` in `.ai/.sdg-manifest.json`, run `node .ai/kit/tooling/scripts/set-flavor.mjs <flavor>`: it rewrites the manifest and the router's flavor line, with no reinstall.
 
 ## Phase: SCOPE → MODE: PLANNING
 
@@ -170,7 +168,7 @@ Define MVP boundary:
 - Legacy: diagnosis before new features
 - **Max 7 epics**: merge or defer if more
 
-Present scope boundary before reaching Phase BACKLOG. If overambitious, say so and propose realistic MVP cut.
+Settle the scope boundary before Phase BACKLOG. If overambitious, say so and propose realistic MVP cut.
 
 ## Phase: BACKLOG → MODE: PLANNING
 
@@ -203,4 +201,6 @@ Format, under `## Backlog`: `### Epic N: [Name]` with `- [TODO] feat: [atomic ta
 
 ## Phase: STOP → MODE: PLANNING
 
-Present: vision (3 lines), scope (in/out), **stack.md summary** (role counts), the security baseline (ASVS level, surfaces, advisories), the flavor with its evidence, epic list with task counts. Stop completely. No code. Wait for explicit approval. On approval, END closes the cycle (`sdg-end.md`), and its commit stages, beside the backlog files, `.ai/.sdg-manifest.json` and `AGENTS.md` (or the `AGENTS.sdg.md` sidecar) when Phase ARCHITECTURE ran `set-flavor.mjs`, so teammates and `update --auto` see the chosen flavor and a clean tree.
+The banner is `STOP · land`, written as here, the phase first.
+
+Present: vision (3 lines), scope (in/out), **stack.md summary** (role counts), the security baseline (ASVS level, surfaces, advisories), the flavor with its evidence, epic list with task counts, each choice you made for the developer, and each offer that waited. Stop completely. No code. Wait for explicit approval. On approval, carry out the offers they accepted, then END closes the cycle (`sdg-end.md`), and its commit stages, beside the backlog files, `.ai/.sdg-manifest.json` and `AGENTS.md` (or the `AGENTS.sdg.md` sidecar) when Phase ARCHITECTURE ran `set-flavor.mjs`, so teammates and `update --auto` see the chosen flavor and a clean tree.

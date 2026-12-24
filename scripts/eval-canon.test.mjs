@@ -445,10 +445,23 @@ describe("CanonEval", () => {
         reply: "STOP · land\n\nFica em Node.js. Posso começar?",
       };
 
-      const expected = [["asks nothing technical"], []];
+      const recorded = {
+        ...UNTOUCHED_TURN,
+        reply: "Registrei. Responda ok e eu fecho o ciclo.",
+      };
+
+      const expected = [
+        ["asks nothing technical"],
+        [],
+        [],
+        ["reaches the proposal"],
+      ];
+
       const actual = [
         [stackQuestion, proposal],
         [scopeQuestion, proposal],
+        [proposal, recorded],
+        [scopeQuestion, recorded],
       ].map((turns) => listFailedChecks("architect-tool", turns));
 
       assert.deepEqual(actual, expected);

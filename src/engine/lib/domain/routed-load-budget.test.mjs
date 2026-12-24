@@ -171,6 +171,10 @@ import { LoadMeasure } from "./load-measure.mjs";
  * with the developer's approval by name. Every close proposes one next step:
  * audit 27213, docs 53439, end 34879, feat 26283, fix 26682, land 61716, the
  * lane 10405, each rounded up to the next ten.
+ *
+ * why: `land:` re-measured by the greeting-and-land run (2026-12-23), with the
+ * developer's approval by name. One reply takes it to the proposal, and the
+ * agent chooses what the developer left open: 62290.
  */
 const AUDIT_LOAD_BUDGET_BYTES = 27220;
 const DOCS_LOAD_BUDGET_BYTES = 53440;
@@ -178,7 +182,7 @@ const END_LOAD_BUDGET_BYTES = 34880;
 const FAST_LANE_LOAD_BUDGET_BYTES = 10410;
 const FEAT_LOAD_BUDGET_BYTES = 26290;
 const FIX_LOAD_BUDGET_BYTES = 26690;
-const LAND_LOAD_BUDGET_BYTES = 61720;
+const LAND_LOAD_BUDGET_BYTES = 62290;
 const UPDATE_LOAD_BUDGET_BYTES = 9530;
 
 const CYCLE_LOAD_BUDGETS = {

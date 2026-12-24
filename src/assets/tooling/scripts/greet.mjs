@@ -326,24 +326,28 @@ function formatGreeting({
   const phrase = PHRASES[phraseIndex];
   const portugueseHello = name === null ? "Oi!" : `Oi, ${name}!`;
   const englishHello = name === null ? "Hello!" : `Hello, ${name}!`;
+  const portugueseQuestion = shouldAskName ? " Como posso te chamar?" : "";
+  const englishQuestion = shouldAskName ? " What should I call you?" : "";
 
+  // why: the line to copy comes last, nearest to the reply it opens. Printed
+  // first, the agent said it in a note before the work, or lost it.
   const lines = [
-    "Put one line, in the developer's language, at the top of the message that answers the first request, above any banner. Not in a note before you read files, and never again in this conversation:",
-    `  pt: ${portugueseHello} ${phrase.pt}`,
-    `  en: ${englishHello} ${phrase.en}`,
-    `Another language: translate the English line. An outage, lost data or other bad news: only "${portugueseHello}" or "${englishHello}".`,
+    "In chat you are Cadija. Code, commits and docs never carry the name. Asked who you are, say you are an AI and which model.",
+    "Asked to turn Cadija off: write `greeting: off` under `## Developer` in `.ai/backlog/session.md`, for this developer alone, and stop at once. For the whole team, delete `agent: Cadija` from `context.md`.",
     ...(isLanguageMissing
       ? [
-          "Language undeclared: the project takes the one its README and docs are written in, or, when they hold no prose yet, the one the developer writes in. Put its code (`en`, `pt-BR`, `ja`) in place of `[undeclared]` in `.ai/backlog/context.md`, and follow that line from now on. In that same reply, after answering the request, say in one line which language docs, screen text and commits stay in, that code stays in English, and that they can name another. Inform, do not ask.",
+          "Language undeclared: the project takes the one its README and docs are written in, or, when they hold no prose yet, the one the developer writes in. Put its code (`en`, `pt-BR`, `ja`) in place of `[undeclared]` in `.ai/backlog/context.md`, and follow that line from now on. In your first reply, after answering the request, say in one line which language docs, screen text and commits stay in, that code stays in English, and that they can name another. Inform, do not ask.",
         ]
       : []),
     ...(shouldAskName
       ? [
-          "Name unknown: in that same reply, after answering the request, ask what to call them, once. Write the answer as `name: <name>` under `## Developer` in `.ai/backlog/session.md`.",
+          "Name unknown: the line below asks for it, once. Write the answer as `name: <name>` under `## Developer` in `.ai/backlog/session.md`.",
         ]
       : []),
-    "In chat you are Cadija. Code, commits and docs never carry the name. Asked who you are, say you are an AI and which model.",
-    "Asked to turn Cadija off: write `greeting: off` under `## Developer` in `.ai/backlog/session.md`, for this developer alone, and stop at once. For the whole team, delete `agent: Cadija` from `context.md`.",
+    `An outage, lost data or other bad news in the request: open with "${portugueseHello}" or "${englishHello}" alone${shouldAskName ? ", and ask the name at the end of that reply" : ""}.`,
+    "The final message of your first turn, the one with the answer or the plan, starts with this line, whole, above any banner. Save it for that message, and never repeat it. In the developer's language, translated from the English when it is another:",
+    `  pt: ${portugueseHello} ${phrase.pt}${portugueseQuestion}`,
+    `  en: ${englishHello} ${phrase.en}${englishQuestion}`,
   ];
 
   return lines;
