@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Fixed
+
+## [14.6.0] - 2026-12-24
+
+### Added
+
 - **One plan updates many projects.** A major waits for your word in each project, so the ones you do not open fall behind. `npx spec-driven-guide update --each <folder>` lists every project under a folder, its version and the guide of each major it crosses. With `--yes` it updates the clean ones, says why it skips the others, and commits nothing.
 - **A command shows what Claude Code may run in your project.** Rules live in three files, and a missing one shows up as a question in the middle of the work. `npx spec-driven-guide permissions` lists each rule and its file, and prints the exact ones your `test`, `lint`, `build` and `gate` commands miss. It writes nothing, since what an agent may do is your decision.
 - **A hook reminds the agent that a task list ends at your approval.** In an app that shows the plan as a list, the steps ran on to the change, as if your ok were not a stop. `npx spec-driven-guide hooks --yes` turns `plan-reminder` on, in Claude Code. It also asks for the title of the conversation, and it never blocks.
