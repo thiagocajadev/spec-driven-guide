@@ -147,8 +147,16 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: raised from 41110 by the banner-type fix (2026-12-23), with the
  * developer's approval. The banner lists the types of change in place of a
  * placeholder: 41120, a round ten already.
+ *
+ * why: raised from 41120 by the approval-guard run (2026-12-23), with the
+ * developer's approval. The plan stays in `phase: PLAN` until the ok: 41185,
+ * rounded to the next ten.
+ *
+ * why: raised from 41190 by the next-fix run (2026-12-23), with the
+ * developer's approval by name. Every close proposes one next step: 41959,
+ * rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 41190;
+const PHASE_CODE_BUDGET_BYTES = 41960;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

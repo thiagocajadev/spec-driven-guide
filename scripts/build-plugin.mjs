@@ -60,6 +60,10 @@ const STANDALONE_PASSAGES = [
     " A stricter rule in the project's own instructions wins over this lane.",
   ],
   [
+    "every path the change touches, each one in full and decided, the test and the changelog included.",
+    "every path the change touches.",
+  ],
+  [
     "1. **Scope**: before any code or test changes, in a step of its own, write the paths under `## Changed` in `.ai/backlog/impact-map.md` and one `- [IN_PROGRESS] fast lane: <change>` line under `## Active` in `session.md`.",
     "1. **Scope**: touch only the files the BRIEF named.",
   ],
@@ -72,12 +76,17 @@ const STANDALONE_PASSAGES = [
     "run the project's own lint and tests, where it has them.",
   ],
   [
-    "stage only the named files, the changelog and the backlog, as `<type>: <description>`. When `release` in `context.md` is `manual`, or absent, any type but `chore:` and `test:` adds one line under `## [Unreleased]` in `CHANGELOG.md`; on `derived`, none does. The version waits",
+    "look once more at the files you opened. A problem outside this change stays unfixed and goes to `## Backlog` in `.ai/backlog/tasks.md`, with its `file:line`, its cause and the fix. A security hole or a loss of data is said at the next stop, the BRIEF included. Then stage only the named files, the changelog and the backlog, as `<type>: <description>`. When `release` in `context.md` is `manual`, or absent, any type but `chore:` and `test:` adds one line under `## [Unreleased]` in `CHANGELOG.md`; on `derived`, none does. The version waits",
     "stage only the named files, as `<type>: <description>`. Where the project writes `CHANGELOG.md` by hand, add one line under `## [Unreleased]` and stage it too. The version waits",
   ],
   [
     "2. **Close**: clear `## Active` and the impact map. Report in three lines",
     "2. **Close**: report in three lines",
+  ],
+  // why: the plugin brings no queue, and its text stays as the directory took it.
+  [
+    " End with one next step and a question to start it: that problem, with its `file:line`, its cause and what the fix changes, or else the first item of `## Backlog` that waits on nobody, and why. Nothing left: say so.",
+    "",
   ],
   [
     "load `.ai/kit/instructions/templates/workflow.md` and the command file, and open its SPEC.",

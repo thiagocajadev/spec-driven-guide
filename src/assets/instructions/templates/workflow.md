@@ -106,11 +106,11 @@ A new request routes through `AGENTS.md`, with a prefix or without. Inside an ac
    - `derived`: **do not touch `CHANGELOG.md`.** The release tooling generates it from the commit subjects, so the subject **is** the changelog entry. Writing both creates two sources that drift by the second release. Take care there; the body keeps the why.
    - `manual`: ONE entry per completed task under `## [Unreleased]`, which the bump promotes on release.
    - Section mapping, used by both modes: `feat:` → `### Added` | `land:` → `### Added` | `fix:` → `### Fixed` | `docs:` → `### Fixed` | `audit:` → `### Changed` | `refactor:` → `### Changed`
-3. **Backlog Sync**: Remove the cycle's `## Backlog` item from `tasks.md` if it came from the queue. END writes no entry of its own there: a closed cycle is recorded by its CHANGELOG entry and its commit, and a list every branch adds to at the same line conflicts on every merge. A lesson worth keeping goes to `learned.md`, a failure with its cause to `troubleshoot.md`, and neither goes to the harness memory store: `AGENTS.md`, Persistence Policy. Each entry follows its file's header (its shape, its pruning, the paths it names), as `sdg-end.md`, Memory hygiene, says.
+3. **Backlog Sync**: Remove the cycle's `## Backlog` item from `tasks.md` if it came from the queue. END writes no entry of its own there but a problem found outside the request (Resolve First): a closed cycle is recorded by its CHANGELOG entry and its commit, and a list every branch adds to at the same line conflicts on every merge. A lesson worth keeping goes to `learned.md`, a failure with its cause to `troubleshoot.md`, and neither goes to the harness memory store: `AGENTS.md`, Persistence Policy. Each entry follows its file's header (its shape, its pruning, the paths it names), as `sdg-end.md`, Memory hygiene, says.
 4. **Session Reset**: Clear `## Active` in `session.md`. Set `## Now` to the next objective, or leave it empty.
 5. **Map Reset**: Overwrite `impact-map.md` with idle state. Missing → skip.
 6. **Commit**: Propose `<type>: <description>`. No cycle bumps the version: on `derived` CI computes it, and on `manual` the entries wait under `## [Unreleased]` until the developer asks for a release (`sdg-end.md`, Release). Stage only the files this cycle changed (impact map `## Changed`, plus CHANGELOG and backlog), not `git add .`, which sweeps in whatever else sits in the tree. `versioning.md`, `VersionControl`, owns the shape. Then stop until the developer approves that message. This holds in every mode but one, unattended runs included: a commit is where the work leaves the agent's hands, and one nobody read becomes history anyway. A fast-lane SPEC carries the message its ok approves. The exception is an AI-Driven run a developer message activated: while it is active, its approved package signs off local commits on its own branch, and never a push.
-7. **Session Gate**: Stop: _"Cycle complete. Open a new session. Next: [objective]."_
+7. **Session Gate**: Stop, with the next step of Resolve First: _"Cycle complete. Next: [step], because [reason]. Reply ok to start, here or in a new session."_ With nothing left, it says that instead.
 
 </rule>
 
@@ -157,6 +157,10 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 3. **Bring alternatives** when it cannot be done: what you tried, what blocks it, up to three ways, one recommended.
 
 "Later" needs a reason and an item in `## Backlog` of `tasks.md`.
+
+**A problem outside the request gets its cause**, from what you already read plus a few more files, changing nothing. The closing message brings the problem, the cause with its `file:line`, the fix you propose and one question to start it. It also goes to `## Backlog` with the same three, and leaves when it is fixed. A security hole or a loss of data is said at the next stop, without waiting for the close.
+
+**Every close proposes one next step**: that fix, or else the first item of `## Backlog` that waits on nobody, with the reason. Nothing left: say so. It starts only on the developer's word.
 
 **Ambitious and balanced.** Look for the best result the request allows, not the first that works. Persistence changes the route, never the permission: the approval gates, the scope lock and the Circuit Breaker hold, and an extra nobody asked for is offered, not built.
 

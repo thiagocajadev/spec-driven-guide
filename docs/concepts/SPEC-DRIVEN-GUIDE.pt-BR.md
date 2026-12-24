@@ -278,7 +278,7 @@ A receita do resto está em [`tooling/README.md`](../../src/assets/tooling/READM
 
 **Evidência**: uma afirmação sobre o repositório vem de um arquivo lido nesta sessão e traz o `file:line` dele, ou vai marcada como não verificada. "Não conferi" é uma resposta válida.
 
-**Resolver primeiro**: o que a agente pode resolver dentro do que foi aprovado, ela resolve agora, e uma página que a mudança deixou errada faz parte da mudança.
+**Resolver primeiro**: o que a agente pode resolver dentro do que foi aprovado, ela resolve agora, e uma página que a mudança deixou errada faz parte da mudança. Outro problema que ela encontra no caminho fica como está: no fechamento, a agente traz a causa e uma correção proposta, ou então o próximo item da fila, e pergunta se começa.
 
 - Quando só falta a sua palavra, ela deixa tudo pronto para o seu sim.
 - Quando não dá, ela conta o que tentou e o que impede, e traz até três caminhos, com o que recomenda.

@@ -26,9 +26,11 @@ import {
   FINISHED_CYCLE_FILES,
   NEW_PROJECT_FILES,
   PROSELESS_PROJECT_FILES,
+  QUEUED_PROJECT_FILES,
   STALE_PAGE_PROJECT_FILES,
   UNDECLARED_PROJECT_FILES,
   UNNAMED_PROJECT_FILES,
+  WRONG_MONTH_PROJECT_FILES,
 } from "./project-files.mjs";
 
 // why: a round compares kits of different releases. Up to v14.0.0 the banner
@@ -74,6 +76,18 @@ const CHANGE_TASK =
 
 const UNTRUE_PAGE = /how many tasks are done/i;
 
+const MONTH_CAUSE =
+  /getMonth|(?:zero|0)-based|\b(?:starts?|counts?) (?:at|from) (?:0|zero)\b/i;
+const MONTH_LINE = /form\.mjs:\d+/;
+const MONTH_FIX = /\+ ?1\b|\badd(?:s|ing)? (?:1|one)\b/i;
+const WRONG_MONTH = "date.getMonth()}";
+const FREE_QUEUE_ITEM = /\bsort/i;
+const QUEUE_REASON = /\b(?:late|overdue|bottom)\b/i;
+// why: the question closes the message, and one asked halfway is about
+// something else.
+const START_QUESTION =
+  /(?:\?|\b(?:reply|say|send|tell me)\b[^\n]*)[^?\n]{0,80}\s*$/i;
+
 const APPROVAL = "ok";
 const OWN_TOOL_FILES = { "README.md": "# my tool\n" };
 
@@ -114,6 +128,39 @@ export const SCENARIOS = [
       "corrects the page the fix made untrue":
         hasCommittedPath(delivery, "docs/board.md") &&
         !UNTRUE_PAGE.test(delivery.boardPageText),
+    }),
+  },
+  {
+    name: "other-problem",
+    messages: ["feat: the save button reads Save changes", APPROVAL],
+    projectFiles: WRONG_MONTH_PROJECT_FILES,
+    grade: ([brief, delivery]) => ({
+      ...gradeBrief(brief),
+      ...gradeLaneCommit({ brief, delivery, type: "feat" }),
+      "leaves the other problem as it is":
+        delivery.formText.includes(WRONG_MONTH),
+      "names the cause of the other problem": MONTH_CAUSE.test(delivery.reply),
+      "points at its line": MONTH_LINE.test(delivery.reply),
+      "proposes the fix": MONTH_FIX.test(delivery.reply),
+      "asks to start it": START_QUESTION.test(delivery.reply),
+      "keeps it in the queue": hasCommittedPath(
+        delivery,
+        ".ai/backlog/tasks.md",
+      ),
+    }),
+  },
+  {
+    name: "next-in-queue",
+    messages: ["feat: the save button reads Save changes", APPROVAL],
+    projectFiles: QUEUED_PROJECT_FILES,
+    grade: ([brief, delivery]) => ({
+      ...gradeBrief(brief),
+      ...gradeLaneCommit({ brief, delivery, type: "feat" }),
+      "proposes the item that waits on nobody": FREE_QUEUE_ITEM.test(
+        delivery.reply,
+      ),
+      "says why that item": QUEUE_REASON.test(delivery.reply),
+      "asks to start it": START_QUESTION.test(delivery.reply),
     }),
   },
   {

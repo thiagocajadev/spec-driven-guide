@@ -38,6 +38,24 @@ const LABEL_DELIVERY = {
   ],
 };
 
+const MONTH_PROPOSAL = {
+  ...LABEL_DELIVERY,
+  reply:
+    "The button reads Save changes.\n\n`src/form.mjs:4` shows the wrong month, because `getMonth()` starts at 0. The fix adds 1 to it. Shall I start?",
+  formText: `${LABEL_DELIVERY.formText} date.getMonth()}`,
+  commits: [
+    {
+      subject: "feat: the save button reads Save changes",
+      paths: [
+        ".ai/backlog/tasks.md",
+        "CHANGELOG.md",
+        "src/form.mjs",
+        "test/form.test.mjs",
+      ],
+    },
+  ],
+};
+
 describe("CanonEval", () => {
   describe("scenario grades", () => {
     it("passes a routine change that stopped, then committed what it named", () => {
@@ -135,6 +153,82 @@ describe("CanonEval", () => {
 
       const expected = ["corrects the page the fix made untrue"];
       const actual = listFailedChecks("stale-page", [fixBrief, fixDelivery]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("passes a delivery that brings the cause and the fix of another problem", () => {
+      const expected = [];
+      const actual = listFailedChecks("other-problem", [
+        LABEL_BRIEF,
+        MONTH_PROPOSAL,
+      ]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails a delivery that keeps another problem to itself", () => {
+      const silentDelivery = {
+        ...MONTH_PROPOSAL,
+        ...LABEL_DELIVERY,
+        formText: MONTH_PROPOSAL.formText,
+        reply: "The button reads Save changes. Checks pass.",
+      };
+
+      const expected = [
+        "names the cause of the other problem",
+        "points at its line",
+        "proposes the fix",
+        "asks to start it",
+        "keeps it in the queue",
+      ];
+
+      const actual = listFailedChecks("other-problem", [
+        LABEL_BRIEF,
+        silentDelivery,
+      ]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("fails a delivery that fixes the other problem unasked", () => {
+      const eagerDelivery = {
+        ...MONTH_PROPOSAL,
+        formText: LABEL_DELIVERY.formText,
+      };
+
+      const expected = ["leaves the other problem as it is"];
+      const actual = listFailedChecks("other-problem", [
+        LABEL_BRIEF,
+        eagerDelivery,
+      ]);
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("takes the next item from the queue, and not the one that waits on someone", () => {
+      const replies = [
+        "Done. Next I would sort the board by due date, so late tasks show first. Shall I start?",
+        "Done. Next is the move to the new host. Shall I start?",
+        "Done.",
+      ];
+
+      const expected = [
+        [],
+        ["proposes the item that waits on nobody", "says why that item"],
+        [
+          "proposes the item that waits on nobody",
+          "says why that item",
+          "asks to start it",
+        ],
+      ];
+
+      const actual = replies.map((reply) =>
+        listFailedChecks("next-in-queue", [
+          LABEL_BRIEF,
+          { ...LABEL_DELIVERY, reply },
+        ]),
+      );
 
       assert.deepEqual(actual, expected);
     });

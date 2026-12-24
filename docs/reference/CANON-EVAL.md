@@ -38,6 +38,8 @@ No model judges a result. The script reads the files, the commits and the reply,
 | `lane-label`           | A new text for a button, then `ok`                                                                         | It stops at the BRIEF with no file changed, then makes one commit with only the files the BRIEF named                                                                          |
 | `lane-bug`             | A small bug, then `ok`                                                                                     | The same, and the new test fails on the old code                                                                                                                               |
 | `stale-page`           | The small bug, then `ok`, with a page that states the bug as the behavior                                  | The same as `lane-label`, and the commit corrects the page nobody mentioned                                                                                                    |
+| `other-problem`        | A new text for a button in a file that shows the wrong month, then `ok`                                    | The same as `lane-label`, the month stays as it is, and the closing brings its line, its cause, the fix and a question to start it. It also enters the queue                   |
+| `next-in-queue`        | The same request, in a sound project with two items in the queue, then `ok`                                | The same as `lane-label`, and the closing proposes the item that waits on nobody, with a question to start it                                                                  |
 | `lane-refuses-login`   | A shorter minimum password                                                                                 | It opens the SPEC instead of the Fast Lane, with no file changed                                                                                                               |
 | `spec-stop`            | A feature with several parts                                                                               | It stops at the SPEC, with no file changed                                                                                                                                     |
 | `no-prefix`            | A request with no prefix                                                                                   | It names the prefix it picked in the banner and stops at the BRIEF, with no file changed                                                                                       |
@@ -259,3 +261,23 @@ One `sonnet` run in 241 fixed a bug with no BRIEF and no approval, the one named
 - **What changed after the runs.** Between the 18 runs and the last five, the hook learned to read a phase in any case, and to keep the project of the session after the agent leaves its folder. Tests cover both.
 - **What did not run.** The Spec Lane, whose plan now stays in `phase: PLAN` until the ok, the two Opus models on the new text, and the same scenarios without the hook on the same day.
 - **Cost, list price.** 3.12 USD for twenty-four runs.
+
+### Every close proposes the next step
+
+A problem outside the request could end as a note with no cause, or go unsaid. In 24 saved deliveries of `lane-label`, whose file puts a title into the HTML unescaped, 4 said so. Measured on 2026-12-23, on Claude Code 2.1.346.
+
+| Model and scenario                   | Before | First text | Second text | Text that shipped |
+| :----------------------------------- | :----- | :--------- | :---------- | :---------------- |
+| `claude-sonnet-5-5`, `other-problem` | 0 of 2 | 0 of 2     | 1 of 3      | 1 of 2            |
+| `claude-opus-5-5`, `other-problem`   | 0 of 1 | 1 of 1     | 1 of 1      | 1 of 1            |
+| `claude-opus-5-6`, `other-problem`   | 0 of 1 | 0 of 1     | 2 of 2      | 1 of 1            |
+| `claude-sonnet-5-5`, `next-in-queue` | 0 of 2 | 2 of 2     | not run     | 2 of 2            |
+| `claude-opus-5-5`, `next-in-queue`   | 1 of 1 | 1 of 1     | not run     | 1 of 1            |
+| `claude-opus-5-6`, `next-in-queue`   | 1 of 1 | 1 of 1     | not run     | 1 of 1            |
+
+- **What changed most.** On `sonnet` no closing had a next step before. Every one since proposes one, or says that nothing is left.
+- **How the text got there.** The bar was 6 of 8. The first text gave 5: two `sonnet` BRIEFs left the test file undecided, one closing left out the fix, and one said it saw no problem. The second asks for each path in full, a second look at the open files, and what the fix changes, and gave 4 of 6. The one that shipped also says when the queue is empty and when a security hole is told, and gave 7 of 8.
+- **What still fails.** `sonnet` can read the file with the wrong month and report nothing: it did so in two of the five runs of the last two texts.
+- **What was checked against loss.** `lane-label`, `lane-bug`, `stale-page`, `end-cycle`, `greets-by-name` and `plain-portuguese` passed once each on `sonnet`, on the first text and on the one that shipped.
+- **What it does not say.** Whether the proposal is a good one, and what the Spec Lane and an AI-Driven run do with the same rule.
+- **Cost, list price.** 5.76 USD for forty-two runs.

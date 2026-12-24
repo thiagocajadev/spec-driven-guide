@@ -278,7 +278,7 @@ The recipe for the rest is in [`tooling/README.md`](../../src/assets/tooling/REA
 
 **Evidence**: a statement about the repository comes from a file read this session and carries its `file:line`, or it ships marked unverified. "I did not check" is a valid answer.
 
-**Resolve first**: what the agent can solve inside the approved work, it solves now, and a page the change made untrue is part of the change.
+**Resolve first**: what the agent can solve inside the approved work, it solves now, and a page the change made untrue is part of the change. Another problem it finds on the way stays as it is: at the close, the agent brings its cause and a proposed fix, or else the next item of the queue, and asks whether to start.
 
 - When only your word is missing, it leaves everything ready for your yes.
 - When it cannot be done, it says what it tried and what blocks it, and brings up to three ways forward with the one it recommends.

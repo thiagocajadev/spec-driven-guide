@@ -441,6 +441,37 @@ describe("canon agreement", () => {
     assert.deepEqual(actualStated, expectedStated);
   });
 
+  it("proposes one next step at the close of every lane", () => {
+    const texts = {
+      workflow: readText(WORKFLOW_PATH),
+      lane: readText(FAST_LANE_PATH),
+      run: readText(AI_DRIVEN_PATH),
+    };
+
+    const expected = {
+      rule: true,
+      sessionGate: true,
+      lane: true,
+      run: true,
+    };
+
+    const actual = {
+      rule: /^\*\*Every close proposes one next step\*\*.*waits on nobody/m.test(
+        texts.workflow,
+      ),
+      sessionGate:
+        /^7\. \*\*Session Gate\*\*: .*next step of Resolve First/m.test(
+          texts.workflow,
+        ),
+      lane: /^2\. \*\*Close\*\*: .*one next step.*its cause.*fix.*waits on nobody.*Nothing left: say so/m.test(
+        texts.lane,
+      ),
+      run: /^6\. One next step.*Resolve First/m.test(texts.run),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("routes the AI-Driven mode to a template that exists", () => {
     const routerText = InstructionAssembler.buildMasterInstructions({
       flavor: "lite",

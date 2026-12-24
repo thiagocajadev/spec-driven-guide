@@ -91,6 +91,7 @@ When every epic is delivered or parked, the run stops with one report, written i
 3. The Decision Log.
 4. The branch, the range its closing merge will move the default branch over (`<old tip>..<new tip>`), and the command the developer runs to push it. The release is a request of its own (`sdg-end.md`, Release).
 5. The distinct `Scope-Map` values the run's commits carry, and any run commit that carries none. A value that changed mid-run names the developer's approval of the map edit.
+6. One next step, with a question to start it, as `workflow.md`, Resolve First, says.
 
 The run ends with the report, then its closing merge, then the session reset, in that order, since the guard allows the merge only while the run is in progress. A `this run` line leaves `## Mode` after the merge, and the next cycle runs guided; an `until turned off` line stays, and the next cycle opens a new package.
 

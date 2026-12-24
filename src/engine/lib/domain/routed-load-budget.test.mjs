@@ -161,14 +161,24 @@ import { LoadMeasure } from "./load-measure.mjs";
  * change in place of a placeholder: audit 26374, docs 52600, end 34040, feat
  * 25444, fix 25843, land 60877, the lane 9802, each rounded up to the next
  * ten.
+ *
+ * why: every cycle and the lane re-measured by the approval-guard run
+ * (2026-12-23), with the developer's approval. Both lanes record the ok before
+ * any edit: audit 26439, docs 52665, end 34105, feat 25509, fix 25908, land
+ * 60942, the lane 9857, each rounded up to the next ten.
+ *
+ * why: every cycle and the lane re-measured by the next-fix run (2026-12-23),
+ * with the developer's approval by name. Every close proposes one next step:
+ * audit 27213, docs 53439, end 34879, feat 26283, fix 26682, land 61716, the
+ * lane 10405, each rounded up to the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 26440;
-const DOCS_LOAD_BUDGET_BYTES = 52670;
-const END_LOAD_BUDGET_BYTES = 34110;
-const FAST_LANE_LOAD_BUDGET_BYTES = 9860;
-const FEAT_LOAD_BUDGET_BYTES = 25510;
-const FIX_LOAD_BUDGET_BYTES = 25910;
-const LAND_LOAD_BUDGET_BYTES = 60950;
+const AUDIT_LOAD_BUDGET_BYTES = 27220;
+const DOCS_LOAD_BUDGET_BYTES = 53440;
+const END_LOAD_BUDGET_BYTES = 34880;
+const FAST_LANE_LOAD_BUDGET_BYTES = 10410;
+const FEAT_LOAD_BUDGET_BYTES = 26290;
+const FIX_LOAD_BUDGET_BYTES = 26690;
+const LAND_LOAD_BUDGET_BYTES = 61720;
 const UPDATE_LOAD_BUDGET_BYTES = 9530;
 
 const CYCLE_LOAD_BUDGETS = {
