@@ -242,6 +242,7 @@ The guided cycle stops four times. With `ai-driven` right after the prefix, the 
   - Each epic closes every question it can foresee, names what it produces and consumes, and carries an impact map as its scope and a done condition a command checks.
   - The epics run in the order those links set. A piece several epics share becomes a foundation epic that runs first.
 - **During the run**: CODE, TEST and END for each epic, with no stop. Each one gets a fresh-context review, green checks and a local commit on the `ai-driven/<slug>` branch. A choice that is not obvious goes into a Decision Log.
+- **What the run finds wrong**: it fixes it. Outside the scope of the epic, it becomes a new epic of the run, with no new approval. After the last epic, a review reads the whole branch, and the run ends when a pass finds nothing, or at the third one.
 - **When something was not foreseen**: an ordinary obstacle goes through the Circuit Breaker.
   - A step that needs a decision the package did not take parks the epic at once. The epics that do not consume its output carry on.
   - Sensitive areas the SPEC did not foresee, new dependencies, destructive operations and changes to governance the developer did not approve by name always park.

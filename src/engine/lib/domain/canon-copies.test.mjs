@@ -388,6 +388,9 @@ const CANON_COPIES = [
       [AI_DRIVEN, "The version bump waits for the developer"],
       [AI_DRIVEN, "The agent tries no alternative"],
       [AI_DRIVEN, "**Always an impediment**, whatever the package says:"],
+      [AI_DRIVEN, "**The run ends on a clean pass.**"],
+      [AI_DRIVEN, "at the third pass"],
+      [AI_DRIVEN, "**What still needs the developer parks**"],
       [
         AI_DRIVEN,
         "auth, secrets, permissions, personal data or money found during CODE that the SPEC did not foresee",

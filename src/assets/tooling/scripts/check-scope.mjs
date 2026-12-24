@@ -321,7 +321,7 @@ function formatOutOfScope(outOfScope) {
   const message = [
     "check-scope: refused. Staged outside `## Changed` of the impact map:",
     ...pathLines,
-    "A file outside the impact map is an impediment of the run (ai-driven.md, Obstacle or impediment): unstage it, or park the epic and ask the developer.",
+    "A file outside the impact map is an impediment of the run, or a finding that gets an epic and a map of its own (ai-driven.md, Findings): unstage it.",
     "",
   ].join("\n");
 

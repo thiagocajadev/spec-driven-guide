@@ -60,7 +60,8 @@ node .ai/kit/tooling/scripts/check-scope.mjs
 - During an AI-Driven run, every staged path, deletions included, must match
   `## Changed` of `.ai/backlog/impact-map.md`, or be `CHANGELOG.md` or under
   `.ai/backlog/`. Any other path is named and the commit refused, since a file
-  outside the impact map is an impediment of the run (`ai-driven.md`, Obstacle or impediment).
+  outside the impact map is an impediment of the run, or a finding that gets an
+  epic and a map of its own (`ai-driven.md`, Findings).
 - `## Changed` is read as its backticked spans: braces expand
   (`{a,b}.mjs`), a span ending in `/` covers a directory, `*` and `**` are
   globs, a span with no `/` matches by file name, and `./README.md` names the

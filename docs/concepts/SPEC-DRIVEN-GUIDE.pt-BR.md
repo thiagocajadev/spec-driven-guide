@@ -242,6 +242,7 @@ O ciclo guiado para quatro vezes. Com `ai-driven` logo depois do prefixo, o dese
   - Cada épico fecha todas as perguntas que consegue prever, nomeia o que produz e consome, e traz um mapa de impacto como escopo e uma condição de pronto que um comando confere.
   - Os épicos rodam na ordem dessas ligações. Uma peça que vários épicos usam vira um épico de base, que roda primeiro.
 - **Durante a execução**: CODE, TEST e END de cada épico, sem paradas. Cada um passa por uma revisão de contexto limpo e, com as checagens passando, ganha um commit local na branch `ai-driven/<slug>`. Uma escolha que não é óbvia vai para um Decision Log.
+- **O que a execução encontra de errado**: ela corrige. Fora do escopo do épico, o achado vira um épico novo da execução, sem outra aprovação. Depois do último épico, uma revisão lê a branch inteira, e a execução termina quando uma passada não encontra nada, ou na terceira.
 - **Quando algo não foi previsto**: um obstáculo comum passa pelo Circuit Breaker.
   - Um passo que precisa de uma decisão fora do pacote deixa o épico parado na hora. Os épicos que não consomem o que ele produz seguem.
   - Áreas sensíveis que a SPEC não previu, dependências novas, operações destrutivas e mudanças de governança que o desenvolvedor não aprovou pelo nome sempre deixam o épico parado.

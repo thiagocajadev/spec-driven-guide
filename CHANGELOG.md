@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **AI-Driven solves what it finds, and calls you once.** A problem outside the scope of an epic parked it, and you had to answer each one. It now becomes a new epic of the run, under the approval you already gave, and the run ends when a review of the whole branch finds nothing, or at the third one. A push, a release, money, secrets, data loss, a new dependency, a change to a guardrail and a choice only you can make still wait for you, all in the final report.
 - **`approval-guard` waits for your message.** The agent writes down that you approved, so it could approve itself and edit in the same turn. The hook now opens the edits only after a message of yours that follows the plan. It knows that a message came, not what it says. `CHANGELOG.md` is no longer free to edit before that.
 - **Documentation is written in three levels.** The page keeps what you need to decide or to start. The detail goes inside `<details>`, and the full reference to a linked document. The writing skills also keep out of a document the versions and counts that go stale.
 - **The README is shorter.** What shows on opening the page went from 737 to 410 words, in both languages. The rest is one click away.
