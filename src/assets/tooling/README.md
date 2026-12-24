@@ -31,14 +31,14 @@ One file per recipe. Open only the one you need.
 
 ### Commits, releases and CI
 
-| Open                                                | When you want to                                     | It covers                                                                                                               |
-| :-------------------------------------------------- | :--------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
-| [commit-hooks](recipes/commit-hooks.md)             | check each commit for secrets, scope and its message | `husky/`, `scripts/check-secrets.mjs`, `scripts/check-scope.mjs`; Activate the commit hooks                             |
-| [dependencies](recipes/dependencies.md)             | refuse a dependency the registry does not know       | `scripts/check-dependencies.mjs`, and `scripts/dependency-manifests.mjs` with a `dependency-manifests-*.mjs` per format |
-| [kit-audit-ci](recipes/kit-audit-ci.md)             | check the committed kit on every pull request        | `github-actions/kit-audit.yml`; Audit the committed kit in CI                                                           |
-| [derived-versioning](recipes/derived-versioning.md) | let CI cut the releases                              | `github-actions/release-please.yml`; Activate derived versioning (GitHub Actions)                                       |
-| [bump](recipes/bump.md)                             | raise the version by hand                            | `scripts/bump.mjs`; Wire scripts as npm commands                                                                        |
-| [learned-union](recipes/learned-union.md)           | merge the lessons of a team without conflicts        | `learned.md`; Merge `learned.md` by union (teams)                                                                       |
+| Open                                                | When you want to                                     | It covers                                                                                                                                                         |
+| :-------------------------------------------------- | :--------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [commit-hooks](recipes/commit-hooks.md)             | check each commit for secrets, scope and its message | `husky/`, `scripts/check-secrets.mjs`, `scripts/check-scope.mjs`; Activate the commit hooks                                                                       |
+| [dependencies](recipes/dependencies.md)             | refuse a dependency the registry does not know       | `scripts/check-dependencies.mjs` with its `check-dependencies-*.mjs` parts, and `scripts/dependency-manifests.mjs` with a `dependency-manifests-*.mjs` per format |
+| [kit-audit-ci](recipes/kit-audit-ci.md)             | check the committed kit on every pull request        | `github-actions/kit-audit.yml`; Audit the committed kit in CI                                                                                                     |
+| [derived-versioning](recipes/derived-versioning.md) | let CI cut the releases                              | `github-actions/release-please.yml`; Activate derived versioning (GitHub Actions)                                                                                 |
+| [bump](recipes/bump.md)                             | raise the version by hand                            | `scripts/bump.mjs`; Wire scripts as npm commands                                                                                                                  |
+| [learned-union](recipes/learned-union.md)           | merge the lessons of a team without conflicts        | `learned.md`; Merge `learned.md` by union (teams)                                                                                                                 |
 
 ### Code and interface
 

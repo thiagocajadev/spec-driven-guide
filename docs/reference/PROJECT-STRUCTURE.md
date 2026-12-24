@@ -144,7 +144,7 @@ A catalog, with no hook, linter or CI file wired by default. `npx spec-driven-gu
 <details>
 <summary><strong>The scripts</strong></summary>
 
-- **Checks**: `check-secrets.mjs`, `check-citations.mjs`, `check-ui.mjs` with its `check-ui-*.mjs` parts, `check-scope.mjs` with `session-mode.mjs`, and `check-dependencies.mjs` with `dependency-registries.mjs` and `dependency-manifests.mjs`, whose readers are one `dependency-manifests-*.mjs` per format.
+- **Checks**: `check-secrets.mjs`, `check-citations.mjs`, `check-ui.mjs` with its `check-ui-*.mjs` parts, `check-scope.mjs` with `session-mode.mjs`, and `check-dependencies.mjs` with its `check-dependencies-*.mjs` parts, `dependency-registries.mjs` and `dependency-manifests.mjs`, whose readers are one `dependency-manifests-*.mjs` per format.
 - **Session**: `greet.mjs`, `recall-backlog.mjs`, and `check-update.mjs` with `auto-update-policy.mjs` and `context-guard-suggestion.mjs`.
 - **Others**: `bump.mjs`, `capture-ui.mjs`, `set-flavor.mjs`, and `text-file.mjs`, the one reader of project text files.
 
