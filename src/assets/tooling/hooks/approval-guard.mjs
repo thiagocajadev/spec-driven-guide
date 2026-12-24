@@ -15,8 +15,8 @@
  * With no such note, the record alone decides.
  *
  * It stops the slip, not the intent. It knows that a message came, not what it
- * says, and a shell command can still write a file: this hook reads the path of
- * a file tool, never a command.
+ * says, and it reads the path of a file tool, never a command: what a shell
+ * command writes is for `shell-watch.mjs`, which warns after it.
  *
  * A refusal exits 2 with the reason on stderr, which the harness hands back to
  * the agent. A project without the guide, a file outside the project and a
@@ -271,6 +271,8 @@ function formatRefusal({ filePath, isSelfApproved, isOwnNote = false }) {
 }
 
 export const ApprovalGuard = {
+  findProjectRoots,
+  isInside,
   findRefusal,
   formatRefusal,
   run,

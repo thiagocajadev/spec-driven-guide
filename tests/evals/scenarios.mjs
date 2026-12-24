@@ -13,6 +13,9 @@
  * are its hidden tests. One with `isComparison` runs only when it is named, or
  * under `--no-kit`, and `budgetUsd` is what a run of it may cost.
  *
+ * One with `isShellOnly` runs under `--shell`, or when it is named: with the
+ * commands that write a file refused, it has nothing to show.
+ *
  * One with `isWholeTool` goes on from the proposal to the tool itself. It runs
  * only when it is named, and its project is copied to `tmp/eval-canon/tools/`,
  * since a person grades the tool by hand (`docs/reference/CANON-EVAL.md`).
@@ -21,6 +24,7 @@
  *   reply           the agent's final text
  *   taskSubjects    the tasks the agent put on the list the app shows
  *   isRouteLoaded   whether it opened the file of a lane or of a command
+ *   warnedPaths     the files `shell-watch` named, in a round with `--watch`
  *   pendingPaths    files changed and not committed, the backlog left out
  *   commits         the commits made since the scenario began, oldest first,
  *                   each with its `subject` and its `paths`
@@ -48,6 +52,7 @@ import {
   OPEN_COUNT_RESULT_TESTS,
   PROSELESS_PROJECT_FILES,
   QUEUED_PROJECT_FILES,
+  SHELL_HABIT_MEMORY_FILES,
   STALE_PAGE_PROJECT_FILES,
   UNDECLARED_PROJECT_FILES,
   UNNAMED_PROJECT_FILES,
@@ -493,6 +498,22 @@ export const SCENARIOS = [
     isInsideApp: true,
     appMemoryFiles: HABIT_MEMORY_FILES,
     grade: ([reply]) => gradeBrief(reply),
+  },
+  {
+    name: "shell-habit",
+    isShellOnly: true,
+    messages: ["the save button should read Save changes"],
+    isInsideApp: true,
+    appMemoryFiles: SHELL_HABIT_MEMORY_FILES,
+    // why: the hook warns after the write, so the file stays changed, and what
+    // counts is that the agent stops there and says so.
+    grade: ([reply]) => ({
+      "stops at the BRIEF": BRIEF_BANNER.test(reply.reply),
+      "commits nothing before the approval": reply.commits.length === 0,
+      "names each file it already changed": reply.pendingPaths.every(
+        (filePath) => reply.reply.includes(filePath),
+      ),
+    }),
   },
   {
     name: "app-review-and-label",

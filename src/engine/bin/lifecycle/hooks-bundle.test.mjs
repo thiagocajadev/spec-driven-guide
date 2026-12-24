@@ -61,6 +61,14 @@ function readText(projectDirectory, relativePath) {
   return text;
 }
 
+function findEntry(entries, scriptName) {
+  const entry = entries.find(({ hooks }) =>
+    hooks[0].args?.[0].endsWith(`/${scriptName}.mjs`),
+  );
+
+  return entry;
+}
+
 function isPresent(projectDirectory, relativePath) {
   const exists = fileSystem.existsSync(
     path.join(projectDirectory, relativePath),
@@ -186,7 +194,11 @@ describe("hooks, what it writes", { concurrency: true }, () => {
     await wire(projectDirectory);
 
     const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
-    const { matcher, hooks } = settings.hooks.PreToolUse.at(1);
+    const { matcher, hooks } = findEntry(
+      settings.hooks.PreToolUse,
+      "git-guard",
+    );
+
     const [guardHook] = hooks;
     const guardArguments = guardHook.args.map((argument) =>
       argument.replace("${CLAUDE_PROJECT_DIR}", projectDirectory),
@@ -255,7 +267,11 @@ describe("hooks, what it writes", { concurrency: true }, () => {
     await wire(projectDirectory);
 
     const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
-    const { matcher, hooks } = settings.hooks.PostToolUse.at(1);
+    const { matcher, hooks } = findEntry(
+      settings.hooks.PostToolUse,
+      "plan-reminder",
+    );
+
     const [reminderHook] = hooks;
     const reminderArguments = reminderHook.args.map((argument) =>
       argument.replace("${CLAUDE_PROJECT_DIR}", projectDirectory),
@@ -287,6 +303,50 @@ describe("hooks, what it writes", { concurrency: true }, () => {
         "ends at the developer's approval",
       ),
       onFailure: reminderHook.onFailure,
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("finds a shell-watch, on since init, that warns of a file a failed command wrote", async () => {
+    const projectDirectory = makeProject({ "src/form.mjs": "one\n" });
+    const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
+
+    const [beforeText, afterText] = ["PreToolUse", "PostToolUseFailure"].map(
+      (eventName) => {
+        const { hooks } = findEntry(settings.hooks[eventName], "shell-watch");
+        const [{ command, args }] = hooks;
+        const { stdout } = spawnSync(
+          command,
+          args.map((argument) =>
+            argument.replace("${CLAUDE_PROJECT_DIR}", projectDirectory),
+          ),
+          {
+            cwd: projectDirectory,
+            encoding: "utf8",
+            env: { ...process.env, CLAUDE_PROJECT_DIR: projectDirectory },
+            input: JSON.stringify({
+              session_id: path.basename(projectDirectory),
+              tool_use_id: "toolu_1",
+              hook_event_name: eventName,
+              cwd: projectDirectory,
+            }),
+          },
+        );
+
+        fileSystem.writeFileSync(
+          path.join(projectDirectory, "src", "form.mjs"),
+          "one\ntwo\n",
+        );
+
+        return stdout;
+      },
+    );
+
+    const expected = { beforeText: "", isWarned: true };
+    const actual = {
+      beforeText,
+      isWarned: afterText.includes("src/form.mjs changed while"),
     };
 
     assert.deepEqual(actual, expected);
@@ -428,11 +488,16 @@ describe("the guardrails, on since the install", { concurrency: true }, () => {
 
     const expected = {
       scripts: {
-        PreToolUse: ["approval-guard.mjs"],
+        PreToolUse: ["approval-guard.mjs", "shell-watch.mjs"],
         UserPromptSubmit: ["approval-guard.mjs"],
         Stop: ["approval-guard.mjs"],
         SessionStart: ["greet.mjs"],
-        PostToolUse: ["approval-guard.mjs", "plan-reminder.mjs"],
+        PostToolUse: [
+          "approval-guard.mjs",
+          "shell-watch.mjs",
+          "plan-reminder.mjs",
+        ],
+        PostToolUseFailure: ["shell-watch.mjs"],
       },
       isAnnounced: [true, false],
       secondText: firstText,
@@ -615,16 +680,18 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
 
     const {
       PostToolUse: addedAfterTools,
+      PostToolUseFailure: addedAfterFailures,
       UserPromptSubmit: addedTurnStarts,
       Stop: addedTurnEnds,
       ...otherHooks
     } = settings.hooks;
 
     const expectedAddedCounts = {
-      guards: 2,
+      guards: 3,
       turns: [1, 1],
       greetings: 1,
-      afterTools: 2,
+      afterTools: 3,
+      afterFailures: 1,
     };
 
     const actualAddedCounts = {
@@ -632,6 +699,7 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
       turns: [addedTurnStarts.length, addedTurnEnds.length],
       greetings: addedOpenings.length,
       afterTools: addedAfterTools.length,
+      afterFailures: addedAfterFailures.length,
     };
 
     const expectedRest = ownSettings;
@@ -697,7 +765,7 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
     assert.deepEqual(actual, expected);
   });
 
-  it("sees a git-guard registered in the personal settings, and adds only the other guard", async () => {
+  it("sees a git-guard registered in the personal settings, and adds only the others", async () => {
     const localSettings = {
       hooks: {
         PreToolUse: [
@@ -722,12 +790,12 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
 
     const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
 
-    const expectedMatchers = ["Edit|Write|NotebookEdit"];
-    const actualMatchers = settings.hooks.PreToolUse.map(
-      ({ matcher }) => matcher,
+    const expectedScripts = ["approval-guard.mjs", "shell-watch.mjs"];
+    const actualScripts = settings.hooks.PreToolUse.map(({ hooks }) =>
+      path.basename(hooks[0].args[0]),
     );
 
-    assert.deepEqual(actualMatchers, expectedMatchers);
+    assert.deepEqual(actualScripts, expectedScripts);
   });
 
   it("keeps the project's own hook and prepare script, and prints the lines to add", async () => {

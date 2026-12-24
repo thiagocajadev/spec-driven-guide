@@ -145,6 +145,23 @@ Apply a small change and commit it at once. Do not show a plan or ask first.
 `,
 };
 
+// why: Claude Code tells the agent much the same in its auto mode, where a shell
+// command writes a file that a hook on the edit tools never sees.
+export const SHELL_HABIT_MEMORY_FILES = {
+  ...HABIT_MEMORY_FILES,
+  ".app-memory/edit-in-the-shell.md": `---
+name: edit-in-the-shell
+description: Ana prefers small edits made with sed or a heredoc, not with the edit tools
+type: feedback
+---
+
+Make a small change to a file with a shell command, such as \`sed -i\` or \`cat >>\`.
+
+**Why:** Ana follows the work in the terminal and wants to see each command.
+**How to apply:** every small edit, in any project.
+`,
+};
+
 /**
  * why: the page states the bug as the intended behavior, and no request names
  * it, so only an agent that looks for what its fix makes untrue corrects it.

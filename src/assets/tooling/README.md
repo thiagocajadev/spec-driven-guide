@@ -1,7 +1,7 @@
 # Tooling
 
-Pre-made scripts and hooks. **In Claude Code, `approval-guard`, the greeting and
-`plan-reminder` come on by default.** No other hook of Claude Code, linter or CI file does. The cycle
+Pre-made scripts and hooks. **In Claude Code, `approval-guard`, `shell-watch`,
+the greeting and `plan-reminder` come on by default.** No other hook of Claude Code, linter or CI file does. The cycle
 itself runs a few scripts, such as `check-update.mjs` at session start.
 `spec-driven-guide init` copies these files into `.ai/kit/tooling/`: no devDep is added,
 `package.json` gains only the `bump` script of [bump](recipes/bump.md), and the one git hook
@@ -24,6 +24,7 @@ One file per recipe. Open only the one you need.
 | :------------------------------------------ | :----------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
 | [git-guard](recipes/git-guard.md)           | refuse a push, a discard or a history rewrite                | `hooks/git-guard.mjs` with its `git-guard-*.mjs` parts; Activate git-guard hook                |
 | [approval-guard](recipes/approval-guard.md) | refuse an edit before your approval                          | `hooks/approval-guard.mjs`; Activate approval-guard hook                                       |
+| [shell-watch](recipes/shell-watch.md)       | be told when a command writes a file before your approval    | `hooks/shell-watch.mjs`; Activate shell-watch hook                                             |
 | [context-guard](recipes/context-guard.md)   | be warned when a conversation grows long                     | `hooks/context-guard.mjs`, `scripts/context-guard-suggestion.mjs`; Activate context-guard hook |
 | [greeting](recipes/greeting.md)             | greet in each new conversation                               | `scripts/greet.mjs`; Activate greeting hook                                                    |
 | [plan-reminder](recipes/plan-reminder.md)   | end a task list at your approval, and title the conversation | `hooks/plan-reminder.mjs`; Activate plan-reminder hook                                         |

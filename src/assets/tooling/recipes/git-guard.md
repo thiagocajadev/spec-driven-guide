@@ -202,6 +202,6 @@ The rules cover the Read tool and some shell commands, such as `cat .env`. They
 do not cover a script that opens the file itself, which takes the harness's
 sandbox.
 
-`init` and `update` add `approval-guard`, the greeting and `plan-reminder` to
-`.claude/settings.json`, and nothing of this page. Only the `hooks` command writes
+`init` and `update` add `approval-guard`, `shell-watch`, the greeting and
+`plan-reminder` to `.claude/settings.json`, and nothing of this page. Only the `hooks` command writes
 the `git-guard` entry, and only with `--yes`.

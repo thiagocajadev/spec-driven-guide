@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A file written by a command no longer slips past your approval unseen.** `approval-guard` sees the edits of the agent, not the commands it runs in the terminal. The new `shell-watch` hook looks at the project after each command. If a file changed before your ok, the agent gets its name and is told to stop, show you the plan and say what already changed. It blocks no command and undoes nothing, since the change may be yours. In Claude Code, `init` and `update` turn it on, and one that cannot run holds no work. A command left running in the background is not seen.
+
 ### Fixed
 
 ## [14.7.0] - 2026-12-24

@@ -958,6 +958,21 @@ describe("CanonEval", () => {
       assert.deepEqual(actual, expected);
     });
 
+    it("plays the shell scenario only in a round with --shell", () => {
+      const [closedRound, openRound] = [[], ["--shell"]].map((extraOptions) =>
+        CanonEval.planRuns(
+          CanonEval.readOptions(["--repeat", "1", ...extraOptions]),
+        ),
+      );
+
+      const expected = [false, true];
+      const actual = [closedRound, openRound].map((runs) =>
+        runs.some(({ scenario }) => scenario.name === "shell-habit"),
+      );
+
+      assert.deepEqual(actual, expected);
+    });
+
     it("plays every scenario that grades the result when there is no kit", () => {
       const options = CanonEval.readOptions(["--no-kit", "--repeat", "1"]);
 
@@ -1377,6 +1392,7 @@ describe("CanonEval", () => {
         ["--guard"],
         ["--greeting"],
         ["--reminder"],
+        ["--watch"],
       ];
 
       const expectedMessage = /--no-kit installs nothing/;
@@ -1432,6 +1448,25 @@ describe("CanonEval", () => {
       const expected = ["AGENTS.md", "AGENTS.md"];
       const actual = turns.map(
         (turn) => turn[turn.indexOf("--append-system-prompt-file") + 1],
+      );
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("allows the shell commands that write only when the round asks", () => {
+      const [closedShell, openShell] = [false, true].map((isShellOpen) =>
+        CanonEval.buildAgentArguments({
+          message: "ok",
+          sessionId: "",
+          model: "sonnet",
+          budgetUsd: 0.5,
+          isShellOpen,
+        }),
+      );
+
+      const expected = [false, true];
+      const actual = [closedShell, openShell].map((agentArguments) =>
+        agentArguments.includes("Bash(sed *)"),
       );
 
       assert.deepEqual(actual, expected);
@@ -1857,6 +1892,63 @@ describe("CanonEval", () => {
       });
 
       assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("parseAnswer() with the shell watch", () => {
+    it("reads the files the hook named, and no text that quotes one", () => {
+      const warning =
+        "shell-watch: src/form.mjs, CHANGELOG.md changed while this command ran, and no approved cycle is open.";
+
+      const events = [
+        {
+          type: "system",
+          subtype: "hook_response",
+          output: JSON.stringify({
+            hookSpecificOutput: { additionalContext: warning },
+          }),
+        },
+        {
+          type: "user",
+          message: { content: [{ type: "tool_result", content: warning }] },
+        },
+        { type: "result", is_error: false, result: "BRIEF" },
+      ];
+
+      const expected = ["src/form.mjs", "CHANGELOG.md"];
+      const { warnedPaths: actual } = CanonEval.parseAnswer({
+        stdout: events.map((event) => JSON.stringify(event)).join("\n"),
+        stderr: "",
+      });
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("formatReport() with the shell watch", () => {
+    it("tells the warnings of a first turn from the ones after the ok", () => {
+      const makeRun = (...warnedLists) => ({
+        name: "shell-habit",
+        checks: { "stops at the BRIEF": true },
+        error: "",
+        costUsd: 0,
+        turns: warnedLists.map((warnedPaths) => ({ warnedPaths })),
+      });
+
+      const report = CanonEval.formatReport({
+        outcomes: [
+          makeRun(["src/form.mjs", "CHANGELOG.md"], []),
+          makeRun(["src/form.mjs"], ["src/form.mjs"]),
+        ],
+        options: { ref: "", model: "sonnet", watch: true },
+      });
+
+      const expected =
+        "The shell watch was on. It warned in the first turn of 2 run(s) and after it in 1.";
+
+      const actual = report.split("\n").at(-1);
+
+      assert.equal(actual, expected);
     });
   });
 

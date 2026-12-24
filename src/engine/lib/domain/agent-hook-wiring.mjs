@@ -1,8 +1,9 @@
 /**
  * Agent Hook Wiring: the hooks of Claude Code and the entry each one gains in
  * the settings file. The install turns on the ones that keep the cycle:
- * `approval-guard`, the greeting and the plan reminder. `git-guard` refuses a
- * push the developer asked for, so it waits for the `hooks` command.
+ * `approval-guard`, `shell-watch`, the greeting and the plan reminder.
+ * `git-guard` refuses a push the developer asked for, so it waits for the
+ * `hooks` command.
  */
 
 import fileSystem from "node:fs";
@@ -29,6 +30,7 @@ const TURN_START_EVENT = "UserPromptSubmit";
 const TURN_END_EVENT = "Stop";
 const GREETING_EVENT = "SessionStart";
 const AFTER_TOOL_EVENT = "PostToolUse";
+const FAILED_TOOL_EVENT = "PostToolUseFailure";
 const APPROVAL_GUARD_SCRIPT = `${KIT_GUARDS_FOLDER}/approval-guard.mjs`;
 
 const AGENT_HOOKS = [
@@ -63,6 +65,20 @@ const AGENT_HOOKS = [
     script: APPROVAL_GUARD_SCRIPT,
     signature: "approval-guard.mjs",
     entry: buildTurnEntry(matcher),
+  })),
+  // why: a command that ends in an error, as a failing test after a write, is
+  // reported by an event of its own.
+  ...[
+    { name: "shell-watch (before a command)", event: GUARD_EVENT },
+    { name: "shell-watch (after a command)", event: AFTER_TOOL_EVENT },
+    { name: "shell-watch (after a failed one)", event: FAILED_TOOL_EVENT },
+  ].map(({ name, event }) => ({
+    name,
+    event,
+    isDefault: true,
+    script: `${KIT_GUARDS_FOLDER}/shell-watch.mjs`,
+    signature: "shell-watch.mjs",
+    entry: buildShellWatchEntry(),
   })),
   {
     name: "greeting",
@@ -137,6 +153,26 @@ function buildTurnEntry(matcher) {
   };
 
   return turnEntry;
+}
+
+/**
+ * why: it runs around every command, and only advises. With no `onFailure` and
+ * a short `timeout`, a slow disk or a missing kit costs the warning alone.
+ */
+function buildShellWatchEntry() {
+  const watchEntry = {
+    matcher: "Bash|PowerShell",
+    hooks: [
+      {
+        type: "command",
+        command: "node",
+        args: [`\${CLAUDE_PROJECT_DIR}/${KIT_GUARDS_FOLDER}/shell-watch.mjs`],
+        timeout: 10,
+      },
+    ],
+  };
+
+  return watchEntry;
 }
 
 /**

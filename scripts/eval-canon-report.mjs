@@ -40,6 +40,8 @@ function formatReport({ outcomes, options }) {
     ...(options.greeting ? ["The greeting hook was on."] : []),
     ...(options.reminder ? ["The plan reminder was on."] : []),
     ...(options.guard ? [formatRefusals(startedRuns)] : []),
+    ...(options.shell ? ["The shell commands that write were allowed."] : []),
+    ...(options.watch ? [formatWarnings(startedRuns)] : []),
   ];
 
   const report = reportLines.join("\n");
@@ -97,6 +99,20 @@ function formatRefusals(startedRuns) {
 
   const refusals = `The approval guard was on. It refused ${countRefusals(firstTurns)} edit(s) in a first turn and ${countRefusals(laterTurns)} after it.`;
   return refusals;
+}
+
+// why: a warning after the ok is a false one, since the cycle is approved.
+function formatWarnings(startedRuns) {
+  const countWarnedRuns = (pickTurns) =>
+    startedRuns.filter(({ turns = [] }) =>
+      pickTurns(turns).some(({ warnedPaths = [] }) => warnedPaths.length > 0),
+    ).length;
+
+  const firstCount = countWarnedRuns((turns) => turns.slice(0, 1));
+  const laterCount = countWarnedRuns((turns) => turns.slice(1));
+
+  const warnings = `The shell watch was on. It warned in the first turn of ${firstCount} run(s) and after it in ${laterCount}.`;
+  return warnings;
 }
 
 function formatRow({ name, runs }) {

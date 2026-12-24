@@ -26,6 +26,7 @@ async function readTurn({
   taskSubjects,
   isRouteLoaded,
   refusedEdits,
+  warnedPaths,
   resultTests = {},
 }) {
   const readGit = async (gitArguments) => {
@@ -55,6 +56,7 @@ async function readTurn({
     taskSubjects,
     isRouteLoaded,
     refusedEdits,
+    warnedPaths,
     pendingPaths: readPendingPaths(statusText),
     commits: readCommits(logText),
     isSuiteGreen: await isSuiteGreen(projectRoot),

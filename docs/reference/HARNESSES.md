@@ -84,9 +84,9 @@ OpenRouter works the same way, and documents it [for Claude Code](https://openro
 
 ## What depends on the harness
 
-The cycle itself needs only `AGENTS.md`. These pieces are tied to a harness. In Claude Code, `approval-guard`, `plan-reminder` and the greeting come on with the install:
+The cycle itself needs only `AGENTS.md`. These pieces are tied to a harness. In Claude Code, `approval-guard`, `shell-watch`, `plan-reminder` and the greeting come on with the install:
 
-- **`git-guard`, `approval-guard`, `context-guard`, `plan-reminder` and `writing-lint`** read Claude Code's hook input. The greeting hook also runs in Claude Code alone; elsewhere the agent runs `greet.mjs` itself, and can skip it. The `pre-commit` and `commit-msg` hooks work in every harness, since git runs them.
+- **`git-guard`, `approval-guard`, `shell-watch`, `context-guard`, `plan-reminder` and `writing-lint`** read Claude Code's hook input. The greeting hook also runs in Claude Code alone; elsewhere the agent runs `greet.mjs` itself, and can skip it. The `pre-commit` and `commit-msg` hooks work in every harness, since git runs them.
 - **`npx spec-driven-guide permissions`** reads the settings files of Claude Code. On any other harness it finds no rule.
 - **The fresh-context reviewer** ships an adapter for some of the harnesses that define subagents in a file: [the reviewer recipe](../../src/assets/tooling/recipes/reviewer-agent.md#activate-reviewer-agent) lists them. On any other, run the review in a new session.
 

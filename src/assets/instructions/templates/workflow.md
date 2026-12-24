@@ -125,7 +125,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 | **Prefix named**             | A cycle guessed in silence. No prefix, the banner and one line say how it was read    | advisory                                                            |
 | **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                         | advisory                                                            |
 | **Assumptions stated**       | An unstated reading shipped as the request. Two readings that diverge materially: ask | advisory                                                            |
-| **SPEC and PLAN gates**      | Code written before the contract is agreed                                            | `approval-guard` hook, on in Claude Code                            |
+| **SPEC and PLAN gates**      | Code written before the contract is agreed                                            | `approval-guard` and `shell-watch` hooks, on in Claude Code         |
 | **Form check**               | Code that drifts from the standards reaching review                                   | `audit` Code Style (`.mjs`) and the ESLint rules                    |
 | **Scope lock**               | The refactor nobody asked for, riding along with the fix                              | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle |
 | **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                 | advisory                                                            |

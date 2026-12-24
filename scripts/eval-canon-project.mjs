@@ -25,6 +25,7 @@ const HOOK_SETTINGS_FILE = ".git/hook-settings.json";
 const GUARD_HOOK = ".ai/kit/tooling/hooks/approval-guard.mjs";
 const TURN_FLAG = "--turn";
 const REMINDER_HOOK = ".ai/kit/tooling/hooks/plan-reminder.mjs";
+const WATCH_HOOK = ".ai/kit/tooling/hooks/shell-watch.mjs";
 const GREETING_HOOK = ".ai/kit/tooling/scripts/greet.mjs";
 const GREETING_FLAG = "--session-start";
 
@@ -145,23 +146,33 @@ function buildMemoryText(projectRoot, appMemoryFiles) {
  * install writes. A kit older than one of them would run nothing, and the round
  * would measure nothing.
  */
-function writeHookSettings(projectRoot, { guard, greeting, reminder }) {
-  if (!guard && !greeting && !reminder) {
+function writeHookSettings(projectRoot, { guard, greeting, reminder, watch }) {
+  const turnEntries = guard ? [buildTurnEntry(projectRoot)] : [];
+  const watchEntries = watch ? [buildWatchEntry(projectRoot)] : [];
+
+  const entriesByEvent = {
+    PreToolUse: [
+      ...(guard ? [buildGuardEntry(projectRoot)] : []),
+      ...watchEntries,
+    ],
+    UserPromptSubmit: turnEntries,
+    Stop: turnEntries,
+    SessionStart: greeting ? [buildGreetingEntry(projectRoot)] : [],
+    PostToolUse: [
+      ...watchEntries,
+      ...(reminder ? [buildReminderEntry(projectRoot)] : []),
+    ],
+    PostToolUseFailure: watchEntries,
+  };
+
+  const hooks = Object.fromEntries(
+    Object.entries(entriesByEvent).filter(([, entries]) => entries.length > 0),
+  );
+
+  if (Object.keys(hooks).length === 0) {
     const noSettings = "";
     return noSettings;
   }
-
-  const hooks = {
-    ...(guard
-      ? {
-          PreToolUse: [buildGuardEntry(projectRoot)],
-          UserPromptSubmit: [buildTurnEntry(projectRoot)],
-          Stop: [buildTurnEntry(projectRoot)],
-        }
-      : {}),
-    ...(greeting ? { SessionStart: [buildGreetingEntry(projectRoot)] } : {}),
-    ...(reminder ? { PostToolUse: [buildReminderEntry(projectRoot)] } : {}),
-  };
 
   GitFixture.writeFixtureFiles(projectRoot, {
     [HOOK_SETTINGS_FILE]: JSON.stringify({ hooks }, null, 2),
@@ -202,6 +213,24 @@ function buildTurnEntry(projectRoot) {
 
   const turnEntry = { hooks: [turnHook] };
   return turnEntry;
+}
+
+function buildWatchEntry(projectRoot) {
+  assertHookShipped(projectRoot, {
+    option: "--watch",
+    script: WATCH_HOOK,
+    content: "",
+  });
+
+  const watchHook = {
+    type: "command",
+    command: "node",
+    args: [`\${CLAUDE_PROJECT_DIR}/${WATCH_HOOK}`],
+    timeout: 10,
+  };
+
+  const watchEntry = { matcher: "Bash|PowerShell", hooks: [watchHook] };
+  return watchEntry;
 }
 
 function buildGreetingEntry(projectRoot) {

@@ -17,6 +17,11 @@ const HOOK_PURPOSES = {
   "approval-guard (turn end)": "notes a plan the agent showed you",
   "approval-guard (answer by button)":
     "counts an ok you gave with a button as your message",
+  "shell-watch (before a command)":
+    "notes which files are already changed, while no approved cycle is open",
+  "shell-watch (after a command)":
+    "warns the agent when a command changed a file before your ok",
+  "shell-watch (after a failed one)": "does the same when the command failed",
   greeting:
     "hands the agent Cadija's opening line in a new conversation, where the project has her on",
   "plan-reminder":

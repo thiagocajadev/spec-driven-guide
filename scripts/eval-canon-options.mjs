@@ -19,6 +19,8 @@ function readOptions(commandArguments) {
       guard: { type: "boolean", default: false },
       greeting: { type: "boolean", default: false },
       reminder: { type: "boolean", default: false },
+      watch: { type: "boolean", default: false },
+      shell: { type: "boolean", default: false },
       "no-kit": { type: "boolean", default: false },
     },
   });
@@ -32,6 +34,8 @@ function readOptions(commandArguments) {
     guard: values.guard,
     greeting: values.greeting,
     reminder: values.reminder,
+    watch: values.watch,
+    shell: values.shell,
     noKit: values["no-kit"],
   };
 
@@ -64,10 +68,12 @@ function assertOptions({ only, repeat, maxCostUsd, ...kitOptions }) {
  * why: a check that reads a banner or a changelog entry fails every agent that
  * never read the kit, so only a scenario that grades the result can compare.
  */
-function assertNoKitOptions({ only, ref, guard, greeting, reminder }) {
-  if (ref !== "" || guard || greeting || reminder) {
+function assertNoKitOptions({ only, ref, ...hookOptions }) {
+  const { guard, greeting, reminder, watch } = hookOptions;
+
+  if (ref !== "" || guard || greeting || reminder || watch) {
     throw new Error(
-      "--no-kit installs nothing, so --ref, --guard, --greeting and --reminder do not go with it.",
+      "--no-kit installs nothing, so --ref, --guard, --greeting, --reminder and --watch do not go with it.",
     );
   }
 

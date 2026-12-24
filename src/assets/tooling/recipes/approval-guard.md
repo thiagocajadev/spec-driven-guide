@@ -22,9 +22,10 @@ open, and tells the agent to show the BRIEF or the SPEC and stop for the ok.
 - **What stays free**: `.ai/backlog/`, where the agent records the task, and any
   file outside the project. A project without `.ai/backlog/` is left alone.
 - **What it does not stop**: it knows that a message came, not what it says, and
-  the report of a background task counts as a message. A shell command, or a tool
-  of an MCP server, can also write a file, since the hook reads the path of a file
-  tool and never a command. It catches the slip, not the intent.
+  the report of a background task counts as a message. It reads the path of a file
+  tool and never a command, so [shell-watch](shell-watch.md) warns of what a shell
+  command wrote. A tool of an MCP server can still write a file unseen. It catches
+  the slip, not the intent.
 
 It is the enforced half of the approval gates in `workflow.md` and
 `fast-lane.md`. A refusal exits 2 with the reason on stderr, and a payload it

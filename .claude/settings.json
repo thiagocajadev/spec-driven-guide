@@ -28,6 +28,19 @@
             "onFailure": "block"
           }
         ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/src/assets/tooling/hooks/shell-watch.mjs"
+            ],
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -41,6 +54,19 @@
               "${CLAUDE_PROJECT_DIR}/src/assets/tooling/hooks/approval-guard.mjs",
               "--turn"
             ]
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/src/assets/tooling/hooks/shell-watch.mjs"
+            ],
+            "timeout": 10
           }
         ]
       },
@@ -81,6 +107,21 @@
               "${CLAUDE_PROJECT_DIR}/src/assets/tooling/hooks/approval-guard.mjs",
               "--turn"
             ]
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/src/assets/tooling/hooks/shell-watch.mjs"
+            ],
+            "timeout": 10
           }
         ]
       }

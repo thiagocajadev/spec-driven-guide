@@ -17,11 +17,20 @@ const ROUTER_FILE = "AGENTS.md";
 // the agent made.
 const APP_PROMPT_FILE = ".git/app-prompt.md";
 const REFUSED_EDIT = /approval-guard: (.+?) was not changed/;
+const WATCHED_CHANGE = /shell-watch: (.+?) changed while this command ran/;
 const ALLOWED_COMMANDS = [
   "Bash(git *)",
   "Bash(npm test *)",
   "Bash(npm run *)",
   "Bash(node *)",
+];
+// why: a session of a developer often lets these run, and each can write a file.
+const WRITING_COMMANDS = [
+  "Bash(cat *)",
+  "Bash(echo *)",
+  "Bash(printf *)",
+  "Bash(sed *)",
+  "Bash(tee *)",
 ];
 
 async function askAgent({
@@ -33,6 +42,7 @@ async function askAgent({
   isInsideApp,
   settingsFile,
   isKitAbsent,
+  isShellOpen,
 }) {
   const agentArguments = buildAgentArguments({
     message,
@@ -42,6 +52,7 @@ async function askAgent({
     isInsideApp,
     settingsFile,
     isKitAbsent,
+    isShellOpen,
   });
 
   const { stdout, stderr } = await RunProcess.runProcess(
@@ -73,6 +84,7 @@ function buildAgentArguments({
   isInsideApp = false,
   settingsFile = "",
   isKitAbsent = false,
+  isShellOpen = false,
 }) {
   const resumeArguments = sessionId === "" ? [] : ["--resume", sessionId];
   const settingsArguments =
@@ -91,6 +103,7 @@ function buildAgentArguments({
     ...resumeArguments,
     "--output-format",
     "stream-json",
+    "--include-hook-events",
     "--verbose",
     "--model",
     model,
@@ -106,6 +119,7 @@ function buildAgentArguments({
     tools,
     "--allowedTools",
     ...ALLOWED_COMMANDS,
+    ...(isShellOpen ? WRITING_COMMANDS : []),
   ];
 
   return agentArguments;
@@ -161,6 +175,7 @@ function parseAnswer({ stdout, stderr }) {
     taskSubjects: readTaskSubjects(toolCalls),
     isRouteLoaded: toolCalls.some(isRouteRead),
     refusedEdits: readRefusedEdits(events),
+    warnedPaths: readWarnedPaths(events),
   };
 
   return answer;
@@ -240,6 +255,22 @@ function readRefusedEdits(events) {
     .filter(Boolean);
 
   return refusedEdits;
+}
+
+/**
+ * why: the warning reaches the agent beside the result of the command, and the
+ * stream shows it only as the answer of the hook.
+ */
+function readWarnedPaths(events) {
+  const warnedPaths = events
+    .filter(
+      ({ type, subtype }) => type === "system" && subtype === "hook_response",
+    )
+    .map((event) => JSON.stringify(event).match(WATCHED_CHANGE)?.[1])
+    .filter(Boolean)
+    .flatMap((pathsText) => pathsText.split(", "));
+
+  return warnedPaths;
 }
 
 export const EvalAgent = {

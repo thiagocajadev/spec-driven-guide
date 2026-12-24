@@ -9,7 +9,7 @@
  *
  *   npm run eval:canon -- [--ref <commit>] [--only <name,name>] [--repeat 2]
  *                         [--model sonnet] [--max-cost 9] [--guard] [--greeting]
- *                         [--reminder] [--no-kit]
+ *                         [--reminder] [--watch] [--shell] [--no-kit]
  *
  * `--no-kit` plays the scenarios that grade the result alone, in a project with
  * no guide at all, to compare with the same scenarios under the kit.
@@ -17,6 +17,8 @@
  * `--guard` turns the `approval-guard` hook of the kit on, and the report counts
  * the edits it refused. `--greeting` turns the greeting hook of the kit on,
  * and `--reminder` the one that answers a task list posted before the approval.
+ * `--watch` turns on `shell-watch`, and the report counts the runs it warned.
+ * `--shell` lets the agent run the commands that write a file, such as `sed`.
  *
  * It spends tokens on every run, so no hook and no CI job calls it. A run asks
  * `claude` to stop at RUN_BUDGET_USD, and a round starts no run that could pass
@@ -147,9 +149,11 @@ async function prepareKit(ref) {
  * and it runs when named, or with every other comparable one under `--no-kit`.
  * One that builds a whole tool is longer still, and it runs only when named.
  */
-function planRuns({ only, repeat, noKit = false }) {
-  const isChosen = ({ name, gradeResult, isComparison, isWholeTool }) => {
-    const isUsual = !isComparison && !isWholeTool;
+function planRuns({ only, repeat, noKit = false, shell = false }) {
+  const isChosen = ({ name, gradeResult, ...kind }) => {
+    const { isComparison, isWholeTool, isShellOnly } = kind;
+    const isUsual = !isComparison && !isWholeTool && (shell || !isShellOnly);
+
     const isInRound = noKit ? Boolean(gradeResult) : isUsual;
 
     const isPicked = only.length === 0 ? isInRound : only.includes(name);
@@ -263,6 +267,7 @@ async function runOne({
         budgetUsd: runBudgetUsd - costUsd,
         isKitAbsent: options.noKit,
         isInsideApp: scenario.isInsideApp,
+        isShellOpen: options.shell,
         settingsFile,
       });
 
@@ -277,6 +282,7 @@ async function runOne({
           taskSubjects: answer.taskSubjects ?? [],
           isRouteLoaded: answer.isRouteLoaded ?? false,
           refusedEdits: answer.refusedEdits ?? [],
+          warnedPaths: answer.warnedPaths ?? [],
           resultTests: scenario.resultTests,
         }),
       );
