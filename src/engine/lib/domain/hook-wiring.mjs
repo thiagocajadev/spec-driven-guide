@@ -2,7 +2,8 @@
  * Hook Wiring: plans and applies the hooks of Claude Code (two guards, the
  * greeting and the plan reminder) and the git commit hooks. The install turns on
  * the ones that keep the cycle, and the `hooks` command the rest.
- * It also takes the Claude Code hooks back out, for the `clear` command.
+ * It also takes the Claude Code hooks back out, for the `clear` command, and
+ * finds the git hooks that would fail without the kit.
  *
  * The plan reads and never writes, and names everything the apply will touch.
  * What the project already has is left as it is: a hook file, a `prepare`
@@ -24,7 +25,7 @@ const {
   planCommitHooks,
   writeCommitHooks,
 } = CommitHookWiring;
-const { planUnwiring, applyUnwiring } = HookUnwiring;
+const { planUnwiring, applyUnwiring, findKitBoundHooks } = HookUnwiring;
 
 function planWiring(projectDirectory) {
   const refusal = findRefusal(projectDirectory);
@@ -85,4 +86,5 @@ export const HookWiring = {
   turnOnDefaultHooks,
   planUnwiring,
   applyUnwiring,
+  findKitBoundHooks,
 };

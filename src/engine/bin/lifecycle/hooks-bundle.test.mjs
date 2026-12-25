@@ -800,7 +800,10 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
 
   it("keeps the project's own hook and prepare script, and prints the lines to add", async () => {
     const ownHook = "#!/usr/bin/env sh\nlint-staged\n";
-    const projectDirectory = makeProject({ ".husky/pre-commit": ownHook });
+    const projectDirectory = makeProject({
+      ".husky/pre-commit": ownHook,
+      ".husky/commit-msg": ownHook,
+    });
 
     const outcome = await wire(projectDirectory);
 
@@ -815,7 +818,8 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
     const expectedMissing = [];
     const actualMissing = [
       ...listMissing(hookOutput, [
-        "sh .ai/kit/tooling/husky/pre-commit || exit 1",
+        "          [ ! -f .ai/kit/tooling/husky/pre-commit ] || sh .ai/kit/tooling/husky/pre-commit || exit 1",
+        '          [ ! -f .ai/kit/tooling/husky/commit-msg ] || sh .ai/kit/tooling/husky/commit-msg "$1" || exit 1',
       ]),
       ...listMissing(prepareOutput, ['has its own "prepare" script']),
     ];

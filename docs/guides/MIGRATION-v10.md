@@ -90,4 +90,6 @@ npx spec-driven-guide@latest clear --yes
 npx spec-driven-guide@9.0.0 init --quick
 ```
 
+If a git hook of yours calls `.ai/kit/` with no check that it exists, `clear` names it and removes nothing until you fix the line.
+
 v9 writes the tree back under `.ai/`. Your backlog is untouched either way.

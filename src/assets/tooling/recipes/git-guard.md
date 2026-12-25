@@ -155,7 +155,7 @@ closing fast-forward.
    the line to `.husky/pre-commit`:
 
 ```
-node .ai/kit/tooling/scripts/check-scope.mjs || exit 1
+[ ! -d .ai/kit ] || node .ai/kit/tooling/scripts/check-scope.mjs || exit 1
 ```
 
 Outside a run it warns on a guided cycle's path outside its map, or says it

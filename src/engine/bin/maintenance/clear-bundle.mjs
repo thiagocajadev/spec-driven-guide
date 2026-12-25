@@ -15,7 +15,7 @@ import { InstructionAssembler } from "../../lib/domain/instruction-assembler.mjs
 const { success, fail } = ResultUtils;
 const { bootstrapIfDirect, getDirectories, isSamePath } = FsUtils;
 const { findManagedRootFiles } = InstructionAssembler;
-const { planUnwiring, applyUnwiring } = HookWiring;
+const { planUnwiring, applyUnwiring, findKitBoundHooks } = HookWiring;
 
 const GUIDE_DIRECTORY = ".ai";
 const BACKLOG_DIRECTORY = "backlog";
@@ -41,6 +41,7 @@ function orchestrateCleanup(
 
   if (plan.removals.length === 0 && plan.unwirings.length === 0) {
     console.log("\n  ✅ Nothing to clear.");
+    warnBoundHooks(plan.boundHooks);
     printKeptBacklogs(plan.keptBacklogs);
 
     const nothingToClear = success(plan);
@@ -52,6 +53,11 @@ function orchestrateCleanup(
 
     const plannedOnly = success(plan);
     return plannedOnly;
+  }
+
+  if (plan.boundHooks.length > 0) {
+    const refusal = refuseBoundHooks(plan.boundHooks);
+    return refusal;
   }
 
   unwireAll(targetDirectory, plan.unwirings);
@@ -111,6 +117,7 @@ function planCleanup(targetDirectory, isBacklogIncluded) {
   const plan = {
     removals: [...removals, ...findManagedRootFiles(targetDirectory)],
     unwirings: planUnwiring(targetDirectory, ["", ...packageRoots]),
+    boundHooks: findKitBoundHooks(targetDirectory),
     keptBacklogs,
   };
 
@@ -157,7 +164,9 @@ function buildApplyCommand(targetDirectory, isBacklogIncluded) {
   return commandText;
 }
 
-function printPlan({ removals, unwirings, keptBacklogs }, applyCommand) {
+function printPlan(plan, applyCommand) {
+  const { removals, unwirings, boundHooks, keptBacklogs } = plan;
+
   console.log("\n  This would be removed, and nothing was yet:\n");
 
   for (const relativePath of removals) {
@@ -176,6 +185,8 @@ function printPlan({ removals, unwirings, keptBacklogs }, applyCommand) {
     }
   }
 
+  warnBoundHooks(boundHooks);
+
   printKeptBacklogs(keptBacklogs);
 
   if (applyCommand.includes("--with-backlog")) {
@@ -185,6 +196,37 @@ function printPlan({ removals, unwirings, keptBacklogs }, applyCommand) {
   }
 
   console.log(`\n  Apply it with: ${applyCommand}\n`);
+}
+
+function warnBoundHooks(boundHooks) {
+  if (boundHooks.length > 0) {
+    console.log(`\n${describeBoundHooks(boundHooks)}`);
+  }
+}
+
+function describeBoundHooks(boundHooks) {
+  const hookLines = boundHooks.flatMap(({ file, lines }) => [
+    `  ⚠️  ${file} calls the kit with no check that it exists, so every commit or push would fail without it:`,
+    ...lines.map((line) => `      ${line}`),
+  ]);
+
+  const description = [
+    ...hookLines,
+    "      Put `[ ! -d .ai/kit ] || ` before each line, or take it out. The kit stays until then.",
+  ].join("\n");
+
+  return description;
+}
+
+// why: the hook file is the project's, so it is named and never edited, and
+// the kit stays until the developer fixes it.
+function refuseBoundHooks(boundHooks) {
+  console.error(`\n${describeBoundHooks(boundHooks)}`);
+  console.error("\n  Nothing was removed.\n");
+  process.exitCode = 1;
+
+  const refusal = fail("A git hook would outlive the kit.", "CLEAR_BLOCKED");
+  return refusal;
 }
 
 function printKeptBacklogs(keptBacklogs) {

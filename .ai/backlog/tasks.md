@@ -9,10 +9,8 @@
 
 ### Next, from the audit of 2026-12-25
 
-> Thiago, 2026-12-25: the improvements come right after the fixes. The first two items are errors, so they open the queue.
+> Thiago, 2026-12-25: the improvements come right after the fixes.
 
-- **The audit warns about the project's own `AGENTS.md` inside a run's worktree** (`src/engine/bin/audit/parent-router.mjs:12`): a worktree under `.claude/worktrees/` has the project above it, so the check says to remove the router of the project itself. Ignore the main checkout of a linked worktree.
-- **After `clear`, a hook line pasted by hand blocks every commit** (`src/engine/lib/domain/commit-hook-wiring.mjs:213`): where the project has its own `pre-commit`, `hooks --yes` prints `sh .ai/kit/tooling/husky/pre-commit || exit 1` to paste, with no check that the kit exists, and `clear` does not name the line. Reproduced in a scratch repository: after `clear --yes`, the commit exits 1. A hook file the guide writes has the check and passes. Print the line with the check, and have `clear` name the hooks that still call the kit. `docs/guides/MIGRATION-v10.md:86` says `clear` takes out the hooks, so it follows the fix.
 - **The structure page misses two files** (`docs/reference/PROJECT-STRUCTURE.md:17-61` and `:137`): the tree has no `.claude/settings.json`, and the hooks row has no `approval-turn.mjs`.
 - **The help leaves options out** (`src/engine/lib/core/ui-utils.mjs:290`): `shell-watch`, the folder argument and `autoUpdate: false`. `audit <folder>` audits the current folder without saying so.
 - **`--mode` and `--track` are accepted and do nothing useful** (`src/engine/lib/infra/cli-parser.mjs:1`).

@@ -1,5 +1,10 @@
+import { execFileSync } from "node:child_process";
 import fileSystem from "node:fs";
 import path from "node:path";
+
+import { FsUtils } from "../../lib/core/fs-utils.mjs";
+
+const { isSamePath } = FsUtils;
 
 const ROUTER_FILE = "AGENTS.md";
 
@@ -7,9 +12,12 @@ const ROUTER_FILE = "AGENTS.md";
  * why: many agents also load an `AGENTS.md` from the folders above the one
  * they work in, so a router left in a parent folder mixes its rules with the
  * project's own. spec-driven-guide installs once per project, at the root of
- * each repository, which makes any router above the project a leftover.
+ * each repository, which makes any router above the project a leftover. The one
+ * exception is the main checkout above a linked worktree: that router is the
+ * project's own.
  */
 function findParentRouters(projectDirectory) {
+  const mainCheckout = findMainCheckout(projectDirectory);
   const parentRouters = [];
   let currentDirectory = path.resolve(projectDirectory);
 
@@ -26,7 +34,10 @@ function findParentRouters(projectDirectory) {
 
     const routerPath = path.join(parentDirectory, ROUTER_FILE);
 
-    if (fileSystem.existsSync(routerPath)) {
+    const isOwnRouter =
+      mainCheckout !== null && isSamePath(parentDirectory, mainCheckout);
+
+    if (!isOwnRouter && fileSystem.existsSync(routerPath)) {
       parentRouters.push(routerPath);
     }
 
@@ -34,6 +45,37 @@ function findParentRouters(projectDirectory) {
   }
 
   return parentRouters;
+}
+
+/**
+ * The checkout a linked worktree was made from, or null in the main one, where
+ * a router at the top of the repository is above a package and still counts.
+ */
+function findMainCheckout(projectDirectory) {
+  try {
+    const [worktreeRoot, commonDirectory] = execFileSync(
+      "git",
+      ["rev-parse", "--show-toplevel", "--git-common-dir"],
+      {
+        cwd: projectDirectory,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      },
+    )
+      .trim()
+      .split(/\r?\n/)
+      .map((answer) => path.resolve(projectDirectory, answer));
+
+    const checkoutRoot = path.dirname(commonDirectory);
+    const isLinkedWorktree =
+      path.basename(commonDirectory) === ".git" &&
+      !isSamePath(checkoutRoot, worktreeRoot);
+
+    const mainCheckout = isLinkedWorktree ? checkoutRoot : null;
+    return mainCheckout;
+  } catch {
+    return null;
+  }
 }
 
 /**

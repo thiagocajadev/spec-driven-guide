@@ -6,6 +6,10 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 
 const CLI_PATH = path.join(import.meta.dirname, "../index.mjs");
+const SHIPPED_COMMIT_MSG_PATH = path.join(
+  import.meta.dirname,
+  "../../../assets/tooling/husky/commit-msg",
+);
 const SESSION_FILE = ".ai/backlog/session.md";
 const KIT_FILE = ".ai/kit/skills/code-style.md";
 const ROUTER_FILE = "AGENTS.md";
@@ -14,6 +18,19 @@ const SETTINGS_FILE = ".claude/settings.json";
 const LOCAL_SETTINGS_FILE = ".claude/settings.local.json";
 const KIT_HOOK_SETTINGS =
   '{"hooks":{"PreToolUse":[{"hooks":[{"command":"node .ai/kit/a.mjs"}]}]}}';
+
+const FAILING_LINES = [
+  "[ -f .ai/kit/a.mjs ] && node .ai/kit/a.mjs",
+  "[ -f .ai/kit/a.mjs ] || exit 1",
+  'sh "$(dirname -- "$0")/../.ai/kit/tooling/husky/pre-commit"',
+  "sh ./.ai/kit/tooling/husky/pre-commit || exit 1",
+];
+const SAFE_LINES = [
+  "[ ! -d .ai/kit ] || sh ./.ai/kit/tooling/husky/pre-commit || exit 1",
+  "test ! -f .ai/kit/a.mjs || node .ai/kit/a.mjs || exit 1",
+  'if [ -d "$(git rev-parse --show-toplevel)/.ai/kit" ]; then node .ai/kit/a.mjs; fi',
+  "node .ai/kit/a.mjs || true",
+];
 
 let projectRoot;
 
@@ -39,6 +56,15 @@ function callCli(cliArguments) {
   });
 
   return outcome;
+}
+
+function startRepository() {
+  spawnSync("git", ["init", "--quiet"], { cwd: projectRoot });
+}
+
+function namesHook(output, line) {
+  const isNamed = output.includes(".husky/pre-commit") && output.includes(line);
+  return isNamed;
 }
 
 function readPresence(relativePaths) {
@@ -355,6 +381,145 @@ describe("clear", () => {
       isNamed: outcome.stderr.includes(SETTINGS_FILE),
       settings: readFile(SETTINGS_FILE),
       presence: readPresence([KIT_FILE, ROUTER_FILE]),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("removes nothing while a git hook would fail without the kit, and names it", () => {
+    const bareLine = "sh .ai/kit/tooling/husky/pre-commit || exit 1";
+    startRepository();
+    writeFile(".husky/pre-commit", `#!/usr/bin/env sh\n${bareLine}\n`);
+
+    const plan = callCli(["clear"]);
+    const outcome = callCli(["clear", "--yes"]);
+
+    const expected = {
+      planStatus: 0,
+      isPlanned: true,
+      status: 1,
+      isNamed: true,
+      presence: { [KIT_FILE]: true, [ROUTER_FILE]: true },
+    };
+
+    const actual = {
+      planStatus: plan.status,
+      isPlanned: namesHook(plan.stdout, bareLine),
+      status: outcome.status,
+      isNamed: namesHook(outcome.stderr, bareLine),
+      presence: readPresence([KIT_FILE, ROUTER_FILE]),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("clears beside a git hook that checks for the kit, or that never calls it", () => {
+    startRepository();
+    writeFile(
+      ".husky/pre-commit",
+      [
+        "#!/usr/bin/env sh",
+        "# sh .ai/kit/tooling/husky/pre-commit || exit 1",
+        "npm test",
+        "[ ! -f .ai/kit/tooling/husky/pre-commit ] || sh .ai/kit/tooling/husky/pre-commit || exit 1",
+        "if [ -d .ai/kit ]; then",
+        "  node .ai/kit/tooling/scripts/check-scope.mjs || exit 1",
+        "fi",
+        "",
+      ].join("\n"),
+    );
+
+    writeFile(
+      ".husky/commit-msg",
+      fileSystem.readFileSync(SHIPPED_COMMIT_MSG_PATH, "utf8"),
+    );
+
+    const outcome = callCli(["clear", "--yes"]);
+
+    const expected = { status: 0, presence: { [KIT_FILE]: false } };
+    const actual = {
+      status: outcome.status,
+      presence: readPresence([KIT_FILE]),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("tells a hook that fails without the kit from one that does not", () => {
+    startRepository();
+    writeFile(
+      ".githooks/pre-commit",
+      [
+        ...FAILING_LINES,
+        "if [ -f .ai/kit/a.mjs ]; then",
+        "  node .ai/kit/a.mjs || exit 1",
+        "else",
+        "  npm test",
+        "fi",
+        ...SAFE_LINES,
+        "[ -f .ai/kit/a.mjs ] || exit 0",
+        "node .ai/kit/a.mjs",
+        "",
+      ].join("\n"),
+    );
+
+    const outcome = callCli(["clear"]);
+    const listNamed = (lines) =>
+      lines.filter((line) => outcome.stdout.includes(`      ${line}\n`));
+
+    const expected = { failing: FAILING_LINES, safe: [] };
+    const actual = {
+      failing: listNamed(FAILING_LINES),
+      safe: listNamed([
+        ...SAFE_LINES,
+        "node .ai/kit/a.mjs || exit 1",
+        "node .ai/kit/a.mjs",
+      ]),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("takes the line it advises, and warns when the kit is already gone", () => {
+    const bareLine = 'sh "$ROOT/.ai/kit/tooling/husky/pre-commit" || exit 1';
+    startRepository();
+    writeFile(".githooks/pre-commit", `${bareLine}\n`);
+    fileSystem.rmSync(path.join(projectRoot, ".ai"), { recursive: true });
+    const withoutKit = callCli(["clear"]);
+
+    writeFile(".githooks/pre-commit", `[ ! -d .ai/kit ] || ${bareLine}\n`);
+    const outcome = callCli(["clear", "--yes"]);
+
+    const expected = { isWarned: true, status: 0 };
+    const actual = {
+      isWarned: withoutKit.stdout.includes(bareLine),
+      status: outcome.status,
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("reads the hooks folder git is pointed at, and the default one", () => {
+    const bareLine = "node .ai/kit/tooling/scripts/check-scope.mjs || exit 1";
+    startRepository();
+    writeFile(".git/hooks/pre-push", `${bareLine}\n`);
+
+    const defaultOutcome = callCli(["clear", "--yes"]);
+
+    spawnSync("git", ["config", "core.hooksPath", "tools/hooks"], {
+      cwd: projectRoot,
+    });
+
+    writeFile("tools/hooks/commit-msg", `${bareLine}\n`);
+
+    const configuredOutcome = callCli(["clear", "--yes"]);
+
+    const expected = { isDefaultNamed: true, isConfiguredNamed: true };
+    const actual = {
+      isDefaultNamed: defaultOutcome.stderr.includes(".git/hooks/pre-push"),
+      isConfiguredNamed: configuredOutcome.stderr.includes(
+        "tools/hooks/commit-msg",
+      ),
     };
 
     assert.deepEqual(actual, expected);

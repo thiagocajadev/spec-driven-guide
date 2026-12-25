@@ -210,10 +210,14 @@ function checkFolder(projectDirectory, folder) {
 function planHookFile(projectDirectory, folder, { name, hookArguments }) {
   const file = `${folder}/${name}`;
   const hookPath = path.join(projectDirectory, file);
-  const line = `sh ${KIT_HOOKS_FOLDER}/${name}${hookArguments} || exit 1`;
+  const kitHook = `${KIT_HOOKS_FOLDER}/${name}`;
+  const kitCall = `sh ${kitHook}${hookArguments} || exit 1`;
+  // why: pasted in a hook of the project, it outlives the kit, and with no
+  // check every commit would fail once `clear` takes the kit out.
+  const line = `[ ! -f ${kitHook} ] || ${kitCall}`;
 
   if (!isOnDisk(hookPath)) {
-    const addedHook = { name, file, line, status: "add" };
+    const addedHook = { name, file, line, kitCall, status: "add" };
     return addedHook;
   }
 
@@ -222,6 +226,7 @@ function planHookFile(projectDirectory, folder, { name, hookArguments }) {
     name,
     file,
     line,
+    kitCall,
     status: isWired ? "wired" : "own",
   };
 
@@ -303,14 +308,14 @@ function writeCommitHooks(projectDirectory, commitHooks) {
  * the project with the next update. `wx` refuses a file that appeared after
  * the plan was made.
  */
-function writeHookFile(projectDirectory, { file, name, line }) {
+function writeHookFile(projectDirectory, { file, name, kitCall }) {
   const hookPath = path.join(projectDirectory, file);
   const hookText = [
     "#!/usr/bin/env sh",
     "# Runs the commit hook of the spec-driven-guide kit, so an update of the kit",
     "# reaches it. A project without the kit skips it. Add your own checks below.",
     `if [ -f ${KIT_HOOKS_FOLDER}/${name} ]; then`,
-    `  ${line}`,
+    `  ${kitCall}`,
     "fi",
     "",
   ].join("\n");
@@ -332,9 +337,46 @@ function writePrepare(projectDirectory) {
   writeCheckedJson(packagePath, preparedPackage, originalText);
 }
 
+/**
+ * why: `--git-path hooks` answers with `core.hooksPath` where it is set. The
+ * two versioned folders count even when this clone does not read them, since
+ * another clone may.
+ */
+function listHookFiles(repositoryRoot) {
+  const activeFolder = path.resolve(
+    repositoryRoot,
+    readGit(repositoryRoot, ["rev-parse", "--git-path", "hooks"]) ?? ".git",
+  );
+
+  const isHuskyRunner = path.basename(activeFolder) === HUSKY_RUNNER_FOLDER;
+
+  const folders = new Set([
+    isHuskyRunner ? path.dirname(activeFolder) : activeFolder,
+    path.resolve(repositoryRoot, HUSKY_FOLDER),
+    path.resolve(repositoryRoot, NEW_HOOKS_FOLDER),
+  ]);
+
+  const hookFiles = [...folders].filter(isFolder).flatMap((folder) =>
+    fileSystem
+      .readdirSync(folder)
+      .filter((fileName) => !fileName.endsWith(".sample"))
+      .map((fileName) => path.join(folder, fileName)),
+  );
+
+  return hookFiles;
+}
+
+// why: `core.hooksPath=/dev/null` is a common way to switch the hooks off.
+function isFolder(folderPath) {
+  const entry = fileSystem.statSync(folderPath, { throwIfNoEntry: false });
+  const isDirectory = entry?.isDirectory() ?? false;
+  return isDirectory;
+}
+
 export const CommitHookWiring = {
   COMMIT_HOOK_SCRIPTS,
   readRepositoryRoot,
   planCommitHooks,
   writeCommitHooks,
+  listHookFiles,
 };

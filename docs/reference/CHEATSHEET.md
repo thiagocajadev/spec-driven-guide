@@ -211,7 +211,7 @@ The install turns on the first one, plus `shell-watch`, the greeting and the pla
 - **`git-guard`**, in Claude Code alone, refuses the agent's push, merge, publish and release, commands with no undo, a recursive delete outside the project, and a download piped into a shell. To run a refused command, use your own terminal.
 - **The commit hooks**, in git, refuse a credential, a package the registry does not know, a subject with no type, and a cited `file:line` that does not exist.
 
-`npx spec-driven-guide clear` takes the hooks of Claude Code out with the guide. An update turns `approval-guard`, `shell-watch`, the greeting and the plan reminder back on.
+`npx spec-driven-guide clear --yes` takes the hooks of Claude Code out with the guide. If a git hook of yours would fail without the kit, it names the line and removes nothing until you fix it. An update turns `approval-guard`, `shell-watch`, the greeting and the plan reminder back on.
 
 To turn off what `hooks --yes` added, delete the `git-guard` entry from `.claude/settings.json`, the hook files and the `prepare` script.
 

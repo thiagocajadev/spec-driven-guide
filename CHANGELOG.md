@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Two pages no longer switch off the commit hooks of a project with husky.** They told you to point git at `.githooks/`, or to unset the setting husky uses. The first line is now only for a project with no `prepare` script that turns the hooks on, and the second only for the folder the guide created.
 - **The READMEs say what happens to an `AGENTS.md` of your own, and when an update applies alone.** The guide goes to `AGENTS.sdg.md` and needs one line in your file. A patch or minor waits 7 days, and `SDG_AUTO_UPDATE=off` turns it off.
 - **The concept guide, three migration guides and two recipes match the code again**: which request opens a BRIEF, what one approval leaves out, how to roll back, where a recipe is, and what the install turns on.
+- **`clear` no longer leaves a project where every commit fails.** In a hook file of your own, `hooks --yes` printed a line to paste that called the kit with no check that it exists. The line now has the check, and `clear` names a git hook that would fail and removes nothing until you fix it.
+- **The audit no longer tells you to remove your own `AGENTS.md`.** In a git worktree inside the project, it took the router of the project itself for a leftover.
 - **Two pairs of rules no longer contradict each other.** A flaky test in quarantine, with an owner and a date, is the one skip CI accepts. A secret reaches the process at runtime from the secret manager, never from plain text in a manifest.
 - **A project may commit its `.env.example`.** The security skill refused the file that the `.gitignore` of the guide lets in. The file now holds names and no value, not even a test one. Any other `.env` file with values never goes in.
 

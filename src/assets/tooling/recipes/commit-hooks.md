@@ -54,7 +54,7 @@ Holds an AI-Driven run's commits to its impact map, and warns on a guided
 cycle's. Run from a git `pre-commit` hook at the project root:
 
 ```
-node .ai/kit/tooling/scripts/check-scope.mjs
+[ ! -d .ai/kit ] || node .ai/kit/tooling/scripts/check-scope.mjs || exit 1
 ```
 
 - During an AI-Driven run, every staged path, deletions included, must match
@@ -108,12 +108,16 @@ npx spec-driven-guide hooks --yes   # writes it
   `git config core.hooksPath .githooks` once.
 - **What you already have stays**: a hook file, a `prepare` script or a
   settings file it cannot parse is left as it is, and the command prints the
-  line to add. It wires no commit hook when `.git/hooks` already runs one, or
+  line to add. The line for a hook file runs the kit only when it is there. It wires no commit hook when `.git/hooks` already runs one, or
   when the kit sits below the root of the repository.
 - **To undo it**: delete the files it wrote, the `git-guard` entry and the
   `prepare` script it added. Only where it created `.githooks/`, also run
   `git config --unset core.hooksPath`: with husky or a folder of your own, that
   key turns on the hooks you had before.
+- **Before `clear`**: a hook that calls `.ai/kit/` with no check that it exists
+  would refuse every commit once the kit is gone. `clear` names each one and
+  removes nothing until you put `[ ! -d .ai/kit ] || ` before the line, or take
+  the line out.
 
 By hand, with husky:
 
