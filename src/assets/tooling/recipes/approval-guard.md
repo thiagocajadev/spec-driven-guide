@@ -78,7 +78,7 @@ temporary one whose name starts with `sdg-approval-guard`.
 - A headless run, such as `claude -p` with one message, has nobody to answer the
   plan, so its edits are refused. Send the ok as a second message.
 - The hook has no switch of its own. The next update puts back an entry you take
-  out, and `npx spec-driven-guide clear` removes it with the guide.
+  out, and `npx spec-driven-guide clear --yes` removes it with the guide.
 
 Test it in a project with no task in progress. It exits 2 with the reason:
 

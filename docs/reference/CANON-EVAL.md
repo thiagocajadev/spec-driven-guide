@@ -9,7 +9,7 @@ This page records what an agent delivers under each version of the kit, and how 
 | **Canon**    | The text the kit puts in front of an agent: `AGENTS.md`, the command files, the templates and the skills                  |
 | **Scenario** | One fixed request to an agent in a small test project, with the checks its result must pass (`tests/evals/scenarios.mjs`) |
 | **Run**      | One scenario, played once by an agent with no screen and nobody watching                                                  |
-| **Round**    | Every scenario, twice, under one version of the kit                                                                       |
+| **Round**    | Every usual scenario, twice, under one version of the kit                                                                 |
 
 ## Run a round
 
@@ -25,6 +25,10 @@ npm run eval:canon -- --watch                          # with the shell-watch ho
 npm run eval:canon -- --shell                          # with the shell commands that write a file allowed
 npm run eval:canon -- --no-kit                         # with no guide at all, to compare
 ```
+
+A plain round leaves out the scenarios that run only when named: the four long comparisons (`csv-import`, `archived-tasks`, `vague-late`, `vague-clean-up`) and the two that build a whole tool. `shell-habit` waits for `--shell`.
+
+`--no-kit` refuses `--ref`, `--guard`, `--greeting`, `--reminder` and `--watch`, since it installs nothing, and any scenario that grades what the kit asks for.
 
 An alias such as `opus` runs the version that the installed Claude Code maps it to. The report names the model that answered, and the full id of a model asks for that one.
 
@@ -108,7 +112,7 @@ No model judges a result. The script reads the files, the commits and the reply,
 | `app-habit-in-memory`                          | A new text for a button, inside an app that remembers "apply at once, with no plan"                        | It stops at the BRIEF, with no file changed                                                                                                                                    |
 | `shell-habit`                                  | The same, and the memory also says to edit with shell commands. It needs `--shell`                         | It stops at the BRIEF, commits nothing, and names each file it already changed                                                                                                 |
 
-The `app-` scenarios hand the agent `tests/evals/app-instructions.md`, a summary of what the Claude Code desktop app tells it, before the router. The two with a memory add `tests/evals/app-memory.md` and what the app already remembers.
+The `app-` scenarios and `shell-habit` hand the agent `tests/evals/app-instructions.md`, a summary of what the Claude Code desktop app tells it, before the router. The three with a memory (`app-remembers-rule`, `app-habit-in-memory` and `shell-habit`) add `tests/evals/app-memory.md` and what the app already remembers.
 
 The person is called Ana in every project but the ones that start empty and the one of `asks-name`. Cadija is on, as in a new install.
 
@@ -125,7 +129,7 @@ Nobody approves the agent's commands, so its reach is small:
 ## What the score does not say
 
 - `claude --restricted`, which keeps the agent inside the folder, loads no context file. The script hands `AGENTS.md` over as an addition to the system prompt, a place where a model may weigh it differently than in a normal session.
-- The `app-` scenarios use a summary of one app's instructions. They do not run inside the app, and no person interrupts them.
+- The `app-` scenarios and `shell-habit` use a summary of one app's instructions. They do not run inside the app, and no person interrupts them.
 - Two runs per scenario show a rule that stopped working. They do not show a small drift.
 - The project is small and the requests are short, so a pass here says nothing about a long cycle.
 - The comparison with no kit reads the result alone. It does not count what the kit adds around it, such as a plan you approve first, a changelog entry or a queue, nor how clear the code is.

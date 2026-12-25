@@ -643,6 +643,35 @@ describe("canon agreement", () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("maps a commit type to the same changelog section as the release config", () => {
+    const mappingLine = readText(WORKFLOW_PATH)
+      .split("\n")
+      .find((line) => line.includes("Section mapping"));
+
+    const mappedSections = Object.fromEntries(
+      mappingLine.split(" | ").flatMap((group) => {
+        const [, section] = group.match(/→ `### (\w+)`/);
+        const types = [...group.matchAll(/`(\w+):`/g)];
+        return types.map(([, type]) => [type, section]);
+      }),
+    );
+
+    const releaseConfig = JSON.parse(readText(RELEASE_CONFIG_PATH));
+    const configuredSections = Object.values(releaseConfig.packages)
+      .flatMap((entry) => entry["changelog-sections"] ?? [])
+      .filter(({ hidden }) => !hidden);
+
+    const expected = { hasPerf: true, drift: [] };
+    const actual = {
+      hasPerf: configuredSections.some(({ type }) => type === "perf"),
+      drift: configuredSections
+        .filter(({ type, section }) => mappedSections[type] !== section)
+        .map(({ type }) => type),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("routes the AI-Driven mode to a template that exists", () => {
     const routerText = InstructionAssembler.buildMasterInstructions({
       flavor: "lite",

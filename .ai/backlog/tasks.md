@@ -7,18 +7,9 @@
 
 ## Backlog
 
-### Next, from the audit of 2026-12-25
+### Next
 
-> Thiago, 2026-12-25: the improvements come right after the fixes.
-
-- **The structure page misses two files** (`docs/reference/PROJECT-STRUCTURE.md:17-61` and `:137`): the tree has no `.claude/settings.json`, and the hooks row has no `approval-turn.mjs`.
-- **The eval page leaves three facts out** (`docs/reference/CANON-EVAL.md:12`, `:26`, `:111` and `:128`): what a plain round does not run, what `--no-kit` refuses, and `shell-habit` among the scenarios with a memory.
-- **The v14 migration guide does not say that the update turns on four hooks** (`docs/guides/MIGRATION-v14.md:3`).
-- **The concept guide leaves out limits of the hooks** (`docs/concepts/SPEC-DRIVEN-GUIDE.md:276-280` and the Portuguese pair), and that an update puts back one you remove.
-- **Old entries of the memory may be missed by recall** (`.ai/backlog/learned.md`): an older header, and 20 of 36 entries with no `Files:` line.
-- **The `git-guard` recipe leaves two facts out** (`src/assets/tooling/recipes/git-guard.md:13` and `:62`): `hooks --yes` also wires the commit hooks, and the guard refuses `git config core.hooksPath`.
-- **The `approval-guard` recipe names `clear` without `--yes`** (`src/assets/tooling/recipes/approval-guard.md:81`), which only prints the plan.
-- **The changelog mapping has no `perf:`** (`src/assets/instructions/templates/workflow.md:108`), while the release config files it under Fixed.
+- **With husky, the worktree of a run commits with no hook** (found in the run `audit-improvements`, 2026-12-25; `src/assets/instructions/templates/ai-driven.md:58`): husky points git at `.husky/_`, which git ignores, so a new worktree does not have it and git runs nothing, with no message. The credential, dependency and scope checks were skipped on the first commit of that run, and redone by hand. `npx husky` in the worktree fixes it. Have the run turn the hooks on when it makes the worktree. It changes `ai-driven.md`, a gate file nobody approved by name in that run. A project with `.githooks/` is not affected, since that folder is versioned.
 
 ### Decided against
 

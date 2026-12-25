@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`audit <folder>` stops instead of auditing another project.** It read the current folder and said nothing. It now says to run it inside the folder you named.
 - **The help names what it left out**: the folder a command takes, `shell-watch`, and how to turn `--no-auto-update` back on. `--mode` and `--track` are still accepted and change nothing.
 - **The agent now sees the report of `writing-lint`.** The hook wrote it where Claude Code shows it to nobody. It still blocks nothing.
+- **Six pages say what was left out**: the hooks an update turns on and puts back, what they do not see, what a round of the canon evaluation skips, and what `hooks --yes` wires. A `perf:` commit now has its place in the changelog, under Fixed.
 - **The audit no longer tells you to remove your own `AGENTS.md`.** In a git worktree inside the project, it took the router of the project itself for a leftover.
 - **Two pairs of rules no longer contradict each other.** A flaky test in quarantine, with an owner and a date, is the one skip CI accepts. A secret reaches the process at runtime from the secret manager, never from plain text in a manifest.
 - **A project may commit its `.env.example`.** The security skill refused the file that the `.gitignore` of the guide lets in. The file now holds names and no value, not even a test one. Any other `.env` file with values never goes in.

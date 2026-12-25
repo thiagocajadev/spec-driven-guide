@@ -273,11 +273,11 @@ Most guardrails are advisory, text the model reads and follows. The rest have a 
 | **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | `git-guard` hook and an `ask` permission, if set                    |
 | **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read      | advisory; `check-citations` checks that a cited `file:line` exists  |
 
-`init` and `update` turn on `approval-guard`, `shell-watch`, the greeting and `plan-reminder`, which says that a task list ends at your approval. The four run in Claude Code only, and one that cannot run holds no work.
+`init` and `update` turn on `approval-guard`, `shell-watch`, the greeting and `plan-reminder`, which says that a task list ends at your approval. The four run in Claude Code only, and one that cannot run holds no work. The next update puts back one you take out.
 
 `npx spec-driven-guide hooks --yes` adds `git-guard`, in Claude Code only, and the commit hooks, for any agent. `git-guard` waits for you because it refuses a push even when you ask the agent for it. `check-scope`, the permission and the ESLint rules are wired by hand.
 
-`approval-guard` stops a slip, not an intent. It waits for a message of yours after the plan, and it does not read what the message says. It does not see a file that a shell command writes. `shell-watch` does, right after the command: it tells the agent to show you the plan and stop, and it undoes nothing.
+`approval-guard` stops a slip, not an intent. It waits for a message of yours after the plan, and it does not read what the message says. It does not see a file that a shell command writes. `shell-watch` does, right after the command: it tells the agent to show you the plan and stop, and it undoes nothing. A command left running in the background escapes it too.
 
 The recipes for the rest are listed in [`tooling/README.md`](../../src/assets/tooling/README.md), installed as `.ai/kit/tooling/README.md`.
 
