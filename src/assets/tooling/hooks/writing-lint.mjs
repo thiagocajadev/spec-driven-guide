@@ -4,8 +4,9 @@
  *
  * Reads Claude Code's hook JSON from stdin and scans Write/Edit/MultiEdit
  * content against the lexicon files that ship beside the writing soul.
- * Hits go to stderr; the exit code is always 0, so the hook stays advisory
- * and never blocks a tool call.
+ * Hits go to stderr and, as context, to the agent, which sees no stderr of a
+ * hook that exits 0. The exit code is always 0, so the hook stays advisory and
+ * never blocks a tool call.
  *
  * The rules live in skills/writing-soul.md, in English. The instances live
  * in skills/lexicon/<language>.md, one file per language. Adding a term is
@@ -97,27 +98,26 @@ async function orchestrateLint() {
     process.exit(0);
   }
 
-  reportScan(content, filePath);
+  const report = composeReport(content, filePath);
 
-  process.exit(0);
+  if (report !== null) {
+    process.stderr.write(`${report}\n`);
+    answerAgent(payload.hook_event_name, report);
+  }
 }
 
-function reportScan(content, filePath) {
+function composeReport(content, filePath) {
   const catalog = loadLexiconCatalog(process.cwd());
 
   if (catalog.entries.length === 0) {
-    warnLexiconGap(catalog);
-    return;
+    const gapWarning = describeUncheckedRun(catalog);
+    return gapWarning;
   }
 
   const hits = scanContent(content, filePath, catalog);
 
-  if (hits.length === 0) {
-    return;
-  }
-
-  const hitReport = `${formatHits(hits)}\n`;
-  process.stderr.write(hitReport);
+  const report = hits.length === 0 ? null : formatHits(hits);
+  return report;
 }
 
 function loadLexiconCatalog(projectRoot) {
@@ -371,12 +371,12 @@ function describeSuggestion(suggestion) {
  * why: a silent zero-hit run and a run that never loaded a list look
  * identical on stderr. The second one proves nothing, so it says so.
  */
-function warnLexiconGap(catalog) {
+function describeUncheckedRun(catalog) {
   const reason = describeLexiconGap(catalog);
   const attemptedList = catalog.attemptedPaths.join(", ");
 
-  const warning = `writing-lint: ${reason}. Tried: ${attemptedList}. Nothing was checked.\n`;
-  process.stderr.write(warning);
+  const warning = `writing-lint: ${reason}. Tried: ${attemptedList}. Nothing was checked.`;
+  return warning;
 }
 
 function describeLexiconGap(catalog) {
@@ -387,6 +387,19 @@ function describeLexiconGap(catalog) {
 
   const emptyDirectory = `no instances parsed from ${catalog.directory}`;
   return emptyDirectory;
+}
+
+// why: `end:` runs this file by hand, with no event, and reads only stderr.
+function answerAgent(hookEventName, report) {
+  if (hookEventName === undefined) {
+    return;
+  }
+
+  const hookAnswer = {
+    hookSpecificOutput: { hookEventName, additionalContext: report },
+  };
+
+  process.stdout.write(JSON.stringify(hookAnswer));
 }
 
 async function readStdinJson() {

@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`clear` no longer leaves a project where every commit fails.** In a hook file of your own, `hooks --yes` printed a line to paste that called the kit with no check that it exists. The line now has the check, and `clear` names a git hook that would fail and removes nothing until you fix it.
 - **`audit <folder>` stops instead of auditing another project.** It read the current folder and said nothing. It now says to run it inside the folder you named.
 - **The help names what it left out**: the folder a command takes, `shell-watch`, and how to turn `--no-auto-update` back on. `--mode` and `--track` are still accepted and change nothing.
+- **The agent now sees the report of `writing-lint`.** The hook wrote it where Claude Code shows it to nobody. It still blocks nothing.
 - **The audit no longer tells you to remove your own `AGENTS.md`.** In a git worktree inside the project, it took the router of the project itself for a leftover.
 - **Two pairs of rules no longer contradict each other.** A flaky test in quarantine, with an owner and a date, is the one skip CI accepts. A secret reaches the process at runtime from the secret manager, never from plain text in a manifest.
 - **A project may commit its `.env.example`.** The security skill refused the file that the `.gitignore` of the guide lets in. The file now holds names and no value, not even a test one. Any other `.env` file with values never goes in.

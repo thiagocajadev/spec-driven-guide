@@ -16,7 +16,6 @@
 - **The v14 migration guide does not say that the update turns on four hooks** (`docs/guides/MIGRATION-v14.md:3`).
 - **The concept guide leaves out limits of the hooks** (`docs/concepts/SPEC-DRIVEN-GUIDE.md:276-280` and the Portuguese pair), and that an update puts back one you remove.
 - **Old entries of the memory may be missed by recall** (`.ai/backlog/learned.md`): an older header, and 20 of 36 entries with no `Files:` line.
-- **The agent may not see the report of `writing-lint`** (`src/assets/tooling/recipes/writing-lint.md:21`): it goes to stderr with exit 0.
 - **The `git-guard` recipe leaves two facts out** (`src/assets/tooling/recipes/git-guard.md:13` and `:62`): `hooks --yes` also wires the commit hooks, and the guard refuses `git config core.hooksPath`.
 - **The `approval-guard` recipe names `clear` without `--yes`** (`src/assets/tooling/recipes/approval-guard.md:81`), which only prints the plan.
 - **The changelog mapping has no `perf:`** (`src/assets/instructions/templates/workflow.md:108`), while the release config files it under Fixed.

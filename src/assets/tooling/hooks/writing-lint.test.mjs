@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fileSystem from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -18,6 +19,8 @@ const {
 
 const HOOK_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = path.resolve(HOOK_DIRECTORY, "../../../..");
+const HOOK_PATH = path.join(HOOK_DIRECTORY, "writing-lint.mjs");
+const NOTHING_SAID = "";
 
 function buildCatalog(lexiconLines, language) {
   const content = lexiconLines.join("\n");
@@ -26,6 +29,66 @@ function buildCatalog(lexiconLines, language) {
   const catalog = { entries, directory: "fixture", attemptedPaths: [] };
   return catalog;
 }
+
+function playHook({ content, cwd = REPOSITORY_ROOT, ...event }) {
+  const payload = {
+    tool_name: "Write",
+    tool_input: { file_path: "docs/page.md", content },
+    ...event,
+  };
+
+  const { status, stdout, stderr } = spawnSync(process.execPath, [HOOK_PATH], {
+    cwd,
+    input: JSON.stringify(payload),
+    encoding: "utf8",
+  });
+
+  const answer = stdout === NOTHING_SAID ? null : JSON.parse(stdout);
+  return { status, answer, report: stderr.trim() };
+}
+
+describe("writing-lint, as a hook", () => {
+  const event = { hook_event_name: "PostToolUse" };
+
+  it("hands the agent the report it prints, and blocks nothing", () => {
+    const played = playHook({ content: "It is really fast.\n", ...event });
+
+    const expected = { status: 0, isTermNamed: true, answer: played.report };
+    const actual = {
+      status: played.status,
+      isTermNamed: played.report.includes('"really"'),
+      answer: played.answer?.hookSpecificOutput.additionalContext,
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("tells the agent when no lexicon was read", () => {
+    const { answer } = playHook({
+      content: "Fast.\n",
+      cwd: os.tmpdir(),
+      ...event,
+    });
+
+    const expectedWarning = /Nothing was checked/;
+    const actualContext = answer?.hookSpecificOutput.additionalContext ?? "";
+
+    assert.match(actualContext, expectedWarning);
+  });
+
+  it("answers nothing on clean text, nor to a run by hand, which reads the report", () => {
+    const clean = playHook({ content: "It is fast.\n", ...event });
+    const byHand = playHook({ content: "It is really fast.\n" });
+
+    const expected = { clean: [null, ""], byHand: [null, true] };
+    const actual = {
+      clean: [clean.answer, clean.report],
+      byHand: [byHand.answer, byHand.report.includes('"really"')],
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+});
 
 describe("writing-lint.isScopedPath", () => {
   it("leaves out the changelog archive, whose released text is history", () => {

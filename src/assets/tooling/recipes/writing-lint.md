@@ -18,7 +18,9 @@ Scope: `src/assets/skills/*.md`, `src/content/**.md` and `.mdx`, `docs/**.md`,
 so are `writing-soul.md`, `checklist-soul.md`, `CHANGELOG-archive.md` and the
 lexicon tree, which quote banned instances by design.
 
-Always exits 0; reports go to stderr. When no lexicon resolves, the hook says so
+Always exits 0. The report goes to stderr and to the agent, as
+`additionalContext`, since Claude Code shows the agent no stderr of a hook that
+exits 0. When no lexicon resolves, the hook says so
 and names every path it tried, because a run that loaded no list proves nothing.
 
 A term matches on Unicode word boundaries, in `hooks/term-matcher.mjs` beside
@@ -36,7 +38,8 @@ becomes an entry, or an exclusion with its reason.
 ## Activate writing-lint hook
 
 Advisory hook that scans Markdown writes against the lexicons in
-`.ai/kit/skills/lexicon/`. Reports to stderr; never blocks the tool call.
+`.ai/kit/skills/lexicon/`. Reports to stderr and to the agent; never blocks the
+tool call.
 
 It reads the harness hook payload from stdin, so it is registered rather than
 copied: the script runs from where the install already put it.
@@ -62,8 +65,9 @@ copied: the script runs from where the install already put it.
    fail.
 
 3. Test by editing a scoped file (e.g. `docs/test.md`) with a banned term.
-   Stderr should show `<file>:<line> <class> (<language>): "<term>"`, plus
-   `→ "<replacement>"` when the lexicon records one.
+   Ask the agent what the hook reported. It receives
+   `<file>:<line> <class> (<language>): "<term>"`, plus `→ "<replacement>"` when
+   the lexicon records one.
 
 **Scope** (positive match): `src/assets/skills/*.md`, `src/content/**.md` and
 `.mdx`, `docs/**.md`, `README*.md`, `CHANGELOG.md`.
