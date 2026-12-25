@@ -38,6 +38,9 @@ const FAILING_HOOKS = {
   "subshell-exit": `( [ -d .ai/kit ] || exit 0 )\n${KIT_CALL}`,
   "quoted-brace": `if [ -d .ai/kit ]; then\n  echo a | awk '$1 != "D" { print $2 }'\nfi\n${KIT_CALL}`,
   "piped-loop": `if [ "$CI" ]; then\n  ls | while read -r f; do echo "$f"; done\n  [ -d .ai/kit ] || exit 0\nfi\n${KIT_CALL}`,
+  "exit-with-another-condition": `if [ ! -d .ai/kit ] && [ "$CI" ]; then\n  exit 0\nfi\n${KIT_CALL}`,
+  "exit-in-an-elif": `if true; then\n  npm test\nelif [ ! -d .ai/kit ]; then\n  exit 0\nfi\n${KIT_CALL}`,
+  "exit-in-an-else": `if [ -d .ai/kit ] || true; then\n  npm test\nelse\n  exit 0\nfi\n${KIT_CALL}`,
   "or-condition": `if true || [ -d .ai/kit ]; then\n  ${KIT_CALL}\nfi`,
 };
 const PASSING_HOOKS = {
@@ -48,6 +51,7 @@ const PASSING_HOOKS = {
   "negated-block": `if ! [ -d .ai/kit ]; then\n  echo none\nelse\n  ${KIT_CALL}\nfi`,
   "early-exit": `[[ -d .ai/kit ]] || exit 0\n${KIT_CALL}`,
   "early-exit-block": `if [ ! -d .ai/kit ]; then\n  echo none\n  exit 0\nfi\n${KIT_CALL}`,
+  "early-exit-else": `if [ -d .ai/kit ]; then\n  npm test\nelse\n  exit 0\nfi\n${KIT_CALL}`,
   "early-exit-braces": `[ -d .ai/kit ] || { echo none; exit 0; }\n${KIT_CALL}`,
   variable: 'KIT=.ai/kit\n[ ! -d "$KIT" ] || node "$KIT/a.mjs" || exit 1',
   continued: `[ ! -d .ai/kit ] || \\\n  ${KIT_CALL}`,

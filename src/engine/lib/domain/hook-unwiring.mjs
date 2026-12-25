@@ -452,12 +452,12 @@ function changeBranch(statement, openBlocks) {
     return;
   }
 
-  const { elseState } = openBlocks[position];
+  const { elseState, isDecidedByKit } = openBlocks[position];
   const isKitKnown = elseState === KIT_STATES.present;
   const branches =
     isKitKnown || /^else\b/.test(statement)
-      ? { state: elseState, elseState }
-      : readBranches(statement);
+      ? { state: elseState, elseState, isDecidedByKit }
+      : { ...readBranches(statement), isDecidedByKit: false };
 
   openBlocks.splice(position, Infinity, { closer: IF_CLOSER, ...branches });
 }
@@ -470,11 +470,16 @@ function followCommand({ statement, bareStatement, openBlocks }) {
 
   if (openedBlock) {
     const { closer } = openedBlock;
-    openBlocks.push({ closer, state: readShortBranch(statement) });
+    const state = readShortBranch(statement);
+    openBlocks.push({ closer, state, isDecidedByKit: true });
     return;
   }
 
-  if (SUCCESSFUL_EXIT.test(statement) && block.state === KIT_STATES.absent) {
+  if (
+    SUCCESSFUL_EXIT.test(statement) &&
+    block.state === KIT_STATES.absent &&
+    block.isDecidedByKit
+  ) {
     openBlocks.at(-2).state = KIT_STATES.present;
     return;
   }
@@ -493,6 +498,9 @@ function readBranches(statement) {
   const branches = {
     state: hasOr ? KIT_STATES.unknown : state,
     elseState: hasAnd ? KIT_STATES.unknown : oppose(state),
+    // why: past `if [ ! -f <kit> ] && [ "$CI" ]; then exit 0; fi`, the kit may
+    // still be missing.
+    isDecidedByKit: !hasAnd && !hasOr,
   };
 
   return branches;
