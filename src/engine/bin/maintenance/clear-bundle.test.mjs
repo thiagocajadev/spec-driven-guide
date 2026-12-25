@@ -19,18 +19,39 @@ const LOCAL_SETTINGS_FILE = ".claude/settings.local.json";
 const KIT_HOOK_SETTINGS =
   '{"hooks":{"PreToolUse":[{"hooks":[{"command":"node .ai/kit/a.mjs"}]}]}}';
 
-const FAILING_LINES = [
-  "[ -f .ai/kit/a.mjs ] && node .ai/kit/a.mjs",
-  "[ -f .ai/kit/a.mjs ] || exit 1",
-  'sh "$(dirname -- "$0")/../.ai/kit/tooling/husky/pre-commit"',
-  "sh ./.ai/kit/tooling/husky/pre-commit || exit 1",
-];
-const SAFE_LINES = [
-  "[ ! -d .ai/kit ] || sh ./.ai/kit/tooling/husky/pre-commit || exit 1",
-  "test ! -f .ai/kit/a.mjs || node .ai/kit/a.mjs || exit 1",
-  'if [ -d "$(git rev-parse --show-toplevel)/.ai/kit" ]; then node .ai/kit/a.mjs; fi',
-  "node .ai/kit/a.mjs || true",
-];
+const KIT_CALL = "node .ai/kit/a.mjs || exit 1";
+// Each hook below ran in a shell with no kit: these exit with an error there.
+const FAILING_HOOKS = {
+  call: KIT_CALL,
+  "and-last": "[ -f .ai/kit/a.mjs ] && node .ai/kit/a.mjs",
+  "exit-1": "[ -f .ai/kit/a.mjs ] || exit 1",
+  "bare-exit": `[ -f .ai/kit/a.mjs ] || exit\n${KIT_CALL}`,
+  "exit-1-block": "if [ ! -d .ai/kit ]; then\n  echo none\n  exit 1\nfi",
+  "from-the-hook":
+    'sh "$(dirname -- "$0")/../.ai/kit/tooling/husky/pre-commit"',
+  "after-and": "[ ! -d .ai/kit ] || npm test && node .ai/kit/a.mjs",
+  "after-semicolon": `[ ! -d .ai/kit ] || npm test; ${KIT_CALL}`,
+  variable: 'KIT=.ai/kit\nnode "$KIT/a.mjs" || exit 1',
+  "wrong-branch": `if [ -d .ai/kit ]; then\n  npm test\nelse ${KIT_CALL}\nfi`,
+  "after-the-block": `if [ -d .ai/kit ]; then echo ok; fi # note\n${KIT_CALL}`,
+  "nested-exit": `if [ "$CI" ]; then\n  [ -d .ai/kit ] || exit 0\nfi\n${KIT_CALL}`,
+  "subshell-exit": `( [ -d .ai/kit ] || exit 0 )\n${KIT_CALL}`,
+  "or-condition": `if true || [ -d .ai/kit ]; then\n  ${KIT_CALL}\nfi`,
+};
+const PASSING_HOOKS = {
+  prefix: `[ ! -d .ai/kit ] || ${KIT_CALL}`,
+  "prefix-test": `test ! -f .ai/kit/a.mjs || ${KIT_CALL}`,
+  block: `if [ -f .ai/kit/a.mjs ]\nthen\n  ${KIT_CALL}\nelse\n  npm test\nfi`,
+  "one-line-block": `if [ -d "$(git rev-parse --show-toplevel)/.ai/kit" ]; then ${KIT_CALL}; fi`,
+  "negated-block": `if ! [ -d .ai/kit ]; then\n  echo none\nelse\n  ${KIT_CALL}\nfi`,
+  "early-exit": `[[ -d .ai/kit ]] || exit 0\n${KIT_CALL}`,
+  "early-exit-block": `if [ ! -d .ai/kit ]; then\n  echo none\n  exit 0\nfi\n${KIT_CALL}`,
+  "early-exit-braces": `[ -d .ai/kit ] || { echo none; exit 0; }\n${KIT_CALL}`,
+  variable: 'KIT=.ai/kit\n[ ! -d "$KIT" ] || node "$KIT/a.mjs" || exit 1',
+  continued: `[ ! -d .ai/kit ] || \\\n  ${KIT_CALL}`,
+  "ignored-failure": "node .ai/kit/a.mjs || true",
+  comment: `# ${KIT_CALL}\nnpm test # .ai/kit`,
+};
 
 let projectRoot;
 
@@ -60,6 +81,12 @@ function callCli(cliArguments) {
 
 function startRepository() {
   spawnSync("git", ["init", "--quiet"], { cwd: projectRoot });
+}
+
+function writeHooks(prefix, hooks) {
+  for (const [name, text] of Object.entries(hooks)) {
+    writeFile(`.githooks/${prefix}-${name}`, `${text}\n`);
+  }
 }
 
 function namesHook(output, line) {
@@ -447,34 +474,40 @@ describe("clear", () => {
 
   it("tells a hook that fails without the kit from one that does not", () => {
     startRepository();
-    writeFile(
-      ".githooks/pre-commit",
-      [
-        ...FAILING_LINES,
-        "if [ -f .ai/kit/a.mjs ]; then",
-        "  node .ai/kit/a.mjs || exit 1",
-        "else",
-        "  npm test",
-        "fi",
-        ...SAFE_LINES,
-        "[ -f .ai/kit/a.mjs ] || exit 0",
-        "node .ai/kit/a.mjs",
-        "",
-      ].join("\n"),
-    );
+    writeHooks("fails", FAILING_HOOKS);
+    writeHooks("passes", PASSING_HOOKS);
+    writeHooks("quotes", { "the-call.md": KIT_CALL });
 
-    const outcome = callCli(["clear"]);
-    const listNamed = (lines) =>
-      lines.filter((line) => outcome.stdout.includes(`      ${line}\n`));
+    const { stdout } = callCli(["clear"]);
 
-    const expected = { failing: FAILING_LINES, safe: [] };
+    const expectedNamed = Object.keys(FAILING_HOOKS).sort();
+    const actualNamed = [...stdout.matchAll(/\.githooks\/(\S+) calls/g)]
+      .map(([, fileName]) => fileName.replace(/^fails-/, ""))
+      .sort();
+
+    assert.deepEqual(actualNamed, expectedNamed);
+  });
+
+  it("tells the kit of a neighbor from this one", () => {
+    const neighbor = `${projectRoot}-neighbor`;
+    const neighborKit = `../${path.basename(neighbor)}/.ai/kit`;
+    fileSystem.mkdirSync(path.join(neighbor, ".ai", "kit"), {
+      recursive: true,
+    });
+
+    startRepository();
+    writeHooks("neighbor", {
+      check: `[ -d ${neighborKit} ] || exit 0\n${KIT_CALL}`,
+      call: `node ${neighborKit}/a.mjs || exit 1`,
+    });
+
+    const { stdout } = callCli(["clear"]);
+    fileSystem.rmSync(neighbor, { recursive: true });
+
+    const expected = { isCheckNamed: true, isCallNamed: false };
     const actual = {
-      failing: listNamed(FAILING_LINES),
-      safe: listNamed([
-        ...SAFE_LINES,
-        "node .ai/kit/a.mjs || exit 1",
-        "node .ai/kit/a.mjs",
-      ]),
+      isCheckNamed: stdout.includes("neighbor-check"),
+      isCallNamed: stdout.includes("neighbor-call"),
     };
 
     assert.deepEqual(actual, expected);
@@ -486,8 +519,9 @@ describe("clear", () => {
     writeFile(".githooks/pre-commit", `${bareLine}\n`);
     fileSystem.rmSync(path.join(projectRoot, ".ai"), { recursive: true });
     const withoutKit = callCli(["clear"]);
+    const [adviceOpening] = withoutKit.stdout.match(/if \[ -d .+; then(?=`)/);
+    writeFile(".githooks/pre-commit", `${adviceOpening}\n${bareLine}\nfi\n`);
 
-    writeFile(".githooks/pre-commit", `[ ! -d .ai/kit ] || ${bareLine}\n`);
     const outcome = callCli(["clear", "--yes"]);
 
     const expected = { isWarned: true, status: 0 };

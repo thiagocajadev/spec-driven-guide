@@ -26,20 +26,25 @@ const {
 } = SettingsFile;
 
 const LINE_CONTINUATION = /\\\r?\n\s*/g;
+const TRAILING_COMMENT =
+  /^((?:"(?:\\.|[^"\\])*"|'[^']*'|[^"'#]|(?<=\S)#)*)(?<=^|\s)#.*$/;
+const STATEMENT = /(?:"(?:\\.|[^"\\])*"|'[^']*'|[^;])+/g;
 const KIT_MENTION =
   /((?:\$\([^)]*\)|[^\s"'`;|&<>()=])*)\.ai\/kit(?![^\s"'`;|&<>()\]/])/g;
+const KIT_PATH = String.raw`["']?(?:\$\([^)]*\)|[^\s"';|&])*\.ai/kit[^\s"';|&\]]*["']?`;
 // why: a hook asks whether the kit is there with `[ -f`, `[[ -d` or `test -e`.
-const KIT_CHECK =
-  /(?:\[\[?|\btest)\s+(!\s+)?-[defrsx]\s+["']?(?:\$\([^)]*\)|[^\s"';|&])*\.ai\/kit[^\s"';|&\]]*["']?(?:\s*\]\]?)?\s*(\|\||&&)?/;
-const IGNORED_FAILURE = /\|\|\s*(?:true|:|exit 0)\s*$/;
-const SUCCESSFUL_EXIT = /\bexit(?: 0)?\s*(?:;|$)/;
+const KIT_CHECK = new RegExp(
+  String.raw`(?:^|\s)(!\s+)?(?:\[\[?\s+(!\s+)?-[defrsx]\s+${KIT_PATH}\s+\]\]?|test\s+(!\s+)?-[defrsx]\s+${KIT_PATH}(?=\s*(?:$|&&|\|\|)))\s*(\|\||&&)?\s*(.*)$`,
+);
+const KIT_VARIABLE =
+  /^(?:(?:export|readonly|local)\s+)?(\w+)=["']?((?:\$\([^)]*\)|[^\s"'])*\.ai\/kit[^\s"']*)["']?$/;
+const IGNORED_FAILURE = /\|\|\s*(?:true|:|exit 0)$/;
+const SUCCESSFUL_EXIT = /^(?:exit|return) 0$/;
+const FAILED_EXIT = /^(?:exit|return)\b(?! 0$)/;
+const BLOCK_OPENING = /^(?:for|while|until|case|select)\b|[{(]$/;
+const BLOCK_CLOSING = /^(?:fi|done|esac|\}|\))(?:\s|$)/;
 // What a stretch of a hook knows about the kit.
 const KIT_STATES = { present: "present", absent: "absent", unknown: "unknown" };
-const OPPOSITE_STATES = {
-  present: KIT_STATES.absent,
-  absent: KIT_STATES.present,
-  unknown: KIT_STATES.unknown,
-};
 
 /**
  * why: `onFailure` makes Claude Code refuse the call when a guard cannot run, so
@@ -248,8 +253,8 @@ function findKitBoundHooks(projectDirectory) {
   const boundHooks = listHookFiles(repositoryRoot)
     .map((hookPath) => ({
       file: nameHookFile(repositoryRoot, hookPath),
-      lines: listUncheckedLines(readTextOrEmpty(hookPath)).filter((line) =>
-        callsOwnKit(line, { projectDirectory, repositoryRoot }),
+      lines: listUncheckedLines(readTextOrEmpty(hookPath), (statement) =>
+        callsOwnKit(statement, { projectDirectory, repositoryRoot }),
       ),
     }))
     .filter(({ lines }) => lines.length > 0);
@@ -267,119 +272,221 @@ function nameHookFile(repositoryRoot, hookPath) {
 }
 
 /**
- * The lines that reach the kit where nothing says it is there. It follows the
- * `if` blocks and an early `exit 0`. A form it does not know counts as
- * unchecked: the developer reads one line too many, and no commit breaks.
+ * The lines that reach the kit where nothing says it is there. A form this
+ * reading does not know counts as unchecked: the developer looks at one line
+ * too many, and no commit breaks.
  */
-function listUncheckedLines(hookText) {
-  const lines = hookText
-    .replace(LINE_CONTINUATION, " ")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "" && !line.startsWith("#"));
+function listUncheckedLines(hookText, isOwnCall) {
+  const uncheckedLines = new Set();
+  const kitVariables = new Map();
+  const openBlocks = [{ state: KIT_STATES.unknown }];
 
-  const uncheckedLines = [];
-  const openBlocks = [];
+  for (const { line, statement } of listStatements(hookText)) {
+    const spelledStatement = spellVariables(statement, kitVariables);
+    const variable = spelledStatement.match(KIT_VARIABLE);
 
-  for (const line of lines) {
-    if (leavesWithoutKit(line, openBlocks)) {
-      break;
+    if (variable) {
+      kitVariables.set(variable[1], variable[2]);
+      continue;
     }
 
-    if (namesKit(line) && !isCheckedLine(line, openBlocks)) {
-      uncheckedLines.push(line);
+    const isOwn = isOwnCall(spelledStatement);
+    // why: the check of a neighbor's kit says nothing about this one.
+    const readStatement = isOwn
+      ? spelledStatement
+      : spelledStatement.replaceAll(".ai/kit", "");
+
+    const isUnchecked = isOwn && !isChecked(readStatement, openBlocks);
+
+    if (isUnchecked || refusesWithoutKit(readStatement, openBlocks)) {
+      uncheckedLines.add(line);
     }
 
-    followBlocks(line, openBlocks);
+    followBlocks(readStatement, openBlocks);
   }
 
-  return uncheckedLines;
+  const lines = [...uncheckedLines];
+  return lines;
 }
 
-// why: past `[ -f <kit> ] || exit 0`, in any of its forms, the kit is there.
-function leavesWithoutKit(line, openBlocks) {
-  const { state, operator } = readKitCheck(line);
-  const isExit = SUCCESSFUL_EXIT.test(line);
+// why: one line may hold a whole `if ...; then ...; fi`, so each command is read
+// alone and keeps the line it came from, which is what the developer sees.
+function listStatements(hookText) {
+  const statements = hookText
+    .replace(LINE_CONTINUATION, " ")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .flatMap((line) =>
+      splitCommands(line).map((statement) => ({ line, statement })),
+    );
 
-  const isShortForm =
-    (state === KIT_STATES.present && operator === "||") ||
-    (state === KIT_STATES.absent && operator === "&&");
-
-  const isOneLineBlock = opensBlock(line) && state === KIT_STATES.absent;
-  const isInAbsentBlock =
-    /^exit\b/.test(line) && openBlocks.at(-1) === KIT_STATES.absent;
-
-  const isLeaving =
-    isExit && (isShortForm || isOneLineBlock || isInAbsentBlock);
-
-  return isLeaving;
+  return statements;
 }
 
-function readKitCheck(line) {
-  const [check, negation, operator] = line.match(KIT_CHECK) ?? [];
-  const checkedState = negation ? KIT_STATES.absent : KIT_STATES.present;
+function splitCommands(line) {
+  const commands = (line.replace(TRAILING_COMMENT, "$1").match(STATEMENT) ?? [])
+    .flatMap((command) => command.split(/(?<=(?:^|\s)[{(])\s/))
+    .flatMap((command) => command.split(/(?<=^\s*(?:then|do|else))\s/))
+    .map((command) => command.trim())
+    .filter((command) => !["", "then", "do"].includes(command));
+
+  return commands;
+}
+
+function spellVariables(statement, kitVariables) {
+  const spelledStatement = statement.replace(
+    /\$\{?(\w+)\}?/g,
+    (reference, name) => kitVariables.get(name) ?? reference,
+  );
+
+  return spelledStatement;
+}
+
+// why: `[ ! -f <kit> ] || a && b` still runs b with no kit.
+function isChecked(statement, openBlocks) {
+  const { state, operator, isFirst, rest } = readKitCheck(statement);
+  const isGuarded =
+    isFirst &&
+    state === KIT_STATES.absent &&
+    operator === "||" &&
+    !rest.includes("&&");
+
+  const isCondition =
+    /^(?:if|elif)\b/.test(statement) &&
+    countKitMentions(statement) === 1 &&
+    state !== KIT_STATES.unknown;
+
+  const isExitWithoutKit =
+    countKitMentions(statement) === 1 &&
+    readShortBranch(statement) === KIT_STATES.absent &&
+    (SUCCESSFUL_EXIT.test(rest) || rest === "{");
+
+  const isSafe =
+    isGuarded ||
+    isExitWithoutKit ||
+    isCondition ||
+    IGNORED_FAILURE.test(statement) ||
+    openBlocks.some((block) => block.state === KIT_STATES.present);
+
+  return isSafe;
+}
+
+// why: `if [ ! -f <kit> ]; then exit 1; fi` fails every commit with no call at all.
+function refusesWithoutKit(statement, openBlocks) {
+  const knownStates = openBlocks.map(({ state }) => state);
+  const isRefusal =
+    FAILED_EXIT.test(statement) &&
+    knownStates.includes(KIT_STATES.absent) &&
+    !knownStates.includes(KIT_STATES.present);
+
+  return isRefusal;
+}
+
+function countKitMentions(statement) {
+  const mentions = [...statement.matchAll(KIT_MENTION)];
+  return mentions.length;
+}
+
+function readKitCheck(statement) {
+  const check = statement.match(KIT_CHECK);
+
+  if (check === null) {
+    const noCheck = { state: KIT_STATES.unknown, isFirst: false, rest: "" };
+    return noCheck;
+  }
+
+  const [, outerNegation, innerNegation, testNegation, operator, rest] = check;
+  const isNegated =
+    Boolean(outerNegation) !== Boolean(innerNegation ?? testNegation);
 
   const kitCheck = {
-    state: check === undefined ? KIT_STATES.unknown : checkedState,
+    state: isNegated ? KIT_STATES.absent : KIT_STATES.present,
+    isFirst: check.index === 0,
     operator,
+    rest,
   };
 
   return kitCheck;
 }
 
-function opensBlock(line) {
-  const isOpening = /^if\b/.test(line);
-  return isOpening;
-}
+/**
+ * why: the first block stands for the whole file. Leaving without the kit, as
+ * in `[ -f <kit> ] || exit 0`, proves it present only for the rest of the block
+ * the exit is in, since an outer branch may not have run.
+ */
+function followBlocks(statement, openBlocks) {
+  const block = openBlocks.at(-1);
 
-function followBlocks(line, openBlocks) {
-  if (opensBlock(line) && !closesBlock(line)) {
-    openBlocks.push(readBlockState(line));
-    return;
-  }
-
-  if (/^elif\b/.test(line)) {
-    openBlocks.splice(-1, 1, readBlockState(line));
-    return;
-  }
-
-  if (/^else\b/.test(line)) {
-    openBlocks.push(OPPOSITE_STATES[openBlocks.pop() ?? KIT_STATES.unknown]);
-    return;
-  }
-
-  if (/^fi\b/.test(line)) {
+  if (/^if\b/.test(statement)) {
+    openBlocks.push(readBranches(statement));
+  } else if (/^elif\b/.test(statement)) {
+    openBlocks.splice(-1, 1, followElif(block, readBranches(statement)));
+  } else if (/^else$/.test(statement)) {
+    block.state = block.elseState ?? KIT_STATES.unknown;
+  } else if (BLOCK_CLOSING.test(statement) && openBlocks.length > 1) {
     openBlocks.pop();
+  } else if (BLOCK_OPENING.test(statement)) {
+    openBlocks.push({ state: readShortBranch(statement) });
+  } else if (
+    SUCCESSFUL_EXIT.test(statement) &&
+    block.state === KIT_STATES.absent
+  ) {
+    openBlocks.at(-2).state = KIT_STATES.present;
+  } else if (leavesWithoutKit(statement)) {
+    block.state = KIT_STATES.present;
   }
 }
 
-function closesBlock(line) {
-  const isClosing = /[;\s]fi\s*;?$/.test(line);
-  return isClosing;
+// why: with `&&` or `||` in the condition, only one branch still knows.
+function readBranches(statement) {
+  const { state } = readKitCheck(statement);
+  const hasAnd = statement.includes("&&");
+  const hasOr = statement.includes("||");
+
+  const branches = {
+    state: hasOr ? KIT_STATES.unknown : state,
+    elseState: hasAnd ? KIT_STATES.unknown : oppose(state),
+  };
+
+  return branches;
 }
 
-// why: with `||` or `&&` in the condition, the check no longer decides alone.
-function readBlockState(line) {
-  const { state, operator } = readKitCheck(line);
-  const isUndecided = operator === "||";
+function oppose(state) {
+  const opposites = {
+    present: KIT_STATES.absent,
+    absent: KIT_STATES.present,
+    unknown: KIT_STATES.unknown,
+  };
 
-  const blockState = isUndecided ? KIT_STATES.unknown : state;
-  return blockState;
+  return opposites[state];
 }
 
-function isCheckedLine(line, openBlocks) {
-  const { state, operator } = readKitCheck(line);
-  const isElseIf = /^elif\b/.test(line);
-  const isCondition = opensBlock(line) || isElseIf;
-  const outerBlocks = isElseIf ? openBlocks.slice(0, -1) : openBlocks;
+function followElif(block, branches) {
+  const isKnownPresent = block.elseState === KIT_STATES.present;
+  const present = { state: block.elseState, elseState: block.elseState };
 
-  const isChecked =
-    outerBlocks.includes(KIT_STATES.present) ||
-    (isCondition && readBlockState(line) !== KIT_STATES.unknown) ||
-    (state === KIT_STATES.absent && operator === "||") ||
-    IGNORED_FAILURE.test(line);
+  const followedBranches = isKnownPresent ? present : branches;
+  return followedBranches;
+}
 
-  return isChecked;
+// What the right side of `[ -f <kit> ] || ...` knows when it runs.
+function readShortBranch(statement) {
+  const { state, operator, isFirst, rest } = readKitCheck(statement);
+  const isSimple = isFirst && !/&&|\|\|/.test(rest);
+  const branchState = operator === "||" ? oppose(state) : state;
+
+  const shortState =
+    isSimple && operator !== undefined ? branchState : KIT_STATES.unknown;
+
+  return shortState;
+}
+
+function leavesWithoutKit(statement) {
+  const isLeaving =
+    readShortBranch(statement) === KIT_STATES.absent &&
+    SUCCESSFUL_EXIT.test(readKitCheck(statement).rest);
+
+  return isLeaving;
 }
 
 /**
@@ -387,16 +494,18 @@ function isCheckedLine(line, openBlocks) {
  * kit of a neighbor, which stays. A folder the shell only knows when it runs,
  * such as `$ROOT`, counts as this project's.
  */
-function callsOwnKit(line, { projectDirectory, repositoryRoot }) {
+function callsOwnKit(statement, { projectDirectory, repositoryRoot }) {
   const startFolders = [repositoryRoot, projectDirectory];
 
-  const isOwn = [...line.matchAll(KIT_MENTION)].some(([, folder]) => {
+  const isOwn = [...statement.matchAll(KIT_MENTION)].some(([, folder]) => {
     if (folder.includes("$")) {
       return true;
     }
 
     const kitFolder = startFolders
-      .map((startFolder) => path.resolve(startFolder, folder, KIT_FOLDER))
+      .map((startFolder) =>
+        path.resolve(startFolder, folder || ".", KIT_FOLDER),
+      )
       .find((candidate) => fileSystem.existsSync(candidate));
 
     const isInProject =

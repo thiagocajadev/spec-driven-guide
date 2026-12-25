@@ -116,8 +116,8 @@ npx spec-driven-guide hooks --yes   # writes it
   key turns on the hooks you had before.
 - **Before `clear`**: a hook that calls `.ai/kit/` with no check that it exists
   would refuse every commit once the kit is gone. `clear` names each one and
-  removes nothing until you put `[ ! -d .ai/kit ] || ` before the line, or take
-  the line out.
+  removes nothing until you put `if [ -d .ai/kit ]; then` before the line and
+  `fi` after it, or take the line out.
 
 By hand, with husky:
 

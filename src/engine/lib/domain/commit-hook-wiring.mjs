@@ -34,6 +34,7 @@ const COMMIT_HOOKS = [
   { name: "pre-commit", hookArguments: "" },
   { name: "commit-msg", hookArguments: ' "$1"' },
 ];
+const NOT_A_HOOK = /\.(?:sample|md|txt|bak|orig)$/i;
 const COMMIT_HOOK_SCRIPTS = COMMIT_HOOKS.map(
   ({ name }) => `${KIT_HOOKS_FOLDER}/${name}`,
 );
@@ -359,7 +360,7 @@ function listHookFiles(repositoryRoot) {
   const hookFiles = [...folders].filter(isFolder).flatMap((folder) =>
     fileSystem
       .readdirSync(folder)
-      .filter((fileName) => !fileName.endsWith(".sample"))
+      .filter((fileName) => !NOT_A_HOOK.test(fileName))
       .map((fileName) => path.join(folder, fileName)),
   );
 

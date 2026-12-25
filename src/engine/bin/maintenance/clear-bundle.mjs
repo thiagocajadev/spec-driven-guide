@@ -208,14 +208,25 @@ function describeBoundHooks(boundHooks) {
   const hookLines = boundHooks.flatMap(({ file, lines }) => [
     `  ⚠️  ${file} calls the kit with no check that it exists, so every commit or push would fail without it:`,
     ...lines.map((line) => `      ${line}`),
+    `      Put \`if [ -d "${findNamedKit(lines)}" ]; then\` before what it runs and \`fi\` after, or take the line out.`,
   ]);
 
-  const description = [
-    ...hookLines,
-    "      Put `[ ! -d .ai/kit ] || ` before each line, or take it out. The kit stays until then.",
-  ].join("\n");
+  const description = [...hookLines, "      The kit stays until then."].join(
+    "\n",
+  );
 
   return description;
+}
+
+// why: a hook at the root may call the kit of a package, so the advice names
+// the folder the line does.
+function findNamedKit(lines) {
+  const namedKits = lines.flatMap(
+    (line) => line.match(/(?<![^\s"'=])[^\s"';|&()=]*\.ai\/kit/g) ?? [],
+  );
+
+  const kitFolder = namedKits[0] ?? ".ai/kit";
+  return kitFolder;
 }
 
 // why: the hook file is the project's, so it is named and never edited, and
