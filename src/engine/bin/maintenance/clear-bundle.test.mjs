@@ -36,6 +36,8 @@ const FAILING_HOOKS = {
   "after-the-block": `if [ -d .ai/kit ]; then echo ok; fi # note\n${KIT_CALL}`,
   "nested-exit": `if [ "$CI" ]; then\n  [ -d .ai/kit ] || exit 0\nfi\n${KIT_CALL}`,
   "subshell-exit": `( [ -d .ai/kit ] || exit 0 )\n${KIT_CALL}`,
+  "quoted-brace": `if [ -d .ai/kit ]; then\n  echo a | awk '$1 != "D" { print $2 }'\nfi\n${KIT_CALL}`,
+  "piped-loop": `if [ "$CI" ]; then\n  ls | while read -r f; do echo "$f"; done\n  [ -d .ai/kit ] || exit 0\nfi\n${KIT_CALL}`,
   "or-condition": `if true || [ -d .ai/kit ]; then\n  ${KIT_CALL}\nfi`,
 };
 const PASSING_HOOKS = {
@@ -49,6 +51,7 @@ const PASSING_HOOKS = {
   "early-exit-braces": `[ -d .ai/kit ] || { echo none; exit 0; }\n${KIT_CALL}`,
   variable: 'KIT=.ai/kit\n[ ! -d "$KIT" ] || node "$KIT/a.mjs" || exit 1',
   continued: `[ ! -d .ai/kit ] || \\\n  ${KIT_CALL}`,
+  "after-awk": `if [ -d .ai/kit ]; then\n  echo a | awk '{\n    print $1; }'\n  ls | while read -r f; do echo "$f"; done\n  ${KIT_CALL}\nfi`,
   "ignored-failure": "node .ai/kit/a.mjs || true",
   comment: `# ${KIT_CALL}\nnpm test # .ai/kit`,
 };

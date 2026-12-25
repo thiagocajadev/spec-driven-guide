@@ -26,9 +26,17 @@ const {
 } = SettingsFile;
 
 const LINE_CONTINUATION = /\\\r?\n\s*/g;
-const TRAILING_COMMENT =
-  /^((?:"(?:\\.|[^"\\])*"|'[^']*'|[^"'#]|(?<=\S)#)*)(?<=^|\s)#.*$/;
-const STATEMENT = /(?:"(?:\\.|[^"\\])*"|'[^']*'|[^;])+/g;
+const QUOTED = String.raw`"(?:\\[\s\S]|[^"\\])*"|'[^']*'|\\[\s\S]`;
+const QUOTED_TEXT = new RegExp(QUOTED, "g");
+const COMMENT = new RegExp(String.raw`(${QUOTED})|(?<=^|\s)#[^\n]*`, "gm");
+// why: a line may hold a whole `if ...; then ...; fi`, and a semicolon or a brace
+// inside quotes, as in an awk program, separates nothing.
+const SEPARATOR = new RegExp(
+  String.raw`(${QUOTED})|[;\n]|(?<=(?:^|\s)[{(])\s`,
+  "g",
+);
+const LEADING_KEYWORD = /(?<=^(?:then|do|else))\s+/;
+const COMMAND_BREAK = "\0";
 const KIT_MENTION =
   /((?:\$\([^)]*\)|[^\s"'`;|&<>()=])*)\.ai\/kit(?![^\s"'`;|&<>()\]/])/g;
 const KIT_PATH = String.raw`["']?(?:\$\([^)]*\)|[^\s"';|&])*\.ai/kit[^\s"';|&\]]*["']?`;
@@ -41,8 +49,16 @@ const KIT_VARIABLE =
 const IGNORED_FAILURE = /\|\|\s*(?:true|:|exit 0)$/;
 const SUCCESSFUL_EXIT = /^(?:exit|return) 0$/;
 const FAILED_EXIT = /^(?:exit|return)\b(?! 0$)/;
-const BLOCK_OPENING = /^(?:for|while|until|case|select)\b|[{(]$/;
-const BLOCK_CLOSING = /^(?:fi|done|esac|\}|\))(?:\s|$)/;
+// why: each block is known by the word that closes it, so a brace this reading
+// took for a block cannot keep an `if` open past its `fi`.
+const BLOCK_OPENINGS = [
+  { closer: "done", opening: /(?:^|[|&]\s*)(?:for|while|until|select)\b/ },
+  { closer: "esac", opening: /(?:^|[|&]\s*)case\b/ },
+  { closer: "}", opening: /\{$/ },
+  { closer: ")", opening: /\($/ },
+];
+const IF_CLOSER = "fi";
+const BLOCK_CLOSING = /^(fi|done|esac|\}|\))(?=\s|$|[|&>)])/;
 // What a stretch of a hook knows about the kit.
 const KIT_STATES = { present: "present", absent: "absent", unknown: "unknown" };
 
@@ -253,7 +269,7 @@ function findKitBoundHooks(projectDirectory) {
   const boundHooks = listHookFiles(repositoryRoot)
     .map((hookPath) => ({
       file: nameHookFile(repositoryRoot, hookPath),
-      lines: listUncheckedLines(readTextOrEmpty(hookPath), (statement) =>
+      lines: listUncheckedCommands(readTextOrEmpty(hookPath), (statement) =>
         callsOwnKit(statement, { projectDirectory, repositoryRoot }),
       ),
     }))
@@ -272,16 +288,16 @@ function nameHookFile(repositoryRoot, hookPath) {
 }
 
 /**
- * The lines that reach the kit where nothing says it is there. A form this
- * reading does not know counts as unchecked: the developer looks at one line
- * too many, and no commit breaks.
+ * The commands that reach the kit where nothing says it is there. A form this
+ * reading does not know counts as unchecked: the developer looks at one too
+ * many, and no commit breaks.
  */
-function listUncheckedLines(hookText, isOwnCall) {
-  const uncheckedLines = new Set();
+function listUncheckedCommands(hookText, isOwnCall) {
+  const uncheckedCommands = new Set();
   const kitVariables = new Map();
   const openBlocks = [{ state: KIT_STATES.unknown }];
 
-  for (const { line, statement } of listStatements(hookText)) {
+  for (const statement of listStatements(hookText)) {
     const spelledStatement = spellVariables(statement, kitVariables);
     const variable = spelledStatement.match(KIT_VARIABLE);
 
@@ -299,38 +315,26 @@ function listUncheckedLines(hookText, isOwnCall) {
     const isUnchecked = isOwn && !isChecked(readStatement, openBlocks);
 
     if (isUnchecked || refusesWithoutKit(readStatement, openBlocks)) {
-      uncheckedLines.add(line);
+      uncheckedCommands.add(statement);
     }
 
     followBlocks(readStatement, openBlocks);
   }
 
-  const lines = [...uncheckedLines];
-  return lines;
+  const uncheckedList = [...uncheckedCommands];
+  return uncheckedList;
 }
 
-// why: one line may hold a whole `if ...; then ...; fi`, so each command is read
-// alone and keeps the line it came from, which is what the developer sees.
 function listStatements(hookText) {
   const statements = hookText
     .replace(LINE_CONTINUATION, " ")
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .flatMap((line) =>
-      splitCommands(line).map((statement) => ({ line, statement })),
-    );
-
-  return statements;
-}
-
-function splitCommands(line) {
-  const commands = (line.replace(TRAILING_COMMENT, "$1").match(STATEMENT) ?? [])
-    .flatMap((command) => command.split(/(?<=(?:^|\s)[{(])\s/))
-    .flatMap((command) => command.split(/(?<=^\s*(?:then|do|else))\s/))
-    .map((command) => command.trim())
+    .replace(COMMENT, (text, quotedText) => quotedText ?? "")
+    .replace(SEPARATOR, (text, quotedText) => quotedText ?? COMMAND_BREAK)
+    .split(COMMAND_BREAK)
+    .flatMap((command) => command.trim().split(LEADING_KEYWORD))
     .filter((command) => !["", "then", "do"].includes(command));
 
-  return commands;
+  return statements;
 }
 
 function spellVariables(statement, kitVariables) {
@@ -415,24 +419,67 @@ function readKitCheck(statement) {
  * the exit is in, since an outer branch may not have run.
  */
 function followBlocks(statement, openBlocks) {
-  const block = openBlocks.at(-1);
+  const bareStatement = statement.replace(QUOTED_TEXT, '""');
+  const [, closer] = bareStatement.match(BLOCK_CLOSING) ?? [];
+
+  if (closer !== undefined) {
+    closeBlock(closer, openBlocks);
+  }
 
   if (/^if\b/.test(statement)) {
-    openBlocks.push(readBranches(statement));
-  } else if (/^elif\b/.test(statement)) {
-    openBlocks.splice(-1, 1, followElif(block, readBranches(statement)));
-  } else if (/^else$/.test(statement)) {
-    block.state = block.elseState ?? KIT_STATES.unknown;
-  } else if (BLOCK_CLOSING.test(statement) && openBlocks.length > 1) {
-    openBlocks.pop();
-  } else if (BLOCK_OPENING.test(statement)) {
-    openBlocks.push({ state: readShortBranch(statement) });
-  } else if (
-    SUCCESSFUL_EXIT.test(statement) &&
-    block.state === KIT_STATES.absent
-  ) {
+    openBlocks.push({ closer: IF_CLOSER, ...readBranches(statement) });
+  } else if (/^(?:elif|else)\b/.test(statement)) {
+    changeBranch(statement, openBlocks);
+  } else {
+    followCommand({ statement, bareStatement, openBlocks });
+  }
+}
+
+function closeBlock(closer, openBlocks) {
+  const position = openBlocks.findLastIndex((block) => block.closer === closer);
+
+  if (position > 0) {
+    openBlocks.splice(position);
+  }
+}
+
+function changeBranch(statement, openBlocks) {
+  const position = openBlocks.findLastIndex(
+    (block) => block.closer === IF_CLOSER,
+  );
+
+  if (position === -1) {
+    return;
+  }
+
+  const { elseState } = openBlocks[position];
+  const isKitKnown = elseState === KIT_STATES.present;
+  const branches =
+    isKitKnown || /^else\b/.test(statement)
+      ? { state: elseState, elseState }
+      : readBranches(statement);
+
+  openBlocks.splice(position, Infinity, { closer: IF_CLOSER, ...branches });
+}
+
+function followCommand({ statement, bareStatement, openBlocks }) {
+  const block = openBlocks.at(-1);
+  const openedBlock = BLOCK_OPENINGS.find(({ opening }) =>
+    opening.test(bareStatement),
+  );
+
+  if (openedBlock) {
+    const { closer } = openedBlock;
+    openBlocks.push({ closer, state: readShortBranch(statement) });
+    return;
+  }
+
+  if (SUCCESSFUL_EXIT.test(statement) && block.state === KIT_STATES.absent) {
     openBlocks.at(-2).state = KIT_STATES.present;
-  } else if (leavesWithoutKit(statement)) {
+    return;
+  }
+
+  if (leavesWithoutKit(statement)) {
     block.state = KIT_STATES.present;
   }
 }
@@ -459,14 +506,6 @@ function oppose(state) {
   };
 
   return opposites[state];
-}
-
-function followElif(block, branches) {
-  const isKnownPresent = block.elseState === KIT_STATES.present;
-  const present = { state: block.elseState, elseState: block.elseState };
-
-  const followedBranches = isKnownPresent ? present : branches;
-  return followedBranches;
 }
 
 // What the right side of `[ -f <kit> ] || ...` knows when it runs.
