@@ -501,6 +501,36 @@ describe("the CLI", () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("runs a file that exists in each npm script, and sends review and clear through the CLI", () => {
+    const { scripts } = JSON.parse(
+      fileSystem.readFileSync(PACKAGE_PATH, "utf8"),
+    );
+
+    const packageRoot = path.dirname(PACKAGE_PATH);
+    const missingFiles = Object.values(scripts)
+      .flatMap((script) =>
+        script.match(/\b(?:src|scripts|tests)\/[\w./-]+\.mjs/g),
+      )
+      .filter((filePath) => filePath !== null)
+      .filter(
+        (filePath) => !fileSystem.existsSync(path.join(packageRoot, filePath)),
+      );
+
+    const expected = {
+      missingFiles: [],
+      review: "node src/engine/bin/index.mjs review",
+      clear: "node src/engine/bin/index.mjs clear",
+    };
+
+    const actual = {
+      missingFiles,
+      review: scripts.review,
+      clear: scripts.clear,
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("needs no package to run", () => {
     const manifest = JSON.parse(fileSystem.readFileSync(PACKAGE_PATH, "utf8"));
 

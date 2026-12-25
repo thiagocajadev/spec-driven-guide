@@ -18,7 +18,7 @@ description: Container and cloud infrastructure standards. Load in Phase CODE wh
 
 - Restrict service accounts/roles to minimum required permissions
 - Separate accounts and IAM roles per environment (Prod/Staging/Dev); never share credentials across envs
-- Secrets via AWS Secrets Manager, GCP Secret Manager, or Vault; never plaintext env vars or committed to source
+- Secrets live in AWS Secrets Manager, GCP Secret Manager, or Vault, which hands them to the process at runtime. No file holds a value in plain text, committed or not (a manifest, a compose file, a systemd unit); `.env` in local development is the one exception
 
 ### Config Fail-Fast
 
@@ -63,7 +63,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
 ### Env Var Injection
 
 - Never bake secrets into images; images must be env-agnostic
-- `ARG` for build-time; runtime env vars for config/secrets; never `ENV` for secrets
+- `ARG` for build-time; runtime env vars for config, and for a secret only when the secret manager injects it; never `ENV` for secrets
 - No defaults for secret values in Dockerfile; `.env` for local dev only
 
 ### Resource Limits

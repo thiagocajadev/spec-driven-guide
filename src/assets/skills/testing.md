@@ -104,7 +104,7 @@ Do NOT test: auto-generated DB migrations | trivial DTO mapping (zero logic) | D
 
 <rule name="FlakyTestManagement">
 
-- **Quarantine immediately**: Move to `@flaky` tag/skip. Don't block CI.
+- **Quarantine immediately**: tag it `@flaky` and skip it, with an owner and a date, so it does not block CI. It is the one skip CI accepts (`ci-cd.md`).
 - **Fix or delete within 1 sprint**: Dead tests are noise.
 - **Causes**: Shared state, time-dependent logic, network calls, race conditions.
 - **Prevention**: Deterministic data, freeze time (`jest.useFakeTimers`), no `sleep` in assertions.

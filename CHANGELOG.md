@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Two pages no longer switch off the commit hooks of a project with husky.** They told you to point git at `.githooks/`, or to unset the setting husky uses. Both lines now cover only the projects where the guide created that folder.
 - **The READMEs say what happens to an `AGENTS.md` of your own, and when an update applies alone.** The guide goes to `AGENTS.sdg.md` and needs one line in your file. A patch or minor waits 7 days, and `SDG_AUTO_UPDATE=off` turns it off.
 - **The concept guide, three migration guides and two recipes match the code again**: which request opens a BRIEF, what one approval leaves out, how to roll back, where a recipe is, and what the install turns on.
+- **Two pairs of rules no longer contradict each other.** A flaky test in quarantine, with an owner and a date, is the one skip CI accepts. A secret reaches the process at runtime from the secret manager, never from plain text in a manifest.
 
 ## [14.7.0] - 2026-12-24
 

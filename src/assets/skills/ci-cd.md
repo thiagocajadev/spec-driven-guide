@@ -15,7 +15,7 @@ Every push to a shared branch passes automated quality gates. No exceptions.
 
 1. **Lint & Format**: zero warnings policy
 2. **Security**: secrets scan, SAST, SCA (see `.ai/kit/skills/security.md` Part 2)
-3. **Unit & Integration Tests**: fail pipeline on any failure; no skipped tests in CI
+3. **Unit & Integration Tests**: fail pipeline on any failure; no skipped tests in CI, except a flaky one in quarantine (`testing.md`, Flaky Test Management)
 4. **Build**: versioned, immutable artifact (Docker image, binary, or bundle)
 5. **Deploy Staging**: automatic
 6. **Smoke Tests**: critical-path E2E against staging; verify RED metrics before promotion
