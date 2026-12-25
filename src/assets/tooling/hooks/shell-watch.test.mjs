@@ -138,6 +138,7 @@ describe("shell-watch", { concurrency: true }, () => {
       "a commit, then another branch": ["src/form.mjs"],
       "a revert": ["src/form.mjs"],
       "a commit picked from another branch": ["src/other.mjs"],
+      "a picked commit whose conflict was solved": ["src/other.mjs"],
       "a patch applied as a commit": ["src/other.mjs"],
       "a command that failed": ["src/form.mjs"],
       "a command from a subfolder": ["src/form.mjs"],
@@ -194,6 +195,19 @@ describe("shell-watch", { concurrency: true }, () => {
       },
       "a commit picked from another branch": {
         command: (root) => runGit(root, ["cherry-pick", "other"]),
+      },
+      "a picked commit whose conflict was solved": {
+        prepare: async (root) => {
+          write(root, "src/other.mjs", "ours\n");
+          await commitAll(root);
+        },
+        command: async (root) => {
+          const conflictingPick = runGit(root, ["cherry-pick", "other"]);
+          await assert.rejects(conflictingPick);
+
+          write(root, "src/other.mjs", "ours and theirs\n");
+          await commitAll(root);
+        },
       },
       "a patch applied as a commit": {
         prepare: (root) =>
