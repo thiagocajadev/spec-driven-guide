@@ -14,7 +14,7 @@ import { BundleUI } from "../lib/core/ui-utils.mjs";
 import { InstallTarget } from "../lib/domain/install-target.mjs";
 import { ManifestUtils } from "../lib/domain/manifest-utils.mjs";
 
-const { bootstrapIfDirect } = FsUtils;
+const { bootstrapIfDirect, isSamePath } = FsUtils;
 const { parseCliArgs } = CliParser;
 const {
   findProjectRoot,
@@ -170,7 +170,6 @@ async function installGuide(args) {
   const { SDG: SpecDrivenGuide } = await import("./init/build-bundle.mjs");
   const selections = {
     flavor: args.flavor,
-    track: args.track,
     bump: args.bump,
     autoUpdate: args.autoUpdate,
   };
@@ -240,6 +239,12 @@ async function dispatchSubcommand(args) {
       return permissionsResult;
     }
     case "audit": {
+      if (!isSamePath(args.targetDirectory, process.cwd())) {
+        BundleUI.printAuditFolderRefusal(args.targetDirectory);
+        process.exitCode = 1;
+        return;
+      }
+
       const { AuditRunner } = await import("./audit/audit-bundle.mjs");
       const auditResult = await AuditRunner.audit({
         isHygieneSkipped: args.isHygieneSkipped,

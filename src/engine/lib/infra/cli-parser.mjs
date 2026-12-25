@@ -1,4 +1,7 @@
-const VALUE_FLAGS = ["--flavor", "--mode", "--track", "--require", "--each"];
+// why: `--mode` and `--track` choose nothing since the menu left. They stay, so
+// an older script runs, and the word after each is not read as the folder.
+const RETIRED_FLAGS = ["--mode", "--track"];
+const VALUE_FLAGS = ["--flavor", "--require", "--each", ...RETIRED_FLAGS];
 const SWITCHES = [
   "--help",
   "-h",
@@ -38,8 +41,6 @@ function parseCliArgs(argv) {
     isDryRun,
     isNewOnly: argv.includes(BARE_SWITCH),
     flavor: getArgValue(argv, "--flavor"),
-    mode: getArgValue(argv, "--mode"),
-    track: getArgValue(argv, "--track"),
     // why: null means unstated, so a re-install keeps what the manifest recorded.
     bump: argv.includes("--no-bump") ? false : null,
     autoUpdate: argv.includes("--no-auto-update") ? false : null,

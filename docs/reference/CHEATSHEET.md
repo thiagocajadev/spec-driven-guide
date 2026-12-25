@@ -88,7 +88,7 @@ No command asks a question. The ones that replace or remove files print a plan, 
 
 ```bash
 npx spec-driven-guide@<pin> restore   # Repair .ai/kit/ to the release the manifest pins, when audit flags a change
-npx spec-driven-guide audit      # Run the governance audit; exits non-zero on any gap, never on a warning (⚠️)
+npx spec-driven-guide audit      # Run the governance audit in the current folder; exits non-zero on any gap, never on a warning (⚠️)
 npx spec-driven-guide audit --skip-hygiene  # Same, without lint and tests (when the caller already ran them)
 npx spec-driven-guide audit --strict  # Same, and any check that skipped fails; made for this package's own repository
 npx spec-driven-guide audit --require kit,router  # Fails when a named check skipped; a project's CI uses it with --skip-hygiene

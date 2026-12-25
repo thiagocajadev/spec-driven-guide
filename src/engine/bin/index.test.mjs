@@ -144,6 +144,69 @@ describe("the CLI", () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("refuses to audit a folder other than the one it runs in, and names the way", () => {
+    const otherFolder = path.join(projectRoot, "other");
+    fileSystem.mkdirSync(otherFolder);
+    callCli(["init"]);
+
+    const otherAudit = callCli(["audit", "other", "--skip-hygiene"]);
+    const missingAudit = callCli(["audit", "nowhere", "--skip-hygiene"]);
+    const sameAudit = callCli(["audit", ".", "--skip-hygiene"]);
+
+    const expected = {
+      status: 1,
+      isNamed: true,
+      hasReport: false,
+      missing: { status: 1, isNamed: true },
+      hasSameReport: true,
+    };
+
+    const actual = {
+      status: otherAudit.status,
+      isNamed: otherAudit.stderr.includes(fileSystem.realpathSync(otherFolder)),
+      hasReport: otherAudit.stdout.includes("AUDIT SUMMARY"),
+      missing: {
+        status: missingAudit.status,
+        isNamed: missingAudit.stderr.includes("nowhere is not a folder"),
+      },
+      hasSameReport: sameAudit.stdout.includes("AUDIT SUMMARY"),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("names in the help the folder, shell-watch, the way back from --no-auto-update and the two old options", () => {
+    const { stdout } = callCli(["--help"]);
+    const facts = [
+      "[folder]",
+      "shell-watch",
+      "set it to true",
+      "--mode, --track",
+    ];
+
+    const expectedMissing = [];
+    const actualMissing = facts.filter((fact) => !stdout.includes(fact));
+
+    assert.deepEqual(actualMissing, expectedMissing);
+  });
+
+  it("takes --mode and --track from an older script, and installs the same", () => {
+    const outcome = callCli(["init", "--mode", "agents", "--track", "backend"]);
+    const manifest = JSON.parse(
+      fileSystem.readFileSync(path.join(projectRoot, MANIFEST_PATH), "utf8"),
+    );
+
+    const expected = { status: 0, mode: "quick", track: null, warning: "" };
+    const actual = {
+      status: outcome.status,
+      mode: manifest.selections.mode,
+      track: manifest.selections.track,
+      warning: outcome.stderr,
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("installs at the root of the repository when run in a folder below it, and here on init", () => {
     initRepository(projectRoot);
     const innerFolder = path.join(projectRoot, "inner");

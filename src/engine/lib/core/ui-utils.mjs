@@ -2,6 +2,7 @@
  * Bundle UI: all console output of the install. Presentation only, no file I/O.
  */
 
+import fileSystem from "node:fs";
 import { DisplayUtils } from "./display-utils.mjs";
 import { InstallPreview } from "../domain/install-preview.mjs";
 
@@ -286,6 +287,24 @@ function printRootNotice(projectRoot) {
   );
 }
 
+/**
+ * why: the checks read the current folder, so `audit <folder>` used to report on
+ * the wrong project and say nothing.
+ */
+function printAuditFolderRefusal(targetDirectory) {
+  const reason = isFolder(targetDirectory)
+    ? `The audit reads the folder it runs in. Go to ${targetDirectory} and run it there`
+    : `${targetDirectory} is not a folder`;
+
+  console.error(`\n  ❌ ${reason}. Nothing was checked.\n`);
+}
+
+function isFolder(folderPath) {
+  const entry = fileSystem.statSync(folderPath, { throwIfNoEntry: false });
+  const isDirectory = entry?.isDirectory() ?? false;
+  return isDirectory;
+}
+
 function printHelp(version) {
   console.log(`
   spec-driven-guide v${version}
@@ -293,13 +312,15 @@ function printHelp(version) {
 
   Usage:
     npx spec-driven-guide                       Install in a project that has no guide yet
-    npx spec-driven-guide [command] [options]
+    npx spec-driven-guide [command] [folder] [options]
+
+  With no folder, a command works on the current one. audit and narrative read only the current one.
 
   Commands:
     init         Install the guide with the defaults, or with the options below; asks nothing
     restore      Repair .ai/kit/ to the release the manifest pins
     update       Plan the move to this release; --yes applies it
-    hooks        Plan the wiring of the guards, the greeting, the plan reminder and the commit hooks not on yet; --yes applies it
+    hooks        Plan the wiring of the guards, shell-watch, the greeting, the plan reminder and the commit hooks not on yet; --yes applies it
     permissions  List the permission rules of Claude Code in force and the ones your commands miss; writes nothing
     clear        List what the guide wrote; --yes removes it and keeps your backlog
     audit        Detect drift and governance gaps
@@ -318,7 +339,9 @@ function printHelp(version) {
     --flavor <name>      Architecture (lite by default, vertical-slice, mvc, hexagonal, legacy)
     --dry-run            Name every file it would create, change or remove, and write nothing
     --no-bump            Skip adding scripts/bump.mjs and the bump script to package.json
-    --no-auto-update     Record that the kit only reports new releases, never applies them
+    --no-auto-update     Record that the kit only reports new releases, never applies them. In an installed project, it is
+                         "autoUpdate": false under "selections" in .ai/.sdg-manifest.json; set it to true to turn it back on
+    --mode, --track      No effect since the menu left; kept so older scripts still work
 
   Update Options:
     --yes                Apply the plan with the saved selections, then audit (without it, nothing is written)
@@ -366,5 +389,6 @@ export const BundleUI = {
   printForeignFolderRefusal,
   printExistingProjectRefusal,
   printRootNotice,
+  printAuditFolderRefusal,
   printHelp,
 };
