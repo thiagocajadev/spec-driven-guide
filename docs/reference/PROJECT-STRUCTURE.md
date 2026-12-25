@@ -49,7 +49,7 @@ your-project/
 │   │   │   ├── flavors/         ← principles.md of every flavor; the router names the one chosen
 │   │   │   └── competencies/    ← delivery.md: BFF envelope and UI contract
 │   │   ├── commands/            ← One file per cycle (feat, fix, docs, audit, land, end), and update
-│   │   └── tooling/             ← Hooks, lint rules, release scripts, reviewer agents, samples. No tests. Three Claude Code hooks come on with the install
+│   │   └── tooling/             ← Hooks, lint rules, release scripts, reviewer agents, samples. No tests. The Claude Code hooks that hold the cycle come on with the install
 │   └── backlog/                 ← The developer and the agent write it, classified by volatility
 │       ├── context.md           ← Project brief: vision, commands, decisions
 │       ├── stack.md             ← Languages, runtimes and versions, written by land:
@@ -73,7 +73,9 @@ your-project/
 
 ### Cloning a project that already uses SDG
 
-The kit needs nothing: `.ai/kit/` is committed, so the clone has it. If the project wired the commit hooks, `npm install` turns them on in your clone. With no `package.json`, or with a `prepare` script of its own, run `git config core.hooksPath .githooks`.
+The kit needs nothing: `.ai/kit/` is committed, so the clone has it. If the project wired the commit hooks, `npm install` turns them on in your clone when a `prepare` script does it, as with husky and as the command writes for `.githooks/`.
+
+With no such script, point git at the folder the hooks live in, such as `git config core.hooksPath .githooks`. A project with husky needs none of this.
 
 When `audit` flags a changed kit, `npx spec-driven-guide@<pinned version> restore` repairs it to the release `.ai/.sdg-manifest.json` pins.
 

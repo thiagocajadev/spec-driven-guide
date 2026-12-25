@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A commit you approved no longer meets a false stop.** The Spec Lane cleared the task and the plan before the commit that reads them, so the warning of a file outside the plan never came, and `shell-watch` could tell the agent to stop. It now clears them after the commit.
 - **`docs:`, `land:` and the update at session start go on after your ok.** Their pages left out the phase that opens the edits, or said nothing of the warning an update raises.
 - **A finished AI-Driven run removes its branch and its worktree.** They stayed in the repository, one pair for each run.
+- **Two pages no longer switch off the commit hooks of a project with husky.** They told you to point git at `.githooks/`, or to unset the setting husky uses. Both lines now cover only the projects where the guide created that folder.
+- **The READMEs say what happens to an `AGENTS.md` of your own, and when an update applies alone.** The guide goes to `AGENTS.sdg.md` and needs one line in your file. A patch or minor waits 7 days, and `SDG_AUTO_UPDATE=off` turns it off.
+- **The concept guide, three migration guides and two recipes match the code again**: which request opens a BRIEF, what one approval leaves out, how to roll back, where a recipe is, and what the install turns on.
 
 ## [14.7.0] - 2026-12-24
 

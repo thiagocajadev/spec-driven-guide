@@ -39,35 +39,27 @@ Advisory hook that scans Markdown writes against the lexicons in
 `.ai/kit/skills/lexicon/`. Reports to stderr; never blocks the tool call.
 
 It reads the harness hook payload from stdin, so it is registered rather than
-copied. Nothing is written into a vendor directory: the script runs from where
-the install already put it.
+copied: the script runs from where the install already put it.
 
-1. Register it as a `PostToolUse` hook in your **user-level** harness settings,
-   `~/.claude/settings.json` for Claude Code, so no configuration file lands in
-   the repository:
+1. Add this entry to `hooks.PostToolUse` in the project's `.claude/settings.json`,
+   the file where `init` registers the other hooks:
 
 ```json
 {
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Write|Edit|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node .ai/kit/tooling/hooks/writing-lint.mjs"
-          }
-        ]
-      }
-    ]
-  }
+  "matcher": "Write|Edit|MultiEdit",
+  "hooks": [
+    {
+      "type": "command",
+      "command": "node",
+      "args": ["${CLAUDE_PROJECT_DIR}/.ai/kit/tooling/hooks/writing-lint.mjs"]
+    }
+  ]
 }
 ```
 
-2. A project-level `.claude/settings.json` works the same way and is your call.
-   SDG takes no position on that directory: the managed `.gitignore` block
-   leaves it alone, so a team that shares its settings commits them like any
-   other file.
+2. Commit the file, and the whole team gets the hook. Keep it out of
+   `~/.claude/settings.json`: there it would also run in projects with no kit, and
+   fail.
 
 3. Test by editing a scoped file (e.g. `docs/test.md`) with a banned term.
    Stderr should show `<file>:<line> <class> (<language>): "<term>"`, plus

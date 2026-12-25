@@ -89,6 +89,8 @@ Run npx spec-driven-guide here, then read AGENTS.md and follow it.
 
 Then say what you want, **in your own words**. The agent says how it read you, and stops before changing your code. [Ways to ask](docs/concepts/SPEC-DRIVEN-GUIDE.md#starting-a-cycle)
 
+An `AGENTS.md` of your own stays, and the guide goes to `AGENTS.sdg.md`. No agent reads it until you add the line the installer prints.
+
 **You need** a current **Node.js LTS** and an agent that reads `AGENTS.md`, such as Claude Code or Codex.
 
 [Install options](docs/reference/CHEATSHEET.md#quick-setup) and [confirmed agents](docs/reference/HARNESSES.md)
@@ -173,13 +175,13 @@ your-project/
 Commit it, and a clone works at once. [Each file, and what else the install touches](docs/reference/PROJECT-STRUCTURE.md)
 
 > [!WARNING]
-> The next install erases edits in `AGENTS.md` and `.ai/kit/`. Your rules go under `## Decisions` in `.ai/backlog/context.md`.
+> `init` and `update` erase edits in `.ai/kit/` and in the router. Your rules go under `## Decisions` in `.ai/backlog/context.md`.
 
 ## Maintenance
 
 Ask the agent to update spec-driven-guide. It shows the plan and waits for you.
 
-**Patch** and **minor** releases apply on their own, and you approve the commit. A **major** waits for a message that names it.
+At session start, a **patch** or **minor** out for 7 days applies alone, and you approve the commit (`SDG_AUTO_UPDATE=off` stops it). A **major** waits for a message that names it.
 
 [Every command](docs/reference/CHEATSHEET.md#maintenance-commands)
 

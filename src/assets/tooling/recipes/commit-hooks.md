@@ -111,7 +111,9 @@ npx spec-driven-guide hooks --yes   # writes it
   line to add. It wires no commit hook when `.git/hooks` already runs one, or
   when the kit sits below the root of the repository.
 - **To undo it**: delete the files it wrote, the `git-guard` entry and the
-  `prepare` script, and run `git config --unset core.hooksPath`.
+  `prepare` script it added. Only where it created `.githooks/`, also run
+  `git config --unset core.hooksPath`: with husky or a folder of your own, that
+  key turns on the hooks you had before.
 
 By hand, with husky:
 

@@ -85,8 +85,8 @@ const README_OPENING_WORD_LIMIT = 60;
 // `<details>` and the reference to a linked document. The first limit counts the
 // whole file, the tags of an image included, and the second what shows on opening
 // the page. Both are the measured size, rounded to the next ten.
-const README_WORD_LIMIT = 990;
-const README_VISIBLE_WORD_LIMIT = 410;
+const README_WORD_LIMIT = 1030;
+const README_VISIBLE_WORD_LIMIT = 450;
 const COLLAPSED_BLOCK = /<details>[\s\S]*?<\/details>/g;
 const HIDDEN_MARKUP = /<!--[\s\S]*?-->|<[^>]+>|(?<=\])\([^)]*\)/g;
 // why: npm shows no space below a table, so the next line reads as glued to it.

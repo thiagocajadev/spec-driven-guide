@@ -83,11 +83,11 @@ editing locally.
 
 ## Rolling back
 
-Pin the previous release and install it:
+Take the guide out first, with the hooks that call it, then install the previous release:
 
 ```bash
+npx spec-driven-guide@latest clear --yes
 npx spec-driven-guide@9.0.0 init --quick
 ```
 
-v9 writes the tree back under `.ai/` and leaves `.ai/kit/` behind, which you can delete. Your
-backlog is untouched either way.
+v9 writes the tree back under `.ai/`. Your backlog is untouched either way.

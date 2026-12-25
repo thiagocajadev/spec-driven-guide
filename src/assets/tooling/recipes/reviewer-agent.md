@@ -56,8 +56,8 @@ delegation:
    `tmp/review.diff`, hands it to `reviewer`, and the report comes back as
    findings on two axes.
 
-`init` never writes these paths, for the same reason it never writes the hook
-configuration: harness directories are the developer's. When an upgrade changes
+`init` never writes these paths: which harness reviews, and with which model, is
+the developer's choice. When an upgrade changes
 the template, compare your copy with it and carry over what you did not tune.
 
 Or ask your agent: "activate the reviewer agent."

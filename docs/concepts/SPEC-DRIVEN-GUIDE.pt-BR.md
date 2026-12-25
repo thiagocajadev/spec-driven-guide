@@ -45,7 +45,7 @@ Escreva para a agente com as suas palavras. O prefixo é um atalho para quando v
 | ✅ As suas palavras             | o título do quadro conta as tarefas concluídas                 | A agente mostra o prefixo que escolheu e diz como entendeu o pedido, qual caminho segue e por quê. Você corrige na SPEC ou no BRIEF. Quando duas leituras levariam a trabalhos diferentes, ela faz uma pergunta antes |
 | Uma dúvida em aberto            | vale a pena ter um modo escuro?                                | Uma recomendação e a oferta de começar. Nenhum ciclo abre e nenhum arquivo muda                                                                                                                                       |
 | Um caminho pelo nome            | `spec` ou `brief`, e depois o pedido                           | `spec` sempre abre a SPEC. `brief` abre o BRIEF, ou diz por que a mudança não cabe e abre a SPEC                                                                                                                      |
-| Um prefixo                      | `fix:` o login aceita senha vazia                              | A SPEC, uma parada para a sua aprovação, e depois o resto do ciclo                                                                                                                                                    |
+| Um prefixo                      | `fix:` o login aceita senha vazia                              | A SPEC, porque esta mexe no login. Um `feat:`, `fix:` ou `docs:` pequeno e de rotina recebe o BRIEF                                                                                                                   |
 | Uma especificação escrita à mão | contrato, critérios de aceite e casos de borda, escritos à mão | Funciona bem, e a agente pode escrever esse detalhe com você                                                                                                                                                          |
 
 A agente deduz o tipo de trabalho, nunca uma permissão: o modo AI-Driven, uma release e um push só começam quando o desenvolvedor pede.
@@ -113,8 +113,9 @@ O END só roda com `end:` ou com um sinal verde explícito.
 - **Resumo**: uma frase por tarefa concluída.
 - **Changelog**: depende de `release` em `context.md`. Em `manual`, uma entrada por tarefa em `## [Unreleased]` no `CHANGELOG.md`, no formato do [Keep a Changelog](https://keepachangelog.com/). Em `derived`, o CI gera o arquivo com os títulos dos commits.
 - **Idioma**: a entrada do changelog e a descrição do commit seguem `language` em `context.md`, ou ficam em inglês sem essa linha.
-- **Backlog em dia**: o item do ciclo sai de `## Backlog` no `tasks.md`, `session.md` perde a tarefa ativa, e `impact-map.md` volta ao estado vazio. Uma lição que vale guardar vai para `learned.md`, e uma falha com a sua causa, para `troubleshoot.md`.
+- **Backlog em dia**: o item do ciclo sai de `## Backlog` no `tasks.md`. Uma lição que vale guardar vai para `learned.md`, e uma falha com a sua causa, para `troubleshoot.md`.
 - **Commit**: a agente põe no commit só os arquivos que o ciclo mudou, propõe a mensagem e para. Ela só faz push se você pedir, e o hook `git-guard`, onde estiver ligado, recusa.
+- **Limpeza**: depois do commit, `session.md` perde a tarefa ativa, e `impact-map.md` volta ao estado vazio.
 
 **Release.** O desenvolvedor decide quando fechar uma versão. Em `derived`, o CI fecha a versão. Em `manual`, o desenvolvedor envia `end: release`:
 
@@ -238,7 +239,8 @@ As regras completas: [`fast-lane.md`](../../src/assets/instructions/templates/fa
 
 O ciclo guiado para quatro vezes. Com `ai-driven` logo depois do prefixo, o desenvolvedor responde a essas paradas antes da execução, num pacote só, e confere o resultado.
 
-- **Antes da execução**: SPEC e PLAN vão mais fundo, e uma aprovação cobre tudo.
+- **Antes da execução**: SPEC e PLAN vão mais fundo, e uma aprovação cobre o pacote.
+  - Ele lista, para o seu ok explícito, cada arquivo que ele muda e que segura um gate, e o modelo de ameaças de um épico que mexe em autenticação, segredos, permissões, dados pessoais ou dinheiro.
   - Cada épico fecha todas as perguntas que consegue prever, nomeia o que produz e consome, e traz um mapa de impacto como escopo e uma condição de pronto que um comando confere.
   - Os épicos rodam na ordem dessas ligações. Uma peça que vários épicos usam vira um épico de base, que roda primeiro.
 - **Durante a execução**: CODE, TEST e END de cada épico, sem paradas. Cada um passa por uma revisão de contexto limpo e, com as checagens passando, ganha um commit local na branch `ai-driven/<slug>`. Uma escolha que não é óbvia vai para um Decision Log.
@@ -281,7 +283,12 @@ As receitas do resto estão listadas em [`tooling/README.md`](../../src/assets/t
 
 **Evidência**: uma afirmação sobre o repositório vem de um arquivo lido nesta sessão e traz o `file:line` dele, ou vai marcada como não verificada. "Não conferi" é uma resposta válida.
 
-**Resolver primeiro**: o que a agente pode resolver dentro do que foi aprovado, ela resolve agora, e uma página que a mudança deixou errada faz parte da mudança. Outro problema que ela encontra no caminho fica como está: no fechamento, a agente traz a causa e uma correção proposta, ou então o próximo item da fila, e pergunta se começa.
+**Resolver primeiro**: o que a agente pode resolver dentro do que foi aprovado, ela resolve agora, e uma página que a mudança deixou errada faz parte da mudança.
+
+Outro problema que ela encontra no caminho fica como está e vai para a fila, no `tasks.md`. No fechamento, a agente traz a causa e uma correção proposta, ou então o próximo item da fila, e pergunta se começa.
+
+- Uma falha de segurança ou uma perda de dados não espera o fechamento: a agente avisa na próxima parada.
+- Uma execução AI-Driven corrige o que encontra, dentro dos limites desse modo.
 
 - Quando só falta a sua palavra, ela deixa tudo pronto para o seu sim.
 - Quando não dá, ela conta o que tentou e o que impede, e traz até três caminhos, com o que recomenda.

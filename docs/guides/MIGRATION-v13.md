@@ -40,4 +40,4 @@ git grep -nE "SDG_GATE_LLM|gate --prompt"
 
 ## Where the review went
 
-The review worth having runs before the commit, in a fresh context, and reads the approved SPEC beside the diff. `.ai/kit/skills/review.md` describes it, and the recipe "Activate reviewer agent" in `.ai/kit/tooling/recipes/reviewer-agent.md` installs a read-only reviewer for your harness.
+The review worth having runs before the commit, in a fresh context, and reads the approved SPEC beside the diff. `.ai/kit/skills/review.md` describes it, and the recipe "Activate reviewer agent" installs a read-only reviewer for your harness. It is in `.ai/kit/tooling/README.md`, or in `.ai/kit/tooling/recipes/reviewer-agent.md` where the kit has that folder.

@@ -55,11 +55,11 @@ A project with the `AGENTS.sdg.md` sidecar adds that file instead of `AGENTS.md`
    A branch cut before the update commit loses the kit on checkout: rebase it onto the update commit, or merge that commit in, before it is pushed.
 
 5. Drop `restore` from any CI job or onboarding note that ran it after a clone.
-6. Run the audit in CI with the pin read from the base branch, so every pull request gets the full comparison and cannot choose its own auditor: the recipe "Audit the committed kit in CI" in `.ai/kit/tooling/recipes/kit-audit-ci.md`.
+6. Run the audit in CI with the pin read from the base branch, so every pull request gets the full comparison and cannot choose its own auditor: the recipe "Audit the committed kit in CI", in `.ai/kit/tooling/README.md`, or in `.ai/kit/tooling/recipes/kit-audit-ci.md` where the kit has that folder.
 
    On GitHub, `cp .ai/kit/tooling/github-actions/kit-audit.yml .github/workflows/kit-audit.yml` installs it.
 
-7. Optional, on GitHub: name an owner for `.ai/kit/` and `.ai/.sdg-manifest.json` in `.github/CODEOWNERS`. The recipe in the same README, under the git-guard section, has a starting point.
+7. Optional, on GitHub: name an owner for `.ai/kit/` and `.ai/.sdg-manifest.json` in `.github/CODEOWNERS`. The recipe "Activate git-guard hook" has a starting point, in the same README, or in `.ai/kit/tooling/recipes/git-guard.md` where the kit has that folder.
 
 ## Keeping the kit out of git
 

@@ -45,7 +45,7 @@ Write to the agent in your own words. A prefix is a shortcut for when you alread
 | ✅ Your own words   | the board title counts the done tasks                             | The agent names the prefix it picked, and says how it read the request, which lane it takes and why. You correct it at the SPEC or the BRIEF. When two readings would build different things, it asks one question first |
 | An open question    | would a dark mode be worth it?                                    | A recommendation and an offer to start. No cycle opens and no file changes                                                                                                                                               |
 | A lane by name      | `spec` or `brief`, then the request                               | `spec` always opens the SPEC. `brief` opens the BRIEF, or says why the change does not fit and opens the SPEC                                                                                                            |
-| A prefix            | `fix:` login accepts an empty password                            | The SPEC, a stop for your approval, then the rest of the cycle                                                                                                                                                           |
+| A prefix            | `fix:` login accepts an empty password                            | The SPEC, because this one touches sign-in. A small routine `feat:`, `fix:` or `docs:` gets the BRIEF                                                                                                                    |
 | A hand-written spec | contract, acceptance criteria and edge cases, written out by hand | It works well, and the agent can write that detail with you                                                                                                                                                              |
 
 The agent infers the kind of work, never a permission: the AI-Driven mode, a release and a push start only when the developer asks for them.
@@ -113,8 +113,9 @@ END runs only on `end:` or an explicit go-ahead.
 - **Summary**: one sentence per completed task.
 - **Changelog**: depends on `release` in `context.md`. On `manual`, one entry per task under `## [Unreleased]` in `CHANGELOG.md`, following [Keep a Changelog](https://keepachangelog.com/). On `derived`, CI generates the file from the commit subjects.
 - **Language**: the changelog entry and the commit description follow `language` in `context.md`, or English with no such line.
-- **Backlog sync**: the cycle's item leaves `## Backlog` in `tasks.md`, `session.md` loses its active task, and `impact-map.md` goes back to empty. A lesson worth keeping goes to `learned.md`, and a failure with its cause to `troubleshoot.md`.
+- **Backlog sync**: the cycle's item leaves `## Backlog` in `tasks.md`. A lesson worth keeping goes to `learned.md`, and a failure with its cause to `troubleshoot.md`.
 - **Commit**: the agent stages only the files the cycle changed, proposes the message and stops. It pushes only when you ask, and the `git-guard` hook, where wired, refuses.
+- **Reset**: after the commit, `session.md` loses its active task, and `impact-map.md` goes back to empty.
 
 **Release.** The developer decides when to cut a version. On `derived`, CI cuts it. On `manual`, the developer sends `end: release`:
 
@@ -238,7 +239,8 @@ The rules in full: [`fast-lane.md`](../../src/assets/instructions/templates/fast
 
 The guided cycle stops four times. With `ai-driven` right after the prefix, the developer answers those stops before the run, in one package, and audits the result.
 
-- **Before the run**: SPEC and PLAN go deeper, and one approval covers it all.
+- **Before the run**: SPEC and PLAN go deeper, and one approval covers the package.
+  - It lists, for your explicit ok, each file it changes that holds a gate, and the threat model of an epic that touches auth, secrets, permissions, personal data or money.
   - Each epic closes every question it can foresee, names what it produces and consumes, and carries an impact map as its scope and a done condition a command checks.
   - The epics run in the order those links set. A piece several epics share becomes a foundation epic that runs first.
 - **During the run**: CODE, TEST and END for each epic, with no stop. Each one gets a fresh-context review, green checks and a local commit on the `ai-driven/<slug>` branch. A choice that is not obvious goes into a Decision Log.
@@ -281,7 +283,12 @@ The recipes for the rest are listed in [`tooling/README.md`](../../src/assets/to
 
 **Evidence**: a statement about the repository comes from a file read this session and carries its `file:line`, or it ships marked unverified. "I did not check" is a valid answer.
 
-**Resolve first**: what the agent can solve inside the approved work, it solves now, and a page the change made untrue is part of the change. Another problem it finds on the way stays as it is: at the close, the agent brings its cause and a proposed fix, or else the next item of the queue, and asks whether to start.
+**Resolve first**: what the agent can solve inside the approved work, it solves now, and a page the change made untrue is part of the change.
+
+Another problem it finds on the way stays as it is and goes to the queue, in `tasks.md`. At the close, the agent brings its cause and a proposed fix, or else the next item of the queue, and asks whether to start.
+
+- A security hole or a loss of data does not wait for the close: the agent says it at the next stop.
+- An AI-Driven run fixes what it finds, inside the limits of that mode.
 
 - When only your word is missing, it leaves everything ready for your yes.
 - When it cannot be done, it says what it tried and what blocks it, and brings up to three ways forward with the one it recommends.
