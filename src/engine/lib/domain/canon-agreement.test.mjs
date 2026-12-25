@@ -577,6 +577,40 @@ describe("canon agreement", () => {
     assert.deepEqual(actual, expected);
   });
 
+  /**
+   * why: `check-scope` reads the task and the map while the commit is made, and
+   * `shell-watch` takes a cycle with no task for one nobody approved. A reset
+   * before the commit turned the first off and set the second off for nothing.
+   */
+  it("commits before it clears the session and the map, in the Spec Lane too", () => {
+    const steps = ["Commit", "Session Reset", "Map Reset", "Session Gate"];
+    const endPhase = readText(WORKFLOW_PATH).split('<rule name="PhaseEND">')[1];
+
+    const expectedOrder = steps;
+    const actualOrder = [...endPhase.matchAll(/^\d\. \*\*([^*]+)\*\*/gm)]
+      .map((match) => match[1])
+      .filter((step) => steps.includes(step));
+
+    assert.deepEqual(actualOrder, expectedOrder);
+  });
+
+  it("names, for docs: and land:, a phase that opens the edits after the ok", () => {
+    const phaseByCommand = {
+      "sdg-docs.md": "`phase: CODE`",
+      "sdg-land.md": "`phase: END`",
+    };
+
+    const expectedMissing = [];
+    const actualMissing = Object.entries(phaseByCommand)
+      .filter(([fileName, phase]) => {
+        const commandText = readText(path.join(COMMANDS_DIRECTORY, fileName));
+        return !commandText.includes(phase);
+      })
+      .map(([fileName]) => fileName);
+
+    assert.deepEqual(actualMissing, expectedMissing);
+  });
+
   it("routes the AI-Driven mode to a template that exists", () => {
     const routerText = InstructionAssembler.buildMasterInstructions({
       flavor: "lite",

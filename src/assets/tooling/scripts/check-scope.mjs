@@ -44,7 +44,8 @@ import { fileURLToPath } from "node:url";
 import { SessionMode } from "./session-mode.mjs";
 import { TextFile } from "./text-file.mjs";
 
-const IMPACT_MAP_FILE = path.join(".ai", "backlog", "impact-map.md");
+const BACKLOG_DIRECTORY = path.join(".ai", "backlog");
+const IMPACT_MAP_FILE = "impact-map.md";
 const ALWAYS_IN_SCOPE = [/^CHANGELOG\.md$/, /^\.ai\/backlog\//];
 const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 const CHANGED_SECTION = /^## Changed\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m;
@@ -204,8 +205,16 @@ function reportRunScope(projectDirectory) {
   process.exitCode = verdict.exitCode;
 }
 
+/**
+ * why: the map is not versioned either, so a worktree reads the one beside the
+ * session that opened it, whichever checkout holds that session.
+ */
 function readImpactMap(projectDirectory) {
-  const mapPath = path.join(projectDirectory, IMPACT_MAP_FILE);
+  const backlogDirectory =
+    SessionMode.findSessionFolder(projectDirectory) ??
+    path.join(projectDirectory, BACKLOG_DIRECTORY);
+
+  const mapPath = path.join(backlogDirectory, IMPACT_MAP_FILE);
 
   if (!fileSystem.existsSync(mapPath)) {
     const missingMap = null;

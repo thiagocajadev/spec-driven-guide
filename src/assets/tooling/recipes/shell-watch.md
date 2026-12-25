@@ -15,15 +15,19 @@ to show the BRIEF or the SPEC and stop for your ok.
 - **It never blocks and never undoes**: the file stays as the command left it, and
   the agent tells you which one changed. You may have edited it yourself at the same
   time, and the hook cannot tell the two apart. A command that writes and commits in
-  one go has its commit made before the warning.
+  one go has its commit made before the warning, and so do `git revert` and
+  `git cherry-pick`.
 - **A command you asked for goes on**: a formatter that fixes a file, a
   `git stash pop` or a merge that leaves its files to commit gets the same warning, and the
   warning says to go on when you asked for it.
+- **An update of the kit at session start** gets the warning too, since no cycle is
+  open. The agent goes on to propose the commit, which waits for your ok.
 - **Two commands at once**: each one is told of a file that changed while it ran,
   whichever of them wrote it.
 - **What it does not see**: what a command writes once it runs in the background, a
   file outside the project or in a submodule, a project with no git, a
-  `git commit --amend` that adds a file, and a commit that the same command
+  `git commit --amend` that adds a file, a rebase, a repository the command
+  reaches in another folder (`cd` or `git -C`), and a commit that the same command
   then leaves behind, back at the one it started from. It also says nothing of an
   uncommitted change that a command throws away.
 - **What it costs**: about 0.2 seconds per command while no cycle is approved, and

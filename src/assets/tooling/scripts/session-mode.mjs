@@ -9,9 +9,11 @@
  * commits after it, the release bump among them, are not the run's.
  *
  * The file is looked for from the start directory upward, so a hook started
- * in a subfolder reads the project's session. A missing or unreadable file
- * reads as no run, the canon's own default: absent means guided. HTML
- * comments are ignored, since the template's comments name both markers.
+ * in a subfolder reads the project's session. The worktree of a run, on its
+ * `ai-driven/` branch, reads the session of the main checkout, wherever it
+ * sits. A missing or unreadable file reads as no run, the canon's own default:
+ * absent means guided. HTML comments are ignored, since the template's comments
+ * name both markers.
  */
 
 import fileSystem from "node:fs";
@@ -19,6 +21,8 @@ import path from "node:path";
 import { TextFile } from "./text-file.mjs";
 
 const SESSION_FILE = path.join(".ai", "backlog", "session.md");
+const LINKED_GIT_FILE = /^gitdir: (.+)$/m;
+const RUN_BRANCH = /^ref: refs\/heads\/ai-driven\//;
 const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 const LINE_BREAK = /\r?\n/;
 const SECTION_HEADING = /^## (.+?)\s*$/;
@@ -117,16 +121,110 @@ function hasModeLine(startDirectory, modeLine) {
 }
 
 function readSessionText(startDirectory) {
+  const session = findSession(startDirectory);
+
+  const sessionText = session === null ? null : session.text;
+  return sessionText;
+}
+
+/**
+ * why: the impact map belongs to the session that opened it. Read from two
+ * checkouts, a leftover map would answer for a run it was not written for.
+ */
+function findSessionFolder(startDirectory) {
+  const session = findSession(startDirectory);
+
+  const sessionFolder = session === null ? null : path.dirname(session.path);
+  return sessionFolder;
+}
+
+/**
+ * why: the session is not versioned, so the worktree of a run has none, or the
+ * empty one an install left there, and a check that read only that would find
+ * no run. A task in progress in the worktree is a cycle of its own and wins. Only
+ * a run is taken from the main checkout, never the approval of a guided cycle.
+ */
+function findSession(startDirectory) {
+  const ownSession = readNearestSession(startDirectory);
+
+  if (ownSession !== null && isTaskInText(ownSession.text)) {
+    return ownSession;
+  }
+
+  const runCheckout = findRunCheckout(startDirectory);
+  const mainSession =
+    runCheckout === null ? null : readNearestSession(runCheckout);
+
+  const isRun = mainSession !== null && isRunInText(mainSession.text);
+  const session = isRun ? mainSession : ownSession;
+  return session;
+}
+
+/**
+ * why: another worktree of the same project may hold work that is not the
+ * run's, so only a branch of a run is sent to the main checkout. Git's own
+ * files answer, without a process for each command a hook watches.
+ */
+function findRunCheckout(startDirectory) {
+  try {
+    const directory = path.resolve(startDirectory);
+    const worktree = findCheckoutRoot(directory);
+
+    const linkText = TextFile.read(path.join(worktree, ".git"));
+    const gitDirectory = path.resolve(
+      worktree,
+      linkText.match(LINKED_GIT_FILE)[1].trim(),
+    );
+
+    const headText = TextFile.read(path.join(gitDirectory, "HEAD"));
+    const commonText = TextFile.read(path.join(gitDirectory, "commondir"));
+    const commonDirectory = path.resolve(gitDirectory, commonText.trim());
+
+    const isRunWorktree =
+      RUN_BRANCH.test(headText) && path.basename(commonDirectory) === ".git";
+
+    const runCheckout = isRunWorktree
+      ? path.join(
+          path.dirname(commonDirectory),
+          path.relative(worktree, directory),
+        )
+      : null;
+
+    return runCheckout;
+  } catch {
+    // why: a main checkout has a folder where this reads a file, and a
+    // submodule has no `commondir`. Neither is the worktree of a run.
+    const notLinked = null;
+    return notLinked;
+  }
+}
+
+function findCheckoutRoot(directory) {
+  if (fileSystem.existsSync(path.join(directory, ".git"))) {
+    return directory;
+  }
+
+  const parentDirectory = path.dirname(directory);
+
+  if (parentDirectory === directory) {
+    throw new Error(`No git checkout holds ${directory}.`);
+  }
+
+  const checkoutRoot = findCheckoutRoot(parentDirectory);
+  return checkoutRoot;
+}
+
+function readNearestSession(startDirectory) {
   const sessionPath = findSessionPath(path.resolve(startDirectory));
 
   if (sessionPath === null) {
-    const noSessionText = null;
-    return noSessionText;
+    const noSession = null;
+    return noSession;
   }
 
   try {
-    const sessionText = TextFile.read(sessionPath);
-    return sessionText;
+    const session = { path: sessionPath, text: TextFile.read(sessionPath) };
+    return session;
   } catch {
     const unreadableSession = null;
     return unreadableSession;
@@ -227,6 +325,7 @@ export const SessionMode = {
   isCycleApproved,
   readCycleState,
   hasModeLine,
+  findSessionFolder,
   isRunInText,
   isTaskInText,
   isApprovedInText,

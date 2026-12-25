@@ -174,7 +174,7 @@ import { LoadMeasure } from "./load-measure.mjs";
  * install, and that an AI-Driven run fixes what it finds: 42331, rounded to the
  * next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 42340;
+const PHASE_CODE_BUDGET_BYTES = 42420;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

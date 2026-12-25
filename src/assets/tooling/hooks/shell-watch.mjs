@@ -65,7 +65,8 @@ const STATUS_ARGUMENTS = [
 const COMMIT_LINE = /^# branch\.oid (\S+)$/;
 // why: how many fields git writes before the path, for each kind of line.
 const FIELDS_BEFORE_PATH = { 1: 8, u: 10, "?": 1 };
-const NEW_COMMIT = /^commit(?: \(initial\))?: /;
+const NEW_COMMIT =
+  /^(?:commit(?: \((?:initial|cherry-pick)\))?|revert|cherry-pick|am): /;
 const RECENT_MOVES = 50;
 const NAMED_FILES_LIMIT = 5;
 

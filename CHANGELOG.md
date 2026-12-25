@@ -9,9 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **A file written by a command no longer slips past your approval unseen.** `approval-guard` sees the edits of the agent, not the commands it runs in the terminal. The new `shell-watch` hook looks at the project after each command. If a file changed before your ok, the agent gets its name and is told to stop, show you the plan and say what already changed. It blocks no command and undoes nothing, since the change may be yours. In Claude Code, `init` and `update` turn it on, and one that cannot run holds no work. A command left running in the background is not seen.
+- **A file written by a command no longer slips past your approval unseen.** `approval-guard` sees the edits of the agent, not the commands it runs in the terminal. The new `shell-watch` hook looks at the project after each command. If a file changed before your ok, the agent gets its name and is told to stop, show you the plan and say what already changed. It blocks no command and undoes nothing, since the change may be yours. In Claude Code, `init` and `update` turn it on, and one that cannot run holds no work. A command left running in the background is not seen. `git revert` and `git cherry-pick` are.
 
 ### Fixed
+
+- **The guards of an AI-Driven run hold in its worktree.** In a worktree beside the project, a rebase and a file outside the plan passed unseen, and in one inside it a correct commit could be refused. The checks now read the session and the plan of the main checkout.
+- **A commit you approved no longer meets a false stop.** The Spec Lane cleared the task and the plan before the commit that reads them, so the warning of a file outside the plan never came, and `shell-watch` could tell the agent to stop. It now clears them after the commit.
+- **`docs:`, `land:` and the update at session start go on after your ok.** Their pages left out the phase that opens the edits, or said nothing of the warning an update raises.
+- **A finished AI-Driven run removes its branch and its worktree.** They stayed in the repository, one pair for each run.
 
 ## [14.7.0] - 2026-12-24
 

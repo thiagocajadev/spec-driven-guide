@@ -55,7 +55,7 @@ The package also writes down the four things `workflow.md`, Guardrails, asks of 
 - **Every checklist item starts as failing.** It turns to passed only with evidence, the output of the command that verifies it.
 - **CODE and TEST run without the stops.** The fresh-context review of `review.md` runs on every epic, whatever its size, because no developer reads between epics. The agent answers each finding inside the approved SPEC: fixed, or declined with a reason.
 - **The checks run green before each commit**: the `test` and `lint` commands from `context.md`, and its `gate` command where it declares one.
-- **END runs per epic, lighter.** Changelog, backlog sync, and one local commit on the branch `ai-driven/<slug>`, in its own worktree where the harness offers one, never on the default branch and never pushed; only the run's closing merge moves the default branch. The version bump waits for the developer to ask for a release, as in every cycle. The session reset runs once, after the final report, and clears `## Decision Log` with `## Active`, since the report and the commit bodies carry both.
+- **END runs per epic, lighter.** Changelog, backlog sync, and one local commit on the branch `ai-driven/<slug>`, in its own worktree where the harness offers one (`session.md` and the impact map stay in the main checkout, where the checks read them from the worktree), never on the default branch and never pushed; only the run's closing merge moves the default branch. The version bump waits for the developer to ask for a release, as in every cycle. The session reset runs once, after the final report, and clears `## Decision Log` with `## Active`, since the report and the commit bodies carry both.
 - **A choice inside the plan that is not obvious goes into `## Decision Log`** in `session.md`: what was chosen, the alternatives, why, and how to revert it. The epic's commit body repeats its entries, because the commit is what survives the run.
 - **A later epic's tasks may change** when an earlier epic changed something they rely on, as long as its SPEC and checklist stay the same. The change goes into the Decision Log. A change to the SPEC or the checklist parks the epic for the developer to approve again.
 
@@ -110,7 +110,7 @@ When every epic is delivered or parked and the last pass is done, the run stops 
 5. The distinct `Scope-Map` values the run's commits carry, and any run commit that carries none. A value that changed mid-run names the finding that opened an epic, or the developer's approval of the map edit.
 6. One next step, with a question to start it, as `workflow.md`, Resolve First, says.
 
-The run ends with the report, then its closing merge, then the session reset, in that order, since the guard allows the merge only while the run is in progress. A `this run` line leaves `## Mode` after the merge, and the next cycle runs guided; an `until turned off` line stays, and the next cycle opens a new package.
+The run ends with the report, then its closing merge, then the session reset, in that order, since the guard allows the merge only while the run is in progress. Last, it removes what the run left, its worktree and its merged branch (`git branch -d ai-driven/<slug>`), or keeps both and says so while `git status` in that worktree shows a change. A `this run` line leaves `## Mode` after the merge, and the next cycle runs guided; an `until turned off` line stays, and the next cycle opens a new package.
 
 </rule>
 

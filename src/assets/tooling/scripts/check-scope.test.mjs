@@ -211,6 +211,81 @@ describe("check-scope as a pre-commit script", () => {
     assert.equal(actualStatus, expectedStatus);
   });
 
+  it("reads the session and the map from the same checkout, in the worktree of a run", async () => {
+    const otherMap = "## Changed\n\n- `src/other.mjs`\n";
+    const idleSession = "## Mode\n\n## Active\n";
+
+    const judgeFrom = async ({ location, mainMap, ownFiles = {} }) => {
+      const mainDirectory = await GitFixture.makeTemplate({
+        files: { "docs/reference/A.md": "a\n", "src/other.mjs": "a\n" },
+      });
+
+      const worktree = path.resolve(mainDirectory, location);
+      await GitFixture.runFixtureGit(mainDirectory, [
+        "worktree",
+        "add",
+        "-q",
+        "-b",
+        "ai-driven/audit",
+        worktree,
+      ]);
+
+      GitFixture.writeFixtureFiles(mainDirectory, {
+        ".ai/backlog/session.md": RUN_SESSION,
+        ".ai/backlog/impact-map.md": mainMap,
+      });
+
+      GitFixture.writeFixtureFiles(worktree, ownFiles);
+
+      const statuses = [];
+
+      for (const stagedFile of ["docs/reference/A.md", "src/other.mjs"]) {
+        GitFixture.writeFixtureFiles(worktree, { [stagedFile]: "b\n" });
+        await GitFixture.runFixtureGit(worktree, ["reset", "-q"]);
+        await GitFixture.runFixtureGit(worktree, ["add", stagedFile]);
+
+        const { status } = spawnSync(process.execPath, [SCRIPT_PATH], {
+          cwd: worktree,
+        });
+
+        statuses.push(status);
+      }
+
+      fileSystem.rmSync(worktree, { recursive: true, force: true });
+
+      return statuses;
+    };
+
+    const beside = `../sdg-beside-${process.pid}`;
+
+    const expectedStatuses = {
+      beside: [0, 1],
+      inside: [0, 1],
+      "a leftover map in the worktree": [0, 1],
+      "a run of the worktree with no map": [1, 1],
+    };
+
+    const actualStatuses = {
+      beside: await judgeFrom({ location: beside, mainMap: MAP_FIXTURE }),
+      inside: await judgeFrom({ location: "wt", mainMap: MAP_FIXTURE }),
+      "a leftover map in the worktree": await judgeFrom({
+        location: "wt",
+        mainMap: MAP_FIXTURE,
+        ownFiles: {
+          ".ai/backlog/session.md": idleSession,
+          ".ai/backlog/impact-map.md": otherMap,
+        },
+      }),
+      "a run of the worktree with no map": await judgeFrom({
+        location: "wt",
+        mainMap: otherMap,
+        ownFiles: { ".ai/backlog/session.md": RUN_SESSION },
+      }),
+    };
+
+    assert.deepEqual(actualStatuses, expectedStatuses);
+  });
+
   it("exits 1 during a run with no impact map", () => {
     const repositoryDirectory = makeRepository({
       sessionText: RUN_SESSION,

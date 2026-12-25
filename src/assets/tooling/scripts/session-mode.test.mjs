@@ -4,6 +4,7 @@ import fileSystem from "node:fs";
 import path from "node:path";
 
 import { SessionMode } from "./session-mode.mjs";
+import { GitFixture } from "../../../../tests/support/git-fixture.mjs";
 import { TemporaryDirectory } from "../../../../tests/support/temporary-directory.mjs";
 
 const { isAiDrivenRun, isRunInText } = SessionMode;
@@ -119,6 +120,75 @@ describe("session-mode.isAiDrivenRun", () => {
     const actualRun = isAiDrivenRun(emptyDirectory);
 
     assert.equal(actualRun, expectedRun);
+  });
+});
+
+describe("session-mode in a linked worktree", () => {
+  const RUN_SESSION = buildSession({
+    modeLine: 'ai-driven, this run, 2026-12-12, "go"',
+    activeLine: "- [IN_PROGRESS] phase: CODE. E1",
+  });
+
+  async function readFromWorktree({
+    branch,
+    ownSession,
+    mainSession = RUN_SESSION,
+    read = isAiDrivenRun,
+  }) {
+    const mainDirectory = await GitFixture.makeTemplate({
+      files: { "app.mjs": "export const label = 1;\n" },
+    });
+
+    const parentDirectory = TemporaryDirectory.make("sdg-session-worktree-");
+    const worktree = path.join(parentDirectory, "beside");
+
+    await GitFixture.runFixtureGit(mainDirectory, [
+      "worktree",
+      "add",
+      "-q",
+      "-b",
+      branch,
+      worktree,
+    ]);
+
+    const sessionPath = ".ai/backlog/session.md";
+    GitFixture.writeFixtureFiles(mainDirectory, { [sessionPath]: mainSession });
+
+    if (ownSession !== null) {
+      GitFixture.writeFixtureFiles(worktree, { [sessionPath]: ownSession });
+    }
+
+    const isRead = read(worktree);
+    return isRead;
+  }
+
+  it("reads the run of the main checkout from a worktree beside the project", async () => {
+    const worktrees = [
+      { branch: "ai-driven/audit", ownSession: null },
+      { branch: "ai-driven/audit", ownSession: buildSession({}) },
+      {
+        branch: "ai-driven/audit",
+        ownSession: buildSession({ activeLine: "- [IN_PROGRESS] phase: CODE" }),
+      },
+      { branch: "feature", ownSession: null },
+    ];
+
+    const expectedRuns = [true, true, false, false];
+    const actualRuns = await Promise.all(worktrees.map(readFromWorktree));
+
+    assert.deepEqual(actualRuns, expectedRuns);
+  });
+
+  it("takes no guided approval of the main checkout for its own", async () => {
+    const expectedApproval = false;
+    const actualApproval = await readFromWorktree({
+      branch: "ai-driven/audit",
+      ownSession: null,
+      mainSession: buildSession({ activeLine: "- [IN_PROGRESS] phase: CODE" }),
+      read: SessionMode.isCycleApproved,
+    });
+
+    assert.equal(actualApproval, expectedApproval);
   });
 });
 

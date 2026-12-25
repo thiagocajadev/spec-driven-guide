@@ -51,7 +51,9 @@ found from the start directory upward, holds a line starting with `ai-driven`
 under `## Mode` and an `[IN_PROGRESS]` task under `## Active`. Both are needed,
 because a mode turned on until turned off stays in `## Mode` after the run, and
 the commits after the final report are the developer's. A missing or unreadable
-file reads as no run. `git-guard` and `check-scope` import it. `hasModeLine`
+file reads as no run. The worktree of a run, on its `ai-driven/` branch, reads the
+session of the main checkout, unless it has a task in progress of its own. The impact
+map is always the one beside the session that was read. `git-guard`, `check-scope` and the approval hooks import it. `hasModeLine`
 reads any other standing answer under `## Mode`, and
 `context-guard-suggestion` looks for a refusal there.
 

@@ -29,4 +29,4 @@ Follow Phase END from Working Protocol. Documentation must mirror code state. Sy
 
 A class or instance that belongs to every project is also proposed upstream, to the spec-driven-guide repository. In that repository itself the target is the source, `src/assets/skills/writing-soul.md` and `src/assets/skills/lexicon/`, not `## Decisions`. The installed kit is rewritten on every install, so the project's copy is never the place for it. The `writing-lint` hook reads only the shipped lexicon, so an instance under `## Decisions` binds the agent, not the hook, until it ships upstream. `learned.md` keeps the evidence and the history. It never keeps the canon.
 
-> No CODE phase, so nothing is delegated. Every phase runs under the Planning mindset.
+> The writing is this cycle's CODE: after the ok, the task in `session.md` moves to `phase: CODE`, which is what opens the edits. Nothing is delegated, and every phase runs under the Planning mindset.

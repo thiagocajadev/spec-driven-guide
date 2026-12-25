@@ -136,6 +136,9 @@ describe("shell-watch", { concurrency: true }, () => {
       "a commit of a file changed once more": ["src/form.mjs"],
       "two commits in one command": ["src/board.mjs", "src/form.mjs"],
       "a commit, then another branch": ["src/form.mjs"],
+      "a revert": ["src/form.mjs"],
+      "a commit picked from another branch": ["src/other.mjs"],
+      "a patch applied as a commit": ["src/other.mjs"],
       "a command that failed": ["src/form.mjs"],
       "a command from a subfolder": ["src/form.mjs"],
       "a plan that waits for the ok": ["src/form.mjs"],
@@ -181,6 +184,22 @@ describe("shell-watch", { concurrency: true }, () => {
           await commitAll(root);
           await runGit(root, ["checkout", "-q", "other"]);
         },
+      },
+      "a revert": {
+        prepare: async (root) => {
+          writeForm(root);
+          await commitAll(root);
+        },
+        command: (root) => runGit(root, ["revert", "--no-edit", "HEAD"]),
+      },
+      "a commit picked from another branch": {
+        command: (root) => runGit(root, ["cherry-pick", "other"]),
+      },
+      "a patch applied as a commit": {
+        prepare: (root) =>
+          runGit(root, ["format-patch", "-q", "-1", "-o", "dist", "other"]),
+        command: (root) =>
+          runGit(root, ["am", "-q", "dist/0001-chore-a-change.patch"]),
       },
       "a command that failed": {
         command: writeForm,
