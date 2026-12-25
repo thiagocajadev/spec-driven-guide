@@ -611,6 +611,38 @@ describe("canon agreement", () => {
     assert.deepEqual(actualMissing, expectedMissing);
   });
 
+  /**
+   * why: the `.gitignore` the guide writes lets `.env.example` in on purpose,
+   * while the security skill told the agent never to commit it.
+   */
+  it("lets the env template be committed, in the skills as in the gitignore", () => {
+    const readAsset = (...segments) => readText(path.join(ASSETS, ...segments));
+    const gitignore = readAsset("tooling", "gitignore", "sdg.gitignore");
+    const securityRule = readAsset("skills", "security.md")
+      .split("\n")
+      .find((line) => line.startsWith("- **Env Template**"));
+
+    const expected = {
+      ignored: false,
+      allowed: true,
+      valueless: true,
+      othersRefused: true,
+      cited: true,
+    };
+
+    const actual = {
+      ignored: !gitignore.split(/\r?\n/).includes("!.env.example"),
+      allowed: /`\.env\.example` may be committed/.test(securityRule ?? ""),
+      valueless: /no value, not even a test one/.test(securityRule ?? ""),
+      othersRefused: /Never commit any other `\.env` file/.test(
+        securityRule ?? "",
+      ),
+      cited: readAsset("skills", "cloud.md").includes("**Env Template**"),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("routes the AI-Driven mode to a template that exists", () => {
     const routerText = InstructionAssembler.buildMasterInstructions({
       flavor: "lite",

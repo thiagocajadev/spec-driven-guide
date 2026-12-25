@@ -35,12 +35,12 @@ A10 is the category most easily mistaken for a style concern. It covers improper
 <rule name="OperationalAppSec">
 
 > **Defense in Depth.** Every layer validates its own assumptions.
-> Canonical for **Data Shielding** (PII), **Abstract Env Naming** and **No Config Templates**. Other skills cite these by the exact names below, so a search from the pointer lands on the bullet.
+> Canonical for **Data Shielding** (PII), **Abstract Env Naming** and **Env Template**. Other skills cite these by the exact names below, so a search from the pointer lands on the bullet.
 
 - **Input Sanitization**: Sanitize all external inputs (body, query, headers) via trusted libs (Zod, Joi, Pydantic). Reject early.
 - **Injection Prevention**: 100% parameterized SQL. Escape HTML outputs (XSS). No raw string concat for shell/DB.
 - **Data Shielding (PII)**: Mask sensitive fields in logs/responses. Never log secrets/PII (allowlist-based redaction). Never return full emails/IDs/phones except authorized admin scopes.
-- **No Config Templates**: Never commit `.env.example` or `.env.*`, which discloses infra metadata. Setup guide belongs in SPEC.
+- **Env Template**: `.env.example` may be committed, with abstract names (see the next rule) and no value, not even a test one. Never commit any other `.env` file that holds values. Setup guide belongs in SPEC.
 - **Abstract Env Naming**: Domain-abstract keys (`PAYMENT_SECRET` not `STRIPE_SK`). Runtime validation at boot (fail-fast).
 - **No Unsafe APIs**: Prohibit `eval()`, `dangerouslySetInnerHTML`, insecure deserialization.
 - **Cryptographic Discipline**: Passwords go through a dedicated password hash (Argon2id, scrypt, bcrypt) with per-user salt, never a general-purpose digest and never a homegrown scheme. Sensitive data is encrypted at rest under a managed key. Keys carry a declared rotation schedule and a rehearsed rotation path, since a key that cannot be rotated is a key that never will be. TLS in transit on every hop, including the ones inside the perimeter.
@@ -85,7 +85,7 @@ Fail Closed if: critical feature without documented threat model.
 
 - **Secret Scanning**: Detect hardcoded tokens/keys before the commit. The kit ships `check-secrets.mjs`, wired in its `husky/pre-commit`, for the well-known token shapes; Gitleaks covers the rest locally, and push protection on the server.
 - **Security Lint**: No `eval`, no `innerHTML`
-- **Sensitive File Block**: Block `.env`, `.pem`, `.key` files from commit (lefthook or husky pre-commit hook)
+- **Sensitive File Block**: Block `.env` and `.env.*` (all but `.env.example`), `.pem`, `.key` files from commit (lefthook or husky pre-commit hook)
 - **Typosquatting Detection**: Verify package origins/names
 
 Fail Closed if: any secret detected or insecure API usage found.

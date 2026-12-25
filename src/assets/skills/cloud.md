@@ -22,7 +22,7 @@ description: Container and cloud infrastructure standards. Load in Phase CODE wh
 
 ### Config Fail-Fast
 
-- Config schema + abstract naming + no `.env.example`: see `security.md`, **Abstract Env Naming** (SSOT).
+- Config schema + abstract naming + an optional `.env.example` with no value: see `security.md`, **Abstract Env Naming** and **Env Template** (SSOT).
 - Ship logs to central sink (CloudWatch, Datadog, GCP Logging); never rely on local disk in cloud.
 - Health + RED + structured logging rules: see `observability.md`.
 
