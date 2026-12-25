@@ -7,6 +7,23 @@
 
 ## Backlog
 
+### Next, from the audit of 2026-12-25
+
+> Thiago, 2026-12-25: the improvements come right after the fixes. The first item is an error, so it opens the queue.
+
+- **The audit warns about the project's own `AGENTS.md` inside a run's worktree** (`src/engine/bin/audit/parent-router.mjs:12`): a worktree under `.claude/worktrees/` has the project above it, so the check says to remove the router of the project itself. Ignore the main checkout of a linked worktree.
+- **The structure page misses two files** (`docs/reference/PROJECT-STRUCTURE.md:17-61` and `:137`): the tree has no `.claude/settings.json`, and the hooks row has no `approval-turn.mjs`.
+- **The help leaves options out** (`src/engine/lib/core/ui-utils.mjs:290`): `shell-watch`, the folder argument and `autoUpdate: false`. `audit <folder>` audits the current folder without saying so.
+- **`--mode` and `--track` are accepted and do nothing useful** (`src/engine/lib/infra/cli-parser.mjs:1`).
+- **The eval page leaves three facts out** (`docs/reference/CANON-EVAL.md:12`, `:26`, `:111` and `:128`): what a plain round does not run, what `--no-kit` refuses, and `shell-habit` among the scenarios with a memory.
+- **The v14 migration guide does not say that the update turns on four hooks** (`docs/guides/MIGRATION-v14.md:3`).
+- **The concept guide leaves out limits of the hooks** (`docs/concepts/SPEC-DRIVEN-GUIDE.md:276-280` and the Portuguese pair), and that an update puts back one you remove.
+- **Old entries of the memory may be missed by recall** (`.ai/backlog/learned.md`): an older header, and 20 of 36 entries with no `Files:` line.
+- **The agent may not see the report of `writing-lint`** (`src/assets/tooling/recipes/writing-lint.md:21`): it goes to stderr with exit 0.
+- **The `git-guard` recipe leaves two facts out** (`src/assets/tooling/recipes/git-guard.md:13` and `:62`): `hooks --yes` also wires the commit hooks, and the guard refuses `git config core.hooksPath`.
+- **The `approval-guard` recipe names `clear` without `--yes`** (`src/assets/tooling/recipes/approval-guard.md:81`), which only prints the plan.
+- **The changelog mapping has no `perf:`** (`src/assets/instructions/templates/workflow.md:108`), while the release config files it under Fixed.
+
 ### Decided against
 
 > Kept so the next reader does not propose them again. The full reasoning is in git history.
