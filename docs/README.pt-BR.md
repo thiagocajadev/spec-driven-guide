@@ -192,6 +192,7 @@ Ao abrir a sessão, uma **patch** ou **minor** com 7 dias entra sozinha, e você
 - [Spec-Driven Guide](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md): cada fase e suas regras
 - [Guias de migração](guides/)
 - [Changelog](../CHANGELOG.md), [o arquivo dele](CHANGELOG-archive.md) e o [Roadmap](ROADMAP.md)
+- [Por que o guia segue este caminho](reference/EVIDENCE.md): cada direção e o teste que a sustenta (em inglês)
 - Avaliações: [revisor](reference/REVIEWER-EVAL.md), [auditoria](reference/AUDIT-EVAL.md) e [kit](reference/CANON-EVAL.md)
 - Pesquisa: [anti-slop](research/ANTI-SLOP-SURVEY.md) e [créditos](reference/REFERENCES.md)
 

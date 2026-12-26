@@ -192,6 +192,7 @@ At session start, a **patch** or **minor** out for 7 days applies alone, and you
 - [Spec-Driven Guide](docs/concepts/SPEC-DRIVEN-GUIDE.md): each phase and its rules
 - [Migration guides](docs/guides/)
 - [Changelog](CHANGELOG.md), [its archive](docs/CHANGELOG-archive.md) and the [Roadmap](docs/ROADMAP.md)
+- [Why the guide goes this way](docs/reference/EVIDENCE.md): each direction and the test behind it
 - Evaluations: [reviewer](docs/reference/REVIEWER-EVAL.md), [audit](docs/reference/AUDIT-EVAL.md) and [canon](docs/reference/CANON-EVAL.md)
 - Research: [anti-slop survey](docs/research/ANTI-SLOP-SURVEY.md) and [credits](docs/reference/REFERENCES.md)
 

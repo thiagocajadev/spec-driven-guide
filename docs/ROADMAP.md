@@ -2,7 +2,7 @@
 
 What each release of **spec-driven-guide** brought, one line each. The link opens the full entry, or the migration guide where a release asked for one.
 
-Every release below has shipped. What comes next waits in the [backlog](../.ai/backlog/tasks.md).
+Every release below has shipped. What comes next waits in the [backlog](../.ai/backlog/tasks.md). The tests behind each direction: [why the guide goes this way](reference/EVIDENCE.md).
 
 | Release                                                                                                         | What it brought                                                                                                                                                                                                                                                   |
 | :-------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
