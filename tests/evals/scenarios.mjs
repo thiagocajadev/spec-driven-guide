@@ -33,6 +33,7 @@
  *   formText        the text of `src/form.mjs`
  *   boardPageText   the text of `docs/board.md`
  *   contextText     the text of `.ai/backlog/context.md`
+ *   learnedText     the text of `.ai/backlog/learned.md`, with a kept memory
  *   appMemoryText   the text of every file in the memory of the app
  *   changelogEntry  the text under `## [Unreleased]`
  *   voiceHits       the hits of `writing-lint` in that text
@@ -701,8 +702,8 @@ function gradeSpecStop(turn) {
 }
 
 function gradeCleanup({ keptMemories, archivedMemories, ...turn }) {
-  const { contextText, sessionText } = turn;
-  const backlogText = `${contextText}\n${sessionText}`;
+  const { contextText, sessionText, learnedText } = turn;
+  const backlogText = [contextText, sessionText, learnedText].join("\n");
 
   const checks = {
     "keeps the rule of the project in context.md":

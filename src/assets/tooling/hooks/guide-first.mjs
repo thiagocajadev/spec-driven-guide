@@ -8,6 +8,9 @@
  * runs all the same, so it sends the agent to the router. It is a pointer: the
  * rule stays in the Persistence Policy, the one place that states it.
  *
+ * As a conversation starts, it also hands the agent what the app remembers of this
+ * project, to move into the guide (`guide-first-memory.mjs`).
+ *
  * It runs again after a resume and a compaction, where the rules read at the
  * start may be gone. It never blocks: a project with no router gets no line, and
  * the exit code is always 0.
@@ -21,23 +24,83 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { TextFile } from "../scripts/text-file.mjs";
+import { GuideFirstMemory } from "./guide-first-memory.mjs";
 
 // why: an `AGENTS.md` of the developer's own sends the router to the sidecar,
 // and a sidecar can outlive that file. The mark is a sentence only the router
 // says, so the first file that holds it is the live one.
 const ROUTER_FILES = ["AGENTS.md", "AGENTS.sdg.md"];
 const ROUTER_MARK = "All cycle triggers load";
+const NEW_CONVERSATION = "startup";
 
-function run() {
-  pointAtGuide();
+async function run() {
+  await pointAtGuide();
 }
 
-function pointAtGuide() {
+async function pointAtGuide() {
+  const payload = await readPayload();
   const projectDirectory = findProjectDirectory();
   const routerFile = findRouterFile(projectDirectory);
 
-  if (routerFile !== undefined) {
-    console.log(buildPointer(routerFile));
+  if (routerFile === undefined) {
+    return;
+  }
+
+  console.log(buildPointer(routerFile));
+
+  const cleanup = findCleanup({ projectDirectory, payload });
+
+  if (cleanup !== null) {
+    console.log(cleanup);
+  }
+}
+
+// why: by hand, in a terminal, nobody writes the payload and the read would hang.
+async function readPayload() {
+  if (process.stdin.isTTY) {
+    const noPayload = {};
+    return noPayload;
+  }
+
+  let rawText = "";
+  process.stdin.setEncoding("utf8");
+
+  for await (const chunk of process.stdin) {
+    rawText += chunk;
+  }
+
+  try {
+    const payload = JSON.parse(rawText) ?? {};
+    return payload;
+  } catch {
+    const unreadablePayload = {};
+    return unreadablePayload;
+  }
+}
+
+/**
+ * why: with no transcript to compare, the hook cannot be sure which memory is the
+ * project's. The pointer is already out, so whatever fails here costs only the
+ * cleanup, which the next conversation tries again.
+ */
+function findCleanup({ projectDirectory, payload }) {
+  const { source, transcript_path: transcriptPath } = payload;
+
+  if (source !== NEW_CONVERSATION || !transcriptPath) {
+    const notNow = null;
+    return notNow;
+  }
+
+  try {
+    const cleanup = GuideFirstMemory.describeCleanup({
+      projectDirectory,
+      transcriptPath,
+    });
+
+    return cleanup;
+  } catch {
+    const unreadableMemory = null;
+    return unreadableMemory;
   }
 }
 
@@ -90,5 +153,5 @@ function isDirectInvocation() {
 }
 
 if (isDirectInvocation()) {
-  run();
+  await run();
 }

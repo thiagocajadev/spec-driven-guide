@@ -361,6 +361,8 @@ const CANON_COPIES = [
     contains: [
       [ROUTER, "Never both. Two copies drift, and only one is in review."],
       [ROUTER, '"Save it to memory" means here too.'],
+      [ROUTER, "The one write there with no ok first is the cleanup"],
+      [ROUTER, "and only of what informs or restricts."],
       [ROUTER, "This file governs how work runs here."],
       [ROUTER, "the developer's global rules and harness habits"],
       [ROUTER, "never skip a stop and never widen the work"],

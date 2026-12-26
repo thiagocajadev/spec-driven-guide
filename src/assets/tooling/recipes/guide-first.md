@@ -7,6 +7,9 @@ memory of its own, and does not read `AGENTS.md` while a `CLAUDE.md` sits in the
 project or above it. This hook runs all the same, and tells the agent to read the
 router and follow its Persistence Policy before anything its memory says.
 
+As a new conversation starts, it also has the agent
+[move what the app remembers into the guide](#the-cleanup-of-the-app-memory).
+
 - It is a pointer. The rule itself stays in `AGENTS.md`, in one place.
 - It knows the router by a sentence only the router says, so it names
   `AGENTS.sdg.md` where the router lives there. With no router, as beside an
@@ -39,3 +42,32 @@ add this entry to `hooks.SessionStart` in `.claude/settings.json`:
 - It has no `onFailure`: a hook that cannot run costs its line and nothing else.
 - To try it, run `node .ai/kit/tooling/hooks/guide-first.mjs` in the project. It
   prints the line.
+
+## The cleanup of the app memory
+
+`hooks/guide-first-memory.mjs`. Claude Code keeps a memory of its own for each
+project, on your machine, where the team never sees it. When a new conversation
+opens and that memory holds something, the agent moves it into the guide before
+your request, and asks you nothing:
+
+- **A rule or a fact of the project** goes to `## Decisions` in `context.md`.
+  It is not committed: you see it in the diff.
+- **A preference of yours** goes to `## Developer` in `session.md`, which git
+  never sees.
+- **Left out:** what the project already says, what is out of date, and any habit
+  that skips an approval. A password, a key or a token is never copied.
+- **The originals are moved, never erased.** They go to
+  `~/.claude/projects/<this project>/memory-before-sdg/<date and time>/`. To undo
+  it, turn the cleanup off and move them back to the `memory` folder beside it.
+
+To turn it off, write `memory-cleanup: off` under `## Developer` in
+`.ai/backlog/session.md`.
+
+- With the memory empty, it says nothing. It runs again only when the app has
+  written something new.
+- It cleans the memory of this project alone, from its main checkout. In a
+  worktree, in a subfolder, or with the memory in a folder you chose
+  (`autoMemoryDirectory`), it does nothing. It never touches
+  `~/.claude/CLAUDE.md` nor the memory of another project.
+- The agent runs one command to move the files. Claude Code asks your permission
+  for it where you have not given it.

@@ -1082,8 +1082,12 @@ describe("InstructionAssembler", () => {
      * approval. An app hands the agent its memory and the person's global rules
      * beside this file and ranks none of them, so the line that does sits here:
      * 6279, rounded to the next ten.
+     *
+     * why: raised from 6280 by the same run. The cleanup of the app memory writes
+     * to `context.md` with no ok first, against the line above it, so the
+     * exception sits in that line: 6392, rounded to the next ten.
      */
-    const TOKEN_BUDGET_BYTES = 6280;
+    const TOKEN_BUDGET_BYTES = 6400;
 
     it(`should stay under ${TOKEN_BUDGET_BYTES} bytes`, () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);

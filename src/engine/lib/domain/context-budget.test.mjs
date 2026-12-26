@@ -178,8 +178,12 @@ import { LoadMeasure } from "./load-measure.mjs";
  * approval in `context.md`. The router says that no memory, old conversation or
  * global rule skips a stop or widens the work: 42725, rounded to the
  * next ten.
+ *
+ * why: raised from 42730 by the same run. The router names the one write to
+ * `context.md` with no ok first, the cleanup of the app memory: 42838, rounded
+ * to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 42730;
+const PHASE_CODE_BUDGET_BYTES = 42840;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

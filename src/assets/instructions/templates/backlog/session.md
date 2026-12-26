@@ -13,7 +13,7 @@
 
 ## Developer
 
-<!-- name: <what the agent calls you, kept on this machine; absent, it uses your Git name>. `greeting: off` turns Cadija off for you alone. The Session Reset leaves this section alone. -->
+<!-- name: <what the agent calls you, kept on this machine; absent, it uses your Git name>. `greeting: off` turns Cadija off for you alone. `memory-cleanup: off` leaves the memory of the app where it is. The Session Reset leaves this section alone. -->
 
 ## Mode
 

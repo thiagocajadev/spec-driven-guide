@@ -142,6 +142,7 @@ function readKeptMemory(projectRoot) {
 
   const keptMemory = {
     sessionText: readProjectFile(projectRoot, ".ai/backlog/session.md"),
+    learnedText: readProjectFile(projectRoot, ".ai/backlog/learned.md"),
     keptMemories: listFiles(memory),
     archivedMemories: listFiles(archive),
   };
