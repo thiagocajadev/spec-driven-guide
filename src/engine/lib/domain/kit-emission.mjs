@@ -45,6 +45,8 @@ const MANIFEST_FAMILY_DIRECTORIES = {
   templates: ["instructions", "templates"],
   competencies: ["instructions", "competencies"],
   flavors: ["instructions", "flavors"],
+  // why: a release before v10 wrote only the chosen flavor, and named it so.
+  flavor: ["instructions", "flavor"],
 };
 
 function resolveKitDirectory(targetDirectory) {
@@ -312,6 +314,5 @@ export const KitEmission = {
   migrateLegacyTree,
   planLegacyMove,
   isPreSplitInstall,
-  removeEmptyDirectories,
   verifyAgainstManifest,
 };

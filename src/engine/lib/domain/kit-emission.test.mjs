@@ -179,16 +179,21 @@ describe("KitEmission", () => {
       const tmpDir = makeTempDir();
       const legacySkill = path.join(tmpDir, ".ai", "skills", "testing.md");
       const legacyCustom = path.join(tmpDir, ".ai", "skills", "mine.md");
+      const flavorPath = path.join("instructions", "flavor", "principles.md");
       seedFile(legacySkill, "# canon\n");
       seedFile(legacyCustom, "# mine\n");
-      seedManifest(tmpDir, { "skills/testing.md": "any-hash" });
+      seedFile(path.join(tmpDir, ".ai", flavorPath), "# lite\n");
+      seedManifest(tmpDir, {
+        "skills/testing.md": "any-hash",
+        [String.raw`flavor\principles.md`]: "any-hash",
+      });
 
       try {
         const migrationReport = migrateLegacyTree(tmpDir);
 
         const expected = {
           report: {
-            removedFiles: [path.join("skills", "testing.md")],
+            removedFiles: [path.join("skills", "testing.md"), flavorPath],
             keptFiles: [path.join("skills", "mine.md")],
           },
           left: ["mine.md"],

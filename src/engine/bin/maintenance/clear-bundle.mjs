@@ -20,7 +20,7 @@ const { success, fail } = ResultUtils;
 const { bootstrapIfDirect, getDirectories } = FsUtils;
 const { findManagedRootFiles } = InstructionAssembler;
 const { hasForeignKit } = InstallTarget;
-const { planLegacyMove, removeEmptyDirectories } = KitEmission;
+const { planLegacyMove } = KitEmission;
 const { planUnwiring, applyUnwiring, findKitBoundHooks } = HookWiring;
 
 const GUIDE_DIRECTORY = ".ai";
@@ -113,7 +113,6 @@ function planCleanup(targetDirectory, isBacklogIncluded) {
   );
 
   const plan = {
-    rootPrefixes,
     removals: rootPlans.flatMap(({ removals }) => removals),
     unwirings: planUnwiring(targetDirectory, rootPrefixes),
     boundHooks: findKitBoundHooks(targetDirectory),
@@ -345,7 +344,7 @@ function unwireAll(targetDirectory, unwirings) {
   return unwrittenSettings;
 }
 
-function removeAll(targetDirectory, { removals, rootPrefixes }) {
+function removeAll(targetDirectory, { removals }) {
   const failures = [];
 
   for (const relativePath of removals) {
@@ -362,13 +361,28 @@ function removeAll(targetDirectory, { removals, rootPrefixes }) {
     }
   }
 
-  for (const rootPrefix of removals.length === 0 ? [] : rootPrefixes) {
-    removeEmptyDirectories(
-      path.join(targetDirectory, rootPrefix, GUIDE_DIRECTORY),
-    );
+  for (const relativePath of removals) {
+    removeEmptyParents(targetDirectory, path.posix.dirname(relativePath));
   }
 
   return failures;
+}
+
+// why: a folder the removal left empty goes with it, up to `.ai`. One that was
+// empty before is the team's, and it was listed as kept.
+function removeEmptyParents(targetDirectory, relativeFolder) {
+  const isInGuide = relativeFolder.split("/").includes(GUIDE_DIRECTORY);
+  const folderPath = path.join(targetDirectory, relativeFolder);
+
+  const isEmpty =
+    isInGuide &&
+    fileSystem.existsSync(folderPath) &&
+    fileSystem.readdirSync(folderPath).length === 0;
+
+  if (isEmpty) {
+    fileSystem.rmdirSync(folderPath);
+    removeEmptyParents(targetDirectory, path.posix.dirname(relativeFolder));
+  }
 }
 
 function reportCleanup(plan, failures) {

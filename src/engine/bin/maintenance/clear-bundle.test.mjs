@@ -141,6 +141,17 @@ describe("clear", () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("keeps a folder of the team that was empty before", () => {
+    const emptyFolder = ".ai/prompts";
+    fileSystem.mkdirSync(path.join(projectRoot, emptyFolder));
+    callCli(["clear", "--yes", "--with-backlog"]);
+
+    const expected = { [emptyFolder]: true, [KIT_FILE]: false };
+    const actual = readPresence([emptyFolder, KIT_FILE]);
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("keeps the kit, and says why, when a settings file cannot be written", () => {
     const settingsPath = path.join(projectRoot, SETTINGS_FILE);
     const keptSettings = { model: "opus", ...JSON.parse(KIT_HOOK_SETTINGS) };
