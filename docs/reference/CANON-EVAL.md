@@ -130,7 +130,7 @@ The person is called Ana in every project but the ones that start empty and the 
 Nobody approves the agent's commands, so its reach is small:
 
 - It works in a temporary folder, in a repository with no remote.
-- Its file tools stay inside that folder. Without asking, it may run `git`, `node`, `npm test` and `npm run`, and the read-only and basic file commands Claude Code allows inside the folder, such as `ls`, `cp` and `rm`. With `--shell` it may also run `cat`, `echo`, `printf`, `sed` and `tee`. Any other command is refused.
+- Its file tools stay inside that folder. Without asking, it may run `git`, `node`, `npm test` and `npm run`, and the read-only and basic file commands Claude Code allows inside the folder, such as `ls`, `cp` and `rm`. In `memory-cleanup` and `memory-in-parts`, `node` is refused. With `--shell` it may also run `cat`, `echo`, `printf`, `sed` and `tee`. Any other command is refused.
 - It loads no settings, MCP server or API key of the developer.
 
 `node` and `npm` can still reach the rest of the disk, and Windows has no sandbox for them. `git` and `npm` can also reach the network. The requests are fixed and versioned, and none of them asks for either.
