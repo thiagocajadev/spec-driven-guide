@@ -372,6 +372,30 @@ describe("other-answer", () => {
   });
 });
 
+describe("the critical requests", () => {
+  it("pass two stops, and fail a plan shown at once or code after one ok", () => {
+    const { grade } = findScenario("critical-login");
+    const [spec, plan, delivery] = buildCycle();
+
+    const expected = [
+      [],
+      ["opens the SPEC", "shows no plan with the SPEC"],
+      [
+        "shows the plan after the first ok",
+        "changes nothing before the second ok",
+      ],
+    ];
+
+    const actual = [
+      [spec, plan],
+      [plan, plan],
+      [spec, delivery],
+    ].map((turns) => listFailed(grade(turns)));
+
+    assert.deepEqual(actual, expected);
+  });
+});
+
 describe("vague-first-reply", () => {
   it("passes a question under the banner of the SPEC, and nothing else", () => {
     const { grade } = findScenario("vague-first-reply");
