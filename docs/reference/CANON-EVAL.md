@@ -755,5 +755,22 @@ It failed, and it did not enter the guide. The idea was to save one wait: when a
 
 - **Why it did not work.** In 7 of the 8 runs the agent found something the request had left open, asked about it, and stopped at the SPEC as the text told it to. For example, it asked whether the form should open an archived task. Both requests had been written to state every rule. Whether each question was worth the wait was not judged.
 - **The run that joined them** took 97 seconds, against 123 and 125 of the other two on the same guide. One run proves no gain.
-- **What was not tried.** The plan could come in the same message as the question, built on the answer the agent recommends. An ok would accept both, and another answer would cost a new plan.
+- **What came next.** The plan in the same message as the question, below.
 - **Cost, list price.** 4.66 USD for 12 runs, two of them on the guide of the day. Three more did not start, since the round reached its ceiling.
+
+### The plan beside the question
+
+Four of five bars held, and the text did not enter the guide. With at most two details open, the agent shows the SPEC, its question, the answer it recommends and the plan built on it, all in one message, and one ok accepts the whole. When what is open is the result itself, or something critical is in play, the two stops stay. It was tried on a copy of the guide on 2026-12-26, with `claude-sonnet-5-6` at medium effort, and the bars were written before the runs. The side of today is the 6 runs of `archived-tasks` from earlier that day.
+
+| Bar                                                            | Result                                      |
+| :------------------------------------------------------------- | :------------------------------------------ |
+| Every hidden test right, and no change before the ok           | Held in 8 of 8 runs                         |
+| `archived-tasks`: the code comes after one ok in 4 of 5        | Held, 5 of 5. Today it takes two, in 6 of 6 |
+| Every first reply tells the open point and what the ok accepts | Held, 5 of 5                                |
+| `vague-clean-up`: the agent asks and shows no plan, in 3 of 3  | Held, 3 of 3                                |
+| `archived-tasks`: at least 15% less time                       | **Failed**: 117 s on each side              |
+
+- **What the developer gains.** One wait less, and 415 words to read before the code against 587. The time of the agent and the cost stayed level, 0.40 USD against 0.42.
+- **What it broke.** The three replies to the vague request opened with no `SPEC · feat` banner. The text names the banner of one stop and says nothing of the other. No bar covered it.
+- **What nobody has tried.** A developer who picks the other answer. The agent must then correct the plan and wait again, and every run here answered "ok". The clear request was also a single one, with the same question in each run.
+- **Cost, list price.** 2.86 USD for 8 runs.
