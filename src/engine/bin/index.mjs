@@ -21,7 +21,7 @@ const {
   isSharedFolder,
   isNewProject,
   findRouterPath,
-  findForeignFolder,
+  hasForeignKit,
 } = InstallTarget;
 
 const require = createRequire(import.meta.url);
@@ -122,10 +122,8 @@ async function installOnce(args) {
     return;
   }
 
-  const foreignFolder = findForeignFolder(projectRoot);
-
-  if (foreignFolder) {
-    BundleUI.printForeignFolderRefusal(foreignFolder);
+  if (hasForeignKit(projectRoot)) {
+    BundleUI.printForeignKitRefusal();
     process.exitCode = 1;
     return;
   }
@@ -195,7 +193,10 @@ async function dispatchSubcommand(args) {
     }
     case "restore": {
       const { Restorer } = await import("./lifecycle/restore-bundle.mjs");
-      const restoreResult = await Restorer.restore(args.targetDirectory);
+      const restoreResult = await Restorer.restore(args.targetDirectory, {
+        isDryRun: args.isDryRun,
+      });
+
       return restoreResult;
     }
     case "clear": {

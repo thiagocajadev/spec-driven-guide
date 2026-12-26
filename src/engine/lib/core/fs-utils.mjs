@@ -109,8 +109,8 @@ function writeJsonAtomic(filePath, data, originalContent = null) {
   }
 
   try {
-    TextFile.write(filePath, newContent, TextFile.readFormat(filePath));
-    return true;
+    const isWritten = TextFile.rewrite(filePath, newContent);
+    return isWritten;
   } catch {
     return false;
   }

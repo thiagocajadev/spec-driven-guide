@@ -13,6 +13,7 @@ function buildPlan({
   targetVersion,
   changelogText,
   offCanonFiles,
+  legacyMove = null,
   guidesDirectory,
 }) {
   const crossedMajors = listCrossedMajors(installedVersion, targetVersion);
@@ -39,6 +40,7 @@ function buildPlan({
       targetVersion,
     ),
     offCanonFiles,
+    legacyMove,
     migrationGuides,
     oldestShippedVersion: findOldestRelease(changelogText),
   };
@@ -152,6 +154,7 @@ function printPlan(plan, isApproved) {
     `  🔄 Update plan: v${plan.installedVersion} → v${plan.targetVersion}`,
     ...describeVersionChange(plan),
     ...describeRemovals(plan.offCanonFiles),
+    ...describeLegacyMove(plan.legacyMove),
     ...describeMigrationGuides(plan.migrationGuides),
     "",
     isApproved
@@ -208,6 +211,37 @@ function describeRemovals(offCanonFiles) {
   return removalLines;
 }
 
+/**
+ * why: a release before v10 kept the kit straight under `.ai/`, beside files a
+ * team may have added there, so both lists are named before anything moves.
+ */
+function describeLegacyMove(legacyMove) {
+  if (legacyMove === null) {
+    const nothingToMove = [];
+    return nothingToMove;
+  }
+
+  const { removedFiles, keptFiles } = legacyMove;
+  const listFiles = (files) =>
+    files.map(
+      (relativePath) => `      .ai/${relativePath.replaceAll("\\", "/")}`,
+    );
+
+  const moveLines = [
+    "",
+    `  ${removedFiles.length} file(s) an earlier release wrote straight in .ai/ move to .ai/kit/:`,
+    ...listFiles(removedFiles),
+    ...(keptFiles.length === 0
+      ? []
+      : [
+          `  ${keptFiles.length} file(s) beside them are not the guide's, and stay:`,
+          ...listFiles(keptFiles),
+        ]),
+  ];
+
+  return moveLines;
+}
+
 function describeMigrationGuides(migrationGuides) {
   const guideLines = migrationGuides.flatMap(
     ({ major, guidePath, isShipped }) => [
@@ -231,5 +265,6 @@ export const UpdatePlan = {
   printPlan,
   describeVersionChange,
   describeRemovals,
+  describeLegacyMove,
   describeMigrationGuides,
 };

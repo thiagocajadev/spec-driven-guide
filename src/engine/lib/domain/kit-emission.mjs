@@ -5,7 +5,10 @@
 import fileSystem from "node:fs";
 import path from "node:path";
 
+import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 import { ManifestUtils } from "./manifest-utils.mjs";
+import { RouterNames } from "./instruction-assembler-names.mjs";
+import { RootFiles } from "./instruction-assembler-root-files.mjs";
 
 const {
   computeHashes,
@@ -14,6 +17,8 @@ const {
   isPackageOnlyAsset,
   loadManifest,
 } = ManifestUtils;
+const { isRouterText } = RootFiles;
+const { AGENTS_NAME } = RouterNames;
 
 /**
  * why: `.ai/` holds two owners. `.ai/backlog/` is the project's and is versioned;
@@ -146,11 +151,10 @@ function collectOffCanonFiles(previousFiles, canonKeys) {
 }
 
 /**
- * why: an install from before the split wrote the tree straight under `.ai/`,
- * where the wipe does not reach and where git was tracking every file. Removing
- * it needs the previous manifest to tell a file the CLI wrote from one the
- * developer added by hand, because the second list is the only one worth
- * showing before it goes.
+ * why: an install from before v10 wrote the tree straight under `.ai/`, where
+ * the wipe does not reach. From v10 on the guide writes nothing there, so a
+ * folder with one of these names is the project's own. Only a manifest of an
+ * earlier release proves what the guide wrote, and only what it names leaves.
  */
 const LEGACY_DIRECTORY_NAMES = [
   "skills",
@@ -158,15 +162,41 @@ const LEGACY_DIRECTORY_NAMES = [
   "tooling",
   "instructions",
 ];
+const FIRST_SPLIT_MAJOR = 10;
 
 function migrateLegacyTree(targetDirectory) {
+  const legacyMove = planLegacyMove(targetDirectory);
+
+  if (legacyMove === null) {
+    return legacyMove;
+  }
+
+  const legacyRoot = path.join(targetDirectory, ".ai");
+
+  for (const relativePath of legacyMove.removedFiles) {
+    fileSystem.rmSync(path.join(legacyRoot, relativePath), { force: true });
+  }
+
+  for (const directoryName of LEGACY_DIRECTORY_NAMES) {
+    removeEmptyDirectories(path.join(legacyRoot, directoryName));
+  }
+
+  return legacyMove;
+}
+
+/**
+ * why: `update` and `clear` show the removal before it happens, so the plan is
+ * read apart and writes nothing.
+ */
+function planLegacyMove(targetDirectory) {
+  const manifest = loadManifest(targetDirectory);
   const legacyRoot = path.join(targetDirectory, ".ai");
 
   const presentDirectories = LEGACY_DIRECTORY_NAMES.filter((directoryName) =>
     fileSystem.existsSync(path.join(legacyRoot, directoryName)),
   );
 
-  if (presentDirectories.length === 0) {
+  if (!isPreSplitInstall(targetDirectory) || presentDirectories.length === 0) {
     const noLegacyTree = null;
     return noLegacyTree;
   }
@@ -175,37 +205,52 @@ function migrateLegacyTree(targetDirectory) {
     listFilesRecursively(path.join(legacyRoot, directoryName), directoryName),
   );
 
-  const customFiles = collectLegacyCustomFiles(targetDirectory, legacyFiles);
+  const keptFiles = collectOffCanonFiles(
+    legacyFiles,
+    Object.keys(manifest.contentHashes ?? {}),
+  ).filter((relativePath) => !isOldRouter(legacyRoot, relativePath));
 
-  for (const directoryName of presentDirectories) {
-    fileSystem.rmSync(path.join(legacyRoot, directoryName), {
-      recursive: true,
-      force: true,
-    });
-  }
-
-  const migrationReport = {
-    removedCount: legacyFiles.length,
-    customFiles,
-  };
-
-  return migrationReport;
-}
-
-function collectLegacyCustomFiles(targetDirectory, legacyFiles) {
-  const previousHashes = loadManifest(targetDirectory)?.contentHashes ?? {};
-
-  const emittedPaths = Object.keys(previousHashes)
-    .map(toEmittedRelativePath)
-    .filter((relativePath) => relativePath !== null);
-
-  const canonPaths = new Set(emittedPaths);
-
-  const customFiles = legacyFiles.filter(
-    (relativePath) => !canonPaths.has(relativePath),
+  const removedFiles = legacyFiles.filter(
+    (relativePath) => !keptFiles.includes(relativePath),
   );
 
-  return customFiles;
+  const legacyMove = { removedFiles, keptFiles };
+  return legacyMove;
+}
+
+// why: those releases wrote the router beside the skills, and no manifest names it.
+function isOldRouter(legacyRoot, relativePath) {
+  const isRouter =
+    path.basename(relativePath) === AGENTS_NAME &&
+    isRouterText(TextFile.read(path.join(legacyRoot, relativePath)));
+
+  return isRouter;
+}
+
+function isPreSplitInstall(targetDirectory) {
+  const manifest = loadManifest(targetDirectory);
+  const installedMajor = Number.parseInt(manifest?.sdgAgentVersion, 10);
+
+  const isPreSplit = installedMajor < FIRST_SPLIT_MAJOR;
+  return isPreSplit;
+}
+
+function removeEmptyDirectories(directory) {
+  if (!fileSystem.existsSync(directory)) {
+    return;
+  }
+
+  const childDirectories = fileSystem
+    .readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory());
+
+  for (const { name } of childDirectories) {
+    removeEmptyDirectories(path.join(directory, name));
+  }
+
+  if (fileSystem.readdirSync(directory).length === 0) {
+    fileSystem.rmdirSync(directory);
+  }
 }
 
 /**
@@ -257,12 +302,14 @@ function toEmittedRelativePath(manifestKey) {
 }
 
 export const KitEmission = {
-  LEGACY_DIRECTORY_NAMES,
   resolveKitDirectory,
   resolveKitPath,
   clearKit,
   listOffCanonFiles,
   listStrayFiles,
   migrateLegacyTree,
+  planLegacyMove,
+  isPreSplitInstall,
+  removeEmptyDirectories,
   verifyAgainstManifest,
 };

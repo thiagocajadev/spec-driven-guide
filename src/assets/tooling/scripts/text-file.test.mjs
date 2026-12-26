@@ -19,7 +19,8 @@ const LF_LINES = ["# Changelog", "", "## [Unreleased]", "", "- Pending.", ""];
 /**
  * why: each raw read is one more place where `\r` must be remembered, so the
  * guard counts every `readFile` and `readFileSync` call, whatever its
- * encoding argument, and allows only these. Two hashes read bytes:
+ * encoding argument, and allows only these. `rewrite` reads bytes to tell
+ * another encoding from UTF-8. Two hashes read bytes:
  * `hashFile` in `manifest-utils.mjs` and `check-sync.mjs`. The manifest's
  * `hashFileAsLf` forgives CRLF and nothing else, so a byte order mark or a
  * lone carriage return in a kit file still counts as an edit. The bump is
@@ -27,7 +28,7 @@ const LF_LINES = ["# Changelog", "", "## [Unreleased]", "", "- Pending.", ""];
  * rule, held to this module by `bump.test.mjs`.
  */
 const ALLOWED_RAW_READS = new Map([
-  [path.join("assets", "tooling", "scripts", "text-file.mjs"), 2],
+  [path.join("assets", "tooling", "scripts", "text-file.mjs"), 3],
   [path.join("assets", "tooling", "scripts", "bump.mjs"), 1],
   [path.join("engine", "lib", "domain", "manifest-utils.mjs"), 2],
   [path.join("engine", "bin", "audit", "check-sync.mjs"), 1],
@@ -162,6 +163,37 @@ describe("TextFile.write", () => {
 
     const expected = `${LF_LINES.join("\r\n")}- Added.\r\n`;
     const actual = fileSystem.readFileSync(filePath).toString();
+
+    assert.equal(actual, expected);
+  });
+});
+
+describe("TextFile.rewrite", () => {
+  it("leaves a file saved in another encoding byte for byte, and names it", (test) => {
+    const filePath = path.join(makeDirectory(), "notes.txt");
+    const latinBytes = Buffer.from("# configura\u00e7\u00e3o\n", "latin1");
+    const warning = test.mock.method(console, "error", () => {});
+    fileSystem.writeFileSync(filePath, latinBytes);
+
+    TextFile.rewrite(filePath, "# other\n");
+
+    const expected = { bytes: latinBytes, isNamed: true };
+    const actual = {
+      bytes: fileSystem.readFileSync(filePath),
+      isNamed: warning.mock.calls[0].arguments[0].includes(filePath),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("writes a UTF-8 file back in its own line ending", () => {
+    const filePath = path.join(makeDirectory(), "notes.txt");
+    fileSystem.writeFileSync(filePath, "a\u00e7\u00e3o\r\n");
+
+    TextFile.rewrite(filePath, "a\u00e7\u00e3o\nb\n");
+
+    const expected = "a\u00e7\u00e3o\r\nb\r\n";
+    const actual = fileSystem.readFileSync(filePath, "utf8");
 
     assert.equal(actual, expected);
   });

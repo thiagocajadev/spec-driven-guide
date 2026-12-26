@@ -13,6 +13,7 @@ const {
   listOffCanonFiles,
   listStrayFiles,
   migrateLegacyTree,
+  planLegacyMove,
   verifyAgainstManifest,
 } = KitEmission;
 
@@ -31,12 +32,12 @@ function seedFile(absolutePath, content) {
   fileSystem.writeFileSync(absolutePath, content);
 }
 
-function seedManifest(targetDirectory, contentHashes) {
+function seedManifest(targetDirectory, contentHashes, version = "9.0.0") {
   const manifestPath = path.join(targetDirectory, ".ai", ".sdg-manifest.json");
 
   const manifest = {
     generatedAt: "2026-01-01T00:00:00.000Z",
-    sdgAgentVersion: "9.0.0",
+    sdgAgentVersion: version,
     selections: SELECTIONS,
     contentHashes,
   };
@@ -174,7 +175,7 @@ describe("KitEmission", () => {
   });
 
   describe("migrateLegacyTree()", () => {
-    it("removes a pre-split tree and names what no release wrote", () => {
+    it("removes what the old manifest names and keeps what no release wrote", () => {
       const tmpDir = makeTempDir();
       const legacySkill = path.join(tmpDir, ".ai", "skills", "testing.md");
       const legacyCustom = path.join(tmpDir, ".ai", "skills", "mine.md");
@@ -184,19 +185,62 @@ describe("KitEmission", () => {
 
       try {
         const migrationReport = migrateLegacyTree(tmpDir);
-        const actualCustomFiles = migrationReport.customFiles;
-        const expectedCustomFiles = [path.join("skills", "mine.md")];
-        const actualRemovedCount = migrationReport.removedCount;
-        const expectedRemovedCount = 2;
-        const actualLegacyExists = fileSystem.existsSync(
-          path.join(tmpDir, ".ai", "skills"),
-        );
 
-        const expectedLegacyExists = false;
+        const expected = {
+          report: {
+            removedFiles: [path.join("skills", "testing.md")],
+            keptFiles: [path.join("skills", "mine.md")],
+          },
+          left: ["mine.md"],
+        };
 
-        assert.deepEqual(actualCustomFiles, expectedCustomFiles);
-        assert.equal(actualRemovedCount, expectedRemovedCount);
-        assert.equal(actualLegacyExists, expectedLegacyExists);
+        const actual = {
+          report: migrationReport,
+          left: fileSystem.readdirSync(path.join(tmpDir, ".ai", "skills")),
+        };
+
+        assert.deepEqual(actual, expected);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("removes the router the old release wrote, which no manifest names", () => {
+      const tmpDir = makeTempDir();
+      const skillsFolder = path.join(tmpDir, ".ai", "skills");
+      const routerPath = path.join(skillsFolder, "AGENTS.md");
+      const ownPath = path.join(skillsFolder, "team", "AGENTS.md");
+      seedFile(routerPath, "# Staff Engineer: Governance Command Center\n");
+      seedFile(ownPath, "# Our own rules\n");
+      seedManifest(tmpDir, {});
+
+      try {
+        const actualMove = planLegacyMove(tmpDir);
+        const expectedMove = {
+          removedFiles: [path.join("skills", "AGENTS.md")],
+          keptFiles: [path.join("skills", "team", "AGENTS.md")],
+        };
+
+        assert.deepEqual(actualMove, expectedMove);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("leaves alone a folder with an old name in a project of v10 or later", () => {
+      const tmpDir = makeTempDir();
+      const ownSkill = path.join(tmpDir, ".ai", "skills", "testing.md");
+      seedFile(ownSkill, "# ours\n");
+      seedManifest(tmpDir, { "skills/testing.md": "any-hash" }, "14.6.0");
+
+      try {
+        const expected = { report: null, isKept: true };
+        const actual = {
+          report: migrateLegacyTree(tmpDir),
+          isKept: fileSystem.existsSync(ownSkill),
+        };
+
+        assert.deepEqual(actual, expected);
       } finally {
         cleanup(tmpDir);
       }

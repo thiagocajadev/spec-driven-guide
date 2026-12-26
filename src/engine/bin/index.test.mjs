@@ -292,35 +292,88 @@ describe("the CLI", () => {
     assert.deepEqual(actual, expected);
   });
 
-  // why: releases before v10 kept the kit in these folders, so the install
-  // removed the commands of a project it had never entered.
-  it("never deletes an .ai/commands/ or an .ai/kit/ it did not write", () => {
-    const folders = ["commands", "kit"];
+  // why: an install rebuilds this folder whole, so one of somebody else's is a
+  // refusal, with no argument and with `init` alike.
+  it("never deletes an .ai/kit/ it did not write", () => {
+    const notePath = path.join(projectRoot, ".ai", "kit", "note.md");
+    fileSystem.mkdirSync(path.dirname(notePath), { recursive: true });
+    fileSystem.writeFileSync(notePath, "# Mine\n");
 
-    const expected = folders.map(() => ({
+    const refusal = {
       status: 1,
       isNamed: true,
       entries: [".ai"],
       note: "# Mine\n",
-    }));
+    };
 
-    const actual = folders.map((folder) => {
-      const folderPath = path.join(projectRoot, ".ai", folder);
-      const notePath = path.join(folderPath, "note.md");
-      fileSystem.mkdirSync(folderPath, { recursive: true });
-      fileSystem.writeFileSync(notePath, "# Mine\n");
-      const { status, stderr } = callCli([]);
+    const expected = [refusal, refusal];
+    const actual = [[], ["init"]].map((cliArguments) => {
+      const { status, stderr } = callCli(cliArguments);
 
-      const refusal = {
+      const outcome = {
         status,
-        isNamed: stderr.includes(`.ai/${folder}/`),
+        isNamed: stderr.includes(".ai/kit/"),
         entries: listProject(),
         note: fileSystem.readFileSync(notePath, "utf8"),
       };
 
-      fileSystem.rmSync(folderPath, { recursive: true });
-      return refusal;
+      return outcome;
     });
+
+    assert.deepEqual(actual, expected);
+  });
+
+  // why: releases before v10 kept the kit in this folder, so every install and
+  // every update removed the skills a team had put there.
+  it("installs and updates around an .ai/skills/ of the project", () => {
+    const notePath = path.join(projectRoot, ".ai", "skills", "ours.md");
+    fileSystem.mkdirSync(path.dirname(notePath), { recursive: true });
+    fileSystem.writeFileSync(notePath, "# Mine\n");
+
+    const expected = [0, 0, "# Mine\n"];
+    const actual = [
+      callCli([]).status,
+      callCli(["update", "--yes"]).status,
+      fileSystem.readFileSync(notePath, "utf8"),
+    ];
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("writes nothing on restore --dry-run", () => {
+    callCli([]);
+    const skillPath = path.join(projectRoot, ".ai/kit/skills/testing.md");
+    fileSystem.appendFileSync(skillPath, "my edit\n");
+
+    const expected = { status: 0, isEditKept: true, isPreview: true };
+    const { status, stdout } = callCli(["restore", "--dry-run"]);
+    const actual = {
+      status,
+      isEditKept: fileSystem
+        .readFileSync(skillPath, "utf8")
+        .endsWith("my edit\n"),
+      isPreview: stdout.includes("DRY RUN: nothing was written."),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("leaves an .ai/kit/ beside an install from before v10 to its owner", () => {
+    const notePath = path.join(projectRoot, ".ai", "kit", "notes.md");
+    const oldManifest = { sdgAgentVersion: "9.4.0", selections: {} };
+    fileSystem.mkdirSync(path.dirname(notePath), { recursive: true });
+    fileSystem.writeFileSync(notePath, "# Mine\n");
+    fileSystem.writeFileSync(
+      path.join(projectRoot, MANIFEST_PATH),
+      JSON.stringify(oldManifest),
+    );
+
+    const expected = [1, 1, "# Mine\n"];
+    const actual = [
+      callCli(["init", "--quick"]).status,
+      callCli(["update", "--yes"]).status,
+      fileSystem.readFileSync(notePath, "utf8"),
+    ];
 
     assert.deepEqual(actual, expected);
   });

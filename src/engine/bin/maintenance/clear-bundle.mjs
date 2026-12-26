@@ -10,16 +10,21 @@ import path from "node:path";
 import { ResultUtils } from "../../lib/core/result-utils.mjs";
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
 import { HookWiring } from "../../lib/domain/hook-wiring.mjs";
+import { InstallTarget } from "../../lib/domain/install-target.mjs";
 import { InstructionAssembler } from "../../lib/domain/instruction-assembler.mjs";
+import { KitEmission } from "../../lib/domain/kit-emission.mjs";
 
 const { success, fail } = ResultUtils;
 const { bootstrapIfDirect, getDirectories, isSamePath } = FsUtils;
 const { findManagedRootFiles } = InstructionAssembler;
+const { hasForeignKit } = InstallTarget;
+const { planLegacyMove, removeEmptyDirectories } = KitEmission;
 const { planUnwiring, applyUnwiring, findKitBoundHooks } = HookWiring;
 
 const GUIDE_DIRECTORY = ".ai";
-const BACKLOG_DIRECTORY = "backlog";
-const GENERATED_DIRECTORIES = [".ia", GUIDE_DIRECTORY, ".sdg-prompts"];
+const BACKLOG_PATH = `${GUIDE_DIRECTORY}/backlog`;
+const KIT_PATH = `${GUIDE_DIRECTORY}/kit`;
+const MANIFEST_PATH = `${GUIDE_DIRECTORY}/.sdg-manifest.json`;
 
 async function clear(targetDirectory = process.cwd(), options = {}) {
   const clearOutcome = orchestrateCleanup(targetDirectory, options);
@@ -42,7 +47,7 @@ function orchestrateCleanup(
   if (plan.removals.length === 0 && plan.unwirings.length === 0) {
     console.log("\n  ✅ Nothing to clear.");
     warnBoundHooks(plan.boundHooks);
-    printKeptBacklogs(plan.keptBacklogs);
+    printKeptPaths(plan);
 
     const nothingToClear = success(plan);
     return nothingToClear;
@@ -62,7 +67,7 @@ function orchestrateCleanup(
 
   unwireAll(targetDirectory, plan.unwirings);
 
-  const failures = removeAll(targetDirectory, plan.removals);
+  const failures = removeAll(targetDirectory, plan);
   const cleanupOutcome = reportCleanup(plan, failures);
   return cleanupOutcome;
 }
@@ -87,66 +92,127 @@ function refuseCleanup(blockedSettings) {
 }
 
 /**
- * why: a monorepo of an earlier release holds a kit per package. The root files
- * are recognised by their sentinel, since an `AGENTS.md` left behind would
- * route every cycle into a tree that is gone.
+ * why: a monorepo holds a kit per package. The root files are recognised by
+ * their title, since an `AGENTS.md` left behind would route every cycle into a
+ * tree that is gone. Only what the guide proves it wrote is listed to leave.
  */
 function planCleanup(targetDirectory, isBacklogIncluded) {
   const packageRoots = getDirectories(
     path.join(targetDirectory, "packages"),
   ).map((packageName) => `packages/${packageName}/`);
 
-  const generatedPaths = ["", ...packageRoots].flatMap((rootPrefix) =>
-    GENERATED_DIRECTORIES.map((name) => `${rootPrefix}${name}`),
-  );
-
-  const presentPaths = generatedPaths.filter((relativePath) =>
-    fileSystem.existsSync(path.join(targetDirectory, relativePath)),
-  );
-
-  const keptBacklogs = isBacklogIncluded
-    ? []
-    : findBacklogs(targetDirectory, presentPaths);
-
-  const removals = presentPaths.flatMap((relativePath) =>
-    keptBacklogs.includes(`${relativePath}/${BACKLOG_DIRECTORY}`)
-      ? listAroundBacklog(targetDirectory, relativePath)
-      : [relativePath],
+  const rootPrefixes = ["", ...packageRoots];
+  const rootPlans = rootPrefixes.map((rootPrefix) =>
+    planRoot({ targetDirectory, rootPrefix, isBacklogIncluded }),
   );
 
   const plan = {
-    removals: [...removals, ...findManagedRootFiles(targetDirectory)],
-    unwirings: planUnwiring(targetDirectory, ["", ...packageRoots]),
+    rootPrefixes,
+    removals: rootPlans.flatMap(({ removals }) => removals),
+    unwirings: planUnwiring(targetDirectory, rootPrefixes),
     boundHooks: findKitBoundHooks(targetDirectory),
-    keptBacklogs,
+    keptBacklogs: rootPlans.flatMap(({ keptBacklogs }) => keptBacklogs),
+    keptFiles: rootPlans.flatMap(({ keptFiles }) => keptFiles),
   };
 
   return plan;
 }
 
-function findBacklogs(targetDirectory, presentPaths) {
-  const backlogs = presentPaths
-    .filter((relativePath) => path.basename(relativePath) === GUIDE_DIRECTORY)
-    .map((relativePath) => `${relativePath}/${BACKLOG_DIRECTORY}`)
-    .filter((backlogPath) => {
-      const fullPath = path.join(targetDirectory, backlogPath);
-      const isPopulated =
-        fileSystem.existsSync(fullPath) &&
-        fileSystem.readdirSync(fullPath).length > 0;
+function planRoot({ targetDirectory, rootPrefix, isBacklogIncluded }) {
+  const rootDirectory = path.join(targetDirectory, rootPrefix);
+  const guidePaths = listGuidePaths(rootDirectory);
+  const legacyMove = planLegacyMove(rootDirectory);
+  const legacyFiles = (legacyMove?.removedFiles ?? []).map(toGuidePath);
+  const hasBacklog = isPopulatedFolder(path.join(rootDirectory, BACKLOG_PATH));
 
-      return isPopulated;
-    });
+  const removals = [
+    ...guidePaths,
+    ...legacyFiles,
+    ...(hasBacklog && isBacklogIncluded ? [BACKLOG_PATH] : []),
+    ...findManagedRootFiles(rootDirectory),
+  ];
 
-  return backlogs;
+  const rootPlan = {
+    removals: addPrefix(rootPrefix, removals),
+    keptBacklogs: addPrefix(
+      rootPrefix,
+      hasBacklog && !isBacklogIncluded ? [BACKLOG_PATH] : [],
+    ),
+    keptFiles: addPrefix(
+      rootPrefix,
+      listForeignEntries({ rootDirectory, guidePaths, legacyMove }),
+    ),
+  };
+
+  return rootPlan;
 }
 
-function listAroundBacklog(targetDirectory, relativePath) {
-  const siblings = fileSystem
-    .readdirSync(path.join(targetDirectory, relativePath))
-    .filter((name) => name !== BACKLOG_DIRECTORY)
-    .map((name) => `${relativePath}/${name}`);
+function listGuidePaths(rootDirectory) {
+  const ownPaths = hasForeignKit(rootDirectory)
+    ? [MANIFEST_PATH]
+    : [KIT_PATH, MANIFEST_PATH];
 
-  return siblings;
+  const presentPaths = ownPaths.filter((relativePath) =>
+    fileSystem.existsSync(path.join(rootDirectory, relativePath)),
+  );
+
+  return presentPaths;
+}
+
+/**
+ * why: `.ai/` is a common name, and other tools and teams keep files there. What
+ * the guide did not write stays, and the plan says so.
+ */
+function listForeignEntries({ rootDirectory, guidePaths, legacyMove }) {
+  const guideDirectory = path.join(rootDirectory, GUIDE_DIRECTORY);
+
+  if (!fileSystem.existsSync(guideDirectory)) {
+    const noEntries = [];
+    return noEntries;
+  }
+
+  const legacyFiles = [
+    ...(legacyMove?.removedFiles ?? []),
+    ...(legacyMove?.keptFiles ?? []),
+  ].map(toGuidePath);
+
+  const foreignEntries = fileSystem
+    .readdirSync(guideDirectory)
+    .map(toGuidePath)
+    .filter(
+      (entry) =>
+        entry !== BACKLOG_PATH &&
+        !guidePaths.includes(entry) &&
+        !legacyFiles.some((file) => file.startsWith(`${entry}/`)),
+    );
+
+  const keptEntries = [
+    ...foreignEntries,
+    ...(legacyMove?.keptFiles ?? []).map(toGuidePath),
+  ];
+
+  return keptEntries;
+}
+
+function isPopulatedFolder(directory) {
+  const isPopulated =
+    fileSystem.existsSync(directory) &&
+    fileSystem.readdirSync(directory).length > 0;
+
+  return isPopulated;
+}
+
+function toGuidePath(relativePath) {
+  const guidePath = `${GUIDE_DIRECTORY}/${relativePath.replaceAll("\\", "/")}`;
+  return guidePath;
+}
+
+function addPrefix(rootPrefix, relativePaths) {
+  const prefixedPaths = relativePaths.map(
+    (relativePath) => `${rootPrefix}${relativePath}`,
+  );
+
+  return prefixedPaths;
 }
 
 // why: without the folder it was given, the printed command would clear the
@@ -165,7 +231,7 @@ function buildApplyCommand(targetDirectory, isBacklogIncluded) {
 }
 
 function printPlan(plan, applyCommand) {
-  const { removals, unwirings, boundHooks, keptBacklogs } = plan;
+  const { removals, unwirings, boundHooks } = plan;
 
   console.log("\n  This would be removed, and nothing was yet:\n");
 
@@ -187,7 +253,7 @@ function printPlan(plan, applyCommand) {
 
   warnBoundHooks(boundHooks);
 
-  printKeptBacklogs(keptBacklogs);
+  printKeptPaths(plan);
 
   if (applyCommand.includes("--with-backlog")) {
     console.log(
@@ -240,7 +306,13 @@ function refuseBoundHooks(boundHooks) {
   return refusal;
 }
 
-function printKeptBacklogs(keptBacklogs) {
+function printKeptPaths({ keptBacklogs, keptFiles }) {
+  if (keptFiles.length > 0) {
+    console.log(
+      `\n  Kept, because the guide did not write it: ${keptFiles.join(", ")}`,
+    );
+  }
+
   if (keptBacklogs.length === 0) {
     console.log("");
     return;
@@ -262,7 +334,7 @@ function unwireAll(targetDirectory, unwirings) {
   }
 }
 
-function removeAll(targetDirectory, removals) {
+function removeAll(targetDirectory, { removals, rootPrefixes }) {
   const failures = [];
 
   for (const relativePath of removals) {
@@ -277,6 +349,12 @@ function removeAll(targetDirectory, removals) {
       failures.push(relativePath);
       console.error(`  ❌ Could not remove ${relativePath}: ${error.message}`);
     }
+  }
+
+  for (const rootPrefix of removals.length === 0 ? [] : rootPrefixes) {
+    removeEmptyDirectories(
+      path.join(targetDirectory, rootPrefix, GUIDE_DIRECTORY),
+    );
   }
 
   return failures;
@@ -295,7 +373,7 @@ function reportCleanup(plan, failures) {
   }
 
   console.log("\n  ✅ The guide was removed.");
-  printKeptBacklogs(plan.keptBacklogs);
+  printKeptPaths(plan);
 
   const cleanupOutcome = success(plan);
   return cleanupOutcome;

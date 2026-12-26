@@ -45,6 +45,7 @@ const FENCE_END = /<(?=\/memory)/gi;
 // why: the name goes into the fence the agent reads, so one that could close it
 // is left where it is.
 const PLAIN_FILE_NAME = /^[\p{L}\p{N}_ .-]+\.md$/u;
+const OS_METADATA_FILES = new Set([".DS_Store", "Thumbs.db", "desktop.ini"]);
 // why: Claude Code cuts what a hook says at 10,000 characters, and the steps take
 // some of them. One conversation takes one part, so a large memory never holds
 // the request behind dozens of them.
@@ -54,7 +55,7 @@ const FENCE_CHARACTERS = 80;
 /**
  * why: a file longer than a part was handed over in pieces, and it leaves only
  * when every one of them is marked. The app finds the other files by the index,
- * so the index stays while one of them does.
+ * so the index stays while one of them does, one never handed over included.
  */
 function moveCondensed({ projectDirectory, transcriptPath, configDirectory }) {
   const memoryDirectory = findMemoryDirectory({
@@ -73,7 +74,10 @@ function moveCondensed({ projectDirectory, transcriptPath, configDirectory }) {
     .filter(({ pieces }) => pieces.every(({ mark }) => marks.has(mark)))
     .map(({ name }) => name);
 
-  const isAllCondensed = condensedNames.length === memories.length;
+  const isAllCondensed =
+    condensedNames.length === memories.length &&
+    !hasUnlistedMemory(memoryDirectory);
+
   const fileNames = condensedNames.filter(
     (name) => name !== MEMORY_INDEX || isAllCondensed,
   );
@@ -194,6 +198,33 @@ function listMemories(memoryDirectory) {
     .map(({ name, text }) => ({ name, pieces: splitMemory({ name, text }) }));
 
   return memories;
+}
+
+/**
+ * why: a subfolder, a name the fence cannot carry and a file that does not read
+ * never reach the agent, and the index is the one way back to them.
+ */
+function hasUnlistedMemory(memoryDirectory) {
+  const hasUnlisted = fileSystem
+    .readdirSync(memoryDirectory, { withFileTypes: true })
+    .filter(({ name }) => !OS_METADATA_FILES.has(name))
+    .some(
+      (entry) =>
+        !entry.isFile() ||
+        !PLAIN_FILE_NAME.test(entry.name) ||
+        !isReadable(path.join(memoryDirectory, entry.name)),
+    );
+
+  return hasUnlisted;
+}
+
+function isReadable(filePath) {
+  try {
+    fileSystem.accessSync(filePath, fileSystem.constants.R_OK);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // why: a memory that closes the fence by itself would go on as a step of the hook.

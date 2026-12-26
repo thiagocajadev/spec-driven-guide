@@ -13,6 +13,7 @@ const {
   AGENTS_SENTINEL,
   LEGACY_SENTINELS,
   CLAUDE_POINTER_SENTINELS,
+  CLAUDE_POINTER_LINE,
   AGENTS_NAME,
   AGENTS_SIDECAR_NAME,
 } = RouterNames;
@@ -173,25 +174,17 @@ function buildImportLine(file) {
  */
 function findManagedRootFiles(targetDirectory) {
   const candidates = [
-    { name: "AGENTS.md", sentinels: [AGENTS_SENTINEL, ...LEGACY_SENTINELS] },
-    {
-      name: AGENTS_SIDECAR_NAME,
-      sentinels: [AGENTS_SENTINEL, ...LEGACY_SENTINELS],
-    },
-    { name: "CLAUDE.md", sentinels: CLAUDE_POINTER_SENTINELS },
+    { name: AGENTS_NAME, isOwnText: isRouterText },
+    { name: AGENTS_SIDECAR_NAME, isOwnText: isRouterText },
+    { name: "CLAUDE.md", isOwnText: isClaudePointer },
   ];
 
   const managedFiles = candidates
-    .filter(({ name, sentinels }) => {
+    .filter(({ name, isOwnText }) => {
       const filePath = path.join(targetDirectory, name);
-      if (!isRegularFile(filePath)) {
-        return false;
-      }
 
-      const content = TextFile.read(filePath);
-      const isManaged = sentinels.some((sentinel) =>
-        content.includes(sentinel),
-      );
+      const isManaged =
+        isRegularFile(filePath) && isOwnText(TextFile.read(filePath));
 
       return isManaged;
     })
@@ -200,10 +193,36 @@ function findManagedRootFiles(targetDirectory) {
   return managedFiles;
 }
 
+/**
+ * why: a developer may merge the router into a file of their own, title and
+ * all, so only one that opens with the title is the CLI's. A title of an
+ * earlier release counts, or an upgrade would read as a foreign file.
+ */
+function isRouterText(content) {
+  const [firstLine] = content.trimStart().split("\n");
+  const isRouter = [AGENTS_SENTINEL, ...LEGACY_SENTINELS].includes(
+    firstLine.trimEnd(),
+  );
+
+  return isRouter;
+}
+
+function isClaudePointer(content) {
+  const lines = content.split("\n").map((line) => line.trimEnd());
+
+  const isPointer =
+    CLAUDE_POINTER_SENTINELS.some((sentinel) => lines.includes(sentinel)) &&
+    lines.every((line) => CLAUDE_POINTER_LINE.test(line));
+
+  return isPointer;
+}
+
 export const RootFiles = {
   findMissingRouterLines,
   listClaudeFiles,
   isRegularFile,
   carriesAgents,
+  isRouterText,
+  isClaudePointer,
   findManagedRootFiles,
 };

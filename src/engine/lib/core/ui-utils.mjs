@@ -162,34 +162,29 @@ function printVersionNotice(pinnedVersion, currentVersion) {
 }
 
 /**
- * Reports the one-time move of a pre-split install. The custom files are named
- * before the removal because this is the only run where somebody can lose work
- * they did not know the tree was carrying.
+ * Reports the one-time move of a pre-split install, and names the files the
+ * guide did not write, which stay where they are.
  */
 function printLegacyMigration(migrationReport) {
   console.log(
-    `  📦 Moved a pre-v10 install: ${migrationReport.removedCount} file(s) removed from .ai/, rebuilt under .ai/kit/.`,
+    `  📦 Moved a pre-v10 install: ${migrationReport.removedFiles.length} file(s) removed from .ai/, rebuilt under .ai/kit/.`,
   );
 
-  printLegacyCustomFiles(migrationReport.customFiles);
-
-  console.log("      Untrack what git still holds:");
-  console.log(
-    "        git rm -r --cached .ai/skills .ai/instructions .ai/commands .ai/tooling",
-  );
+  console.log("      Commit the removal with the rest of the install.");
+  printLegacyKeptFiles(migrationReport.keptFiles);
 }
 
-function printLegacyCustomFiles(customFiles) {
-  if (customFiles.length === 0) {
+function printLegacyKeptFiles(keptFiles) {
+  if (keptFiles.length === 0) {
     return;
   }
 
   console.log(
-    `      ${customFiles.length} of them were not written by any release:`,
+    `      ${keptFiles.length} file(s) beside them are not the guide's, and stay:`,
   );
 
-  for (const relativePath of customFiles) {
-    console.log(`        .ai/${relativePath}`);
+  for (const relativePath of keptFiles) {
+    console.log(`        .ai/${relativePath.replaceAll("\\", "/")}`);
   }
 }
 
@@ -256,15 +251,12 @@ function printSharedFolderRefusal(targetDirectory) {
   console.error("      Run this inside your project.\n");
 }
 
-function printForeignFolderRefusal(foreignFolder) {
+function printForeignKitRefusal() {
   console.error(
-    `\n  ❌ This project has its own ${foreignFolder}/, which installing would delete. No file was written.`,
+    "\n  ❌ This project has its own .ai/kit/, which installing would delete. No file was written.",
   );
 
-  console.error("      Rename it and run this again.");
-  console.error(
-    "      If an old release of the guide wrote it, run `npx spec-driven-guide init`.\n",
-  );
+  console.error("      Rename it and run this again.\n");
 }
 
 function printExistingProjectRefusal(projectRoot) {
@@ -386,7 +378,7 @@ export const BundleUI = {
   printInstallPreview,
   printInstalledStatus,
   printSharedFolderRefusal,
-  printForeignFolderRefusal,
+  printForeignKitRefusal,
   printExistingProjectRefusal,
   printRootNotice,
   printAuditFolderRefusal,

@@ -26,6 +26,10 @@ const CLAUDE_POINTER_SENTINELS = [
   "# SDG Agents: Claude Code Governance",
   "# SDG Agents — Claude Code Governance",
 ];
+// why: a pointer the developer added rules to is theirs, so it is known by
+// every line it holds and not by its title alone.
+const CLAUDE_POINTER_LINE =
+  /^(?:# SDG Agents(?::| —) Claude Code Governance|> \[!IMPORTANT\]|> This file is read automatically by Claude Code on every session start\.|> Do not edit manually.*|## Auto-Load: Governance Context|@AGENTS\.md|@\.ai\/\S*AGENTS\.md|)$/;
 const AGENTS_NAME = "AGENTS.md";
 const AGENTS_SIDECAR_NAME = "AGENTS.sdg.md";
 
@@ -33,6 +37,7 @@ export const RouterNames = {
   AGENTS_SENTINEL,
   LEGACY_SENTINELS,
   CLAUDE_POINTER_SENTINELS,
+  CLAUDE_POINTER_LINE,
   AGENTS_NAME,
   AGENTS_SIDECAR_NAME,
 };

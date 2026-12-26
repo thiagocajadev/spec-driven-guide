@@ -55,6 +55,7 @@ const KIT_CONTEXT_EOL =
 const COMMANDS_HEADING = /^## Commands\s*$/m;
 const NEXT_HEADING = /\n## /;
 const LEADING_LINE_BREAK = /^\n/;
+const LEADING_BLANK_LINES = /^(?:[ \t]*\n)+/;
 const ATTRIBUTE_EOL = /\beol=(lf|crlf)\b/;
 const LS_FILES_ENTRY = /^i\/(\S+)\s+w\/(\S*)\s+attr\/(.*?)\s*\t(.+)$/;
 const GIT_OUTPUT_LIMIT = 64 * 1024 * 1024;
@@ -89,7 +90,10 @@ function writeLineEndings(targetDirectory) {
  * trusted to enforce itself.
  */
 function planLineEndings({ gitattributesText, editorconfigText }) {
-  const developerBody = removeManagedBlock(gitattributesText ?? "").trimEnd();
+  const developerBody = removeManagedBlock(gitattributesText ?? "")
+    .replace(LEADING_BLANK_LINES, "")
+    .trimEnd();
+
   const gitattributesEol = readGitattributesEol(developerBody);
 
   if (gitattributesEol !== null) {
@@ -196,12 +200,15 @@ function removeManagedBlock(content) {
   return strippedContent;
 }
 
+/**
+ * why: git applies the last rule that matches a path, so the block comes first
+ * and every rule of the developer wins over it.
+ */
 function composeGitattributes(plan) {
-  const parts = [plan.developerBody];
-
-  if (plan.hasBlock) {
-    parts.push(renderManagedBlock(plan.eol));
-  }
+  const parts = [
+    plan.hasBlock ? renderManagedBlock(plan.eol) : "",
+    plan.developerBody,
+  ];
 
   const body = parts.filter((part) => part.length > 0).join("\n\n");
 
@@ -228,11 +235,7 @@ function writeGitattributes(gitattributesPath, plan) {
     return;
   }
 
-  TextFile.write(
-    gitattributesPath,
-    nextText,
-    TextFile.readFormat(gitattributesPath),
-  );
+  TextFile.rewrite(gitattributesPath, nextText);
 }
 
 /**
@@ -264,7 +267,7 @@ function writeContextEol(contextPath, eol) {
     return;
   }
 
-  TextFile.write(contextPath, recordedText, TextFile.readFormat(contextPath));
+  TextFile.rewrite(contextPath, recordedText);
 }
 
 /**

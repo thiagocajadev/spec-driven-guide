@@ -18,7 +18,7 @@ import { UpdatePlan } from "./update-bundle-plan.mjs";
 import { AutomaticUpdate } from "./update-bundle-automatic.mjs";
 
 const { loadManifest, findManifestProblem } = ManifestUtils;
-const { listOffCanonFiles } = KitEmission;
+const { listOffCanonFiles, planLegacyMove } = KitEmission;
 const { success, fail } = ResultUtils;
 const { getDirname, isSamePath } = FsUtils;
 const {
@@ -30,6 +30,7 @@ const {
   printPlan,
   describeVersionChange,
   describeRemovals,
+  describeLegacyMove,
   describeMigrationGuides,
 } = UpdatePlan;
 const { applyAutomatically, listRegressions } = AutomaticUpdate;
@@ -73,6 +74,7 @@ async function orchestrateUpdate(
     targetVersion: packageJson.version,
     changelogText: readOptionalText(CHANGELOG_PATH),
     offCanonFiles: listOffCanonFiles(targetDirectory),
+    legacyMove: planLegacyMove(targetDirectory),
     guidesDirectory: GUIDES_DIRECTORY,
   });
 
@@ -275,5 +277,6 @@ export const Updater = {
   findOldestRelease,
   describeVersionChange,
   describeRemovals,
+  describeLegacyMove,
   describeMigrationGuides,
 };

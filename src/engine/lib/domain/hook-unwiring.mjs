@@ -119,9 +119,7 @@ function planSettingsUnwiring(projectDirectory, file) {
     return null;
   }
 
-  const blockedBy = isInsideProject(projectDirectory, file)
-    ? null
-    : "leads outside the project";
+  const blockedBy = findSettingsBlock(projectDirectory, file);
 
   const isFileRemoved =
     blockedBy === null &&
@@ -130,6 +128,21 @@ function planSettingsUnwiring(projectDirectory, file) {
 
   const settingsPlan = { file, commands, blockedBy, isFileRemoved };
   return settingsPlan;
+}
+
+function findSettingsBlock(projectDirectory, file) {
+  if (!isInsideProject(projectDirectory, file)) {
+    const outsideReason = "leads outside the project";
+    return outsideReason;
+  }
+
+  const encodingReason = TextFile.isRewritable(
+    path.join(projectDirectory, file),
+  )
+    ? null
+    : "is not saved as UTF-8";
+
+  return encodingReason;
 }
 
 function hasReadableHooks(settings) {

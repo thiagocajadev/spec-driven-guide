@@ -160,11 +160,11 @@ describe("LineEndings.renderManagedBlock", () => {
 });
 
 describe("LineEndings.composeGitattributes", () => {
-  it("keeps the developer's lines and replaces the block whole", () => {
+  it("puts the block first, so every rule of the developer wins over it", () => {
     const developerBody = "learned.md merge=union";
     const plan = { eol: "lf", developerBody, hasBlock: true };
 
-    const expected = `${developerBody}\n\n${renderManagedBlock("lf")}\n`;
+    const expected = `${renderManagedBlock("lf")}\n\n${developerBody}\n`;
     const actual = composeGitattributes(plan);
 
     assert.equal(actual, expected);
@@ -311,10 +311,23 @@ describe("LineEndings.writeLineEndings", () => {
     writeLineEndings(projectDirectory);
 
     const expected = true;
-    const actual = readProjectFile(
-      projectDirectory,
-      ".gitattributes",
-    ).startsWith("*.sh text eol=lf\n");
+    const actual = readProjectFile(projectDirectory, ".gitattributes").endsWith(
+      "\n\n*.sh text eol=lf\n",
+    );
+
+    assert.equal(actual, expected);
+  });
+
+  it("moves a block an earlier release wrote last above the developer's rules", () => {
+    const ownRules = "*.sln text eol=crlf\nfixtures/** -text";
+    const projectDirectory = makeProject({
+      ".gitattributes": `${ownRules}\n\n${renderManagedBlock("lf")}\n`,
+    });
+
+    writeLineEndings(projectDirectory);
+
+    const expected = `${renderManagedBlock("lf")}\n\n${ownRules}\n`;
+    const actual = readProjectFile(projectDirectory, ".gitattributes");
 
     assert.equal(actual, expected);
   });

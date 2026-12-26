@@ -18,8 +18,8 @@ const { bootstrapIfDirect } = FsUtils;
 const require = createRequire(import.meta.url);
 const packageJson = require("../../../../package.json");
 
-async function restore(targetDirectory = process.cwd()) {
-  const restoreOutcome = await orchestrateRestore(targetDirectory);
+async function restore(targetDirectory = process.cwd(), options = {}) {
+  const restoreOutcome = await orchestrateRestore(targetDirectory, options);
 
   // why: a CI step reads only the status, and with 0 a refusal passes as a
   // kit that was repaired.
@@ -37,7 +37,7 @@ async function restore(targetDirectory = process.cwd()) {
  * the pin describes, and the hash check afterwards makes that a verdict rather
  * than a formality. The developer reviews the result as a diff.
  */
-async function orchestrateRestore(targetDirectory) {
+async function orchestrateRestore(targetDirectory, { isDryRun = false }) {
   const manifest = loadManifest(targetDirectory);
 
   if (!manifest) {
@@ -52,8 +52,14 @@ async function orchestrateRestore(targetDirectory) {
 
   const { SDG: SpecDrivenGuide } = await import("../init/build-bundle.mjs");
   await SpecDrivenGuide.run(targetDirectory, {
+    isDryRun,
     selections: manifest.selections,
   });
+
+  if (isDryRun) {
+    const previewedOnly = success(manifest);
+    return previewedOnly;
+  }
 
   // why: the manifest read above may carry an edited hash, the very drift
   // this repair undoes; the check reads the one the install wrote.

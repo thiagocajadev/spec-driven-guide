@@ -127,7 +127,7 @@ A ❌ is a gap and prints its cause, and a ⏭️ was skipped. A project with no
 
 The rules a company enforces are not read. When a settings file does not parse, it says which, suggests nothing and exits 1.
 
-**What `clear` leaves**: the git commit hooks, which skip without the kit, `.gitignore`, `.gitattributes`, `.editorconfig` and the bump.
+**What `clear` leaves**: every file in `.ai/` the guide did not write, which it names, the git commit hooks, which skip without the kit, `.gitignore`, `.gitattributes`, `.editorconfig` and the bump.
 
 It takes the hooks that call the kit out of `.claude/settings.json` and `.claude/settings.local.json` first, and leaves yours. When it cannot edit one of those files, it says which and removes nothing. A project cleared by an older release, where Claude Code now refuses every command, is fixed by running `clear --yes` again.
 

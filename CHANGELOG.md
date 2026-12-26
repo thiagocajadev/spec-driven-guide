@@ -16,6 +16,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An install, an update or `clear` no longer deletes a file of yours in silence.** The guide now removes only what it can prove it wrote. Each of these was lost before, with no message:
+  - your own `.ai/skills/`, `.ai/commands/`, `.ai/instructions/` or `.ai/tooling/`, on every install, and other files in `.ai/` on `clear`, even in a project that never had the guide;
+  - an `AGENTS.md` of yours with the guide merged into it, or an old `CLAUDE.md` you had added rules to;
+  - the lines of `.gitignore` after a block that lost its end marker, and a line of yours equal to one of the block;
+  - the notes of the app's memory that the cleanup never handed over: they lost the index that led to them.
+- **Your rules in `.gitattributes` win again.** The block of the guide was written last and overrode them. It now comes first, and the next update moves it.
+- **`restore --dry-run` writes nothing.** It repaired the kit all the same.
+- **A file with accents that is not saved as UTF-8 is left alone.** Rewriting it broke the accents. The command now names it.
+- **`clear` removes the `AGENTS.md` of each package of a monorepo**, which kept pointing at a kit that was gone.
 - **A long conversation no longer sends you to a new one.** The agent saved its handoff and asked you to open another session. The work now stays where it is: the agent saves the checkpoint, the app compacts the conversation, and the agent reads the checkpoint back and goes on. With `context-guard` on, it is reminded of both. An AI-Driven run also stays in one conversation. Only an app that cannot compact still asks you for a new one.
 - **The guards of an AI-Driven run hold in its worktree.** In a worktree beside the project, a rebase and a file outside the plan passed unseen, and in one inside it a correct commit could be refused. The checks now read the session and the plan of the main checkout.
 - **An AI-Driven run turns on the git hooks of its worktree.** With husky, a new worktree lacks the folder git reads the hooks from, so the commits of a run skipped every check and nothing said so. The run now copies the folder from the main checkout before its first commit.

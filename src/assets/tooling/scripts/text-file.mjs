@@ -15,6 +15,7 @@
  * beside this module fails on a text read anywhere else in `src/`.
  */
 
+import { isUtf8 } from "node:buffer";
 import fileSystem from "node:fs";
 
 const BYTE_ORDER_MARK = "\uFEFF";
@@ -80,6 +81,35 @@ function write(filePath, text, textFormat = LF_FORMAT) {
   fileSystem.writeFileSync(filePath, format(text, textFormat));
 }
 
+/**
+ * why: a file saved in another encoding reads with its accents already lost, so
+ * writing it back would lose them for good. It is left alone and named, and the
+ * caller learns that nothing was written.
+ */
+function rewrite(filePath, text) {
+  if (!isRewritable(filePath)) {
+    console.error(
+      `  ⚠️  ${filePath} is not saved as UTF-8, so it was left as it is. Save it as UTF-8 and run this again.`,
+    );
+
+    const isWritten = false;
+    return isWritten;
+  }
+
+  write(filePath, text, readFormat(filePath));
+
+  const isWritten = true;
+  return isWritten;
+}
+
+function isRewritable(filePath) {
+  const isSafe =
+    !fileSystem.existsSync(filePath) ||
+    isUtf8(fileSystem.readFileSync(filePath));
+
+  return isSafe;
+}
+
 export const TextFile = {
   normalize,
   read,
@@ -87,4 +117,6 @@ export const TextFile = {
   detectFormat,
   format,
   write,
+  rewrite,
+  isRewritable,
 };

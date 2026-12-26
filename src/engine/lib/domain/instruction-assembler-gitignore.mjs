@@ -73,16 +73,20 @@ const LEGACY_GITIGNORE_LINES = [
   ".claude/",
 ];
 
-const RECLAIMED_LINES = [
-  ...MANAGED_BLOCKS.flatMap((block) => [block.header, ...block.entries]),
-  ...LEGACY_GITIGNORE_LINES,
-];
+const BLOCK_LINES = MANAGED_BLOCKS.flatMap((block) => [
+  block.header,
+  ...block.entries,
+]);
+const RECLAIMED_LINES = [...BLOCK_LINES, ...LEGACY_GITIGNORE_LINES];
+
+const BLOCK_NOTE =
+  "# Rewritten whole on every init. Lines outside the markers are yours.";
 
 /**
  * Writes the SDG-managed block into .gitignore. Everything outside the two
- * markers belongs to the developer and survives untouched; everything the CLI
- * ever emitted loose is reclaimed into the block, so an entry the canon drops
- * stops being ignored instead of lingering forever.
+ * markers belongs to the developer and survives untouched. What the CLI once
+ * emitted loose is reclaimed only while the file has no block yet: from then
+ * on, a line outside it is one the developer wrote.
  */
 function writeGitignore(targetDirectory) {
   const gitignorePath = path.join(targetDirectory, ".gitignore");
@@ -92,7 +96,7 @@ function writeGitignore(targetDirectory) {
     : "";
 
   const developerBody = extractDeveloperBody(existingContent);
-  const managedBlock = renderManagedBlock();
+  const managedBlock = renderManagedBlock(developerBody);
 
   const separator = developerBody.length > 0 ? "\n\n" : "";
   const content = `${developerBody}${separator}${managedBlock}\n`;
@@ -101,19 +105,27 @@ function writeGitignore(targetDirectory) {
     return;
   }
 
-  TextFile.write(gitignorePath, content, TextFile.readFormat(gitignorePath));
+  TextFile.rewrite(gitignorePath, content);
 }
 
 function extractDeveloperBody(existingContent) {
-  const withoutBlock = removeManagedBlock(existingContent);
+  const hasBlock = existingContent.includes(MANAGED_BLOCK_START);
 
-  const keptLines = withoutBlock
+  const ownContent = hasBlock
+    ? removeManagedBlock(existingContent)
+    : dropLooseLines(existingContent);
+
+  const developerBody = ownContent.replace(/\n{3,}/g, "\n\n").trim();
+  return developerBody;
+}
+
+function dropLooseLines(existingContent) {
+  const keptLines = existingContent
     .split("\n")
     .filter((line) => !RECLAIMED_LINES.includes(line.trim()));
 
-  const collapsedBody = keptLines.join("\n").replace(/\n{3,}/g, "\n\n");
-  const developerBody = collapsedBody.trim();
-  return developerBody;
+  const keptContent = keptLines.join("\n");
+  return keptContent;
 }
 
 function removeManagedBlock(existingContent) {
@@ -127,7 +139,8 @@ function removeManagedBlock(existingContent) {
   const endIndex = existingContent.indexOf(MANAGED_BLOCK_END, startIndex);
 
   if (endIndex === -1) {
-    return beforeBlock;
+    const openContent = `${beforeBlock}${dropOpenBlock(existingContent.slice(startIndex))}`;
+    return openContent;
   }
 
   const afterBlock = existingContent.slice(endIndex + MANAGED_BLOCK_END.length);
@@ -135,14 +148,39 @@ function removeManagedBlock(existingContent) {
   return strippedContent;
 }
 
-function renderManagedBlock() {
-  const sections = MANAGED_BLOCKS.map((block) =>
-    [block.header, ...block.entries].join("\n"),
+/**
+ * why: a merge or a hand edit can take the end marker away, and what follows the
+ * block may be the only line that keeps a secret out of git. So the lines of
+ * the block go one by one, up to the first that is not its own. A line only an
+ * earlier release wrote stays: the developer may have written it too.
+ */
+function dropOpenBlock(openBlock) {
+  const lines = openBlock.split("\n");
+  const blockLines = [MANAGED_BLOCK_START, BLOCK_NOTE, "", ...BLOCK_LINES];
+
+  const firstOwnIndex = lines.findIndex(
+    (line) => !blockLines.includes(line.trim()),
   );
+
+  const developerLines = firstOwnIndex === -1 ? [] : lines.slice(firstOwnIndex);
+
+  const developerText = developerLines.join("\n");
+  return developerText;
+}
+
+function renderManagedBlock(developerBody) {
+  const sections = MANAGED_BLOCKS.map(({ header, entries }) => {
+    const writtenEntries = entries.filter(
+      (entry) => !isFolderKept(entry, developerBody),
+    );
+
+    const section = [header, ...writtenEntries].join("\n");
+    return section;
+  });
 
   const blockLines = [
     MANAGED_BLOCK_START,
-    "# Rewritten whole on every init. Lines outside the markers are yours.",
+    BLOCK_NOTE,
     "",
     sections.join("\n\n"),
     "",
@@ -151,6 +189,22 @@ function renderManagedBlock() {
 
   const managedBlock = blockLines.join("\n");
   return managedBlock;
+}
+
+/**
+ * why: git cannot bring back a file under a folder that is ignored, so a folder
+ * the developer keeps a file of (`!tmp/keep.txt`) stays out of the block.
+ */
+function isFolderKept(entry, developerBody) {
+  const isKept =
+    entry.endsWith("/") &&
+    developerBody
+      .split("\n")
+      .some((line) =>
+        line.trim().replace(/^!\/?/, "!").startsWith(`!${entry}`),
+      );
+
+  return isKept;
 }
 
 export const GitignoreBlock = {

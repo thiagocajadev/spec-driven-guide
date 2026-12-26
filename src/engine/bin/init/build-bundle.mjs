@@ -19,7 +19,7 @@ import { BundleUI } from "../../lib/core/ui-utils.mjs";
 
 const { resolveSelections } = InstallSelections;
 const { previewInstall } = InstallPreview;
-const { hasForeignSidecar } = InstallTarget;
+const { hasForeignSidecar, hasForeignKit } = InstallTarget;
 const { prepareProjectStructure, injectRulesets } = RulesetInjector;
 const { clearKit, migrateLegacyTree } = KitEmission;
 const { loadManifest, findManifestProblem } = ManifestUtils;
@@ -45,6 +45,7 @@ const {
   printInstallPreview,
   printAgentConfigWarnings,
   printDeadKitScripts,
+  printForeignKitRefusal,
   printGuardrails,
 } = BundleUI;
 
@@ -73,6 +74,11 @@ async function orchestrateBuild(
     refuseInstall(
       "This project has its own AGENTS.sdg.md, which the guide did not write and installing would replace. No file was written.\n      Rename it and run this again.",
     );
+  }
+
+  if (hasForeignKit(targetDirectory)) {
+    printForeignKitRefusal();
+    process.exit(1);
   }
 
   const resolution = resolveSelections(statedSelections, manifest?.selections);

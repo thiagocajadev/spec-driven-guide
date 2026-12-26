@@ -296,6 +296,30 @@ describe("guide-first, the memory of the app", { concurrency: true }, () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("keeps the index while a note was never handed over", () => {
+    const unlisted = ["billing (v2).md", "team/deploy.md"];
+
+    const expected = unlisted.map(() => ({ hasIndex: true, hasNote: false }));
+    const actual = unlisted.map((name) => {
+      const project = makeProject({
+        memories: { "a.md": "rule a", "MEMORY.md": "- index", [name]: "rule" },
+      });
+
+      leaveMarks(project, openConversation(project));
+      openConversation(project);
+      const left = listMemory(project);
+
+      const outcome = {
+        hasIndex: left.includes("MEMORY.md"),
+        hasNote: left.includes("a.md"),
+      };
+
+      return outcome;
+    });
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("leaves alone a file whose name could close the fence", () => {
     const project = makeProject({ memories: { "habit.md": "Commit" } });
     const unsafeName = process.platform === "win32" ? "a;b.md" : 'a">.md';

@@ -195,14 +195,28 @@ describe("clear", () => {
     assert.equal(actual, expected);
   });
 
-  it("keeps the backlog of each package of a monorepo", () => {
+  it("clears each package of a monorepo, router included, and keeps its backlog", () => {
+    callCli(["init", "packages/web"]);
     writeFile("packages/api/.ai/backlog/tasks.md", "# Tasks\n");
-    writeFile("packages/api/.ai/instructions/old.md", "# old\n");
+    writeFile("packages/api/.ai/skills/testing.md", "# old\n");
+    writeFile("packages/api/.ai/skills/ours.md", "# ours\n");
+    writeFile(
+      "packages/api/.ai/.sdg-manifest.json",
+      JSON.stringify({
+        sdgAgentVersion: "9.4.0",
+        contentHashes: { "skills/testing.md": "any-hash" },
+      }),
+    );
+
     callCli(["clear", "--yes"]);
 
     const expected = {
+      "packages/web/.ai/kit": false,
+      "packages/web/AGENTS.md": false,
       "packages/api/.ai/backlog/tasks.md": true,
-      "packages/api/.ai/instructions": false,
+      "packages/api/.ai/.sdg-manifest.json": false,
+      "packages/api/.ai/skills/testing.md": false,
+      "packages/api/.ai/skills/ours.md": true,
     };
 
     const actual = readPresence(Object.keys(expected));
@@ -340,6 +354,28 @@ describe("clear", () => {
 
     const expected = { [packageSettings]: false };
     const actual = readPresence([packageSettings]);
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("removes nothing while the settings that call the kit are not UTF-8", () => {
+    const settingsPath = path.join(projectRoot, ".claude", "settings.json");
+    const settingsText = KIT_HOOK_SETTINGS.replace("{", '{"note":"Jo\u00e3o",');
+    const settingsBytes = Buffer.from(settingsText, "latin1");
+    fileSystem.writeFileSync(settingsPath, settingsBytes);
+
+    const { status } = callCli(["clear", "--yes"]);
+    const expected = {
+      status: 1,
+      settingsBytes,
+      presence: { [KIT_FILE]: true },
+    };
+
+    const actual = {
+      status,
+      settingsBytes: fileSystem.readFileSync(settingsPath),
+      presence: readPresence([KIT_FILE]),
+    };
 
     assert.deepEqual(actual, expected);
   });
@@ -561,6 +597,48 @@ describe("clear", () => {
       isConfiguredNamed: configuredOutcome.stderr.includes(
         "tools/hooks/commit-msg",
       ),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("keeps and names what the guide did not write in .ai/", () => {
+    writeFile(".ai/our-notes.md", "# Ours\n");
+    const outcome = callCli(["clear", "--yes", "--with-backlog"]);
+
+    const expected = {
+      isNamed: true,
+      presence: { ".ai/our-notes.md": true, ".ai/kit": false },
+    };
+
+    const actual = {
+      isNamed: outcome.stdout.includes("did not write it: .ai/our-notes.md"),
+      presence: readPresence([".ai/our-notes.md", ".ai/kit"]),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("removes nothing from a project the guide never entered", () => {
+    const strangerRoot = path.join(projectRoot, "stranger");
+    writeFile("stranger/.ai/kit/prompt.md", "# Theirs\n");
+    writeFile("stranger/.ia/model.txt", "theirs\n");
+
+    const outcome = callCli(["clear", strangerRoot, "--yes"]);
+
+    const strangerFiles = [
+      "stranger/.ai/kit/prompt.md",
+      "stranger/.ia/model.txt",
+    ];
+
+    const expected = {
+      isNothing: true,
+      presence: Object.fromEntries(strangerFiles.map((file) => [file, true])),
+    };
+
+    const actual = {
+      isNothing: outcome.stdout.includes("Nothing to clear."),
+      presence: readPresence(strangerFiles),
     };
 
     assert.deepEqual(actual, expected);

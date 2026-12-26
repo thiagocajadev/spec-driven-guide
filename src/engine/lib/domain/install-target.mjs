@@ -11,10 +11,12 @@ import path from "node:path";
 import { FsUtils } from "../core/fs-utils.mjs";
 import { InstructionAssembler } from "./instruction-assembler.mjs";
 import { KitEmission } from "./kit-emission.mjs";
+import { ManifestUtils } from "./manifest-utils.mjs";
 
 const { isSamePath } = FsUtils;
+const { inspectManifest, MANIFEST_STATE } = ManifestUtils;
 const { AGENTS_SIDECAR_NAME, findManagedRootFiles } = InstructionAssembler;
-const { LEGACY_DIRECTORY_NAMES } = KitEmission;
+const { resolveKitPath, resolveKitDirectory, isPreSplitInstall } = KitEmission;
 
 const KIT_MARKER = "instructions/templates/workflow.md";
 
@@ -103,22 +105,22 @@ function isSharedFolder(folder) {
 }
 
 /**
- * why: releases before v10 kept the kit in the legacy folders, so an install
- * removes them, and it rebuilds `.ai/kit/` whole. In a project the guide never
- * entered, they belong to someone else. A kit whose manifest was lost still
- * holds the workflow, and is ours to rebuild.
+ * why: an install rebuilds `.ai/kit/` whole, and in a project the guide never
+ * entered that folder belongs to someone else. A release before v10 wrote
+ * outside it, so beside its manifest the folder is not ours either. A kit whose
+ * manifest was lost still holds the workflow, and is ours to rebuild.
  */
-function findForeignFolder(projectRoot) {
-  const hasEntry = (entryPath) =>
-    fileSystem.existsSync(path.join(projectRoot, ".ai", entryPath));
+function hasForeignKit(projectRoot) {
+  const isKitUnwritten =
+    inspectManifest(projectRoot).state === MANIFEST_STATE.absent ||
+    isPreSplitInstall(projectRoot);
 
-  const isForeignKit = hasEntry("kit") && !hasEntry(`kit/${KIT_MARKER}`);
-  const foreignName = isForeignKit
-    ? "kit"
-    : LEGACY_DIRECTORY_NAMES.find(hasEntry);
+  const isForeign =
+    fileSystem.existsSync(resolveKitDirectory(projectRoot)) &&
+    !fileSystem.existsSync(resolveKitPath(projectRoot, KIT_MARKER)) &&
+    isKitUnwritten;
 
-  const foreignFolder = foreignName ? `.ai/${foreignName}` : null;
-  return foreignFolder;
+  return isForeign;
 }
 
 // why: beside an `AGENTS.md` the developer wrote, the router is under another
@@ -153,6 +155,6 @@ export const InstallTarget = {
   isSharedFolder,
   isNewProject,
   findRouterPath,
-  findForeignFolder,
+  hasForeignKit,
   hasForeignSidecar,
 };

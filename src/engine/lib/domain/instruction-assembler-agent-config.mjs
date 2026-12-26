@@ -10,17 +10,14 @@ import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 import { RouterNames } from "./instruction-assembler-names.mjs";
 import { RootFiles } from "./instruction-assembler-root-files.mjs";
 
-const {
-  AGENTS_SENTINEL,
-  LEGACY_SENTINELS,
-  CLAUDE_POINTER_SENTINELS,
-  AGENTS_SIDECAR_NAME,
-} = RouterNames;
+const { AGENTS_SIDECAR_NAME } = RouterNames;
 const {
   findMissingRouterLines,
   listClaudeFiles,
   isRegularFile,
   carriesAgents,
+  isRouterText,
+  isClaudePointer,
 } = RootFiles;
 
 /**
@@ -32,10 +29,9 @@ const {
  * names each file that needs a line, and the line, or is empty.
  */
 function writeAgentConfig(targetDirectory, content) {
-  const agentsOutcome = writeManagedFile(
+  const agentsOutcome = writeRouterFile(
     path.join(targetDirectory, "AGENTS.md"),
     content,
-    AGENTS_SENTINEL,
   );
 
   // A foreign AGENTS.md still gets the governance, just under another name.
@@ -83,13 +79,8 @@ function reconcileClaudeFiles(targetDirectory) {
 
 function removeClaudePointer(targetDirectory) {
   const claudePath = path.join(targetDirectory, "CLAUDE.md");
-  const claudeContent = isRegularFile(claudePath)
-    ? TextFile.read(claudePath)
-    : "";
-
-  const isPointer = CLAUDE_POINTER_SENTINELS.some((sentinel) =>
-    claudeContent.includes(sentinel),
-  );
+  const isPointer =
+    isRegularFile(claudePath) && isClaudePointer(TextFile.read(claudePath));
 
   if (isPointer) {
     fileSystem.rmSync(claudePath);
@@ -110,9 +101,7 @@ function removeLegacyAgentsFile(targetDirectory) {
   }
 
   const legacyContent = TextFile.read(legacyPath);
-  const isManaged = hasManagedSentinel(legacyContent, AGENTS_SENTINEL);
-
-  if (!isManaged) {
+  if (!isRouterText(legacyContent)) {
     return;
   }
 
@@ -120,13 +109,12 @@ function removeLegacyAgentsFile(targetDirectory) {
 }
 
 /**
- * Writes a file the CLI owns, recognising ownership by the canonical title line
- * it always emits. A file without that sentinel belongs to the developer and is
- * never touched.
+ * Writes the router over a file the CLI owns, which is one that opens with its
+ * title. Any other belongs to the developer and is never touched.
  *
  * Returns \`written\`, \`unchanged\`, or \`foreign\`.
  */
-function writeManagedFile(filePath, content, sentinel) {
+function writeRouterFile(filePath, content) {
   if (!fileSystem.existsSync(filePath)) {
     fileSystem.writeFileSync(filePath, content);
 
@@ -135,9 +123,8 @@ function writeManagedFile(filePath, content, sentinel) {
   }
 
   const existingContent = TextFile.read(filePath);
-  const isManaged = hasManagedSentinel(existingContent, sentinel);
 
-  if (!isManaged) {
+  if (!isRouterText(existingContent)) {
     const foreignOutcome = "foreign";
     return foreignOutcome;
   }
@@ -151,20 +138,6 @@ function writeManagedFile(filePath, content, sentinel) {
 
   const rewrittenOutcome = "written";
   return rewrittenOutcome;
-}
-
-/**
- * Ownership is recognised by the current title line or by any title the CLI
- * emitted in an earlier release, so an upgrade is never mistaken for a foreign
- * file.
- */
-function hasManagedSentinel(content, sentinel) {
-  const recognizedSentinels = [sentinel, ...LEGACY_SENTINELS];
-  const isManaged = recognizedSentinels.some((known) =>
-    content.includes(known),
-  );
-
-  return isManaged;
 }
 
 export const AgentConfig = {

@@ -575,6 +575,62 @@ describe("InstructionAssembler", () => {
     });
   });
 
+  describe("a file of the developer that carries text of the guide", () => {
+    it("keeps an AGENTS.md with the whole router merged into it", () => {
+      const tmpDir = makeTempDir();
+      const agentsPath = path.join(tmpDir, "AGENTS.md");
+      const mergedText = `# My rules\n\nNever touch billing/.\n\n${GENERATED_AGENTS}`;
+      fileSystem.writeFileSync(agentsPath, mergedText);
+
+      try {
+        const { agents } = writeAgentConfig(tmpDir, GENERATED_AGENTS);
+
+        const expected = {
+          agents: "foreign",
+          text: mergedText,
+          managed: ["AGENTS.sdg.md"],
+        };
+
+        const actual = {
+          agents,
+          text: fileSystem.readFileSync(agentsPath, "utf8"),
+          managed: findManagedRootFiles(tmpDir),
+        };
+
+        assert.deepEqual(actual, expected);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("keeps an old CLAUDE.md pointer the developer added rules to", () => {
+      const tmpDir = makeTempDir();
+      const claudePath = path.join(tmpDir, "CLAUDE.md");
+      const extendedText = `${CURRENT_CLAUDE_POINTER}\n## Our rules\n\nNever touch billing/.\n`;
+      fileSystem.writeFileSync(claudePath, extendedText);
+
+      try {
+        const { claude } = writeAgentConfig(tmpDir, GENERATED_AGENTS);
+
+        const expected = {
+          claude: "imports",
+          text: extendedText,
+          managed: ["AGENTS.md"],
+        };
+
+        const actual = {
+          claude,
+          text: fileSystem.readFileSync(claudePath, "utf8"),
+          managed: findManagedRootFiles(tmpDir),
+        };
+
+        assert.deepEqual(actual, expected);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+  });
+
   describe("writeManifest()", () => {
     it("creates .ai/.sdg-manifest.json", () => {
       const tmpDir = makeTempDir();
@@ -1141,6 +1197,31 @@ describe("InstructionAssembler", () => {
   });
 
   describe("writeAutomationScripts()", () => {
+    it("leaves a package.json and a hook that are not UTF-8 as they are", () => {
+      const tmpDir = makeTempDir();
+      const packageBytes = Buffer.from('{"author":"Jo\u00e3o"}', "latin1");
+      const hookBytes = Buffer.from("# Verifica\u00e7\u00e3o\n", "latin1");
+      const packagePath = path.join(tmpDir, "package.json");
+      const hookPath = path.join(tmpDir, ".husky", "pre-push");
+      fileSystem.writeFileSync(packagePath, packageBytes);
+      fileSystem.mkdirSync(path.dirname(hookPath));
+      fileSystem.writeFileSync(hookPath, hookBytes);
+
+      try {
+        writeAutomationScripts(tmpDir, { bump: true });
+
+        const actualPackage = fileSystem.readFileSync(packagePath);
+        const actualHook = fileSystem.readFileSync(hookPath);
+        const expectedPackage = packageBytes;
+        const expectedHook = hookBytes;
+
+        assert.deepEqual(actualPackage, expectedPackage);
+        assert.deepEqual(actualHook, expectedHook);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
     it("installs the kit's own bump as scripts/bump.mjs", () => {
       const tmpDir = makeTempDir();
       const packagePath = path.join(tmpDir, "package.json");
@@ -1822,6 +1903,98 @@ describe("InstructionAssembler", () => {
         const expectedHeaderCount = 1;
 
         assert.equal(actualHeaderCount, expectedHeaderCount);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("keeps the lines after a block whose end marker was lost", () => {
+      const tmpDir = makeTempDir();
+      writeGitignore(tmpDir);
+
+      const openText = readGitignore(tmpDir).replace(
+        "# <<< spec-driven-guide\n",
+        "secrets/\n*.pem\n",
+      );
+
+      fileSystem.writeFileSync(gitignorePathOf(tmpDir), openText);
+
+      try {
+        writeGitignore(tmpDir);
+
+        const actualText = readGitignore(tmpDir);
+        const actualBlockCount = countOccurrences(actualText, "# >>> spec");
+        const actualTmpCount = countOccurrences(actualText, "\ntmp/\n");
+        const actualOpening = actualText.slice(0, 15);
+        const expectedOpening = "secrets/\n*.pem\n";
+        const expectedCount = 1;
+
+        assert.equal(actualOpening, expectedOpening);
+        assert.equal(actualBlockCount, expectedCount);
+        assert.equal(actualTmpCount, expectedCount);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("keeps a line of an old release that follows a block left open", () => {
+      const tmpDir = makeTempDir();
+      writeGitignore(tmpDir);
+
+      const openText = readGitignore(tmpDir).replace(
+        "# <<< spec-driven-guide\n",
+        ".claude/\n",
+      );
+
+      fileSystem.writeFileSync(gitignorePathOf(tmpDir), openText);
+
+      try {
+        writeGitignore(tmpDir);
+
+        const actualHasLine = readGitignore(tmpDir).startsWith(".claude/\n");
+        const expectedHasLine = true;
+
+        assert.equal(actualHasLine, expectedHasLine);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("keeps a line of its own the developer wrote beside the block", () => {
+      const tmpDir = makeTempDir();
+      writeGitignore(tmpDir);
+      fileSystem.appendFileSync(gitignorePathOf(tmpDir), "\n.claude/\n");
+
+      try {
+        writeGitignore(tmpDir);
+
+        const actualHasLine = readGitignore(tmpDir).startsWith(".claude/\n");
+        const expectedHasLine = true;
+
+        assert.equal(actualHasLine, expectedHasLine);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
+    it("leaves out a folder the developer keeps a file of", () => {
+      const tmpDir = makeTempDir();
+      fileSystem.writeFileSync(
+        gitignorePathOf(tmpDir),
+        "tmp/*\n!tmp/keep.txt\n",
+      );
+
+      try {
+        writeGitignore(tmpDir);
+
+        const actualLines = readGitignore(tmpDir).split("\n");
+        const actualFolders = ["tmp/", "temp/"].filter((folder) =>
+          actualLines.includes(folder),
+        );
+
+        const expectedFolders = ["temp/"];
+
+        assert.deepEqual(actualFolders, expectedFolders);
       } finally {
         cleanup(tmpDir);
       }

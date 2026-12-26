@@ -74,11 +74,7 @@ function writeAutomationScripts(targetDirectory, selections) {
       if (!content.includes("npm test")) {
         const separator = content.endsWith("\n") ? "" : "\n";
         const newPrePushContent = `${content}${separator}\n${nvmShim}\n${bumpCmd}\n`;
-        TextFile.write(
-          prePushPath,
-          newPrePushContent,
-          TextFile.readFormat(prePushPath),
-        );
+        TextFile.rewrite(prePushPath, newPrePushContent);
       }
     } else {
       const prePushContent = dedent`

@@ -23,17 +23,15 @@ separation is what lets the copy the CLI writes leave version control.
 npx spec-driven-guide@latest init --quick
 ```
 
-The install detects a pre-v10 tree, removes it, rebuilds under `.ai/kit/`, and prints two things
-you should read:
+The install finds a pre-v10 tree, removes the files that release wrote and rebuilds them under
+`.ai/kit/`. Two things to know:
 
-- **The files no release wrote.** Anything you added by hand inside the old tree is named before it
-  goes. `.ai/instructions/flavor/principles.md` may appear too, though v9 wrote it: ignore it.
-  Later installs clear `.ai/kit/` whole, and name any file there that is not part of the kit.
-- **The untracking command.** The CLI removes the files from disk; git still holds them.
-
-```bash
-git rm -r --cached .ai/skills .ai/instructions .ai/commands .ai/tooling
-```
+- **The files no release wrote stay.** Anything you added by hand inside the old tree is named and
+  kept where it is. `.ai/instructions/flavor/principles.md` may appear too, though v9 wrote it:
+  delete it. Later installs clear `.ai/kit/` whole, and name any file there that is not part of the
+  kit.
+- **An `.ai/kit/` of your own** stops the install, which writes there from v10 on. Rename it first.
+- **Git still holds the files that left.** Commit their removal with the rest of the install.
 
 Your backlog is kept. `stack.md`, `learned.md` and `troubleshoot.md` do not change, and `tasks.md`
 keeps `## Backlog` and `## Done` where they were. `context.md` may gain an `eol:` line and a

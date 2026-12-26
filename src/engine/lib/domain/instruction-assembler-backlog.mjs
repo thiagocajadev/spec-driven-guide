@@ -68,11 +68,7 @@ function writeBacklogFiles(targetDirectory) {
 
     const separator = existingContent.endsWith("\n") ? "" : "\n";
     const injection = `\n## Partner\n\n${PARTNER_LANGUAGE}\n`;
-    TextFile.write(
-      contextPath,
-      `${existingContent}${separator}${injection}`,
-      TextFile.readFormat(contextPath),
-    );
+    TextFile.rewrite(contextPath, `${existingContent}${separator}${injection}`);
   }
 
   function writeStackFile(backlogDirectoryPath) {

@@ -19,6 +19,7 @@ const {
   listCrossedMajors,
   describeMigrationGuides,
   describeVersionChange,
+  describeLegacyMove,
 } = Updater;
 
 const require = createRequire(import.meta.url);
@@ -609,6 +610,25 @@ async function runUpdate(projectDirectory, options) {
   const updateRun = { ...updateResult, exitCode };
   return updateRun;
 }
+
+describe("Updater, the plan of a project from before v10", () => {
+  it("names what moves and what stays, before anything is written", () => {
+    const actual = describeLegacyMove({
+      removedFiles: ["skills/testing.md"],
+      keptFiles: ["skills/ours.md"],
+    }).join("\n");
+
+    const expected = [
+      "",
+      "  1 file(s) an earlier release wrote straight in .ai/ move to .ai/kit/:",
+      "      .ai/skills/testing.md",
+      "  1 file(s) beside them are not the guide's, and stay:",
+      "      .ai/skills/ours.md",
+    ].join("\n");
+
+    assert.equal(actual, expected);
+  });
+});
 
 describe("Updater --yes", () => {
   const verdictCases = [
