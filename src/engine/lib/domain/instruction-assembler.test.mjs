@@ -648,6 +648,27 @@ describe("InstructionAssembler", () => {
       }
     });
 
+    it("stops with the error when the manifest cannot be written", () => {
+      const tmpDir = makeTempDir();
+      const manifestPath = path.join(tmpDir, ".ai", ".sdg-manifest.json");
+      const readOnlyMode = 0o444;
+      const writableMode = 0o644;
+      writeManifest(tmpDir, { flavor: "lite" }, "1.0.0");
+      fileSystem.chmodSync(manifestPath, readOnlyMode);
+
+      try {
+        const expectedError = { syscall: "open" };
+
+        assert.throws(
+          () => writeManifest(tmpDir, { flavor: "lite" }, "2.0.0"),
+          expectedError,
+        );
+      } finally {
+        fileSystem.chmodSync(manifestPath, writableMode);
+        cleanup(tmpDir);
+      }
+    });
+
     it("writes valid JSON with all required fields", () => {
       const tmpDir = makeTempDir();
       const inputSelections = { flavor: "lite" };

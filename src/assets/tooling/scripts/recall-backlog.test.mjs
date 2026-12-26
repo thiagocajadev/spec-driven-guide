@@ -145,6 +145,33 @@ describe("recall-backlog.recallEntries", () => {
     assert.deepEqual(actualTitles, expectedTitles);
   });
 
+  it("matches a file with no extension and a path with an accent", () => {
+    const learnedText = [
+      "- **Slim image**: `Dockerfile` builds in two stages.",
+      "- **A word is no file**: the build ran twice.",
+      "- **Accent**: `docs/instala\u00e7\u00e3o.md` lists the steps.",
+      "",
+    ].join("\n");
+
+    const readTitles = (query) =>
+      [
+        ...recallEntries({
+          backlogTexts: { "learned.md": learnedText },
+          queries: [query],
+        }).matchAll(/^- \*\*([^*]+)\*\*/gm),
+      ].map((match) => match[1]);
+
+    const expectedTitles = [["Slim image"], [], ["Accent"], ["Accent"]];
+    const actualTitles = [
+      "deploy/Dockerfile",
+      "scripts/build",
+      "docs/instala\u00e7\u00e3o.md",
+      "docs/instala\u00e7\u00e3o.md".normalize("NFD"),
+    ].map(readTitles);
+
+    assert.deepEqual(actualTitles, expectedTitles);
+  });
+
   it("prints nothing when no entry names the files", () => {
     const actualOutput = recallEntries({
       backlogTexts: FIXTURE,

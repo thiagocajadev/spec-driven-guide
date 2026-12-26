@@ -128,7 +128,9 @@ function listFilesRecursively(directory, relativePrefix) {
       continue;
     }
 
-    if (entry.isFile()) {
+    // why: a link reads as neither a file nor a folder, and one left out of the
+    // listing would bring in what nobody pinned.
+    if (entry.isFile() || entry.isSymbolicLink()) {
       files.push(relativePath);
     }
   }

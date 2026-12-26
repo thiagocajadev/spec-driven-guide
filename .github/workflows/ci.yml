@@ -46,9 +46,14 @@ jobs:
         run: npm audit --audit-level=moderate
 
       # why: a dependency added since main must exist on the registry. Under
-      # --strict an unreachable registry fails the job instead of passing it.
+      # --strict an unreachable registry fails the job instead of passing it. On
+      # a push origin/main is already the commit under test, so the base is the
+      # commit before it.
       - name: Verify new dependencies
-        run: node src/assets/tooling/scripts/check-dependencies.mjs --base origin/main --strict
+        shell: bash
+        env:
+          BASE_COMMIT: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
+        run: node src/assets/tooling/scripts/check-dependencies.mjs --base "$BASE_COMMIT" --strict
 
       - name: Lint
         run: npm run lint
@@ -59,8 +64,11 @@ jobs:
       # why: init rewrites what the canon owns (AGENTS.md, the manifest, the
       # .gitignore block), so any diff it leaves is a hand edit committed to a
       # generated file, which Router Sync skips on a version mismatch. Under
-      # --strict a skipped check fails instead of reading as a pass.
+      # --strict a skipped check fails instead of reading as a pass. Under bash
+      # each line that fails stops the step; the default shell of Windows reads
+      # only the last one.
       - name: Self-audit
+        shell: bash
         run: |
           npm run dev -- init --quick
           git diff --exit-code

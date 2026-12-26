@@ -40,6 +40,7 @@ const LAUNCH_CHANNELS = [undefined, "chrome", "msedge"];
 const CAPTURED_EXIT = 0;
 const FAILED_EXIT = 1;
 const LOAD_TIMEOUT_MS = 30_000;
+const FIRST_ERROR_STATUS = 400;
 const SETTLE_MS = 600;
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
@@ -146,14 +147,16 @@ async function captureAll(browserType, { urls, outputDirectory }) {
   try {
     const pages = [];
 
-    for (const url of urls) {
-      pages.push(await captureUrl(browser, url, outputDirectory));
+    for (const { url, name } of nameEachUrl(urls)) {
+      pages.push(await captureUrl(browser, { url, name, outputDirectory }));
     }
 
     const report = {
       outputDirectory,
       pages,
-      hasFailure: pages.some(({ failure }) => failure !== null),
+      hasFailure: pages.some(
+        ({ shots, failure }) => failure !== null || shots.some(isErrorPage),
+      ),
     };
 
     return report;
@@ -181,7 +184,24 @@ async function launchBrowser(browserType) {
   throw new Error(`capture-ui: no browser opened. ${failures.join(" | ")}`);
 }
 
-async function captureUrl(browser, url, outputDirectory) {
+// why: `/a/b` and `/a-b` give one name, and so do `/About` and `/about` on a
+// disk that ignores case, where the second image would take the place of the
+// first. A repeated name gets the place of its url in front, which no other has.
+function nameEachUrl(urls) {
+  const names = urls.map(nameUrl);
+  const comparedNames = names.map((name) => name.toLowerCase());
+  const isAnyRepeated = new Set(comparedNames).size < names.length;
+
+  const namedUrls = urls.map((url, index) => {
+    const name = isAnyRepeated ? `${index + 1}-${names[index]}` : names[index];
+    const namedUrl = { url, name };
+    return namedUrl;
+  });
+
+  return namedUrls;
+}
+
+async function captureUrl(browser, { url, name, outputDirectory }) {
   const shots = [];
 
   try {
@@ -192,6 +212,7 @@ async function captureUrl(browser, url, outputDirectory) {
         pair.push(
           await captureTheme(browser, {
             url,
+            name,
             viewport,
             theme,
             outputDirectory,
@@ -212,7 +233,7 @@ async function captureUrl(browser, url, outputDirectory) {
 
 async function captureTheme(
   browser,
-  { url, viewport, theme, outputDirectory },
+  { url, name, viewport, theme, outputDirectory },
 ) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
@@ -228,7 +249,11 @@ async function captureTheme(
       scriptErrors.push(error.message.split("\n").at(0)),
     );
 
-    await page.goto(url, { waitUntil: "load", timeout: LOAD_TIMEOUT_MS });
+    const response = await page.goto(url, {
+      waitUntil: "load",
+      timeout: LOAD_TIMEOUT_MS,
+    });
+
     await page.waitForTimeout(SETTLE_MS);
 
     if (theme === "dark") {
@@ -238,7 +263,7 @@ async function captureTheme(
     const measures = await page.evaluate(measurePage);
     const filePath = path.join(
       outputDirectory,
-      `${nameUrl(url)}-${viewport.name}-${theme}.png`,
+      `${name}-${viewport.name}-${theme}.png`,
     );
 
     const image = await page.screenshot({ path: filePath, fullPage: true });
@@ -246,6 +271,7 @@ async function captureTheme(
       label: `${viewport.name} ${theme}`,
       filePath,
       image,
+      httpStatus: response?.status() ?? null,
       scriptErrors,
       ...measures,
     };
@@ -367,8 +393,16 @@ function formatPage({ url, shots, failure }) {
   return pageLines;
 }
 
+// why: the page of an error is an image like any other, and read as the screen
+// it was meant to be.
+function isErrorPage({ httpStatus }) {
+  const isError = httpStatus !== null && httpStatus >= FIRST_ERROR_STATUS;
+  return isError;
+}
+
 function formatShot(shot) {
   const problems = [
+    isErrorPage(shot) && `the server answered ${shot.httpStatus}`,
     shot.sidewaysPixels > 0 && `scrolls sideways by ${shot.sidewaysPixels}px`,
     shot.invisibleTextCount > 0 &&
       `${shot.invisibleTextCount} text element(s) invisible`,

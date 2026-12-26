@@ -71,8 +71,12 @@ function run() {
 
 function reportCitations(workingDirectory) {
   const commandArguments = process.argv.slice(2);
-  const projectRoot = readProjectRoot(workingDirectory);
-  const fileIndex = buildFileIndex(projectRoot);
+  const topLevel = readTopLevel(workingDirectory);
+  const projectRoot =
+    findBacklogOwner(path.resolve(workingDirectory)) ?? topLevel;
+
+  const outerIndex = projectRoot === topLevel ? null : buildFileIndex(topLevel);
+  const fileIndex = { ...buildFileIndex(projectRoot), outerIndex };
   const sources = readSources(projectRoot, commandArguments);
   const verdict =
     sources === null
@@ -86,7 +90,27 @@ function reportCitations(workingDirectory) {
   process.exitCode = verdict.exitCode;
 }
 
-function readProjectRoot(workingDirectory) {
+/**
+ * why: a project may sit in a folder below the root of its repository, and its
+ * backlog with it. Read from the root, it was not found and the check passed.
+ * A citation may still name a file of the whole repository, so that index is
+ * the second one asked.
+ */
+function findBacklogOwner(directory) {
+  if (fileSystem.existsSync(path.join(directory, BACKLOG_DIRECTORY))) {
+    return directory;
+  }
+
+  const parentDirectory = path.dirname(directory);
+  const isTop =
+    parentDirectory === directory ||
+    fileSystem.existsSync(path.join(directory, ".git"));
+
+  const backlogOwner = isTop ? null : findBacklogOwner(parentDirectory);
+  return backlogOwner;
+}
+
+function readTopLevel(workingDirectory) {
   try {
     const topLevel = execFileSync("git", ["rev-parse", "--show-toplevel"], {
       cwd: workingDirectory,
@@ -354,9 +378,10 @@ function judgeSources(sources, fileIndex) {
   return verdict;
 }
 
-function readExtensions(fileIndex) {
+function readExtensions({ trackedFiles, kitFiles, outerIndex }) {
+  const outerFiles = outerIndex?.trackedFiles ?? [];
   const extensions = new Set(
-    [...fileIndex.trackedFiles, ...fileIndex.kitFiles]
+    [...trackedFiles, ...kitFiles, ...outerFiles]
       .map((file) => file.match(FILE_EXTENSION)?.[1]?.toLowerCase())
       .filter(Boolean),
   );
@@ -388,6 +413,11 @@ function readCitations(source, citationExtensions) {
 
 function judgeCitation(citation, fileIndex) {
   const candidates = findCandidates(citation.citedPath, fileIndex);
+
+  if (candidates.length === 0 && fileIndex.outerIndex) {
+    const outerProblem = judgeCitation(citation, fileIndex.outerIndex);
+    return outerProblem;
+  }
 
   if (candidates.length === 0) {
     const missingProblem = "names a file that does not exist";
@@ -439,7 +469,14 @@ function findCandidates(citedPath, fileIndex) {
   const endsWithCited = (file) =>
     file === relativePath || file.endsWith(`/${relativePath}`);
 
-  const trackedCandidates = fileIndex.trackedFiles.filter(endsWithCited);
+  // why: git lists a file until its removal is staged.
+  const isOnDisk = (file) =>
+    fileSystem.existsSync(path.join(fileIndex.projectRoot, file));
+
+  const trackedCandidates = fileIndex.trackedFiles
+    .filter(endsWithCited)
+    .filter(isOnDisk);
+
   const candidates =
     trackedCandidates.length > 0
       ? trackedCandidates

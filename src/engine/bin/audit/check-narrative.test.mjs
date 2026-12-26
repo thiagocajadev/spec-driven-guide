@@ -47,6 +47,27 @@ function runInProject(source) {
 }
 
 describe("check-narrative exit code", () => {
+  it("exits 1 where it finds no file to read", () => {
+    const emptyFolder = fileSystem.mkdtempSync(
+      path.join(os.tmpdir(), "check-narrative-"),
+    );
+
+    const outcome = spawnSync(process.execPath, [SCRIPT_PATH], {
+      cwd: emptyFolder,
+      encoding: "utf8",
+    });
+
+    fileSystem.rmSync(emptyFolder, { recursive: true, force: true });
+
+    const expected = { status: 1, isCalledCompliant: false };
+    const actual = {
+      status: outcome.status,
+      isCalledCompliant: outcome.stdout.includes("COMPLIANT"),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("exits 1 when a file breaks the narrative, so the hooks can refuse", () => {
     const outcome = runInProject(VIOLATING_SOURCE);
 

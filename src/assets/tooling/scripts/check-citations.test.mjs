@@ -289,6 +289,71 @@ describe("check-citations as a command", () => {
     assert.doesNotMatch(actualStderr, unexpectedStderr);
   });
 
+  it("reports a cited file that was deleted and not staged", (testContext) => {
+    const projectRoot = makeRepository({
+      "src/a.mjs": FIVE_LINES,
+      ".ai/backlog/tasks.md": "- see `a.mjs:2`\n",
+    });
+
+    testContext.after(() =>
+      fileSystem.rmSync(projectRoot, { recursive: true, force: true }),
+    );
+
+    fileSystem.rmSync(path.join(projectRoot, "src", "a.mjs"));
+    const { status, stderr } = runScript(projectRoot, []);
+
+    const expected = { status: 1, isNamed: true };
+    const actual = {
+      status,
+      isNamed: stderr.includes("names a file that does not exist"),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("reads the backlog of a project below the root of its repository", (testContext) => {
+    const repositoryRoot = makeRepository({
+      "app/src/a.mjs": FIVE_LINES,
+      "app/.ai/backlog/tasks.md": "- see `src/a.mjs:9`\n",
+    });
+
+    testContext.after(() =>
+      fileSystem.rmSync(repositoryRoot, { recursive: true, force: true }),
+    );
+
+    const expectedStatuses = [1, 1];
+    const actualStatuses = ["app", "app/src"].map(
+      (folder) => runScript(path.join(repositoryRoot, folder), []).status,
+    );
+
+    assert.deepEqual(actualStatuses, expectedStatuses);
+  });
+
+  it("resolves a path from the root of the repository, below it too", (testContext) => {
+    const repositoryRoot = makeRepository({
+      "app/src/a.mjs": FIVE_LINES,
+      "app/.ai/backlog/tasks.md": "- see `.github/ci.yml:3`\n",
+      ".github/ci.yml": FIVE_LINES,
+      "message.txt":
+        "fix: a\n\nSee `app/src/a.mjs:2` and `.github/ci.yml:3`.\n",
+      "broken.txt": "fix: a\n\nSee `.github/ci.yml:9`.\n",
+    });
+
+    testContext.after(() =>
+      fileSystem.rmSync(repositoryRoot, { recursive: true, force: true }),
+    );
+
+    const application = path.join(repositoryRoot, "app");
+    const expectedStatuses = [0, 0, 1];
+    const actualStatuses = [
+      [],
+      ["--message", "../message.txt"],
+      ["--message", "../broken.txt"],
+    ].map((scriptArguments) => runScript(application, scriptArguments).status);
+
+    assert.deepEqual(actualStatuses, expectedStatuses);
+  });
+
   it("resolves a name the project shares with a committed kit file to the project's file", (testContext) => {
     const projectRoot = makeRepository({
       ".ai/backlog/context.md": FIVE_LINES,

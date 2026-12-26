@@ -915,6 +915,56 @@ describe("CanonEval", () => {
     });
   });
 
+  describe("runWithinBudget() with a run that breaks", () => {
+    it("keeps the runs already paid for and counts the broken one whole", async () => {
+      const options = CanonEval.readOptions(["--max-cost", "100"]);
+      const runs = CanonEval.planRuns(options).slice(0, 4);
+      const outcomes = await CanonEval.runWithinBudget({
+        runs,
+        options,
+        execute: async ({ scenario, repetition }) => {
+          if (scenario.name === runs[1].scenario.name) {
+            throw new Error("the project could not be built");
+          }
+
+          const outcome = {
+            name: scenario.name,
+            repetition,
+            costUsd: 0.1,
+            checks: { "any check": true },
+            error: "",
+          };
+
+          return outcome;
+        },
+      });
+
+      const brokenRuns = runs.filter(
+        ({ scenario }) => scenario.name === runs[1].scenario.name,
+      );
+
+      const expected = {
+        listed: runs.length,
+        broken: brokenRuns.length,
+        isReported: true,
+      };
+
+      const actual = {
+        listed: outcomes.length,
+        broken: outcomes.filter(
+          ({ error, costUsd }) =>
+            error === "the project could not be built" &&
+            costUsd >= CanonEval.RUN_BUDGET_USD,
+        ).length,
+        isReported: CanonEval.formatReport({ outcomes, options }).includes(
+          "the project could not be built",
+        ),
+      };
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
   describe("runWithinBudget() with a dearer scenario", () => {
     it("reserves the budget of the scenario, not the usual one", async () => {
       const options = CanonEval.readOptions([

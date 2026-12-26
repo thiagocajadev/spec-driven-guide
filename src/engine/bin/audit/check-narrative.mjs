@@ -19,6 +19,13 @@ async function orchestrateNarrativeAudit() {
   printHeader();
 
   const files = collectTargetFiles();
+
+  if (files.length === 0) {
+    console.error("  ❌ No file to read here, so nothing was checked.\n");
+    process.exitCode = 1;
+    return;
+  }
+
   const { violationsByFile, totalViolations } = scanFilesForViolations(files);
 
   reportResults(violationsByFile, totalViolations);

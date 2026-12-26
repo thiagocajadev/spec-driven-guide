@@ -297,6 +297,27 @@ describe("KitEmission", () => {
       }
     });
 
+    it("names a link, which brings in files nobody pinned", () => {
+      const tmpDir = makeTempDir();
+      const outsideFolder = makeTempDir();
+      const linkPath = resolveKitPath(tmpDir, "skills", "extra");
+      seedFile(path.join(outsideFolder, "planted.md"), "# planted\n");
+      fileSystem.mkdirSync(path.dirname(linkPath), { recursive: true });
+      // why: a junction links a folder on Windows with no privilege.
+      fileSystem.symlinkSync(outsideFolder, linkPath, "junction");
+
+      try {
+        const actualStray = listStrayFiles(tmpDir, {});
+        const expectedStray = [path.join("skills", "extra")];
+
+        assert.deepEqual(actualStray, expectedStray);
+      } finally {
+        fileSystem.unlinkSync(linkPath);
+        cleanup(tmpDir);
+        cleanup(outsideFolder);
+      }
+    });
+
     it("ignores the metadata a file manager leaves in a folder", () => {
       const tmpDir = makeTempDir();
       seedFile(resolveKitPath(tmpDir, "skills", ".DS_Store"), "");

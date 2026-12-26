@@ -32,6 +32,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - a script that publishes, run from a subfolder, or from the folder `--prefix`, `-w` or a `cd` names;
   - a credential in a file git calls binary, such as one PowerShell saves in UTF-16;
   - an edit with no approved plan, by a link to the project or a path written as `/c/...`.
+- **A check that read nothing, or could not finish, no longer passes.**
+  - `audit` passed a test suite that failed after printing more than 1 MB, and a link inside `.ai/kit/` that leads to other files.
+  - `update` said "Updated" when it could not write the manifest.
+  - `check-citations` found no backlog in a project below the root of its repository, and stopped with an error on a cited file that was deleted and not staged.
+  - `recall-backlog` found no `Dockerfile` and no path with an accent.
+  - `capture-ui` took the page of an error, such as a 404, for the screen, and wrote one image over another when two addresses gave the same name.
 - **A long conversation no longer sends you to a new one.** The agent saved its handoff and asked you to open another session. The work now stays where it is: the agent saves the checkpoint, the app compacts the conversation, and the agent reads the checkpoint back and goes on. With `context-guard` on, it is reminded of both. An AI-Driven run also stays in one conversation. Only an app that cannot compact still asks you for a new one.
 - **The guards of an AI-Driven run hold in its worktree.** In a worktree beside the project, a rebase and a file outside the plan passed unseen, and in one inside it a correct commit could be refused. The checks now read the session and the plan of the main checkout.
 - **An AI-Driven run turns on the git hooks of its worktree.** With husky, a new worktree lacks the folder git reads the hooks from, so the commits of a run skipped every check and nothing said so. The run now copies the folder from the main checkout before its first commit.

@@ -9,7 +9,7 @@ import path from "node:path";
 
 import { FsUtils } from "../core/fs-utils.mjs";
 
-const { writeJsonAtomic } = FsUtils;
+const { writeJson } = FsUtils;
 
 const SETTINGS_FILE = ".claude/settings.json";
 const LOCAL_SETTINGS_FILE = ".claude/settings.local.json";
@@ -73,14 +73,11 @@ function isWithin(parentPath, childPath) {
 
 /**
  * why: `writeJsonAtomic` reports a failed write by returning false, and a guard
- * the developer believes is on has to say so when it is not.
+ * the developer believes is on has to say so when it is not. So the error
+ * stands, with the file and the cause in it.
  */
 function writeCheckedJson(filePath, content, originalText) {
-  const isWritten = writeJsonAtomic(filePath, content, originalText);
-
-  if (!isWritten) {
-    throw new Error(`could not write ${filePath}`);
-  }
+  writeJson(filePath, content, originalText);
 }
 
 export const SettingsFile = {

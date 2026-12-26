@@ -28,6 +28,7 @@ function makeBrowserType(options = {}) {
     drawImage = ({ colorScheme, viewport }) =>
       `${colorScheme}-${viewport.width}`,
     gotoError = null,
+    httpStatus = 200,
   } = options;
 
   const calls = { contexts: [], channels: [], rootMarks: 0, closedBrowsers: 0 };
@@ -69,6 +70,9 @@ function makeBrowserType(options = {}) {
         if (gotoError !== null) {
           throw gotoError;
         }
+
+        const response = { status: () => httpStatus };
+        return response;
       },
       waitForTimeout: async () => {},
       evaluate: async (pageFunction) => {
@@ -263,6 +267,39 @@ describe("capture-ui.captureAll", () => {
     const actualChannels = browserType.calls.channels;
 
     assert.deepEqual(actualChannels, expectedChannels);
+  });
+
+  it("reports a page the server answered with an error as a failure", async () => {
+    const browserType = makeBrowserType({ httpStatus: 404 });
+    const report = await captureWith(browserType);
+
+    const expected = { hasFailure: true, isStatusNamed: true };
+    const actual = {
+      hasFailure: report.hasFailure,
+      isStatusNamed: CaptureUi.formatReport(report).includes(
+        "the server answered 404",
+      ),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("gives each page its own images when two names are equal", async () => {
+    const report = await CaptureUi.captureAll(makeBrowserType(), {
+      urls: ["/a/b", "/a-b", "/a-b-2", "/About", "/about"].map(
+        (route) => `http://localhost:3000${route}`,
+      ),
+      outputDirectory: makeFolder(),
+    });
+
+    const filePaths = report.pages.flatMap(({ shots }) =>
+      shots.map(({ filePath }) => filePath.toLowerCase()),
+    );
+
+    const expectedCount = filePaths.length;
+    const actualCount = new Set(filePaths).size;
+
+    assert.equal(actualCount, expectedCount);
   });
 
   it("reports a page that does not load as a failure and closes the browser", async () => {

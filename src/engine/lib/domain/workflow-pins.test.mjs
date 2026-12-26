@@ -109,6 +109,28 @@ describe("workflow pins", () => {
     });
   }
 
+  // why: these two steps passed with nothing checked: PowerShell reads only the
+  // last command of a step, and on a push origin/main is the commit under test.
+  it("runs the self-audit and the dependency check of CI on what changed", () => {
+    const steps = readWorkflow(".github/workflows/ci.yml").split("- name: ");
+    const readStep = (name) => steps.find((step) => step.startsWith(name));
+
+    const expected = {
+      isAuditInBash: true,
+      isDependencyInBash: true,
+      hasPushBase: true,
+    };
+
+    const dependencyStep = readStep("Verify new dependencies");
+    const actual = {
+      isAuditInBash: readStep("Self-audit").includes("shell: bash"),
+      isDependencyInBash: dependencyStep.includes("shell: bash"),
+      hasPushBase: dependencyStep.includes("github.event.before"),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("reports an action pinned by tag, or by commit without its tag", () => {
     const sampleText = [
       "    steps:",

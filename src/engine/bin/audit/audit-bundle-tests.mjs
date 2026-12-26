@@ -13,8 +13,9 @@ const { isMaintainerMode } = FsUtils;
 
 const PROJECT_ROOT = process.cwd();
 
-const TEST_BLOCK_START = /^(\s*)it(?:\.\w+)?\(/;
-const TEST_BLOCK_TITLE = /it(?:\.\w+)?\((["'`])(.*?)\1/;
+const IT_BLOCK_START = /^\s*it(?:\.\w+)?\(/;
+const TEST_BLOCK_START = /^(\s*)(?:it|test)(?:\.\w+)?\(/;
+const TEST_BLOCK_TITLE = /(?:it|test)(?:\.\w+)?\((["'`])(.*?)\1/;
 const ONE_LINE_BLOCK = /\);\s*$/;
 const OPEN_BRACE_AT_END = /\{\s*$/;
 const STRING_LITERAL = /(["'`])(?:\\.|(?!\1)[^\\\n])*\1/g;
@@ -103,11 +104,13 @@ function judgeTestFile(testFile) {
  * its own text with strings and line comments removed, so a title that says
  * "expected" names nothing. A block that only asserts a throw needs no actual.
  * A file with no `it(` block (a bare `test(` file, a script) is judged whole,
- * so its assertions still need the names; its finding has no title.
+ * so its assertions still need the names; its finding has no title. Beside an
+ * `it(`, a `test(` block is judged as one, or it would hide behind its
+ * neighbours again.
  */
 function judgeTestBlocks(content) {
   const lines = content.split("\n");
-  const hasTestBlock = lines.some((line) => TEST_BLOCK_START.test(line));
+  const hasTestBlock = lines.some((line) => IT_BLOCK_START.test(line));
   if (!hasTestBlock) {
     const wholeFileFindings = judgeWholeFile(content);
     return wholeFileFindings;

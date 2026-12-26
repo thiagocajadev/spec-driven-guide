@@ -101,18 +101,29 @@ function detectIndentation(content) {
 }
 
 function writeJsonAtomic(filePath, data, originalContent = null) {
+  try {
+    writeJson(filePath, data, originalContent);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// why: a caller that cannot go on without the file needs the error itself. A
+// file that already holds the text is one that was written.
+function writeJson(filePath, data, originalContent = null) {
   const indent = originalContent ? detectIndentation(originalContent) : "  ";
   const newContent = `${JSON.stringify(data, null, indent)}\n`;
 
   if (originalContent === newContent) {
-    return false;
+    return;
   }
 
-  try {
-    const isWritten = TextFile.rewrite(filePath, newContent);
-    return isWritten;
-  } catch {
-    return false;
+  const isWritten = TextFile.rewrite(filePath, newContent);
+
+  if (!isWritten) {
+    const encodingError = new Error(`${filePath} is not saved as UTF-8`);
+    throw Object.assign(encodingError, { syscall: "write", path: filePath });
   }
 }
 
@@ -190,6 +201,7 @@ export const FsUtils = {
   bootstrapIfDirect,
   detectIndentation,
   writeJsonAtomic,
+  writeJson,
   safeReadJson,
   isMaintainerMode,
   isSamePath,

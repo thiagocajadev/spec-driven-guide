@@ -31,8 +31,11 @@ const FOOTER_RESERVE_BYTES = 100;
 const TITLE_MAX_CHARACTERS = 100;
 const ENTRY_START = /^- /;
 const SECTION_START = /^#/;
-const PATH_CHARACTERS = /[^\w@./*-]+/;
+const PATH_CHARACTERS = /[^\p{L}\p{M}\p{N}_@./*-]+/u;
 const FILE_EXTENSION = /\.[A-Za-z]\w*$/;
+// why: `Dockerfile` and `Makefile` have no extension; the capital keeps a word
+// of the prose, such as "build", from reading as the file `scripts/build`.
+const BARE_FILE_NAME = /^\p{Lu}[\p{L}\p{N}_-]*$/u;
 const TITLES_HEADING =
   "\nAlso matching, first line only (recall one path at a time for the whole entry):\n";
 const USAGE =
@@ -133,7 +136,8 @@ function mentionsAnyQuery(entry, queries) {
       (place) =>
         place.path.includes("/") ||
         place.isDirectory ||
-        FILE_EXTENSION.test(place.path),
+        FILE_EXTENSION.test(place.path) ||
+        BARE_FILE_NAME.test(place.path),
     );
 
   const isMentioned = places.some((place) =>
@@ -146,7 +150,7 @@ function mentionsAnyQuery(entry, queries) {
 function readPlace(token) {
   const place = {
     path: normalizePath(token),
-    isDirectory: /[\w@-]\/$/.test(token),
+    isDirectory: /[\p{L}\p{M}\p{N}_@-]\/$/u.test(token),
   };
 
   return place;
@@ -181,6 +185,7 @@ function isSamePlace(place, query) {
 
 function normalizePath(rawPath) {
   const normalized = rawPath
+    .normalize("NFC")
     .replaceAll("\\", "/")
     .replace(/^\.\//, "")
     .replace(/[./]+$/, "");

@@ -679,6 +679,28 @@ describe("the audit's Writing Voice check", () => {
 });
 
 describe("AuditRunner.judgeTestBlocks", () => {
+  it("judges a test( block that sits beside an it( block", () => {
+    const testSource = [
+      'it("adds", () => {',
+      "  const expectedSum = 3;",
+      "  const actualSum = add(1, 2);",
+      "  assert.equal(actualSum, expectedSum);",
+      "});",
+      "",
+      'test("subtracts", () => {',
+      "  assert.ok(isSubtracted(3, 2));",
+      "});",
+    ].join("\n");
+
+    const expectedFindings = [
+      { line: 7, title: "subtracts", missingNames: ["expected*", "actual*"] },
+    ];
+
+    const actualFindings = judgeTestBlocks(testSource);
+
+    assert.deepEqual(actualFindings, expectedFindings);
+  });
+
   it("names the block that asserts on literals while its neighbour names both sides", () => {
     const testSource = [
       'it("adds", () => {',

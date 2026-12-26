@@ -41,19 +41,15 @@ function checkHygiene(projectRoot, { isHygieneSkipped = false } = {}) {
 
 /**
  * why: through a shell, because `npm` is `npm.cmd` on Windows, where a direct
- * spawn fails and used to be reported as a failing lint.
+ * spawn fails and used to be reported as a failing lint. The output is dropped,
+ * since a suite that printed more than the buffer holds was cut off and passed.
  */
 function runPackageScript(projectRoot, scriptName) {
   const execution = spawnSync(`npm run ${scriptName} --silent`, {
     cwd: projectRoot,
     shell: true,
-    encoding: "utf8",
+    stdio: "ignore",
   });
-
-  if (execution.error) {
-    const unavailableStatus = "UNAVAILABLE";
-    return unavailableStatus;
-  }
 
   const scriptStatus = execution.status === 0 ? "PASS" : "FAIL";
   return scriptStatus;

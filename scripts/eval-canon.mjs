@@ -208,7 +208,9 @@ async function runWithinBudget({ runs, kitRoot, options, execute = runOne }) {
       const nextRun = waitingRuns.shift();
       reservedUsd += runBudgetUsd;
 
-      const outcome = await execute({ ...nextRun, kitRoot, options });
+      const outcome = await execute({ ...nextRun, kitRoot, options }).catch(
+        (failure) => describeCrash(nextRun, runBudgetUsd, failure),
+      );
 
       reservedUsd -= runBudgetUsd;
       spentUsd += outcome.costUsd;
@@ -228,6 +230,22 @@ async function runWithinBudget({ runs, kitRoot, options, execute = runOne }) {
 
   const allOutcomes = [...outcomes, ...skippedOutcomes];
   return allOutcomes;
+}
+
+// why: the other runs were paid for, so one that breaks is a failed run and not
+// the end of the round; what it spent is unknown, so it counts whole.
+function describeCrash({ scenario, repetition }, runBudgetUsd, failure) {
+  const crashedOutcome = {
+    name: scenario.name,
+    repetition,
+    costUsd: runBudgetUsd,
+    checks: {},
+    error: failure.message,
+    models: [],
+    turns: [],
+  };
+
+  return crashedOutcome;
 }
 
 function findRunBudget({ budgetUsd = RUN_BUDGET_USD }) {

@@ -19,7 +19,7 @@ import { GitignoreBlock } from "./instruction-assembler-gitignore.mjs";
 import { ToolingAssets } from "./instruction-assembler-tooling.mjs";
 
 const { computeHashes, loadManifest } = ManifestUtils;
-const { writeJsonAtomic } = FsUtils;
+const { writeJson } = FsUtils;
 const { SOURCE_INSTRUCTIONS } = KitSources;
 const { AGENTS_SIDECAR_NAME } = RouterNames;
 const { buildMasterInstructions } = RouterText;
@@ -40,6 +40,9 @@ const { writeAutomationScripts, removeDeadKitScripts, writeToolingAssets } =
  *
  * why: the team shares this file, so the name of a person stays out.
  * `partner` is where earlier releases wrote it.
+ *
+ * why: a manifest that could not be written leaves the old version on record, so
+ * the error stands and the command does not say it updated.
  */
 function writeManifest(targetDirectory, selections, packageVersion) {
   const teamSelections = { ...selections };
@@ -64,7 +67,7 @@ function writeManifest(targetDirectory, selections, packageVersion) {
     ? TextFile.read(manifestPath)
     : null;
 
-  writeJsonAtomic(manifestPath, manifest, originalContent);
+  writeJson(manifestPath, manifest, originalContent);
 }
 
 function resolveGeneratedStamp(previousManifest, substance) {
