@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **The guards of an AI-Driven run hold in its worktree.** In a worktree beside the project, a rebase and a file outside the plan passed unseen, and in one inside it a correct commit could be refused. The checks now read the session and the plan of the main checkout.
+- **An AI-Driven run turns on the git hooks of its worktree.** With husky, a new worktree lacks the folder git reads the hooks from, so the commits of a run skipped every check and nothing said so. The run now copies the folder from the main checkout before its first commit.
 - **A commit you approved no longer meets a false stop.** The Spec Lane cleared the task and the plan before the commit that reads them, so the warning of a file outside the plan never came, and `shell-watch` could tell the agent to stop. It now clears them after the commit.
 - **`docs:`, `land:` and the update at session start go on after your ok.** Their pages left out the phase that opens the edits, or said nothing of the warning an update raises.
 - **A finished AI-Driven run removes its branch and its worktree.** They stayed in the repository, one pair for each run.

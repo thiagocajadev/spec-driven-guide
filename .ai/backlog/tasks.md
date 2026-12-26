@@ -7,9 +7,7 @@
 
 ## Backlog
 
-### Next
-
-- **With husky, the worktree of a run commits with no hook** (found in the run `audit-improvements`, 2026-12-25; `src/assets/instructions/templates/ai-driven.md:58`): husky points git at `.husky/_`, which git ignores, so a new worktree does not have it and git runs nothing, with no message. The credential, dependency and scope checks were skipped on the first commit of that run, and redone by hand. `npx husky` in the worktree fixes it. Have the run turn the hooks on when it makes the worktree. It changes `ai-driven.md`, a gate file nobody approved by name in that run. A project with `.githooks/` is not affected, since that folder is versioned.
+<!-- - [TODO] description -->
 
 ### Decided against
 

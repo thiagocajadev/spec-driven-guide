@@ -455,6 +455,22 @@ const CANON_COPIES = [
     ],
   },
   {
+    rule: "the git hooks of a run's worktree",
+    contains: [
+      [
+        AI_DRIVEN,
+        "**The worktree of a run gets its git hooks before the first commit.**",
+      ],
+      [AI_DRIVEN, "`git config core.hooksPath`"],
+      [AI_DRIVEN, "copy it from the main checkout"],
+    ],
+    plant: [
+      AI_DRIVEN,
+      "before the first commit.**",
+      "after the first commit.**",
+    ],
+  },
+  {
     rule: "the sections the agent writes in the backlog templates",
     headings: [
       [SESSION_TEMPLATE, "## Now"],
