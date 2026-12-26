@@ -22,7 +22,7 @@ import { spawnSync } from "node:child_process";
 import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 import { FsUtils } from "../core/fs-utils.mjs";
 
-const { getDirname } = FsUtils;
+const { getDirname, listFoldersAbove } = FsUtils;
 
 const __dirname = getDirname(import.meta.url);
 const SAMPLES_DIR = path.join(
@@ -48,6 +48,7 @@ const DEFAULT_EOL = "lf";
 const ALL_FILES_EOL = /^\*[ \t]+(?:.*[ \t])?eol=(lf|crlf)\b/gm;
 const SAMPLE_ALL_FILES_LINE = /^\*[ \t]+text=auto[ \t]+eol=lf[ \t]*$/m;
 const EDITOR_SECTION = /^\s*\[(.*)\]\s*$/;
+const EDITOR_ROOT = /^\s*root\s*=\s*true\s*$/im;
 const EDITOR_EOL = /^\s*end_of_line\s*=\s*(lf|crlf)\s*$/i;
 const CONTEXT_EOL_LINE = /^eol:.*$/m;
 const KIT_CONTEXT_EOL =
@@ -70,16 +71,47 @@ function writeLineEndings(targetDirectory) {
   const gitattributesPath = path.join(targetDirectory, GITATTRIBUTES_FILE);
   const editorconfigPath = path.join(targetDirectory, EDITORCONFIG_FILE);
 
+  const foldersAbove = listFoldersAbove(targetDirectory);
+  const editorconfigs = [targetDirectory, ...foldersAbove]
+    .map((folder) => readOptionalText(path.join(folder, EDITORCONFIG_FILE)))
+    .filter((text) => text !== null);
+
   const plan = planLineEndings({
     gitattributesText: readOptionalText(gitattributesPath),
-    editorconfigText: readOptionalText(editorconfigPath),
+    editorconfigText: joinEditorconfigs(editorconfigs),
+    inheritedEol: readInheritedEol(foldersAbove),
   });
 
   writeGitattributes(gitattributesPath, plan);
-  writeDefaultEditorconfig(editorconfigPath, plan);
+
+  if (editorconfigs.length === 0) {
+    writeDefaultEditorconfig(editorconfigPath, plan);
+  }
+
   writeContextEol(path.join(targetDirectory, CONTEXT_FILE), plan.eol);
 
   return plan;
+}
+
+// why: an editor reads the files from the nearest up to one that says it is the
+// root, and the nearest wins. The last text is the one read last here.
+function joinEditorconfigs(nearestFirst) {
+  const rootIndex = nearestFirst.findIndex((text) => EDITOR_ROOT.test(text));
+  const readTexts =
+    rootIndex === -1 ? nearestFirst : nearestFirst.slice(0, rootIndex + 1);
+
+  const joinedText = readTexts.toReversed().join("\n");
+  return joinedText;
+}
+
+function readInheritedEol(foldersAbove) {
+  const inheritedEol =
+    foldersAbove
+      .map((folder) => readOptionalText(path.join(folder, GITATTRIBUTES_FILE)))
+      .map((text) => readGitattributesEol(text ?? ""))
+      .find((eol) => eol !== null) ?? null;
+
+  return inheritedEol;
 }
 
 /**
@@ -87,14 +119,21 @@ function writeLineEndings(targetDirectory) {
  * project that must stay on CRLF says so once, outside the markers, and the
  * kit stops writing its block. `.editorconfig` is read second because only
  * git decides what a checkout holds; the editor setting is honored, not
- * trusted to enforce itself.
+ * trusted to enforce itself. A declaration of a folder above counts as theirs,
+ * unless the block is already here: taking it out would change every file.
  */
-function planLineEndings({ gitattributesText, editorconfigText }) {
+function planLineEndings({
+  gitattributesText,
+  editorconfigText,
+  inheritedEol = null,
+}) {
   const developerBody = removeManagedBlock(gitattributesText ?? "")
     .replace(LEADING_BLANK_LINES, "")
     .trimEnd();
 
-  const gitattributesEol = readGitattributesEol(developerBody);
+  const hasKitBlock = (gitattributesText ?? "").includes(BLOCK_START);
+  const gitattributesEol =
+    readGitattributesEol(developerBody) ?? (hasKitBlock ? null : inheritedEol);
 
   if (gitattributesEol !== null) {
     const developerPlan = {
@@ -244,12 +283,12 @@ function writeGitattributes(gitattributesPath, plan) {
  * and the project had no ending of its own.
  */
 function writeDefaultEditorconfig(editorconfigPath, plan) {
-  const isDefaultPlan = plan.source === SOURCE.default;
-  if (!isDefaultPlan || fileSystem.existsSync(editorconfigPath)) {
+  if (plan.source !== SOURCE.default) {
     return;
   }
 
   const sampleLines = TextFile.read(EDITORCONFIG_SAMPLE).split("\n");
+
   const settings = sampleLines.slice(sampleLines.indexOf("root = true"));
 
   TextFile.write(editorconfigPath, settings.join("\n"));
@@ -336,7 +375,9 @@ function checkLineEndings(projectRoot) {
     readOptionalText(path.join(projectRoot, GITATTRIBUTES_FILE)) ?? "";
 
   const verdict = judgeLineEndings({
-    declaredEol: readGitattributesEol(gitattributesText),
+    declaredEol:
+      readGitattributesEol(gitattributesText) ??
+      readInheritedEol(listFoldersAbove(projectRoot)),
     lsFilesOutput: outcome.stdout,
   });
 

@@ -1,11 +1,28 @@
+const TIGHT_EXPRESSIONS = new Set([
+  "Identifier",
+  "MemberExpression",
+  "CallExpression",
+  "ChainExpression",
+  "ThisExpression",
+  "Literal",
+  "UnaryExpression",
+]);
+
 export const noBooleanComparison = {
   meta: {
     type: "suggestion",
     docs: {
       description: "disallow comparisons to boolean literals",
     },
-    fixable: "code",
+    // why: the two forms differ where the value is not a boolean
+    // (`undefined === false`), so the change is offered and never applied alone.
+    hasSuggestions: true,
     schema: [],
+    messages: {
+      avoidLiteral:
+        "Avoid comparing to boolean literals. Use the value directly.",
+      useValue: "Use {{replacement}}.",
+    },
   },
 
   create(context) {
@@ -16,10 +33,9 @@ export const noBooleanComparison = {
       return isBoolean;
     }
 
+    // why: anything else binds looser than the `!` or the code around it.
     function requiresParens(node) {
-      const needsParens =
-        node.type === "BinaryExpression" || node.type === "LogicalExpression";
-
+      const needsParens = !TIGHT_EXPRESSIONS.has(node.type);
       return needsParens;
     }
 
@@ -40,20 +56,23 @@ export const noBooleanComparison = {
         const isNegated = node.operator === "!=" || node.operator === "!==";
         const wantNegated = literal.value ? isNegated : !isNegated;
 
+        const subjectText = context.sourceCode.getText(subject);
+        const wrapped = requiresParens(subject)
+          ? `(${subjectText})`
+          : subjectText;
+
+        const replacement = wantNegated ? `!${wrapped}` : wrapped;
+
         context.report({
           node,
-          message:
-            "Avoid comparing to boolean literals. Use the value directly.",
-          fix(fixer) {
-            const subjectText = context.sourceCode.getText(subject);
-            const wrapped = requiresParens(subject)
-              ? `(${subjectText})`
-              : subjectText;
-
-            const replacement = wantNegated ? `!${wrapped}` : wrapped;
-            const comparisonFix = fixer.replaceText(node, replacement);
-            return comparisonFix;
-          },
+          messageId: "avoidLiteral",
+          suggest: [
+            {
+              messageId: "useValue",
+              data: { replacement },
+              fix: (fixer) => fixer.replaceText(node, replacement),
+            },
+          ],
         });
       },
     };

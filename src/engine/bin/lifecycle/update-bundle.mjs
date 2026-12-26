@@ -16,7 +16,9 @@ import { SessionMode } from "../../../assets/tooling/scripts/session-mode.mjs";
 import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 import { UpdatePlan } from "./update-bundle-plan.mjs";
 import { AutomaticUpdate } from "./update-bundle-automatic.mjs";
+import { CommandText } from "../../lib/core/command-text.mjs";
 
+const { spellCommand, spellAudit } = CommandText;
 const { loadManifest, findManifestProblem } = ManifestUtils;
 const { listOffCanonFiles, planLegacyMove } = KitEmission;
 const { success, fail } = ResultUtils;
@@ -70,6 +72,7 @@ async function orchestrateUpdate(
   }
 
   const plan = buildPlan({
+    targetDirectory,
     installedVersion: manifest.sdgAgentVersion,
     targetVersion: packageJson.version,
     changelogText: readOptionalText(CHANGELOG_PATH),
@@ -190,7 +193,7 @@ function reportAppliedUpdate({ plan, baseline, after }) {
 function printUnauditedUpdate(targetDirectory, plan) {
   console.log(`\n  ✅ Updated to v${plan.targetVersion}, not audited yet.`);
   console.log(
-    `      Run the audit in the updated project: cd ${targetDirectory} && npx spec-driven-guide audit\n`,
+    `      Run the audit in the updated project: ${spellAudit(targetDirectory)}\n`,
   );
 }
 
@@ -259,7 +262,7 @@ function reportDowngrade(plan) {
   );
 
   console.log(
-    `      Rebuild the installed release with: npx spec-driven-guide@${plan.installedVersion} restore\n`,
+    `      Rebuild the installed release with: ${spellCommand({ command: "restore", targetDirectory: plan.targetDirectory, version: plan.installedVersion })}\n`,
   );
 
   process.exitCode = 1;

@@ -901,6 +901,17 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
 });
 
 describe("hooks, when it does not wire", { concurrency: true }, () => {
+  it("prints the command for the folder it was given", async () => {
+    const project = makeProject();
+    const parentFolder = path.dirname(project);
+    const { stdout } = await runCli(parentFolder, ["hooks", project]);
+
+    const expectedCommand = `npx spec-driven-guide hooks "${project}" --yes`;
+    const actualCommand = stdout.match(/npx spec-driven-guide hooks.*/)?.[0];
+
+    assert.equal(actualCommand, expectedCommand);
+  });
+
   it("refuses outside a git repository, and without the kit", async () => {
     const plainProject = TemporaryDirectory.make("sdg-hooks-");
     fileSystem.cpSync(

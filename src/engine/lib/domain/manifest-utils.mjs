@@ -2,9 +2,11 @@ import crypto from "node:crypto";
 import fileSystem from "node:fs";
 import path from "node:path";
 import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
+import { CommandText } from "../core/command-text.mjs";
 import { FsUtils } from "../core/fs-utils.mjs";
 
 const { getDirname } = FsUtils;
+const { spellCommand } = CommandText;
 
 const __dirname = getDirname(import.meta.url);
 const ASSETS_DIR = path.join(__dirname, "../../..", "assets");
@@ -144,7 +146,7 @@ function findManifestProblem(projectRoot) {
     [MANIFEST_STATE.absent]: {
       code: "MANIFEST_MISSING",
       message: "The guide is not installed here: no .ai/.sdg-manifest.json.",
-      advice: "Run `npx spec-driven-guide` to install it.",
+      advice: `Run \`${spellCommand({ command: "init", targetDirectory: projectRoot })}\` to install it.`,
     },
     [MANIFEST_STATE.unreadable]: {
       code: "MANIFEST_UNREADABLE",
@@ -179,13 +181,18 @@ function inspectManifest(projectRoot) {
   }
 
   try {
-    const content = TextFile.read(manifestPath);
+    const manifest = JSON.parse(TextFile.read(manifestPath));
+    const isRecord =
+      typeof manifest === "object" &&
+      manifest !== null &&
+      !Array.isArray(manifest);
 
-    const loadedManifest = {
-      manifest: JSON.parse(content),
-      state: MANIFEST_STATE.loaded,
-    };
+    // why: `null` is valid JSON, and a command that took it for a manifest broke.
+    if (!isRecord) {
+      throw new TypeError("the manifest is not an object");
+    }
 
+    const loadedManifest = { manifest, state: MANIFEST_STATE.loaded };
     return loadedManifest;
   } catch {
     const unreadableManifest = {

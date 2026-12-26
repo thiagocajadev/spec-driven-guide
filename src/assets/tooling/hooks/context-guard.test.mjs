@@ -249,6 +249,47 @@ describe("context-guard command line", () => {
     assert.deepEqual(actualParts, expectedParts);
   });
 
+  it("keeps its notes in a folder of each user, on a machine with several", () => {
+    const { transcriptPath } = makeConversation();
+    const temporaryFolder = TemporaryDirectory.make("sdg-context-guard-");
+    const asUser = "--import=data:text/javascript,process.getuid=()=>4242";
+    const projectDirectory = TemporaryDirectory.make("sdg-context-guard-");
+    fileSystem.mkdirSync(path.join(projectDirectory, ".ai", "backlog"), {
+      recursive: true,
+    });
+
+    fileSystem.writeFileSync(transcriptPath, buildAnswer(152_000));
+
+    for (const hookName of ["context-guard.mjs", "plan-reminder.mjs"]) {
+      spawnSync(
+        process.execPath,
+        [asUser, path.join(import.meta.dirname, hookName)],
+        {
+          input: JSON.stringify({
+            session_id: "session-1",
+            transcript_path: transcriptPath,
+            hook_event_name: "PostToolUse",
+            tool_name: "TaskCreate",
+            cwd: projectDirectory,
+          }),
+          env: {
+            ...process.env,
+            SDG_CONTEXT_LIMIT: "150000",
+            CLAUDE_PROJECT_DIR: projectDirectory,
+            TEMP: temporaryFolder,
+            TMP: temporaryFolder,
+            TMPDIR: temporaryFolder,
+          },
+        },
+      );
+    }
+
+    const expectedFolders = ["sdg-context-guard4242", "sdg-plan-reminder4242"];
+    const actualFolders = fileSystem.readdirSync(temporaryFolder).sort();
+
+    assert.deepEqual(actualFolders, expectedFolders);
+  });
+
   it("exits 0 with no output on a malformed payload", () => {
     const hookRun = spawnHook("not json");
 

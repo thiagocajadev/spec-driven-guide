@@ -9,6 +9,15 @@ const ruleTester = new RuleTester({
 const ERROR_MESSAGE =
   "Avoid comparing to boolean literals. Use the value directly.";
 
+function suggest(output) {
+  const expectedError = {
+    message: ERROR_MESSAGE,
+    suggestions: [{ messageId: "useValue", output }],
+  };
+
+  return expectedError;
+}
+
 describe("no-boolean-comparison", () => {
   it("passes for truthy/falsy checks without literal comparison", () => {
     ruleTester.run("no-boolean-comparison", noBooleanComparison, {
@@ -22,92 +31,105 @@ describe("no-boolean-comparison", () => {
     });
   });
 
-  it("flags and fixes value === true", () => {
+  it("flags, and suggests a value for, value === true", () => {
     ruleTester.run("no-boolean-comparison", noBooleanComparison, {
       valid: [],
       invalid: [
         {
           code: "const isValid = value === true;",
-          errors: [{ message: ERROR_MESSAGE }],
-          output: "const isValid = value;",
+          errors: [suggest("const isValid = value;")],
+          output: null,
         },
       ],
     });
   });
 
-  it("flags and fixes value === false", () => {
+  it("flags, and suggests a value for, value === false", () => {
     ruleTester.run("no-boolean-comparison", noBooleanComparison, {
       valid: [],
       invalid: [
         {
           code: "const isInvalid = value === false;",
-          errors: [{ message: ERROR_MESSAGE }],
-          output: "const isInvalid = !value;",
+          errors: [suggest("const isInvalid = !value;")],
+          output: null,
         },
       ],
     });
   });
 
-  it("flags and fixes value !== true", () => {
+  it("flags, and suggests a value for, value !== true", () => {
     ruleTester.run("no-boolean-comparison", noBooleanComparison, {
       valid: [],
       invalid: [
         {
           code: "const isInvalid = value !== true;",
-          errors: [{ message: ERROR_MESSAGE }],
-          output: "const isInvalid = !value;",
+          errors: [suggest("const isInvalid = !value;")],
+          output: null,
         },
       ],
     });
   });
 
-  it("flags and fixes value !== false", () => {
+  it("flags, and suggests a value for, value !== false", () => {
     ruleTester.run("no-boolean-comparison", noBooleanComparison, {
       valid: [],
       invalid: [
         {
           code: "const isValid = value !== false;",
-          errors: [{ message: ERROR_MESSAGE }],
-          output: "const isValid = value;",
+          errors: [suggest("const isValid = value;")],
+          output: null,
         },
       ],
     });
   });
 
-  it("flags and fixes literal on left: true === value", () => {
+  it("flags, and suggests a value for, literal on left: true === value", () => {
     ruleTester.run("no-boolean-comparison", noBooleanComparison, {
       valid: [],
       invalid: [
         {
           code: "const isValid = true === value;",
-          errors: [{ message: ERROR_MESSAGE }],
-          output: "const isValid = value;",
+          errors: [suggest("const isValid = value;")],
+          output: null,
         },
       ],
     });
   });
 
-  it("flags and fixes literal on left: false === value", () => {
+  it("flags, and suggests a value for, literal on left: false === value", () => {
     ruleTester.run("no-boolean-comparison", noBooleanComparison, {
       valid: [],
       invalid: [
         {
           code: "const isInvalid = false === value;",
-          errors: [{ message: ERROR_MESSAGE }],
-          output: "const isInvalid = !value;",
+          errors: [suggest("const isInvalid = !value;")],
+          output: null,
         },
       ],
     });
   });
 
-  it("flags and fixes complex subject with parens: (a && b) === false", () => {
+  it("keeps the meaning of a subject that binds loosely", () => {
+    ruleTester.run("no-boolean-comparison", noBooleanComparison, {
+      valid: [],
+      invalid: [
+        {
+          code: "const isEmpty = (list = read()) === false;",
+          errors: [suggest("const isEmpty = !(list = read());")],
+          output: null,
+        },
+      ],
+    });
+  });
+
+  it("flags, and suggests a value for, complex subject with parens: (a && b) === false", () => {
     ruleTester.run("no-boolean-comparison", noBooleanComparison, {
       valid: [],
       invalid: [
         {
           code: "const shouldSkip = (a && b) === false;",
-          errors: [{ message: ERROR_MESSAGE }],
-          output: "const shouldSkip = !(a && b);",
+          errors: [suggest("const shouldSkip = !(a && b);")],
+          output: null,
         },
       ],
     });

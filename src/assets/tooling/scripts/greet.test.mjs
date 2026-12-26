@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fileSystem from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 
 import { Greeting } from "./greet.mjs";
 
@@ -58,6 +59,25 @@ function readSpokenLines(greetingText) {
   const spokenLines = greetingText.match(/(?:pt|en): .*/g);
   return spokenLines;
 }
+
+describe("greet.mjs, run as a command", () => {
+  it("greets when a link leads to it", () => {
+    const projectRoot = makeProject();
+    const linkedFolder = path.join(projectRoot, "linked");
+    fileSystem.symlinkSync(import.meta.dirname, linkedFolder, "junction");
+
+    const { stdout } = spawnSync(
+      process.execPath,
+      [path.join(linkedFolder, "greet.mjs")],
+      { cwd: projectRoot, encoding: "utf8" },
+    );
+
+    const expectedIsGreeted = true;
+    const actualIsGreeted = stdout.trim() !== "";
+
+    assert.equal(actualIsGreeted, expectedIsGreeted);
+  });
+});
 
 describe("Greeting", () => {
   it("opens the first conversation with the debut line, by the first name git holds", () => {

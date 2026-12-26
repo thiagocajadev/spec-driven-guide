@@ -53,8 +53,15 @@ export const semanticSpacing = {
     }
 
     function insertBlankAfter(fixer, node) {
+      // why: a comment at the end of the line speaks of that line, so the blank
+      // line goes after it.
       const lastToken = context.sourceCode.getLastToken(node);
-      const blankLineFix = fixer.insertTextAfter(lastToken, "\n");
+      const lineEnd = context.sourceCode
+        .getCommentsAfter(lastToken)
+        .filter(({ loc }) => loc.start.line === lastToken.loc.end.line)
+        .at(-1);
+
+      const blankLineFix = fixer.insertTextAfter(lineEnd ?? lastToken, "\n");
       return blankLineFix;
     }
 

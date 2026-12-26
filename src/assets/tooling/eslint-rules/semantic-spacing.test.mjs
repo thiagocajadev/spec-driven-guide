@@ -388,4 +388,39 @@ describe("semantic-spacing", () => {
       ],
     });
   });
+
+  it("puts the blank line after a comment at the end of the line", () => {
+    ruleTester.run("semantic-spacing", semanticSpacing, {
+      valid: [],
+      invalid: [
+        {
+          code: [
+            "function process(items) {",
+            "  const config = buildConfig(",
+            "    items,",
+            "    other,",
+            "  ); // the settings",
+            "  const result = run(config);",
+            "  const output = format(result);",
+            "  return output;",
+            "}",
+          ].join("\n"),
+          options: OPTIONS,
+          errors: 1,
+          output: [
+            "function process(items) {",
+            "  const config = buildConfig(",
+            "    items,",
+            "    other,",
+            "  ); // the settings",
+            "",
+            "  const result = run(config);",
+            "  const output = format(result);",
+            "  return output;",
+            "}",
+          ].join("\n"),
+        },
+      ],
+    });
+  });
 });

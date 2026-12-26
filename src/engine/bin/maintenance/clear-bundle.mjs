@@ -13,9 +13,11 @@ import { HookWiring } from "../../lib/domain/hook-wiring.mjs";
 import { InstallTarget } from "../../lib/domain/install-target.mjs";
 import { InstructionAssembler } from "../../lib/domain/instruction-assembler.mjs";
 import { KitEmission } from "../../lib/domain/kit-emission.mjs";
+import { CommandText } from "../../lib/core/command-text.mjs";
 
+const { spellCommand } = CommandText;
 const { success, fail } = ResultUtils;
-const { bootstrapIfDirect, getDirectories, isSamePath } = FsUtils;
+const { bootstrapIfDirect, getDirectories } = FsUtils;
 const { findManagedRootFiles } = InstructionAssembler;
 const { hasForeignKit } = InstallTarget;
 const { planLegacyMove, removeEmptyDirectories } = KitEmission;
@@ -65,7 +67,11 @@ function orchestrateCleanup(
     return refusal;
   }
 
-  unwireAll(targetDirectory, plan.unwirings);
+  const unwrittenSettings = unwireAll(targetDirectory, plan.unwirings);
+  if (unwrittenSettings.length > 0) {
+    const refusal = refuseCleanup(unwrittenSettings);
+    return refusal;
+  }
 
   const failures = removeAll(targetDirectory, plan);
   const cleanupOutcome = reportCleanup(plan, failures);
@@ -84,7 +90,7 @@ function refuseCleanup(blockedSettings) {
     );
   }
 
-  console.error("\n  Nothing was removed.\n");
+  console.error("\n  The kit was not removed.\n");
   process.exitCode = 1;
 
   const refusal = fail("A hook would outlive the kit.", "CLEAR_BLOCKED");
@@ -215,17 +221,13 @@ function addPrefix(rootPrefix, relativePaths) {
   return prefixedPaths;
 }
 
-// why: without the folder it was given, the printed command would clear the
-// project the developer is standing in.
 function buildApplyCommand(targetDirectory, isBacklogIncluded) {
-  const folder = isSamePath(targetDirectory, process.cwd())
-    ? []
-    : [`"${targetDirectory}"`];
-
   const flags = isBacklogIncluded ? ["--yes", "--with-backlog"] : ["--yes"];
-  const commandText = ["npx spec-driven-guide clear", ...folder, ...flags].join(
-    " ",
-  );
+  const commandText = spellCommand({
+    command: "clear",
+    targetDirectory,
+    flags,
+  });
 
   return commandText;
 }
@@ -325,13 +327,22 @@ function printKeptPaths({ keptBacklogs, keptFiles }) {
   console.log("  To remove it too, add --with-backlog.\n");
 }
 
-// why: a write that fails throws here, before the kit leaves, so no hook is
+// why: a write that fails is found here, before the kit leaves, so no hook is
 // left calling a kit that is gone.
 function unwireAll(targetDirectory, unwirings) {
+  const unwrittenSettings = [];
+
   for (const unwiring of unwirings) {
-    applyUnwiring(targetDirectory, unwiring);
-    console.log(`  Removed the kit's hooks from ${unwiring.file}`);
+    try {
+      applyUnwiring(targetDirectory, unwiring);
+      console.log(`  Removed the kit's hooks from ${unwiring.file}`);
+    } catch (error) {
+      const blockedBy = `could not be written: ${error.message}`;
+      unwrittenSettings.push({ file: unwiring.file, blockedBy });
+    }
   }
+
+  return unwrittenSettings;
 }
 
 function removeAll(targetDirectory, { removals, rootPrefixes }) {

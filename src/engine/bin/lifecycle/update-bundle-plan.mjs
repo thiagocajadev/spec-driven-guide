@@ -5,10 +5,13 @@
 
 import fileSystem from "node:fs";
 import path from "node:path";
+import { CommandText } from "../../lib/core/command-text.mjs";
 
+const { spellCommand } = CommandText;
 const RELEASE_HEADING = /^## \[(\d+\.\d+\.\d+)\]/;
 
 function buildPlan({
+  targetDirectory = process.cwd(),
   installedVersion,
   targetVersion,
   changelogText,
@@ -30,6 +33,7 @@ function buildPlan({
   });
 
   const plan = {
+    targetDirectory,
     installedVersion,
     targetVersion,
     isDowngrade: compareVersions(targetVersion, installedVersion) < 0,
@@ -159,7 +163,7 @@ function printPlan(plan, isApproved) {
     "",
     isApproved
       ? "  Applying with the selections the manifest recorded."
-      : `  Nothing was written. Apply with: npx spec-driven-guide@${plan.targetVersion} update --yes`,
+      : `  Nothing was written. Apply with: ${spellCommand({ command: "update", targetDirectory: plan.targetDirectory, version: plan.targetVersion, flags: ["--yes"] })}`,
     "",
   ];
 

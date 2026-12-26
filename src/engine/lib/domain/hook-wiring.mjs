@@ -14,10 +14,12 @@
 import fileSystem from "node:fs";
 import path from "node:path";
 
+import { CommandText } from "../core/command-text.mjs";
 import { AgentHookWiring } from "./agent-hook-wiring.mjs";
 import { CommitHookWiring } from "./commit-hook-wiring.mjs";
 import { HookUnwiring } from "./hook-unwiring.mjs";
 
+const { spellCommand } = CommandText;
 const { AGENT_HOOKS, planAgentHook, turnOnDefaultHooks, writeAgentHooks } =
   AgentHookWiring;
 const {
@@ -58,9 +60,12 @@ function findRefusal(projectDirectory) {
   );
 
   if (!isKitInstalled) {
-    const missingKit =
-      "the kit is not installed here; run `npx spec-driven-guide init` first";
+    const installCommand = spellCommand({
+      command: "init",
+      targetDirectory: projectDirectory,
+    });
 
+    const missingKit = `the kit is not installed here; run \`${installCommand}\` first`;
     return missingKit;
   }
 

@@ -345,6 +345,96 @@ describe("LineEndings.writeLineEndings", () => {
   });
 });
 
+describe("LineEndings, in a folder of a larger repository", () => {
+  function makeMember(rootFiles, memberFiles = {}) {
+    const repositoryRoot = makeProject({ ".git": "", ...rootFiles });
+    const member = path.join(repositoryRoot, "packages", "a");
+    fileSystem.mkdirSync(member, { recursive: true });
+
+    for (const [name, text] of Object.entries(memberFiles)) {
+      fileSystem.writeFileSync(path.join(member, name), text);
+    }
+
+    return member;
+  }
+
+  function readWritten(member) {
+    writeLineEndings(member);
+
+    const writtenTexts = [".gitattributes", ".editorconfig"].map((name) =>
+      readProjectFile(member, name),
+    );
+
+    return writtenTexts;
+  }
+
+  it("follows the files of the folders above, and writes neither over them", () => {
+    const declared = makeMember({
+      ".gitattributes": "* text=auto eol=crlf\n",
+      ".editorconfig": "[*]\nindent_style = tab\n",
+    });
+
+    const expectedWritten = [null, null];
+    const actualWritten = readWritten(declared);
+
+    assert.deepEqual(actualWritten, expectedWritten);
+  });
+
+  it("takes the ending of an .editorconfig above, and keeps a block already here", () => {
+    const inherited = makeMember({
+      ".editorconfig": "[*]\nend_of_line = crlf\n",
+    });
+
+    const blockText = `${renderManagedBlock("lf")}\n`;
+    const installed = makeMember(
+      { ".gitattributes": "* text=auto eol=crlf\n" },
+      { ".gitattributes": blockText },
+    );
+
+    const [inheritedAttributes] = readWritten(inherited);
+    const [installedAttributes] = readWritten(installed);
+
+    const expected = { takesCrlf: true, keepsBlock: true };
+    const actual = {
+      takesCrlf: inheritedAttributes.includes("* text=auto eol=crlf"),
+      keepsBlock: installedAttributes.includes("* text=auto eol=lf"),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("reads every .editorconfig up to the one that says it is the root", () => {
+    const rootText = "[*]\nend_of_line = crlf\n";
+    const members = [
+      "[*]\nindent_style = tab\n",
+      "root = true\n\n[*]\nindent_style = tab\n",
+    ].map((ownText) =>
+      makeMember({ ".editorconfig": rootText }, { ".editorconfig": ownText }),
+    );
+
+    const expectedEndings = ["crlf", "lf"];
+    const actualEndings = members.map(
+      (member) => readWritten(member)[0].match(/^\* text=auto eol=(\w+)/m)[1],
+    );
+
+    assert.deepEqual(actualEndings, expectedEndings);
+  });
+
+  it("reads nothing above a folder that no repository holds", () => {
+    const outerFolder = makeProject({
+      ".gitattributes": "* text=auto eol=crlf\n",
+    });
+
+    const looseProject = path.join(outerFolder, "app");
+    fileSystem.mkdirSync(looseProject);
+
+    const [actualAttributes] = readWritten(looseProject);
+    const expectedRule = /eol=lf/;
+
+    assert.match(actualAttributes, expectedRule);
+  });
+});
+
 describe("LineEndings.judgeLineEndings", () => {
   it("warns an undeclared project and names the update that declares it", () => {
     const expected = { isWarning: true, namesUpdate: true };

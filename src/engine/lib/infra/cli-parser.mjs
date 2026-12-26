@@ -18,6 +18,18 @@ const SWITCHES = [
   "--with-backlog",
 ];
 
+const COMMANDS = new Set([
+  "init",
+  "review",
+  "restore",
+  "clear",
+  "update",
+  "hooks",
+  "permissions",
+  "audit",
+  "narrative",
+]);
+
 // why: a command that took this one in silence would install where the caller
 // asked it not to, so beside a command it is named as not an option.
 const BARE_SWITCH = "--new-only";
@@ -27,13 +39,13 @@ const UPDATE_FLAG = "--each";
 
 function parseCliArgs(argv) {
   const isDryRun = argv.some(isDryRunFlag);
-  const subcommand = argv[0] && !argv[0].startsWith("-") ? argv[0] : null;
+  const positionals = argv.filter(isPositionalArg);
+  const subcommand = findSubcommand(argv, positionals);
 
   const parsedArgs = {
     subcommand,
     // why: targetDirectory resolution (path.resolve) is caller's job, which keeps the parser pure.
-    targetDirectory:
-      argv.slice(subcommand ? 1 : 0).filter(isPositionalArg)[0] || null,
+    targetDirectory: positionals[subcommand ? 1 : 0] || null,
     help: argv.includes("--help") || argv.includes("-h"),
     version: argv.includes("--version") || argv.includes("-v"),
     unknownFlags: listUnknownFlags(argv, subcommand),
@@ -56,6 +68,18 @@ function parseCliArgs(argv) {
   };
 
   return parsedArgs;
+}
+
+/**
+ * why: `--yes update` read "update" as a folder and installed the guide in it.
+ * Behind an option the first word is the command when it names one; a folder of
+ * that name is written `./update`.
+ */
+function findSubcommand(argv, [firstWord = null]) {
+  const isCommand = firstWord === argv[0] || COMMANDS.has(firstWord);
+
+  const subcommand = isCommand ? firstWord : null;
+  return subcommand;
 }
 
 // why: whatever follows the `=`, the caller asked to look before writing.

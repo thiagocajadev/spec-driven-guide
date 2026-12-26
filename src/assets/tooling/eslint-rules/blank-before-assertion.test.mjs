@@ -215,4 +215,28 @@ describe("blank-before-assertion", () => {
       ],
     });
   });
+
+  it("puts the blank line after a comment at the end of the line", () => {
+    ruleTester.run("blank-before-assertion", blankBeforeAssertion, {
+      valid: [],
+      invalid: [
+        {
+          code: [
+            "it('test', () => {",
+            "  const actual = fn(); // the answer",
+            "  assert.equal(actual, 1);",
+            "});",
+          ].join("\n"),
+          errors: 1,
+          output: [
+            "it('test', () => {",
+            "  const actual = fn(); // the answer",
+            "",
+            "  assert.equal(actual, 1);",
+            "});",
+          ].join("\n"),
+        },
+      ],
+    });
+  });
 });

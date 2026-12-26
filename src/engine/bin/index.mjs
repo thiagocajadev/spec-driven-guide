@@ -6,6 +6,7 @@
  */
 
 import { createRequire } from "node:module";
+import fileSystem from "node:fs";
 import path from "node:path";
 
 import { FsUtils } from "../lib/core/fs-utils.mjs";
@@ -103,6 +104,13 @@ function prepareExecutionContext(args) {
  * repository too.
  */
 async function installOnce(args) {
+  // why: behind an option, a mistyped command reads as a folder to install in.
+  if (args.isTargetStated && !fileSystem.existsSync(args.targetDirectory)) {
+    BundleUI.printMissingFolderRefusal(args.targetDirectory);
+    process.exitCode = 1;
+    return;
+  }
+
   const { manifest, projectRoot } = locateInstall(args);
 
   if (manifest) {
@@ -111,6 +119,7 @@ async function installOnce(args) {
       currentVersion: packageJson.version,
       flavor: manifest.selections?.flavor ?? "lite",
       routerPath: findRouterPath(projectRoot),
+      projectRoot,
     });
 
     return;

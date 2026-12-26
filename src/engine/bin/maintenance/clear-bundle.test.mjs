@@ -141,6 +141,25 @@ describe("clear", () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("keeps the kit, and says why, when a settings file cannot be written", () => {
+    const settingsPath = path.join(projectRoot, SETTINGS_FILE);
+    const keptSettings = { model: "opus", ...JSON.parse(KIT_HOOK_SETTINGS) };
+    writeFile(SETTINGS_FILE, JSON.stringify(keptSettings));
+    fileSystem.chmodSync(settingsPath, 0o444);
+    const outcome = callCli(["clear", "--yes"]);
+    fileSystem.chmodSync(settingsPath, 0o644);
+
+    const expected = { status: 1, isNamed: true, hasStack: false, kit: true };
+    const actual = {
+      status: outcome.status,
+      isNamed: outcome.stderr.includes(`${SETTINGS_FILE} calls the kit`),
+      hasStack: outcome.stderr.includes("    at "),
+      kit: readPresence([KIT_FILE])[KIT_FILE],
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("removes the guide with --yes and keeps the backlog and the project's own files", () => {
     callCli(["clear", "--yes"]);
 

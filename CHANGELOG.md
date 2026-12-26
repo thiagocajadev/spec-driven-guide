@@ -38,6 +38,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `check-citations` found no backlog in a project below the root of its repository, and stopped with an error on a cited file that was deleted and not staged.
   - `recall-backlog` found no `Dockerfile` and no path with an accent.
   - `capture-ui` took the page of an error, such as a 404, for the screen, and wrote one image over another when two addresses gave the same name.
+- **The commands do what they say.**
+  - `npx spec-driven-guide --yes update` installed the guide in a folder called `update`. A command written after an option is now read as a command, and nothing is installed in a folder that does not exist.
+  - The command a plan tells you to run names the folder you gave. Without it, it acted on the folder you were in.
+  - `restore` says it puts back every file of the guide, `AGENTS.md` and the hooks among them. It said it repaired `.ai/kit/` alone.
+  - `clear` keeps the kit and says why when it cannot write `settings.json`. It stopped halfway with a stack.
+  - `init` in a folder of a larger repository follows the line ending and the `.editorconfig` of the folders above. It wrote its own over them.
+  - `permissions` suggests the command alone. From `test: none, no suite yet` it made a rule of the words.
+  - A manifest that holds no object, such as `null`, is reported as unreadable.
+- **`bump` gives the right number, and writes all or nothing.**
+  - It reads the commits since the last version tag. A tag of another kind hid a `feat:` and made it a patch.
+  - The merge message git writes no longer counts as a patch, and a history over 1 MB is read.
+  - A lockfile it cannot read stops it before the first write. It changed `package.json`, and running it again skipped a version.
+  - It refuses a version such as `2.0.0-beta.1`, dates the release by your clock, keeps the indentation of your files, and takes a link at the end of the changelog for no text.
+- **The lint rules no longer change what the code does.** `no-boolean-comparison` offers the new form and leaves the choice to you, since `undefined === false` is not `!undefined`. The two spacing rules leave a comment on the line it speaks of.
+- **Small stops in the scripts and hooks.** A line of `requirements.txt` nobody can read is named with its number, `greet` answers through a link, `writing-lint` works from a subfolder, and two hooks keep their notes apart for each user of a shared machine.
 - **A long conversation no longer sends you to a new one.** The agent saved its handoff and asked you to open another session. The work now stays where it is: the agent saves the checkpoint, the app compacts the conversation, and the agent reads the checkpoint back and goes on. With `context-guard` on, it is reminded of both. An AI-Driven run also stays in one conversation. Only an app that cannot compact still asks you for a new one.
 - **The guards of an AI-Driven run hold in its worktree.** In a worktree beside the project, a rebase and a file outside the plan passed unseen, and in one inside it a correct commit could be refused. The checks now read the session and the plan of the main checkout.
 - **An AI-Driven run turns on the git hooks of its worktree.** With husky, a new worktree lacks the folder git reads the hooks from, so the commits of a run skipped every check and nothing said so. The run now copies the folder from the main checkout before its first commit.

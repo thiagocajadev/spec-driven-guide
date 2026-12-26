@@ -111,6 +111,8 @@ describe("ManifestUtils", () => {
         '\uFEFF{"sdgAgentVersion":"1.0.0"}',
         null,
         "<<<<<<< HEAD\n{}",
+        "null",
+        "[]",
       ].map(writeManifestProject);
 
       try {
@@ -120,6 +122,8 @@ describe("ManifestUtils", () => {
             state: MANIFEST_STATE.loaded,
           },
           { manifest: null, state: MANIFEST_STATE.absent },
+          { manifest: null, state: MANIFEST_STATE.unreadable },
+          { manifest: null, state: MANIFEST_STATE.unreadable },
           { manifest: null, state: MANIFEST_STATE.unreadable },
         ];
 

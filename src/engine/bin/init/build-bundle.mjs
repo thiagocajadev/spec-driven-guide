@@ -102,7 +102,7 @@ async function orchestrateBuild(
   // brings the old one back would argue with the plan the developer approved.
   if (!isUpdate) {
     printWelcome();
-    printVersionDivergence(manifest?.sdgAgentVersion);
+    printVersionDivergence(manifest?.sdgAgentVersion, targetDirectory);
   }
 
   const report = writeInstall(targetDirectory, selections);
@@ -121,14 +121,18 @@ function refuseInstall(reason) {
  * rebuilding it writes a different one under the same commit. Naming the pinned
  * command turns a silent upgrade into a choice.
  */
-function printVersionDivergence(pinnedVersion) {
+function printVersionDivergence(pinnedVersion, targetDirectory) {
   const isSameVersion = pinnedVersion === packageJson.version;
 
   if (!pinnedVersion || isSameVersion) {
     return;
   }
 
-  printVersionNotice(pinnedVersion, packageJson.version);
+  printVersionNotice({
+    pinnedVersion,
+    currentVersion: packageJson.version,
+    targetDirectory,
+  });
 }
 
 function writeInstall(targetDirectory, selections) {
@@ -170,14 +174,14 @@ function reportInstall({ targetDirectory, report, isUpdate }) {
   }
 
   printDeadKitScripts(report.deadKitScripts);
-  printGuardrails(report.guardrails);
+  printGuardrails(report.guardrails, targetDirectory);
 
   // why: the update says itself how it went, to a project that knows the kit.
   if (!isUpdate) {
     printInstallSuccess(targetDirectory, report.configOutcome);
   }
 
-  printAgentConfigWarnings(report.configOutcome);
+  printAgentConfigWarnings(report.configOutcome, targetDirectory);
 }
 
 export const SDG = {

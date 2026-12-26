@@ -5,7 +5,9 @@
 
 import { HookWiring } from "../../lib/domain/hook-wiring.mjs";
 import { ResultUtils } from "../../lib/core/result-utils.mjs";
+import { CommandText } from "../../lib/core/command-text.mjs";
 
+const { spellCommand } = CommandText;
 const { planWiring, applyWiring } = HookWiring;
 const { success, fail } = ResultUtils;
 
@@ -44,7 +46,9 @@ function orchestrateWiring(targetDirectory, { isApproved = false }) {
   }
 
   const hasChanges = countChanges(plan) > 0;
-  console.log(describePlan(plan, { isApproved, hasChanges }).join("\n"));
+  console.log(
+    describePlan(plan, { isApproved, hasChanges, targetDirectory }).join("\n"),
+  );
 
   if (!isApproved || !hasChanges) {
     const plannedOnly = success(plan);
@@ -77,7 +81,7 @@ function countChanges({ agentHooks, commitHooks }) {
   return changes.length;
 }
 
-function describePlan(plan, { isApproved, hasChanges }) {
+function describePlan(plan, { isApproved, hasChanges, targetDirectory }) {
   const lines = [
     "",
     "  🪝 Hooks plan",
@@ -88,7 +92,7 @@ function describePlan(plan, { isApproved, hasChanges }) {
     ]),
     ...describeCommitHooks(plan.commitHooks),
     "",
-    describeNextStep({ isApproved, hasChanges }),
+    describeNextStep({ isApproved, hasChanges, targetDirectory }),
     "",
   ];
 
@@ -209,7 +213,7 @@ function describeExecutableBit({ needsExecutableBit, hooks }) {
   return executableLines;
 }
 
-function describeNextStep({ isApproved, hasChanges }) {
+function describeNextStep({ isApproved, hasChanges, targetDirectory }) {
   if (!hasChanges) {
     const nothingToAdd = "  Nothing to add.";
     return nothingToAdd;
@@ -217,7 +221,7 @@ function describeNextStep({ isApproved, hasChanges }) {
 
   const nextStep = isApproved
     ? "  Applying."
-    : "  Nothing was written. Apply with: npx spec-driven-guide hooks --yes";
+    : `  Nothing was written. Apply with: ${spellCommand({ command: "hooks", targetDirectory, flags: ["--yes"] })}`;
 
   return nextStep;
 }

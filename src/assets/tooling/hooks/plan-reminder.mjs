@@ -29,7 +29,11 @@ import { fileURLToPath } from "node:url";
 import { SessionMode } from "../scripts/session-mode.mjs";
 
 const BACKLOG_FOLDER = path.join(".ai", "backlog");
-const STATE_DIRECTORY = path.join(os.tmpdir(), "sdg-plan-reminder");
+// why: on a shared machine the first user would own the folder.
+const STATE_DIRECTORY = path.join(
+  os.tmpdir(),
+  `sdg-plan-reminder${process.getuid?.() ?? ""}`,
+);
 const UNSAFE_FILE_CHARACTER = /[^\w-]/g;
 const TASK_CREATION_TOOL = "TaskCreate";
 const DONE_STATUS = "completed";

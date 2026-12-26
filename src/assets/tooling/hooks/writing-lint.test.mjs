@@ -63,6 +63,18 @@ describe("writing-lint, as a hook", () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("finds the lexicon from a subfolder of the project", () => {
+    const { report: actualReport } = playHook({
+      content: "It is really fast.\n",
+      cwd: HOOK_DIRECTORY,
+      ...event,
+    });
+
+    const expectedTerm = /"really"/;
+
+    assert.match(actualReport, expectedTerm);
+  });
+
   it("tells the agent when no lexicon was read", () => {
     const { answer } = playHook({
       content: "Fast.\n",

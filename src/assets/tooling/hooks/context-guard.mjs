@@ -34,7 +34,11 @@ const WHOLE_NUMBER = /^[1-9]\d{0,8}$/;
 const FIRST_TAIL_BYTES = 256 * 1024;
 const TAIL_GROWTH = 4;
 const MAX_TAIL_BYTES = 32 * 1024 * 1024;
-const STATE_DIRECTORY = path.join(os.tmpdir(), "sdg-context-guard");
+// why: on a shared machine the first user would own the folder.
+const STATE_DIRECTORY = path.join(
+  os.tmpdir(),
+  `sdg-context-guard${process.getuid?.() ?? ""}`,
+);
 const UNSAFE_FILE_CHARACTER = /[^\w-]/g;
 const NOT_WARNED = -1;
 const GROWN = "grown";

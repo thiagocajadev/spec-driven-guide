@@ -3,9 +3,11 @@
  */
 
 import fileSystem from "node:fs";
+import { CommandText } from "./command-text.mjs";
 import { DisplayUtils } from "./display-utils.mjs";
 import { InstallPreview } from "../domain/install-preview.mjs";
 
+const { spellCommand, spellAudit } = CommandText;
 const { displayName } = DisplayUtils;
 const { groupKitFiles } = InstallPreview;
 
@@ -56,7 +58,7 @@ function printActivationGuide() {
  * names the retired `CLAUDE.md` pointer when it is removed. Silence means
  * an agent that opens the project reaches the governance.
  */
-function printAgentConfigWarnings(configOutcome) {
+function printAgentConfigWarnings(configOutcome, targetDirectory) {
   if (configOutcome?.agents === "foreign") {
     printForeignAgentsWarning();
   }
@@ -66,7 +68,7 @@ function printAgentConfigWarnings(configOutcome) {
   }
 
   if (configOutcome?.missingLines.length > 0) {
-    printMissingLines(configOutcome.missingLines);
+    printMissingLines(configOutcome.missingLines, targetDirectory);
   }
 }
 
@@ -75,7 +77,7 @@ function printForeignAgentsWarning() {
   console.log("  The guide was written to AGENTS.sdg.md instead.\n");
 }
 
-function printMissingLines(missingLines) {
+function printMissingLines(missingLines, targetDirectory) {
   console.log("  ⚠️  One step left: your agent does not read the guide yet.\n");
 
   for (const { file, line } of missingLines) {
@@ -83,7 +85,7 @@ function printMissingLines(missingLines) {
     console.log(`        ${line}\n`);
   }
 
-  console.log("      Then check it with: npx spec-driven-guide audit\n");
+  console.log(`      Then check it with: ${spellAudit(targetDirectory)}\n`);
 }
 
 function printRemovedClaudePointer() {
@@ -132,7 +134,7 @@ function printDeadKitScripts({ removedNames, keptNames }) {
  * Says that the agent now stops for the developer's approval, or why the hooks
  * that hold it could not be turned on. Silence means they were on already.
  */
-function printGuardrails({ isTurnedOn, problem }) {
+function printGuardrails({ isTurnedOn, problem }, targetDirectory) {
   if (isTurnedOn) {
     console.log(
       "  🛡️  Guardrails on in Claude Code, in .claude/settings.json: the agent waits for your ok before it edits a file.",
@@ -142,7 +144,7 @@ function printGuardrails({ isTurnedOn, problem }) {
   if (problem) {
     console.log(`  ⚠️  Guardrails not all on in Claude Code: ${problem}.`);
     console.log(
-      "      See the entries to add with: npx spec-driven-guide hooks",
+      `      See the entries to add with: ${spellCommand({ command: "hooks", targetDirectory })}`,
     );
   }
 }
@@ -151,13 +153,17 @@ function printGuardrails({ isTurnedOn, problem }) {
  * Names the release that produced the installed tree when this CLI is a
  * different one, with the command that reproduces it exactly.
  */
-function printVersionNotice(pinnedVersion, currentVersion) {
+function printVersionNotice({
+  pinnedVersion,
+  currentVersion,
+  targetDirectory,
+}) {
   console.log(
     `  ⚠️  This CLI is v${currentVersion}, the manifest pins v${pinnedVersion}.`,
   );
 
   console.log(
-    `      Reproduce that tree with: npx spec-driven-guide@${pinnedVersion} init`,
+    `      Reproduce that tree with: ${spellCommand({ command: "init", targetDirectory, version: pinnedVersion })}`,
   );
 }
 
@@ -223,23 +229,38 @@ function printInstalledStatus({
   currentVersion,
   flavor,
   routerPath,
+  projectRoot,
 }) {
+  const updateCommand = spellCommand({
+    command: "update",
+    targetDirectory: projectRoot,
+    version: "latest",
+  });
+
   console.log(
     `\n  This project already has the guide: v${installedVersion}, ${displayName(flavor)} flavor. Nothing was written.`,
   );
 
   console.log(`  Your agent reads ${routerPath}`);
   console.log("  Tell your agent what you want, in your own words.\n");
+  console.log(`  ${updateCommand}   See the plan to move to a new release`);
+
   console.log(
-    `  npx spec-driven-guide@latest update   See the plan to move to a new release`,
+    `  ${spellAudit(projectRoot).padEnd(updateCommand.length)}   Check the installed files`,
   );
 
   console.log(
-    "  npx spec-driven-guide audit           Check the installed files",
+    `  ${"npx spec-driven-guide --help".padEnd(updateCommand.length)}   Every command of v${currentVersion}\n`,
+  );
+}
+
+function printMissingFolderRefusal(targetDirectory) {
+  console.error(
+    `\n  ❌ There is no folder ${targetDirectory}, so nothing was written.`,
   );
 
-  console.log(
-    `  npx spec-driven-guide --help          Every command of v${currentVersion}\n`,
+  console.error(
+    "      A command comes first, as in `npx spec-driven-guide update --yes`. See --help.\n",
   );
 }
 
@@ -310,7 +331,7 @@ function printHelp(version) {
 
   Commands:
     init         Install the guide with the defaults, or with the options below; asks nothing
-    restore      Repair .ai/kit/ to the release the manifest pins
+    restore      Put back every file of the guide, at the release the manifest pins
     update       Plan the move to this release; --yes applies it
     hooks        Plan the wiring of the guards, shell-watch, the greeting, guide-first, the plan reminder and the commit hooks not on yet; --yes applies it
     permissions  List the permission rules of Claude Code in force and the ones your commands miss; writes nothing
@@ -377,6 +398,7 @@ export const BundleUI = {
   printLegacyMigration,
   printInstallPreview,
   printInstalledStatus,
+  printMissingFolderRefusal,
   printSharedFolderRefusal,
   printForeignKitRefusal,
   printExistingProjectRefusal,

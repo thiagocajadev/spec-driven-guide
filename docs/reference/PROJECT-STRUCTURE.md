@@ -80,7 +80,7 @@ The kit needs nothing: `.ai/kit/` is committed, so the clone has it. If the proj
 
 With no such script, point git at the folder the hooks live in, such as `git config core.hooksPath .githooks`. A project with husky needs none of this.
 
-When `audit` flags a changed kit, `npx spec-driven-guide@<pinned version> restore` repairs it to the release `.ai/.sdg-manifest.json` pins.
+When `audit` flags a changed kit, `npx spec-driven-guide@<pinned version> restore` puts back every file of the guide, `AGENTS.md` and the hooks among them, at the release `.ai/.sdg-manifest.json` pins.
 
 If the kit is missing and your `git-guard` entry has `onFailure`, as `hooks --yes` writes it, Claude Code refuses every shell command of the agent. An `approval-guard` entry of 14.5 or 14.6 has it too, and then refuses every edit. Run that `restore` in your own terminal.
 

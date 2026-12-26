@@ -141,6 +141,26 @@ describe("dependency-manifests, requirements.txt", () => {
     assert.deepEqual(actualEntries, expectedEntries);
   });
 
+  it("names a line it cannot read, with the line, and goes on", () => {
+    const reading = DependencyManifests.readRequirementsManifest(
+      ["_internal==1.0", "{{ package }}", "flask==3.0"].join("\n"),
+      context,
+    );
+
+    const expectedEntries = [
+      ["_internal==1.0", 1],
+      ["{{ package }}", 2],
+      ["flask", 3],
+    ];
+
+    const actualEntries = reading.entries.map(({ target, line }) => [
+      target,
+      line,
+    ]);
+
+    assert.deepEqual(actualEntries, expectedEntries);
+  });
+
   it("leaves a URL, a VCS remote, a path and an editable install alone", () => {
     const reading = DependencyManifests.readRequirementsManifest(
       [

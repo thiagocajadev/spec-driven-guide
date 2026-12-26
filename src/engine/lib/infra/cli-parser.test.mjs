@@ -207,6 +207,32 @@ describe("CliParser", () => {
       assert.deepEqual(actualTargets, expectedTargets);
     });
 
+    it("reads a command written behind an option, and a folder of that name with ./", () => {
+      const inputs = [
+        ["--yes", "update"],
+        ["--yes", "update", "app"],
+        ["--flavor", "lite", "init", "app"],
+        ["--yes", "./update"],
+        ["--yes", "app"],
+      ];
+
+      const expectedReadings = [
+        ["update", null],
+        ["update", "app"],
+        ["init", "app"],
+        [null, "./update"],
+        [null, "app"],
+      ];
+
+      const actualReadings = inputs.map((input) => {
+        const { subcommand, targetDirectory } = parseCliArgs(input);
+        const reading = [subcommand, targetDirectory];
+        return reading;
+      });
+
+      assert.deepEqual(actualReadings, expectedReadings);
+    });
+
     it("does not expose an idioms field (legacy flag removed in v5.0)", () => {
       const input = ["init", "--flavor", "lite"];
 

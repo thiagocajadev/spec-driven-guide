@@ -20,7 +20,10 @@ const USER_SETTINGS_NAME = "settings.json";
 // why: Claude Code reads them in this order, and the first match decides.
 const RULE_KINDS = ["deny", "ask", "allow"];
 const COMMAND_LABELS = ["test", "lint", "build", "gate"];
-const NO_COMMAND = "none";
+// why: people write `none, no suite yet` and `npm run build (tsc)`, and the
+// words around the command would become part of the rule.
+const NO_COMMAND = /^none(?![\w-])/i;
+const TRAILING_NOTE = /(?<![&|;\s])\s+\([^()]*\)$/;
 
 const RULE_SHAPE = /^([\w-]+)(?:\(([\s\S]*)\))?$/;
 const COLON_WILDCARD = /:\*$/;
@@ -154,11 +157,12 @@ function readCommandLine(contextLines, label) {
   const contextLine = contextLines.find((line) => line.startsWith(prefix));
   const declared = contextLine?.slice(prefix.length).trim() ?? "";
   const quotedCommands = declared.match(QUOTED_COMMANDS)?.[0];
-  const commandLine = quotedCommands?.replaceAll("`", "") ?? declared;
+  const commandLine =
+    quotedCommands?.replaceAll("`", "") ?? declared.replace(TRAILING_NOTE, "");
 
   const isDeclared =
     commandLine !== "" &&
-    commandLine !== NO_COMMAND &&
+    !NO_COMMAND.test(commandLine) &&
     !TEMPLATE_VALUE.test(commandLine);
 
   const declaredCommand = isDeclared ? commandLine : null;

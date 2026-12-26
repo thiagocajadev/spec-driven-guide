@@ -87,7 +87,7 @@ Enrichment is optional. The agent may only fetch it from the official sources li
 No command asks a question. The ones that replace or remove files print a plan, and `--yes` applies it. A command that refuses exits 1.
 
 ```bash
-npx spec-driven-guide@<pin> restore   # Repair .ai/kit/ to the release the manifest pins, when audit flags a change
+npx spec-driven-guide@<pin> restore   # Put back every file of the guide, at the release the manifest pins, when audit flags a change
 npx spec-driven-guide audit      # Run the governance audit in the current folder; exits non-zero on any gap, never on a warning (⚠️)
 npx spec-driven-guide audit --skip-hygiene  # Same, without lint and tests (when the caller already ran them)
 npx spec-driven-guide audit --strict  # Same, and any check that skipped fails; made for this package's own repository

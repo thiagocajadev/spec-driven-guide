@@ -47,7 +47,7 @@ export default [
 | :-------------------------------------- | :----------------------------------------------------------------------------- |
 | `curly: all`                            | Every `if`/`else`/`for`/`while` body must use `{ }`                            |
 | `local/semantic-spacing`                | Blank line required after multiline statement in non-trivial functions         |
-| `local/no-boolean-comparison`           | `value === true/false` → `value` / `!value`                                    |
+| `local/no-boolean-comparison`           | `value === true/false` → `value` / `!value`, offered, never applied by `--fix` |
 | `local/no-inline-assert`                | Named `actual*` / `expected*` identifiers on both sides of every assertion     |
 | `local/blank-before-assertion`          | Blank line before the first assertion in a block (test files only)             |
 | `local/duplicate-consecutive-statement` | Two adjacent statements with identical source text                             |

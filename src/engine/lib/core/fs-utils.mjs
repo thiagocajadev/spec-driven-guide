@@ -166,6 +166,28 @@ function isMaintainerMode() {
   return maintainerMode;
 }
 
+/**
+ * why: git and the editor read the files of every folder above, up to the root
+ * of the repository, so a project in a subfolder already follows them.
+ */
+function listFoldersAbove(directory) {
+  const parentDirectory = path.dirname(directory);
+  const isRepositoryRoot = fileSystem.existsSync(path.join(directory, ".git"));
+
+  if (isRepositoryRoot || parentDirectory === directory) {
+    const noFolders = [];
+    return noFolders;
+  }
+
+  const foldersAbove = [parentDirectory, ...listFoldersAbove(parentDirectory)];
+  const hasRepository = foldersAbove.some((folder) =>
+    fileSystem.existsSync(path.join(folder, ".git")),
+  );
+
+  const repositoryFolders = hasRepository ? foldersAbove : [];
+  return repositoryFolders;
+}
+
 // why: a home folder reached by a link, or typed in another case on Windows, is
 // the same folder under another text.
 function isSamePath(firstPath, secondPath) {
@@ -202,6 +224,7 @@ export const FsUtils = {
   detectIndentation,
   writeJsonAtomic,
   writeJson,
+  listFoldersAbove,
   safeReadJson,
   isMaintainerMode,
   isSamePath,

@@ -107,7 +107,7 @@ async function orchestrateLint() {
 }
 
 function composeReport(content, filePath) {
-  const catalog = loadLexiconCatalog(process.cwd());
+  const catalog = loadLexiconCatalog(findProjectRoot(process.cwd()));
 
   if (catalog.entries.length === 0) {
     const gapWarning = describeUncheckedRun(catalog);
@@ -118,6 +118,30 @@ function composeReport(content, filePath) {
 
   const report = hits.length === 0 ? null : formatHits(hits);
   return report;
+}
+
+/**
+ * why: an agent that walked into a subfolder starts the hook there, where the
+ * lexicon is not. The search ends at the root of the repository.
+ */
+function findProjectRoot(workingDirectory) {
+  const folders = listFoldersUp(workingDirectory);
+  const isProjectRoot = (folder) =>
+    LEXICON_CANDIDATE_DIRECTORIES.some((candidate) =>
+      isReadableDirectory(path.join(folder, candidate)),
+    );
+
+  const projectRoot = folders.find(isProjectRoot) ?? workingDirectory;
+  return projectRoot;
+}
+
+function listFoldersUp(folder) {
+  const parentFolder = path.dirname(folder);
+  const isTop =
+    parentFolder === folder || fileSystem.existsSync(path.join(folder, ".git"));
+
+  const folders = isTop ? [folder] : [folder, ...listFoldersUp(parentFolder)];
+  return folders;
 }
 
 function loadLexiconCatalog(projectRoot) {

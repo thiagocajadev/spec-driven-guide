@@ -72,6 +72,24 @@ describe("PermissionRules.inspectPermissions()", { concurrency: true }, () => {
     assert.deepEqual(actualRules, expectedRules);
   });
 
+  it("takes the command alone from a line that also explains it", () => {
+    const contextLines = [
+      "test: none, no suite yet",
+      "build: npm run build (tsc)",
+      "lint: nonesuch && (make all)",
+    ];
+
+    const { commands } = inspect({
+      files: { ".ai/backlog/context.md": `${contextLines.join("\n")}\n` },
+    });
+
+    const expectedCommands = ["nonesuch", "(make all)", "npm run build"];
+
+    const actualCommands = commands.map(({ commandLine }) => commandLine);
+
+    assert.deepEqual(actualCommands, expectedCommands);
+  });
+
   it("tells a file that is absent, one with no rules and one it cannot read apart", () => {
     const { settingsFiles } = inspect({
       files: { ".claude/settings.json": '{ "model": "sonnet" }' },

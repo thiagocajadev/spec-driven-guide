@@ -12,7 +12,9 @@ import { ResultUtils } from "../../lib/core/result-utils.mjs";
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
 import { AutoUpdatePolicy } from "../../../assets/tooling/scripts/auto-update-policy.mjs";
 import { UpdatePlan } from "./update-bundle-plan.mjs";
+import { CommandText } from "../../lib/core/command-text.mjs";
 
+const { spellCommand } = CommandText;
 const { verifyAgainstManifest } = KitEmission;
 const {
   INSTALL_WRITTEN_PATHS,
@@ -299,7 +301,7 @@ function printRollback({ plan, regressions, isRestored, backupDirectory }) {
     isRestored
       ? `  ✅ .ai/kit/ matches the v${plan.installedVersion} manifest again.`
       : `  ⚠️  .ai/kit/ does not match the manifest. The copy is in ${backupDirectory}.`,
-    `  If anything still looks off, rebuild with: npx spec-driven-guide@${plan.installedVersion} restore`,
+    `  If anything still looks off, rebuild with: ${spellCommand({ command: "restore", targetDirectory: plan.targetDirectory, version: plan.installedVersion })}`,
     "",
   ];
 

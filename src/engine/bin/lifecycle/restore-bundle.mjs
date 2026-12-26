@@ -9,7 +9,9 @@ import { ManifestUtils } from "../../lib/domain/manifest-utils.mjs";
 import { KitEmission } from "../../lib/domain/kit-emission.mjs";
 import { ResultUtils } from "../../lib/core/result-utils.mjs";
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
+import { CommandText } from "../../lib/core/command-text.mjs";
 
+const { spellCommand } = CommandText;
 const { loadManifest, findManifestProblem } = ManifestUtils;
 const { verifyAgainstManifest } = KitEmission;
 const { success, fail } = ResultUtils;
@@ -45,7 +47,7 @@ async function orchestrateRestore(targetDirectory, { isDryRun = false }) {
     return missingManifest;
   }
 
-  const versionMismatch = rejectDivergentVersion(manifest);
+  const versionMismatch = rejectDivergentVersion(manifest, targetDirectory);
   if (versionMismatch) {
     return versionMismatch;
   }
@@ -89,7 +91,7 @@ function refuseWithoutManifest(targetDirectory) {
  * refuses and names the command that reproduces the pin, rather than
  * approximating it.
  */
-function rejectDivergentVersion(manifest) {
+function rejectDivergentVersion(manifest, targetDirectory) {
   const pinnedVersion = manifest.sdgAgentVersion;
   const isSameVersion = pinnedVersion === packageJson.version;
 
@@ -102,7 +104,13 @@ function rejectDivergentVersion(manifest) {
     `\n  ⚠️  This CLI is v${packageJson.version}, the manifest pins v${pinnedVersion}.`,
   );
 
-  console.log(`      Run: npx spec-driven-guide@${pinnedVersion} restore\n`);
+  const restoreCommand = spellCommand({
+    command: "restore",
+    targetDirectory,
+    version: pinnedVersion,
+  });
+
+  console.log(`      Run: ${restoreCommand}\n`);
 
   const mismatchResult = fail(
     `Manifest pins v${pinnedVersion}.`,
@@ -129,7 +137,7 @@ function reportVerification(targetDirectory, manifest) {
   );
 
   console.log(
-    "      Review what changed with `git diff -- .ai/kit` and commit it.\n",
+    "      It put back every file the guide writes, AGENTS.md and its hooks among them. Review them all with `git status` and `git diff`.\n",
   );
 
   const verifiedResult = success();

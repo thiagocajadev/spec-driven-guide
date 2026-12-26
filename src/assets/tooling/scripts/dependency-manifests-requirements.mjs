@@ -253,7 +253,8 @@ function readPythonRequirement(requirementText) {
   }
 
   const nameMatch = text.match(PYTHON_NAME);
-  const isReadable = PYTHON_SPEC_START.test(nameMatch?.[2] ?? "!");
+  const isReadable = nameMatch !== null && PYTHON_SPEC_START.test(nameMatch[2]);
+
   const name = isReadable ? nameMatch[1] : text;
   const spec = isReadable ? nameMatch[2].split(";")[0].trim() : "";
 

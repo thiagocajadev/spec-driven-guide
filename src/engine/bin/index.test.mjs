@@ -566,6 +566,19 @@ describe("the CLI", () => {
     assert.equal(actualManifest, expectedManifest);
   });
 
+  it("installs in no folder that is not there, and points at the commands", () => {
+    const { status, stderr } = callCli(["--yes", "updat"]);
+
+    const expected = { status: 1, namesFolder: true, project: [] };
+    const actual = {
+      status,
+      namesFolder: stderr.includes("There is no folder"),
+      project: listProject(),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("names the file the system would not write, with no stack", () => {
     fileSystem.mkdirSync(path.join(projectRoot, ".ai"));
     fileSystem.writeFileSync(path.join(projectRoot, ".ai", "backlog"), "");

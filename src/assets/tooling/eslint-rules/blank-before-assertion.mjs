@@ -96,7 +96,18 @@ export const blankBeforeAssertion = {
           message: "Expected a blank line before the first assertion.",
           fix(fixer) {
             const tokenBefore = context.sourceCode.getTokenBefore(node);
-            const blankLineFix = fixer.insertTextAfter(tokenBefore, "\n");
+            // why: a comment at the end of the line speaks of that line, so the
+            // blank line goes after it.
+            const lineEnd = context.sourceCode
+              .getCommentsAfter(tokenBefore)
+              .filter(({ loc }) => loc.start.line === tokenBefore.loc.end.line)
+              .at(-1);
+
+            const blankLineFix = fixer.insertTextAfter(
+              lineEnd ?? tokenBefore,
+              "\n",
+            );
+
             return blankLineFix;
           },
         });

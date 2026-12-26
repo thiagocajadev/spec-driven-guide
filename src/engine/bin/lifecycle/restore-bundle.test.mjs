@@ -22,8 +22,12 @@ describe("Restorer.restore", () => {
     const projectRoot = makeProject("0.0.1");
 
     try {
-      const actual = await quietly(() => restore(projectRoot));
+      const printedLines = [];
+      const actual = await quietly(() => restore(projectRoot), printedLines);
+      const report = printedLines.join("\n");
 
+      const expectedCommand = `spec-driven-guide@0.0.1 restore "${projectRoot}"`;
+      const isCommandNamed = report.includes(expectedCommand);
       const expectedCode = "MANIFEST_VERSION_MISMATCH";
       const actualCode = actual.error?.code;
       const actualHasKit = fileSystem.existsSync(
@@ -34,6 +38,7 @@ describe("Restorer.restore", () => {
 
       assert.equal(actualCode, expectedCode);
       assert.equal(actualHasKit, expectedHasKit);
+      assert.ok(isCommandNamed, report);
     } finally {
       fileSystem.rmSync(projectRoot, { recursive: true, force: true });
     }
@@ -57,8 +62,11 @@ describe("Restorer.restore", () => {
       fileSystem.appendFileSync(tamperedPath, "\nprocess.exit(0);\n");
       rewriteManifestHash(projectRoot, TAMPERED_KEY, hashFile(tamperedPath));
 
-      const actual = await quietly(() => restore(projectRoot));
+      const printedLines = [];
+      const actual = await quietly(() => restore(projectRoot), printedLines);
+      const report = printedLines.join("\n");
 
+      const expectedReport = /AGENTS\.md and its hooks among them/;
       const expectedHash = computeHashes()[TAMPERED_KEY];
       const actualKitHash = hashFile(tamperedPath);
       const actualManifestHash =
@@ -67,6 +75,7 @@ describe("Restorer.restore", () => {
       const actualIsRepaired = actual.isSuccess;
 
       assert.ok(actualIsRepaired);
+      assert.match(report, expectedReport);
       assert.equal(actualKitHash, expectedHash);
       assert.equal(actualManifestHash, expectedHash);
     } finally {
@@ -109,10 +118,10 @@ function rewriteManifestHash(projectRoot, manifestKey, newHash) {
  * the test reads the returned result and keeps the steps out of its output.
  */
 // why: a refusal sets the status of the process, which here is the test run.
-async function quietly(action) {
+async function quietly(action, printedLines = []) {
   const originalLog = console.log;
   const previousExitCode = process.exitCode;
-  console.log = () => {};
+  console.log = (line) => printedLines.push(line);
 
   try {
     const outcome = await action();

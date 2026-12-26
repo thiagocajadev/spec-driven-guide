@@ -12,9 +12,8 @@
  * release-please applies in CI. Git is only read, never written: staging,
  * committing and tagging stay with the person who approves the release.
  *
- * why: one file, because the same job used to live in four scripts and every
- * fix landed in one copy while the others drifted. `init` copies this file into
- * a Node project as `scripts/bump.mjs`, and this repository runs it in place.
+ * why: one file, because four scripts did this job and drifted apart. `init`
+ * copies it into a Node project as `scripts/bump.mjs`; here it runs in place.
  */
 
 import fileSystem from "node:fs";
@@ -36,6 +35,14 @@ const LEVEL_BY_TYPE = {
 
 const AUTO_TYPE = "auto";
 const TAGGED_VERSION = /^v?(\d+\.\d+\.\d+)$/;
+const PLAIN_VERSION = /^\d+\.\d+\.\d+$/;
+// why: the message git writes for a merge names no change of its own.
+const MERGE_SUBJECT =
+  /^Merge (?:(?:(?:remote-tracking )?branch(?:es)?|tag|commit) '|pull request #)/;
+const VERSION_TAGS = ["--match", "v[0-9]*.[0-9]*", "--match", "[0-9]*.[0-9]*"];
+const GIT_OUTPUT_LIMIT = 256 * 1024 * 1024;
+const FIRST_INDENTATION = /^\{\n([ \t]+)/;
+const LINK_REFERENCE = /^\[[^\]]+\]:[ \t]*<?https?:\/\/\S+[ \t]*$/gm;
 const LEVEL_PRECEDENCE = ["patch", "minor", "major"];
 const UNRELEASED_HEADING = /^##[ \t]*\[Unreleased\].*$/im;
 const NEXT_RELEASE_HEADING = /\n## \[/;
@@ -66,24 +73,15 @@ function bumpFromCommandLine() {
   const nextVersion = incrementVersion(currentVersion, level);
 
   // why: every refusal is decided before the first write, so a refused bump
-  // leaves package.json and CHANGELOG.md exactly as they were.
-  const changelogPath = path.join(rootDirectory, "CHANGELOG.md");
-  const releaseDate = new Date().toISOString().split("T").at(0);
-  const promotedChangelog = planChangelog(
-    changelogPath,
-    nextVersion,
-    releaseDate,
-  );
+  // leaves every file exactly as it was.
+  const plannedFiles = [
+    planVersion(packagePath, nextVersion),
+    ...planLockfiles(rootDirectory, nextVersion),
+    ...planChangelog(rootDirectory, nextVersion),
+  ];
 
-  writeVersion(packagePath, packageData, nextVersion);
-  writeLockfileVersion(rootDirectory, nextVersion);
-
-  if (promotedChangelog !== null) {
-    writeTextFile(
-      changelogPath,
-      promotedChangelog.text,
-      promotedChangelog.format,
-    );
+  for (const { filePath, text, format } of plannedFiles) {
+    writeTextFile(filePath, text, format);
   }
 
   console.log(`✅ ${currentVersion} → ${nextVersion} (${level})`);
@@ -137,6 +135,7 @@ function detectBumpType(commitMessage) {
     { test: () => /^[a-z]+(\([^)]+\))?!:/.test(firstLine), value: "major" },
     { test: () => /BREAKING CHANGE:/m.test(footer), value: "major" },
     { test: () => /^(chore|test)(\([^)]+\))?:/.test(firstLine), value: "skip" },
+    { test: () => MERGE_SUBJECT.test(firstLine), value: "skip" },
     { test: () => /^feat(\([^)]+\))?:/.test(firstLine), value: "minor" },
   ];
 
@@ -146,35 +145,19 @@ function detectBumpType(commitMessage) {
 }
 
 function selectStrongestLevel(bumpTypes) {
-  const releasableTypes = bumpTypes.filter((type) => type !== "skip");
-  const hasReleasableType = releasableTypes.length > 0;
+  const strongestLevel =
+    LEVEL_PRECEDENCE.findLast((level) => bumpTypes.includes(level)) ?? null;
 
-  if (!hasReleasableType) {
-    return null;
-  }
-
-  const strongestRank = releasableTypes.reduce(
-    (highest, type) => Math.max(highest, LEVEL_PRECEDENCE.indexOf(type)),
-    0,
-  );
-
-  const strongestLevel = LEVEL_PRECEDENCE[strongestRank];
   return strongestLevel;
 }
 
 function incrementVersion(currentVersion, level) {
-  const parts = currentVersion
-    .split(".")
-    .map((value) => Number.parseInt(value, 10));
-
-  const isSemverTriplet =
-    parts.length === 3 && parts.every((value) => Number.isFinite(value));
-
-  if (!isSemverTriplet) {
-    throw new Error(`Invalid semver: ${currentVersion}`);
+  // why: a pre-release leads to a version of its own, and a bump would skip it.
+  if (!PLAIN_VERSION.test(currentVersion)) {
+    throw new Error(`Not a plain x.y.z version: ${currentVersion}`);
   }
 
-  const [major, minor, patch] = parts;
+  const [major, minor, patch] = currentVersion.split(".").map(Number);
 
   const INCREMENTERS = {
     major: () => `${major + 1}.0.0`,
@@ -186,20 +169,27 @@ function incrementVersion(currentVersion, level) {
   return nextVersion;
 }
 
-function planChangelog(changelogPath, nextVersion, releaseDate) {
-  if (!fileSystem.existsSync(changelogPath)) {
+function planChangelog(rootDirectory, nextVersion) {
+  const filePath = path.join(rootDirectory, "CHANGELOG.md");
+  if (!fileSystem.existsSync(filePath)) {
     console.warn("⚠️  CHANGELOG.md not found. Bumping the version only.");
-    return null;
+    return [];
   }
 
-  const { text, format } = readTextFile(changelogPath);
+  const { text, format } = readTextFile(filePath);
+  const releaseDate = formatLocalDate(new Date());
 
-  const promotedChangelog = {
-    text: promoteUnreleased(text, nextVersion, releaseDate),
-    format,
-  };
+  const promotedText = promoteUnreleased(text, nextVersion, releaseDate);
 
-  return promotedChangelog;
+  const plannedFiles = [{ filePath, text: promotedText, format }];
+  return plannedFiles;
+}
+
+// why: in UTC, a release made in the evening of the Americas is dated tomorrow.
+function formatLocalDate(date) {
+  const shiftedTime = date.getTime() - date.getTimezoneOffset() * 60_000;
+  const localDate = new Date(shiftedTime).toISOString().slice(0, 10);
+  return localDate;
 }
 
 /**
@@ -220,11 +210,11 @@ function promoteUnreleased(content, version, releaseDate) {
   const renamedContent = content.replace(UNRELEASED_HEADING, releaseHeading);
   const compactedContent = dropEmptySubsections(renamedContent, releaseHeading);
 
-  const insertIndex = compactedContent.indexOf(releaseHeading);
-  const head = compactedContent.slice(0, insertIndex);
-  const tail = compactedContent.slice(insertIndex);
+  const promotedContent = compactedContent.replace(
+    releaseHeading,
+    `${FRESH_BLOCK}${releaseHeading}`,
+  );
 
-  const promotedContent = `${head}${FRESH_BLOCK}${tail}`;
   return promotedContent;
 }
 
@@ -233,9 +223,8 @@ function promoteUnreleased(content, version, releaseDate) {
 function guardNotAlreadyPromoted(content, version) {
   const escapedVersion = version.replace(/\./g, "\\.");
   const versionHeading = new RegExp(`^##[ \t]*\\[${escapedVersion}\\]`, "m");
-  const isAlreadyPromoted = versionHeading.test(content);
 
-  if (isAlreadyPromoted) {
+  if (versionHeading.test(content)) {
     throw new Error(`CHANGELOG.md already carries a [${version}] section.`);
   }
 }
@@ -243,12 +232,15 @@ function guardNotAlreadyPromoted(content, version) {
 /**
  * why: promoting an empty block mints a version header with no narrative behind
  * it, which is the one thing a changelog exists to prevent. Section headings
- * with nothing under them are scaffolding, so they do not count as narrative.
+ * with nothing under them, and link references, do not count as narrative.
  */
 function guardNarrativePresent(content, headingMatch) {
   const bodyStart = headingMatch.index + headingMatch[0].length;
   const unreleasedBody = readBlockBody(content, bodyStart);
-  const withoutScaffolding = unreleasedBody.replace(SECTION_HEADING, "");
+  const withoutScaffolding = unreleasedBody
+    .replace(SECTION_HEADING, "")
+    .replace(LINK_REFERENCE, "");
+
   const hasNarrative = withoutScaffolding.trim().length > 0;
 
   if (!hasNarrative) {
@@ -315,41 +307,46 @@ function readPackageJson(packagePath) {
   return parsed;
 }
 
-function writeVersion(packagePath, packageData, nextVersion) {
-  const updatedPackage = { ...packageData, version: nextVersion };
-  const serialized = `${JSON.stringify(updatedPackage, null, 2)}\n`;
+// why: npm keeps the root version in two places of the lockfile, and rewrites
+// both on the next `npm install` when they are left behind.
+function planVersion(filePath, nextVersion) {
+  const { text, format } = readTextFile(filePath);
+  const versionedData = parseJson(filePath, text);
+  versionedData.version = nextVersion;
 
-  writeTextFile(packagePath, serialized, readTextFile(packagePath).format);
+  if (versionedData.packages?.[""]) {
+    versionedData.packages[""].version = nextVersion;
+  }
+
+  const indentation = text.match(FIRST_INDENTATION)?.[1] ?? "  ";
+  const versionedText = `${JSON.stringify(versionedData, null, indentation)}\n`;
+
+  const plannedFile = { filePath, text: versionedText, format };
+  return plannedFile;
 }
 
-// why: npm keeps the root version in two places of the lockfile. Leaving them
-// behind makes the next `npm install` rewrite the lockfile as an unrelated diff.
-// A published package may carry `npm-shrinkwrap.json` in place of
+function parseJson(filePath, text) {
+  try {
+    const parsed = JSON.parse(text);
+    return parsed;
+  } catch (cause) {
+    const fileName = path.basename(filePath);
+    throw new Error(`${fileName}: ${cause.message}`, { cause });
+  }
+}
+
+// why: a published package may carry `npm-shrinkwrap.json` in place of
 // `package-lock.json`, so every lockfile present is written.
 const LOCKFILE_NAMES = ["npm-shrinkwrap.json", "package-lock.json"];
 
-function writeLockfileVersion(rootDirectory, nextVersion) {
-  const lockfilePaths = LOCKFILE_NAMES.map((name) =>
+function planLockfiles(rootDirectory, nextVersion) {
+  const plannedLockfiles = LOCKFILE_NAMES.map((name) =>
     path.join(rootDirectory, name),
-  ).filter((lockfilePath) => fileSystem.existsSync(lockfilePath));
+  )
+    .filter((lockfilePath) => fileSystem.existsSync(lockfilePath))
+    .map((lockfilePath) => planVersion(lockfilePath, nextVersion));
 
-  for (const lockfilePath of lockfilePaths) {
-    writeOneLockfileVersion(lockfilePath, nextVersion);
-  }
-}
-
-function writeOneLockfileVersion(lockfilePath, nextVersion) {
-  const { text, format } = readTextFile(lockfilePath);
-  const lockfile = JSON.parse(text);
-  lockfile.version = nextVersion;
-
-  const rootEntry = lockfile.packages?.[""];
-  if (rootEntry) {
-    rootEntry.version = nextVersion;
-  }
-
-  const serialized = `${JSON.stringify(lockfile, null, 2)}\n`;
-  writeTextFile(lockfilePath, serialized, format);
+  return plannedLockfiles;
 }
 
 /**
@@ -407,20 +404,19 @@ function readCommitsSinceLastTag(currentVersion) {
 
   const range = lastTag === null ? [] : [`${lastTag}..HEAD`];
   const logArguments = ["log", "-z", "--format=%B", ...range];
-
   const rawLog = readGitOutput(logArguments);
-  const entries = rawLog.split("\0");
+  const commitMessages = rawLog
+    .split("\0")
+    .filter((entry) => entry.trim() !== "");
 
-  const commitMessages = entries.filter((entry) => entry.trim() !== "");
   return commitMessages;
 }
 
 /**
  * why: `auto` reads the commits since the last tag, so a tag older than the
  * version in package.json means releases went untagged, and the range would
- * count commits those releases already shipped. A tag that is not a plain
- * `v<version>` (a pre-release, a monorepo `pkg@1.0.0`) is not judged, and no
- * tag at all is the state before a first release.
+ * count commits those releases already shipped. A tag of another kind
+ * (`pkg@1.0.0`, `baseline`) counts only where no version tag exists.
  */
 function refuseStaleTag(lastTag, currentVersion) {
   const taggedVersion = lastTag?.match(TAGGED_VERSION)?.[1] ?? null;
@@ -436,15 +432,18 @@ function refuseStaleTag(lastTag, currentVersion) {
 // why: no tag yet is the ordinary state before a first release, and git reports
 // it with a non-zero exit that would otherwise read as a broken repository.
 function readLastTag() {
-  try {
-    const describeArguments = ["describe", "--tags", "--abbrev=0"];
-    const quietStdio = ["ignore", "pipe", "ignore"];
-    const rawTag = execFileSync("git", describeArguments, {
-      encoding: "utf8",
-      stdio: quietStdio,
-    });
+  const lastTag = describeTag(VERSION_TAGS) ?? describeTag([]);
+  return lastTag;
+}
 
-    const lastTag = rawTag.trim();
+function describeTag(tagFilter) {
+  try {
+    const lastTag = execFileSync(
+      "git",
+      ["describe", "--tags", "--abbrev=0", ...tagFilter],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    ).trim();
+
     return lastTag;
   } catch {
     return null;
@@ -453,7 +452,11 @@ function readLastTag() {
 
 function readGitOutput(gitArguments) {
   try {
-    const rawOutput = execFileSync("git", gitArguments, { encoding: "utf8" });
+    const rawOutput = execFileSync("git", gitArguments, {
+      encoding: "utf8",
+      maxBuffer: GIT_OUTPUT_LIMIT,
+    });
+
     return rawOutput;
   } catch {
     throw new Error("Could not read the commit history. Is this a git repo?");

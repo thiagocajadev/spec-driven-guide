@@ -79,7 +79,7 @@ The CLI at the version the manifest pins carries that release, so its `audit` ch
 - every hash in `.ai/.sdg-manifest.json` matches the release;
 - the kit holds no file the release does not carry, a test file included.
 
-A pull request that edits a kit file and rewrites its hash in the manifest fails the first check. `restore` at the pinned version repairs it; review the result with `git diff -- .ai/kit`.
+A pull request that edits a kit file and rewrites its hash in the manifest fails the first check. `restore` at the pinned version repairs it; review every file it put back with `git status` and `git diff`.
 
 A CLI at another version compares the kit with the manifest only, and the summary counts the release comparison as skipped, with the command that runs it: `npx spec-driven-guide@<pin> audit`.
 

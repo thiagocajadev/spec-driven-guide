@@ -418,7 +418,21 @@ export const Greeting = {
   isSpokenName,
 };
 
-const isDirectRun = process.argv[1] === fileURLToPath(import.meta.url);
-if (isDirectRun) {
+// why: reached through a link, the script is started by one path and loaded by
+// another, and compared as text it would greet nobody.
+function isDirectInvocation() {
+  if (!process.argv[1]) {
+    const noEntry = false;
+    return noEntry;
+  }
+
+  const currentFile = fileURLToPath(import.meta.url);
+  const entryFile = fileSystem.realpathSync(path.resolve(process.argv[1]));
+
+  const isEntry = currentFile === entryFile;
+  return isEntry;
+}
+
+if (isDirectInvocation()) {
   run();
 }

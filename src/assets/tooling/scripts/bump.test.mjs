@@ -1,4 +1,4 @@
-import { describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fileSystem from "node:fs";
 import os from "node:os";
@@ -295,7 +295,7 @@ describe("bump.mjs", () => {
     it("refuses a version that is not a semver triplet", () => {
       const incrementInvalid = () => incrementVersion("1.2", "patch");
 
-      const expectedError = /Invalid semver/;
+      const expectedError = /Not a plain x\.y\.z version/;
 
       assert.throws(incrementInvalid, expectedError);
     });
@@ -692,8 +692,8 @@ describe("bump.mjs", () => {
 
       try {
         makeTaggedRepository(projectDir, []);
-        commitEmpty(projectDir, "chore: between");
         execFileSync("git", ["tag", "baseline"], gitOptions);
+        execFileSync("git", ["tag", "--delete", "v1.0.0"], gitOptions);
         commitEmpty(projectDir, "fix: after the baseline");
 
         const expectedVersion = "1.0.4";
@@ -717,6 +717,160 @@ describe("bump.mjs", () => {
 
       assert.deepEqual(actualWrites, expectedWrites);
     });
+  });
+});
+
+describe("bump.mjs, what it reads and what it keeps", () => {
+  let project;
+
+  beforeEach(() => {
+    project = makeProject("1.0.0", buildFixOnlyChangelog());
+  });
+
+  afterEach(() => {
+    cleanup(project.projectDir);
+  });
+
+  function readVersion() {
+    const { version } = readJson(project.packagePath);
+    return version;
+  }
+
+  function runGit(...gitArguments) {
+    execFileSync("git", gitArguments, {
+      cwd: project.projectDir,
+      stdio: "ignore",
+    });
+  }
+
+  it("reads the commits since the last version tag, past a tag of another kind", () => {
+    makeTaggedRepository(project.projectDir, ["feat: a new page"]);
+    runGit("tag", "before-the-move");
+    commitEmpty(project.projectDir, "fix: a typo");
+    runScript(project.projectDir, ["auto"]);
+
+    const expectedVersion = "1.1.0";
+    const actualVersion = readVersion();
+
+    assert.equal(actualVersion, expectedVersion);
+  });
+
+  it("counts no release for a merge that brings none", () => {
+    makeTaggedRepository(project.projectDir, ["chore: deps"]);
+    commitEmpty(project.projectDir, "Merge branch 'deps'");
+    const outcome = runScript(project.projectDir, ["auto"]);
+
+    const expected = { status: 1, version: "1.0.0" };
+    const actual = { status: outcome.status, version: readVersion() };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("reads the message a person wrote about a merge as a change", () => {
+    const expectedTypes = ["skip", "skip", "patch"];
+    const actualTypes = [
+      "Merge branch 'deps' into main",
+      "Merge pull request #3 from team/deps",
+      "Merge tag parsing into the reader",
+    ].map(detectBumpType);
+
+    assert.deepEqual(actualTypes, expectedTypes);
+  });
+
+  it("reads a history longer than one megabyte", () => {
+    const body = "a".repeat(2 * 1024 * 1024);
+    const messagePath = path.join(project.projectDir, "message.txt");
+    fileSystem.writeFileSync(messagePath, `feat: long\n\n${body}\n`);
+    makeTaggedRepository(project.projectDir, []);
+    runGit("commit", "--allow-empty", "--quiet", "--file", messagePath);
+    runScript(project.projectDir, ["auto"]);
+
+    const expectedVersion = "1.1.0";
+    const actualVersion = readVersion();
+
+    assert.equal(actualVersion, expectedVersion);
+  });
+
+  it("writes nothing when a lockfile cannot be read, and names it", () => {
+    fileSystem.writeFileSync(
+      path.join(project.projectDir, "package-lock.json"),
+      "<<<<<<< HEAD\n{}",
+    );
+
+    const outcome = runScript(project.projectDir, ["fix"]);
+
+    const expected = { status: 1, version: "1.0.0", isNamed: true };
+    const actual = {
+      status: outcome.status,
+      version: readVersion(),
+      isNamed: outcome.stderr.includes("package-lock.json"),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("keeps the indentation of package.json", () => {
+    const tabbedText = '{\n\t"name": "demo",\n\t"version": "1.0.0"\n}\n';
+    fileSystem.writeFileSync(project.packagePath, tabbedText);
+    runScript(project.projectDir, ["fix"]);
+
+    const expectedText = tabbedText.replace("1.0.0", "1.0.1");
+    const actualText = fileSystem.readFileSync(project.packagePath, "utf8");
+
+    assert.equal(actualText, expectedText);
+  });
+
+  it("dates the release by the clock of the machine", () => {
+    const clock =
+      "const RealDate=Date;globalThis.Date=class extends RealDate{constructor(...given){super(...(given.length?given:['2026-12-26T02:12:00Z']))}}";
+
+    execFileSync(
+      process.execPath,
+      [
+        `--import=data:text/javascript,${encodeURIComponent(clock)}`,
+        SCRIPT_PATH,
+        "fix",
+      ],
+      {
+        cwd: project.projectDir,
+        env: { ...process.env, TZ: "America/Sao_Paulo" },
+        stdio: "ignore",
+      },
+    );
+
+    const actualChangelog = fileSystem.readFileSync(
+      project.changelogPath,
+      "utf8",
+    );
+
+    const expectedHeading = /^## \[1\.0\.1\] - 2026-12-25$/m;
+
+    assert.match(actualChangelog, expectedHeading);
+  });
+
+  it("refuses a pre-release, which leads to a version of its own", () => {
+    const refusals = ["2.0.0-beta.1", "1.2.3.4", "v1.2.3"].map((version) => {
+      const refusal = () => incrementVersion(version, "patch");
+      return refusal;
+    });
+
+    const expectedError = /Not a plain x\.y\.z version/;
+
+    for (const refusal of refusals) {
+      assert.throws(refusal, expectedError);
+    }
+  });
+
+  it("takes a link reference for no narrative", () => {
+    const linksOnly =
+      "# Changelog\n\n## [Unreleased]\n\n### Fixed\n\n[Unreleased]: https://specdrivenguide.org/compare\n";
+
+    const promoteLinks = () =>
+      promoteUnreleased(linksOnly, "1.0.1", "2026-12-25");
+
+    const expectedError = /Unreleased/;
+
+    assert.throws(promoteLinks, expectedError);
   });
 });
 
