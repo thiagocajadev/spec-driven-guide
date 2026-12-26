@@ -17,6 +17,8 @@ const BANNED_ABBREVIATIONS = [
 const ATOMIC_DECLARATION_PATTERN =
   /^\s*(const|let|var|readonly)\s+[A-Za-z_]\w*\s*(:[^=]*)?=\s*[^;{]*;?\s*$/;
 
+const CONTROL_BLOCK = /^(?:if|for|while|do|switch|try)\b[\s\S]*\{\n/;
+
 const SECTION_BANNER_PATTERN = /^\s*(\/\/|#|--)\s*[-=]{3,}/gm;
 
 function validateSlaCompliance(content) {
@@ -28,15 +30,9 @@ function validateSlaCompliance(content) {
 
   while ((regexMatch = entryPointRegex.exec(content)) !== null) {
     const entryPointName = regexMatch[1];
-    const functionBody = regexMatch[2];
-    const bodyLines = functionBody
-      .split("\n")
-      .map((line) => line.trim())
-      .filter((line) => line !== "");
-
     const shapeViolation = detectEntryPointShapeViolation(
       entryPointName,
-      bodyLines,
+      listStatements(regexMatch[2]),
     );
 
     if (shapeViolation) {
@@ -74,10 +70,45 @@ function validateSlaCompliance(content) {
   return slaResult;
 }
 
-function detectEntryPointShapeViolation(entryPointName, bodyLines) {
-  if (bodyLines.length === 1) {
-    const onlyLine = bodyLines[0];
-    const hasTernary = /\?[^?]*:/.test(onlyLine);
+/**
+ * why: the formatter spreads one call over many lines, so a line starts a
+ * statement only at the indentation of the body, and not when it closes or goes
+ * on with the one before it. A comment is no statement.
+ */
+function listStatements(functionBody) {
+  const codeLines = functionBody
+    .replace(/^\s*\/\*[\s\S]*?\*\//gm, "")
+    .split("\n")
+    .filter((line) => line.trim() !== "" && !/^\s*\/\//.test(line));
+
+  const readIndent = (line) => line.search(/\S/);
+  const bodyIndent = Math.min(...codeLines.map(readIndent));
+  const statements = [];
+
+  for (const line of codeLines) {
+    const isContinued =
+      statements.length > 0 &&
+      (readIndent(line) > bodyIndent || /^\s*[)\]}.?:&|]/.test(line));
+
+    if (isContinued) {
+      statements.push(`${statements.pop()}\n${line.trim()}`);
+      continue;
+    }
+
+    statements.push(line.trim());
+  }
+
+  return statements;
+}
+
+function detectEntryPointShapeViolation(entryPointName, statements) {
+  if (statements.length === 1 && CONTROL_BLOCK.test(statements[0])) {
+    const blockViolation = `${entryPointName}() holds a block of control flow: move it to a function of its own`;
+    return blockViolation;
+  }
+
+  if (statements.length === 1) {
+    const hasTernary = /(?<!\?)\?(?![.?])[^?]*:/.test(statements[0]);
     if (hasTernary) {
       const ternaryViolation = `${entryPointName}() has ternary on body: extract to 'const X = ...; return X;'`;
       return ternaryViolation;
@@ -86,17 +117,17 @@ function detectEntryPointShapeViolation(entryPointName, bodyLines) {
     return null;
   }
 
-  if (bodyLines.length === 2 && isCanonicalDelegationShape(bodyLines)) {
+  if (statements.length === 2 && isCanonicalDelegationShape(statements)) {
     return null;
   }
 
-  const lengthViolation = `${entryPointName}() body must be 1 statement OR canonical 'const X = call(); return X;' (got ${bodyLines.length} lines)`;
+  const lengthViolation = `${entryPointName}() body must be 1 statement OR canonical 'const X = call(); return X;' (got ${statements.length} statements)`;
   return lengthViolation;
 }
 
-function isCanonicalDelegationShape(bodyLines) {
-  const [firstLine, secondLine] = bodyLines;
-  const constMatch = firstLine.match(/^const\s+(\w+)\s*=/);
+function isCanonicalDelegationShape(statements) {
+  const [declaration, terminal] = statements;
+  const constMatch = declaration.match(/^const\s+(\w+)\s*=/);
   if (!constMatch) {
     return false;
   }
@@ -105,7 +136,7 @@ function isCanonicalDelegationShape(bodyLines) {
   const expectedReturn = `return ${constName};`;
 
   const isMatching =
-    secondLine === expectedReturn || secondLine === `return ${constName}`;
+    terminal === expectedReturn || terminal === `return ${constName}`;
 
   return isMatching;
 }

@@ -16,7 +16,12 @@ const FAILURE_RECORDS = /^## Failure Records\b/;
 const BACKTICKED_PATH = /`([^`\s]+\.[A-Za-z]\w*)`/g;
 const QUOTED_SPANS = /`[^`]*`|"[^"]*"/g;
 const TEST_FILE_NAME =
-  /(?:^tests?[_.-]|[._-](?:test|spec)s?\.\w+$|(?:Test|Spec)s?\.\w+$)/;
+  /(?:^tests?[_.-]|[._-](?:test|spec|cy)s?\.\w+$|(?:Test|Spec)s?\.\w+$)/;
+// why: Jest, Cargo and Cypress know a test by its folder, where helpers and
+// sample files stand beside it.
+const TEST_FOLDER = /(?:^|\/)(?:__tests__|tests?|specs?|cypress)\//;
+const TEST_SUPPORT =
+  /(?:^|[/_.-])(?:fixtures?|support|helpers?|mocks?|setup|conftest)(?:[/_.-]|$)|\.(?:md|json|ya?ml|toml|txt|csv|snap|html|sql|lock)$/i;
 const NO_TEST_REASON = /(?:^|[.;:]\s*)no\s+(?:\S+\s+){0,2}?(?:test|case)/i;
 
 function checkBacklogHealth() {
@@ -131,10 +136,7 @@ function collectPinnedGaps(lines, exists) {
     .filter(({ value }) => {
       const namesExistingTest = [...value.matchAll(BACKTICKED_PATH)]
         .map((match) => match[1])
-        .some(
-          (testPath) =>
-            TEST_FILE_NAME.test(testPath.split("/").at(-1)) && exists(testPath),
-        );
+        .some((testPath) => isTestPath(testPath) && exists(testPath));
 
       const proseOnly = value.replace(QUOTED_SPANS, "");
       const isUnpinned = !namesExistingTest && !NO_TEST_REASON.test(proseOnly);
@@ -147,6 +149,14 @@ function collectPinnedGaps(lines, exists) {
 
   const pinnedGaps = { gaps, judgedCount: pinnedLines.length };
   return pinnedGaps;
+}
+
+function isTestPath(testPath) {
+  const isTest =
+    TEST_FILE_NAME.test(testPath.split("/").at(-1)) ||
+    (TEST_FOLDER.test(testPath) && !TEST_SUPPORT.test(testPath));
+
+  return isTest;
 }
 
 /**

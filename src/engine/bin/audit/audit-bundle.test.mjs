@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { AuditRunner } from "./audit-bundle.mjs";
+import { AuditTests } from "./audit-bundle-tests.mjs";
 import { RunProcess } from "../../../../tests/support/run-process.mjs";
 
 const {
@@ -339,6 +340,45 @@ describe("AuditRunner.judgeBacklogShape", () => {
     const actualFailure = actualVerdict.isFailure;
 
     assert.equal(actualFailure, expectedFailure);
+  });
+
+  it("knows the test files of other tools by name or by folder, and nothing beside them", () => {
+    const inputPaths = {
+      tests: [
+        "cypress/e2e/login.cy.ts",
+        "src/__tests__/login.js",
+        "tests/login.rs",
+        "spec/models/user.rb",
+        "tests/fixtures/test_reader.py",
+      ],
+      others: [
+        "src/login.ts",
+        "tests/README.md",
+        "tests/data.json",
+        "tests/fixtures/user.js",
+        "tests/support/client.js",
+        "tests/conftest.py",
+        "src/contests/a.js",
+      ],
+    };
+
+    const isPinned = (testPath) =>
+      !AuditRunner.judgeBacklogShape(
+        `  - **Pinned by**: \`${testPath}\`.\n`,
+        () => true,
+      ).isFailure;
+
+    const expectedPinned = {
+      tests: inputPaths.tests.map(() => true),
+      others: inputPaths.others.map(() => false),
+    };
+
+    const actualPinned = {
+      tests: inputPaths.tests.map(isPinned),
+      others: inputPaths.others.map(isPinned),
+    };
+
+    assert.deepEqual(actualPinned, expectedPinned);
   });
 
   it("reads a CRLF file as well as an LF one", () => {
@@ -675,6 +715,25 @@ describe("the audit's Writing Voice check", () => {
     const actualOutput = outcome.stdout;
 
     assert.match(actualOutput, expectedLine);
+  });
+});
+
+describe("AuditTests.listPhaseComments", () => {
+  it("names a comment of a test phase, never a word that starts like one", () => {
+    // why: the audit reads this file too, so the mark is written apart.
+    const mark = "//";
+    const testSource = [
+      `${mark} Active users only`,
+      `${mark} Assertion helpers`,
+      `${mark} Actual result`,
+      `${mark} Act`,
+      `${mark}arrange: the user`,
+    ].join("\n");
+
+    const expectedComments = [`${mark} Act`, `${mark}arrange`];
+    const actualComments = AuditTests.listPhaseComments(testSource);
+
+    assert.deepEqual(actualComments, expectedComments);
   });
 });
 

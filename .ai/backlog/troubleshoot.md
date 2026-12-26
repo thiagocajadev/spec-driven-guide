@@ -4,6 +4,14 @@
 
 ## Failure Records (RCA)
 
+- **2026-12-26 Seventeen checks refused right work**:
+  - **Issue**: The git guard, the dependency check, the commit hooks, two lint rules and the audit each refused a form that breaks nothing, such as `git restore --staged .` or a merge that is no fast-forward.
+  - **Root Cause**: Each check was tested on what it must refuse, and seldom on the right work beside it. Most read a text by its first look: a word with no end (`// Act` in `// Active`), lines in place of statements, `\n\n` in a CRLF file, a `}` as the name of a folder.
+  - **Fix**: Each one reads the form it refused, and its test holds two lists: what passes now and the neighbour that stays refused.
+  - **Gotcha**: To loosen a guard opens a way around it. `-X GET` makes a `gh api` call a read, but not inside the text of a field, after a `#` or right after an option that takes a value. The first version read the options with regular expressions, and the review got round it in five ways. `git-guard-read-only.mjs` reads word by word, and a word it cannot read for certain keeps the refusal. Compare the new guard with the old one on random commands and read every answer that changed.
+  - **Pinned by**: `src/assets/tooling/hooks/git-guard.test.mjs`, "allows a read, an unstage and a delete inside the project"; the other cases sit in the test beside each check.
+  - **Files**: `src/assets/tooling/hooks/git-guard-read-only.mjs`, `src/assets/tooling/hooks/git-guard-deletes.mjs`, `src/assets/tooling/husky/commit-msg`, `src/assets/tooling/eslint-rules/semantic-spacing.mjs`, `src/engine/bin/audit/audit-bundle-backlog.mjs`
+
 - **2026-12-24 A page delivered by `land:` opened and never calculated**:
   - **Issue**: One of four measured tools for one person took the measures and showed no result. Its nine tests passed.
   - **Root Cause**: `sdg-land.md` steers away from `type="module"`, which a browser refuses in a file opened from the disk, and did not say that plain scripts share their names. The `readFields` of the screen replaced the one of the calculation, and the tests load the calculation alone.

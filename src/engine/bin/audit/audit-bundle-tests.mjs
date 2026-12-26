@@ -24,6 +24,7 @@ const ASSERT_CALL = /\bassert\.(\w+)\s*\(/g;
 const THROW_ASSERTIONS = new Set(["throws", "rejects"]);
 const EXPECTED_NAME = /\bexpected\w*/;
 const ACTUAL_NAME = /\bactual\w*/;
+const PHASE_COMMENT = /\/\/\s*(?:Arrange|Act|Assert)\b/gi;
 
 function checkTestNamedExpectations() {
   const testFiles = isMaintainerMode()
@@ -61,10 +62,10 @@ function judgeTestFile(testFile) {
       `${relativeFile}:${finding.line}: ${describeTestBlock(finding.title)} asserts without naming ${finding.missingNames.join(" and ")}.`,
   );
 
-  const slopMatches = content.match(/\/\/\s*(Arrange|Act|Assert)/gi);
-  if (slopMatches) {
+  const phaseComments = listPhaseComments(content);
+  if (phaseComments.length > 0) {
     violations.push(
-      `${relativeFile}: Detected narrative slop (${slopMatches.join(", ")}). Use Vertical Scansion.`,
+      `${relativeFile}: Detected narrative slop (${phaseComments.join(", ")}). Use Vertical Scansion.`,
     );
   }
 
@@ -96,6 +97,12 @@ function judgeTestFile(testFile) {
   }
 
   return violations;
+}
+
+// why: the word ends there, so `// Active users` and `// Assertion helpers` pass.
+function listPhaseComments(content) {
+  const phaseComments = content.match(PHASE_COMMENT) ?? [];
+  return phaseComments;
 }
 
 /**
@@ -206,4 +213,5 @@ function listMissingNames(code) {
 export const AuditTests = {
   checkTestNamedExpectations,
   judgeTestBlocks,
+  listPhaseComments,
 };

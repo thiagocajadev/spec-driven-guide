@@ -10,23 +10,29 @@ Requires ESLint v9+ with flat config (`eslint.config.mjs`).
 npm install --save-dev eslint @eslint/js prettier eslint-plugin-prettier eslint-config-prettier
 ```
 
-2. Import `sdgEslintConfig` and `sdgTestConfig` (the test-file rules) from the snippet and add them **after** `prettierRecommended` in your flat config:
+2. Import `sdgIgnores`, `sdgEslintConfig` and `sdgTestConfig` (the test-file rules) from the snippet and add them **after** `prettierRecommended` in your flat config:
 
 ```js
 import js from "@eslint/js";
 import prettierRecommended from "eslint-plugin-prettier/recommended";
 import {
+  sdgIgnores,
   sdgEslintConfig,
   sdgTestConfig,
 } from "./.ai/kit/tooling/eslint-config/snippet.mjs";
 
 export default [
+  sdgIgnores,
   js.configs.recommended,
   prettierRecommended,
   sdgEslintConfig,
   sdgTestConfig,
 ];
 ```
+
+`sdgIgnores` keeps every rule, those of ESLint and Prettier too, off the kit:
+without it, `eslint . --fix` rewrites `.ai/kit/`, and `audit` names it as drift.
+A config wired before it existed needs the import and the line added by hand.
 
 3. Copy `.ai/kit/tooling/eslint-config/.prettierrc` to your project root (or merge with your existing config).
 

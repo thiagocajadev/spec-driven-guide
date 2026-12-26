@@ -216,6 +216,57 @@ describe("blank-before-assertion", () => {
     });
   });
 
+  it("reads a blank line in a CRLF file, and writes one in its ending", () => {
+    const tightCode = [
+      "it('test', () => {",
+      "  const actual = fn();",
+      "  assert.equal(actual, 1);",
+      "});",
+    ].join("\r\n");
+
+    const spacedCode = tightCode.replace("();\r\n", "();\r\n\r\n");
+
+    ruleTester.run("blank-before-assertion", blankBeforeAssertion, {
+      valid: [{ code: spacedCode }],
+      invalid: [{ code: tightCode, errors: 1, output: spacedCode }],
+    });
+  });
+
+  it("reads an awaited assertion as the assertion before the next one", () => {
+    ruleTester.run("blank-before-assertion", blankBeforeAssertion, {
+      valid: [
+        {
+          code: [
+            "it('test', async () => {",
+            "  const actual = fn();",
+            "",
+            "  await assert.rejects(actual);",
+            "  assert.equal(calls, 1);",
+            "});",
+          ].join("\n"),
+        },
+      ],
+      invalid: [
+        {
+          code: [
+            "it('test', async () => {",
+            "  await prepare();",
+            "  assert.equal(calls, 1);",
+            "});",
+          ].join("\n"),
+          errors: 1,
+          output: [
+            "it('test', async () => {",
+            "  await prepare();",
+            "",
+            "  assert.equal(calls, 1);",
+            "});",
+          ].join("\n"),
+        },
+      ],
+    });
+  });
+
   it("puts the blank line after a comment at the end of the line", () => {
     ruleTester.run("blank-before-assertion", blankBeforeAssertion, {
       valid: [],

@@ -9,6 +9,62 @@ const ruleTester = new RuleTester({
 const OPTIONS = [{ minBodySize: 4 }];
 
 describe("semantic-spacing", () => {
+  it("reads a blank line in a CRLF file, and writes or removes one in its ending", () => {
+    const tightCode = [
+      "function process(items) {",
+      "  const config = build(",
+      "    items,",
+      "  );",
+      "  const result = run(config);",
+      "  const output = format(result);",
+      "  return output;",
+      "}",
+    ].join("\r\n");
+
+    const spacedCode = tightCode.replace("  );\r\n", "  );\r\n\r\n");
+
+    const looseCode = spacedCode.replace("(result);\r\n", "(result);\r\n\r\n");
+
+    ruleTester.run("semantic-spacing", semanticSpacing, {
+      valid: [{ code: spacedCode, options: OPTIONS }],
+      invalid: [
+        { code: tightCode, options: OPTIONS, errors: 1, output: spacedCode },
+        { code: looseCode, options: OPTIONS, errors: 1, output: spacedCode },
+      ],
+    });
+  });
+
+  it("reads an awaited assertion as an assertion, not as a side effect", () => {
+    const buildCode = (lastLine) =>
+      [
+        "it('test', async () => {",
+        "  const input = 1;",
+        "  const options = {};",
+        "  const actual = run(input, options);",
+        lastLine,
+        "});",
+      ].join("\n");
+
+    const awaitedAction = buildCode("  await save(actual);");
+
+    ruleTester.run("semantic-spacing", semanticSpacing, {
+      valid: [
+        {
+          code: buildCode("  await assert.rejects(actual);"),
+          options: OPTIONS,
+        },
+      ],
+      invalid: [
+        {
+          code: awaitedAction,
+          options: OPTIONS,
+          errors: 1,
+          output: awaitedAction.replace("{};\n", "{};\n\n"),
+        },
+      ],
+    });
+  });
+
   it("passes trivial function (body below minBodySize)", () => {
     ruleTester.run("semantic-spacing", semanticSpacing, {
       valid: [

@@ -200,6 +200,60 @@ describe("governance.validateNamingDiscipline (No framework abbreviations)", () 
   });
 });
 
+describe("governance.validateSlaCompliance (Pure entry point)", () => {
+  const rule = findRule("Pure entry point");
+  const judgeBody = (bodyLines) => {
+    const source = ["function run() {", ...bodyLines, "}", ""].join("\n");
+    const isPass = rule.heuristic(source).pass;
+    return isPass;
+  };
+
+  it("counts statements, not the lines the formatter spreads them over", () => {
+    const inputBodies = [
+      ["  start();"],
+      ["  start({", "    port: options?.port,", "    host: 1,", "  });"],
+      ["  const app = start({", "    port: 1,", "  });", "", "  return app;"],
+      ["  // why: the hook needs it.", "  start();"],
+      [
+        "  start()",
+        "    .then(print)",
+        "    .catch((error) => {",
+        "      fail(error);",
+        "    });",
+      ],
+    ];
+
+    inputBodies.push(
+      ["  start({", "    port: env.PORT ?? 1,", '    host: "x",', "  });"],
+      ["  /**", "   * why: the hook needs it.", "   */", "  start();"],
+    );
+
+    const expectedPasses = inputBodies.map(() => EXPECT_PASS);
+    const actualPasses = inputBodies.map(judgeBody);
+
+    assert.deepEqual(actualPasses, expectedPasses);
+  });
+
+  it("still flags a second statement and a ternary, on one line or more", () => {
+    const inputBodies = [
+      ["  first();", "  second();"],
+      ["  first({", "    a: 1,", "  });", "  second();"],
+      ["  const app = start();", "  print(app);", "  return app;"],
+      ["  start(isDev ? 1 : 2);"],
+      ["  start(", "    isDev", "      ? 1", "      : 2,", "  );"],
+      ["  if (", "    isDev &&", "    isCi", "  ) {", "    first();", "  }"],
+      ['  start("src/*");', "  second();", '  third("**/x");'],
+      ["  try {", "    start();", "  } catch {", "    stop();", "  }"],
+      ["  if (isDev) {", "    first();", "  } else {", "    second();", "  }"],
+    ];
+
+    const expectedPasses = inputBodies.map(() => EXPECT_FAIL);
+    const actualPasses = inputBodies.map(judgeBody);
+
+    assert.deepEqual(actualPasses, expectedPasses);
+  });
+});
+
 describe("governance.validateVerticalDensity (Vertical Density)", () => {
   const rule = findRule("Vertical Density");
 

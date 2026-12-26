@@ -1,3 +1,7 @@
+// why: a file of Windows ends each line with \r\n. The group is the line break
+// that makes the blank line.
+const BLANK_LINE = /\n(\r?\n)/;
+
 export const semanticSpacing = {
   meta: {
     type: "layout",
@@ -18,6 +22,7 @@ export const semanticSpacing = {
 
   create(context) {
     const minBodySize = context.options[0]?.minBodySize ?? 2;
+    const lineBreak = context.sourceCode.text.includes("\r\n") ? "\r\n" : "\n";
 
     function isVisuallyMultiline(node) {
       if (node.loc.start.line !== node.loc.end.line) {
@@ -48,7 +53,7 @@ export const semanticSpacing = {
         node.range[0],
       );
 
-      const hasBlankLine = textBetween.includes("\n\n");
+      const hasBlankLine = BLANK_LINE.test(textBetween);
       return hasBlankLine;
     }
 
@@ -61,7 +66,11 @@ export const semanticSpacing = {
         .filter(({ loc }) => loc.start.line === lastToken.loc.end.line)
         .at(-1);
 
-      const blankLineFix = fixer.insertTextAfter(lineEnd ?? lastToken, "\n");
+      const blankLineFix = fixer.insertTextAfter(
+        lineEnd ?? lastToken,
+        lineBreak,
+      );
+
       return blankLineFix;
     }
 
@@ -72,15 +81,15 @@ export const semanticSpacing = {
         node.range[0],
       );
 
-      const doubleNewlineIdx = textBetween.indexOf("\n\n");
-      if (doubleNewlineIdx === -1) {
+      const blankLine = BLANK_LINE.exec(textBetween);
+      if (blankLine === null) {
         return null;
       }
 
-      const removeStart = tokenBefore.range[1] + doubleNewlineIdx;
+      const removeStart = tokenBefore.range[1] + blankLine.index + 1;
       const blankLineRemoval = fixer.removeRange([
         removeStart,
-        removeStart + 1,
+        removeStart + blankLine[1].length,
       ]);
 
       return blankLineRemoval;
@@ -123,7 +132,10 @@ export const semanticSpacing = {
         return false;
       }
 
-      const isAssertion = walk(expr);
+      const isAssertion = walk(
+        expr.type === "AwaitExpression" ? expr.argument : expr,
+      );
+
       return isAssertion;
     }
 

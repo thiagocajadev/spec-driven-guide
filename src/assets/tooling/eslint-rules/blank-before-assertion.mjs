@@ -1,3 +1,6 @@
+// why: a file of Windows ends each line with \r\n.
+const BLANK_LINE = /\n\r?\n/;
+
 export const blankBeforeAssertion = {
   meta: {
     type: "layout",
@@ -10,6 +13,8 @@ export const blankBeforeAssertion = {
   },
 
   create(context) {
+    const lineBreak = context.sourceCode.text.includes("\r\n") ? "\r\n" : "\n";
+
     function isAssertionCall(node) {
       if (node.type === "CallExpression") {
         const callee = node.callee;
@@ -50,10 +55,14 @@ export const blankBeforeAssertion = {
         return false;
       }
 
-      const previous = siblings[index - 1];
+      const { type, expression } = siblings[index - 1];
+      const previousCall =
+        expression?.type === "AwaitExpression"
+          ? expression.argument
+          : expression;
+
       const isPreviousAssertion =
-        previous.type === "ExpressionStatement" &&
-        isAssertionCall(previous.expression);
+        type === "ExpressionStatement" && isAssertionCall(previousCall);
 
       return isPreviousAssertion;
     }
@@ -73,7 +82,7 @@ export const blankBeforeAssertion = {
         node.range[0],
       );
 
-      const hasBlankLine = textBetween.includes("\n\n");
+      const hasBlankLine = BLANK_LINE.test(textBetween);
       return hasBlankLine;
     }
 
@@ -105,7 +114,7 @@ export const blankBeforeAssertion = {
 
             const blankLineFix = fixer.insertTextAfter(
               lineEnd ?? tokenBefore,
-              "\n",
+              lineBreak,
             );
 
             return blankLineFix;

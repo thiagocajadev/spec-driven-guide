@@ -90,6 +90,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `commit-msg` lets git finish a merge that is no fast-forward, and takes `fixup!`, `squash!` and `amend!` before a valid subject;
   - `npm test` goes into `.husky/pre-push` only once the project has a test to run. Without one it refused every push. A line an earlier install wrote stays: take it out by hand if you have no test;
   - in the impact map, `src/**/*.ts` covers `src/a.ts`.
+- **The lint rules and the audit no longer refuse right code:**
+  - `eslint . --fix` no longer rewrites the kit in `.ai/`. If you already use the rules of the guide, add `sdgIgnores` to your `eslint.config.mjs`, as the recipe shows: the rules of the guide leave the kit alone without it, those of ESLint and Prettier do not;
+  - the two rules on blank lines read a file with Windows line endings, and write in its ending. They now also name a blank line too many there;
+  - an assertion with `await` counts as one for the line after it;
+  - the rule for test files reads code only, never a snapshot, a JSON or a Python file;
+  - `// Active users` in a test is no longer taken for `// Act`;
+  - "Pinned by" takes a test of Cypress, one in `__tests__/` and one in `tests/`, such as `tests/login.rs`;
+  - `run()`, `start()` and `init()` may spread their one call over many lines. A second statement, a ternary or an `if` block is still refused.
 
 ## [14.7.0] - 2026-12-24
 

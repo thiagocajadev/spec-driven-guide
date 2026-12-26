@@ -6,6 +6,10 @@ import { duplicateConsecutiveStatement } from '../eslint-rules/duplicate-consecu
 import { explainingReturn } from '../eslint-rules/explaining-return.mjs';
 import { stepdown } from '../eslint-rules/stepdown.mjs';
 
+// why: the kit is rebuilt whole on every update, and `audit` names an edit in it
+// as drift, so a `--fix` there is undone or refused.
+const KIT_FILES = '**/.ai/**/*';
+
 const localPlugin = {
   rules: {
     'semantic-spacing': semanticSpacing,
@@ -18,7 +22,13 @@ const localPlugin = {
   },
 };
 
+// why: `js.configs.recommended` and Prettier read every file, and an object that
+// holds nothing but `ignores` is the one way to keep them all off a folder.
+export const sdgIgnores = { ignores: [KIT_FILES] };
+
 export const sdgEslintConfig = {
+  // why: a project that wired the rules before `sdgIgnores` existed.
+  ignores: [KIT_FILES],
   plugins: { local: localPlugin },
   rules: {
     curly: ['error', 'all'],
@@ -42,7 +52,9 @@ export const sdgEslintConfig = {
 };
 
 export const sdgTestConfig = {
-  files: ['**/*.test.*', '**/*.spec.*'],
+  // why: `*.test.*` also takes snapshots, JSON and Python, which are no JavaScript.
+  files: ['**/*.{test,spec}.{js,mjs,cjs,jsx,ts,mts,cts,tsx}'],
+  ignores: [KIT_FILES],
   rules: {
     'local/blank-before-assertion': 'error',
     'local/explaining-return': 'off',
