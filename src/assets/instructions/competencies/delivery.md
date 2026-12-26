@@ -17,7 +17,7 @@
 - **HTTP status is the authority**: 2xx ⇔ `ok: true`. Never echo the status code in a success body.
 - **`error.status` equals the real HTTP status** (invariant). RFC 9457 keeps status in the body so it survives proxy, log, and replay.
 - **Error fields**: `code` = stable machine id (extension member); `type` = `/problems/<code-kebab>`; `errors` = validation issues (400 only).
-- **`meta.timestamp`** (UTC, RFC 3339 `Z`) on errors only. Omitting it on success keeps the body deterministic for ETag / idempotency; the `Date` header covers success. Never a local offset. Business time the user reads is domain data, so it goes in `data`.
+- **`meta.timestamp`** (UTC, RFC 3339 `Z`) on errors only. On success the `Date` header covers it. `traceId` varies, so an ETag or idempotency check leaves it out. Never a local offset. Business time the user reads is domain data, so it goes in `data`.
 - **Meta**: `action`, `traceId`, `requestId`, pagination fields only. No business data.
 - **Pagination**: default Cursor (`nextCursor`, `hasMore`). Offset exception (`page`, `total`).
 - **Error codes**: 400 INVALID_INPUT · 401 UNAUTHORIZED · 403 FORBIDDEN · 404 NOT_FOUND · 409 CONFLICT · 409 BUSINESS_RULE_VIOLATION · 500 INTERNAL.

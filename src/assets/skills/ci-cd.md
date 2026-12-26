@@ -49,14 +49,14 @@ npm install --save-dev husky lint-staged && npx husky init
 
 ## Security Tool Matrix
 
-| Category  | Node.js/TS      | Python            | .NET                     | Go                 | Java             | Rust                |
-| --------- | --------------- | ----------------- | ------------------------ | ------------------ | ---------------- | ------------------- |
-| Secrets   | Gitleaks        | Gitleaks          | Gitleaks                 | Gitleaks           | Gitleaks         | Gitleaks            |
-| SAST      | Semgrep, CodeQL | Bandit, Semgrep   | Roslyn Analyzers         | gosec, govulncheck | SpotBugs, CodeQL | cargo-audit, clippy |
-| SCA       | npm audit, Snyk | pip-audit, Safety | dotnet list --vulnerable | govulncheck        | OWASP Dep-Check  | cargo-deny          |
-| Container | Trivy           | Trivy             | Trivy                    | Trivy              | Trivy            | Trivy               |
+| Category  | Node.js/TS      | Python            | .NET                             | Go          | Java             | Rust                    |
+| --------- | --------------- | ----------------- | -------------------------------- | ----------- | ---------------- | ----------------------- |
+| Secrets   | Gitleaks        | Gitleaks          | Gitleaks                         | Gitleaks    | Gitleaks         | Gitleaks                |
+| SAST      | Semgrep, CodeQL | Bandit, Semgrep   | Roslyn Analyzers                 | gosec       | SpotBugs, CodeQL | clippy                  |
+| SCA       | npm audit, Snyk | pip-audit, Safety | dotnet list package --vulnerable | govulncheck | OWASP Dep-Check  | cargo-audit, cargo-deny |
+| Container | Trivy           | Trivy             | Trivy                            | Trivy       | Trivy            | Trivy                   |
 
-**Thresholds**: Secrets = zero tolerance. SAST = block HIGH/CRITICAL. SCA = block known exploited CVEs.
+**Thresholds**: Secrets = zero tolerance. SAST = block HIGH/CRITICAL. SCA = block critical CVEs and known exploited ones.
 
 ## Immutable Deployments
 

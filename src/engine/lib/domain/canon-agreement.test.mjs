@@ -30,6 +30,19 @@ const FAST_LANE_PATH = path.join(
   "templates",
   "fast-lane.md",
 );
+const AGENT_ROLES_PATH = path.join(
+  ASSETS,
+  "instructions",
+  "templates",
+  "agent-roles.md",
+);
+const SUBAGENT_LIMITS = [
+  "As few as the independent parts",
+  "The smallest model that does the job",
+  "Only the tools it needs",
+  "at most 400 words",
+  "Said before it starts",
+];
 const AI_DRIVEN_ROUTED_PATH = ".ai/kit/instructions/templates/ai-driven.md";
 const SESSION_TEMPLATE_PATH = path.join(
   ASSETS,
@@ -544,6 +557,22 @@ describe("canon agreement", () => {
     };
 
     assert.deepEqual(actual, expected);
+  });
+
+  it("bounds what a subagent costs, in the page every delegation loads", () => {
+    const agentRoles = readText(AGENT_ROLES_PATH);
+    const costSection = agentRoles.slice(
+      agentRoles.indexOf("**What keeps it cheap.**"),
+      agentRoles.indexOf("**Handoff payload.**"),
+    );
+
+    const actualMissing = SUBAGENT_LIMITS.filter(
+      (limit) => !costSection.includes(limit),
+    );
+
+    const expectedMissing = [];
+
+    assert.deepStrictEqual(actualMissing, expectedMissing);
   });
 
   it("proposes one next step at the close of every lane", () => {

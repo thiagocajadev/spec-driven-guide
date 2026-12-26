@@ -18,6 +18,7 @@ import { CommandText } from "../core/command-text.mjs";
 import { AgentHookWiring } from "./agent-hook-wiring.mjs";
 import { CommitHookWiring } from "./commit-hook-wiring.mjs";
 import { HookUnwiring } from "./hook-unwiring.mjs";
+import { KitBoundHooks } from "./kit-bound-hooks.mjs";
 
 const { spellCommand } = CommandText;
 const { AGENT_HOOKS, planAgentHook, turnOnDefaultHooks, writeAgentHooks } =
@@ -28,7 +29,8 @@ const {
   planCommitHooks,
   writeCommitHooks,
 } = CommitHookWiring;
-const { planUnwiring, applyUnwiring, findKitBoundHooks } = HookUnwiring;
+const { planUnwiring, applyUnwiring } = HookUnwiring;
+const { findKitBoundHooks } = KitBoundHooks;
 
 function planWiring(projectDirectory) {
   const refusal = findRefusal(projectDirectory);

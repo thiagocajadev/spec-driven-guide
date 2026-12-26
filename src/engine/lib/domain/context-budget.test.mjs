@@ -182,8 +182,12 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: raised from 42730 by the same run. The router names the one write to
  * `context.md` with no ok first, the cleanup of the app memory: 42838, rounded
  * to the next ten.
+ *
+ * why: raised from 42840 by the audit corrections (2026-12-25), under the
+ * standing approval in `context.md`. `code-style.md` leaves the `run()` of an
+ * entry point out of the banned verbs: 42872, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 42840;
+const PHASE_CODE_BUDGET_BYTES = 42880;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

@@ -76,7 +76,7 @@ Climb it in order and stop at the first rung that answers:
 
 **Anchors**
 
-- **Banned verbs**: `handle`, `do`, `run`, `execute`, `perform`; `get` for computations (use `compute` / `calculate` / `derive`).
+- **Banned verbs** (an entry point's `run()` aside): `handle`, `do`, `run`, `execute`, `perform`; `get` for computations (use `compute` / `calculate` / `derive`).
 - **Banned nouns**: `data`, `info`, `obj`, `item`, `thing`, `helpers`, `utils`, `common`, `shared`, `misc`.
 - **Banned abbreviations**: `req` → `request`, `res` → `response`, `ctx` → `context`, plus `idx`, `prev`, `arr`, `val`, `tmp`, `cb`, `fn`, `mgr`, `ctrl`, `svc`.
 - **Name distinctiveness**: a new identifier returns under five `grep` hits across the repository. The banned lists catch the names already known to be generic; this test catches the ones that are not on any list yet. It matters because agents find code by lexical search, so a name colliding with forty lines costs a read of each.

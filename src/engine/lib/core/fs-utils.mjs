@@ -216,7 +216,17 @@ function resolveRealPath(targetPath) {
   }
 }
 
+function readTextOrEmpty(filePath) {
+  try {
+    const text = TextFile.read(filePath);
+    return text;
+  } catch {
+    return "";
+  }
+}
+
 export const FsUtils = {
+  readTextOrEmpty,
   getDirectories,
   copyRecursiveSync,
   getDirname,

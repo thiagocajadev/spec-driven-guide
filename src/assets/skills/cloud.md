@@ -36,15 +36,24 @@ description: Container and cloud infrastructure standards. Load in Phase CODE wh
 ```dockerfile
 FROM node:24-alpine AS builder
 WORKDIR /app
+COPY package*.json ./
+RUN npm ci
 COPY . .
-RUN npm ci && npm run build
+RUN npm run build && npm prune --omit=dev
 
 FROM node:24-alpine AS runner
 WORKDIR /app
+COPY --from=builder /app/package.json ./
+COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 USER node
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+  CMD wget -qO- http://localhost:3000/health || exit 1
 CMD ["node", "dist/index.js"]
 ```
+
+- A `.dockerignore` keeps `node_modules`, `.git` and `.env` out of the build
+- An app bundled into one file needs no `node_modules` in the last stage
 
 ### Security & Privileges
 
@@ -53,12 +62,7 @@ CMD ["node", "dist/index.js"]
 
 ### Health Checks
 
-- Every container declares a `HEALTHCHECK`; orchestrators use it for routing/restart
-
-```dockerfile
-HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-  CMD wget -qO- http://localhost:3000/health || exit 1
-```
+- Every container declares a `HEALTHCHECK`; orchestrators use it for routing/restart. The Dockerfile above carries one; it calls a route that checks the app itself
 
 ### Env Var Injection
 

@@ -62,6 +62,7 @@ import { GuardPaths } from "./git-guard-paths.mjs";
 import { GuardDeletes } from "./git-guard-deletes.mjs";
 import { GuardSegments } from "./git-guard-segments.mjs";
 import { GuardGit } from "./git-guard-git.mjs";
+import { GuardScripts } from "./git-guard-scripts.mjs";
 
 const { GIT, PACKAGE_MANAGER, GITHUB_CLI, TOOL_EXECUTABLES, findToolOf } =
   GuardVocabulary;
@@ -86,18 +87,13 @@ const {
   placeSegments,
 } = GuardSegments;
 const { findGitRefusal, blankMessages } = GuardGit;
+const { joinContinuedLines, listScriptCalls, readScriptNames } = GuardScripts;
 
 const BLOCKED_EXIT_CODE = 2;
 // why: a lone `&` is bash's background operator and PowerShell's call
 // operator; `2>&1` and `&>` are redirections, not separators, and `|&` is a
 // pipe. The pipes are split apart from the rest, so a pipeline stays whole.
 const COMMAND_SEPARATOR = /&&|\|\||[;\r\n]|(?<![<>|])&(?!>)/;
-// why: the shell joins these lines before it reads the command. A backslash
-// joins with nothing between, a PowerShell backtick with a space, and a pipe
-// goes on to the next line, or starts it in PowerShell.
-const BACKSLASH_CONTINUATION = /(?<!\\)((?:\\\\)*)\\\r?\n/g;
-const BACKTICK_CONTINUATION = /`\r?\n/g;
-const PIPE_CONTINUATION = /\|[ \t]*\r?\n|\r?\n[ \t]*\|(?!\|)/g;
 // why: another tool that carries a command does not say its shell, so its text
 // is read both ways.
 const SHELLS_BY_TOOL = new Map([
@@ -114,14 +110,6 @@ const HOOK_SKIP_ASSIGNMENT =
 const HOOK_SKIP_REASON =
   "Setting HUSKY=0 or git configuration through the environment skips the hooks the project runs on every commit, the scope check of an AI-Driven run among them. Commit with the hooks on.";
 const SCRIPT_DEPTH_LIMIT = 3;
-// why: npm, pnpm and yarn read the script in the folder one of these names.
-const FOLDER_OPTION =
-  /(?<=\s)(?:--prefix|--dir|--cwd|--workspace|--filter|-C|-F|-w)(?:=|\s+)("[^"]*"|'[^']*'|\S+)/g;
-const RUN_SCRIPT_VERBS = new Set(["run", "run-script", "rum", "urn"]);
-const NPM_SCRIPT_SHORTCUTS = new Set(["test", "start", "stop", "restart"]);
-// why: npm runs `pre<name>` and `post<name>` around `<name>`, so a publish
-// hidden in either runs too.
-const SCRIPT_HOOK_PREFIXES = ["", "pre", "post"];
 // why: a quoted string is text (a commit message, a search pattern), except
 // right after `=`, where it is the value an assignment sets.
 const QUOTED_TEXT = /(?<!=\s*)(["'])(?:(?!\1).)*\1/gs;
@@ -253,15 +241,6 @@ function findCommandRefusal(command, guard) {
       .find(Boolean) ?? null;
 
   return refusal;
-}
-
-function joinContinuedLines(command, isPowerShell) {
-  const joinedCommand = isPowerShell
-    ? command.replace(BACKTICK_CONTINUATION, " ")
-    : command.replace(BACKSLASH_CONTINUATION, "$1");
-
-  const pipedCommand = joinedCommand.replace(PIPE_CONTINUATION, "| ");
-  return pipedCommand;
 }
 
 /**
@@ -411,75 +390,18 @@ function findParsedRefusal({
  */
 function findScriptRefusal({ executable, argumentsText, guard, directory }) {
   const isTooDeep = guard.scriptDepth >= SCRIPT_DEPTH_LIMIT;
-  const scriptNames = isTooDeep
+  const scriptCalls = isTooDeep
     ? []
-    : readScriptNames(executable, argumentsText);
-
-  const folders = listScriptFolders({ argumentsText, guard, directory });
+    : listScriptCalls({ executable, argumentsText, guard, directory });
 
   const refusal =
-    scriptNames
-      .flatMap((scriptName) =>
-        SCRIPT_HOOK_PREFIXES.map((prefix) => `${prefix}${scriptName}`),
-      )
-      .flatMap((scriptName) =>
-        folders.map((folder) =>
-          findScriptBodyRefusal({ scriptName, folder, guard }),
-        ),
+    scriptCalls
+      .map(({ scriptName, folder }) =>
+        findScriptBodyRefusal({ scriptName, folder, guard }),
       )
       .find(Boolean) ?? null;
 
   return refusal;
-}
-
-function listScriptFolders({ argumentsText, guard, directory }) {
-  const optionFolders = [...argumentsText.matchAll(FOLDER_OPTION)]
-    .map((match) => stripQuotes(match[1]))
-    .map((folder) => resolveLiteralPath(folder, directory, guard))
-    .filter((folder) => folder !== null);
-
-  const folders = [directory ?? guard.workingDirectory, ...optionFolders];
-  return folders;
-}
-
-function stripQuotes(word) {
-  const plainWord = word.replace(/^["']|["']$/g, "");
-  return plainWord;
-}
-
-function readScriptNames(executable, argumentsText) {
-  const words = argumentsText
-    .trim()
-    .split(/\s+/)
-    .map(stripQuotes)
-    .filter((word) => word !== "" && !word.startsWith("-"));
-
-  const runIndex = words.findIndex((word) =>
-    RUN_SCRIPT_VERBS.has(word.toLowerCase()),
-  );
-
-  if (runIndex !== -1) {
-    const namesAfterVerb = words.slice(runIndex + 1);
-    return namesAfterVerb;
-  }
-
-  // why: `pnpm --filter cli release` names the package first, while the `-w`
-  // of pnpm takes no value, so the first word is read with and without them.
-  const [nameAfterOptions = ""] = argumentsText
-    .replace(FOLDER_OPTION, " ")
-    .trim()
-    .split(/\s+/)
-    .map(stripQuotes)
-    .filter((word) => !word.startsWith("-"));
-
-  const scriptNames = [
-    ...new Set([...words.slice(0, 1), nameAfterOptions]),
-  ].filter(
-    (name) =>
-      name !== "" && (executable !== "npm" || NPM_SCRIPT_SHORTCUTS.has(name)),
-  );
-
-  return scriptNames;
 }
 
 function findScriptBodyRefusal({ scriptName, folder, guard }) {

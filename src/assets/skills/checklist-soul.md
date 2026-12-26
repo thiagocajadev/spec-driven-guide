@@ -16,11 +16,11 @@ A model writing prose falls back on its training default: polished sentences, ba
 
 ## Fundamental concepts
 
-| Concept          | What it is                                                                                  |
-| :--------------- | :------------------------------------------------------------------------------------------ |
-| **Pass**         | One focused re-read of a draft hunting a single class of defect                             |
-| **Lexicon**      | `lexicon/<language>.md`, the concrete instances of each defect class in one language        |
-| **writing-lint** | The advisory hook that reads the lexicon, scans Markdown writes, and reports hits to stderr |
+| Concept          | What it is                                                                              |
+| :--------------- | :-------------------------------------------------------------------------------------- |
+| **Pass**         | One focused re-read of a draft hunting a single class of defect                         |
+| **Lexicon**      | `lexicon/<language>.md`, the concrete instances of each defect class in one language    |
+| **writing-lint** | The advisory hook that reads the lexicon, scans Markdown writes, and hands you the hits |
 
 ---
 
@@ -39,7 +39,7 @@ These are procedural, so they live here rather than in the soul.
 - **Gloss coverage judged by the reader, not by the term's shape.** A term gets a gloss on first occurrence when it would stop a newcomer, acronym or not. Re-gloss when the term returns far from where it was introduced.
 - **Link anchors are explicit and ASCII.** A heading that is a link target carries `<a id="ascii-slug"></a>` above it. An anchor generated from accented or renamed heading text breaks on the next edit.
 - **Fenced code blocks stay byte-identical during a prose pass.** A prose revision that edits an example is a scope change, and it gets recorded before it happens.
-- **Good examples dogfood the code style.** An example labeled Good obeys `code-style.md` in full: no logic in the `return`, blank line before the `return`, boolean prefix, no framework abbreviations.
+- **Good examples dogfood the code style.** An example labeled Good obeys `code-style.md` in full: no logic in the `return`, no blank line inside `const` + `return`, boolean prefix, no framework abbreviations.
 
 ---
 
@@ -65,7 +65,7 @@ Three process rules, each one earned by shipping the defect first.
 
 ### Automated
 
-- [ ] **writing-lint reported no hits** on the files written this cycle. The hook is advisory and exits zero, so a hit is silent unless it is read. Read stderr.
+- [ ] **writing-lint reported no hits** on the files written this cycle. The hook is advisory and exits zero, so a hit stops nothing: read each report.
 - [ ] **writing-lint read a lexicon at all.** A warning that no lexicon resolved means the run proved nothing.
 - [ ] **Project gates green**: whatever the repo runs for lint and tests. A prose cycle still touches files the build cares about.
 

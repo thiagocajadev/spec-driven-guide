@@ -33,7 +33,7 @@
     oklch(31% 0.016 var(--neutral))
   );
   --input: light-dark(
-    oklch(63% 0.02 var(--neutral)),
+    oklch(61% 0.02 var(--neutral)),
     oklch(55% 0.02 var(--neutral))
   );
   --foreground: light-dark(

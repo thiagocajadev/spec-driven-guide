@@ -33,6 +33,14 @@ Dev → Planning: SPEC+PLAN → [approval] → spawn Fast: CODE+TEST → return 
 
 Otherwise Planning executes directly. A sequential change, whatever its size, is usually cheaper in one context.
 
+**What keeps it cheap.** Every subagent sends its own requests, and they spend the developer's plan:
+
+- **As few as the independent parts.** Each one gets files of its own, since two that read the same file pay for it twice.
+- **The smallest model that does the job**, where the harness lets the agent choose: a light one to list files or check links, one tier below the author's to read code. The author's own model needs a reason.
+- **Only the tools it needs.** A reader gets read and search alone, unless it has to run something to prove a finding.
+- **A bounded report**: conclusions first, each with its `file:line`, at most 400 words. An agent that can write puts the rest in a file, and the report names it.
+- **Said before it starts.** With more than one, tell the developer in one line how many, on which model and why.
+
 **Handoff payload.** A subagent starts cold: it sees neither the conversation nor, on some harnesses, `AGENTS.md`. Everything it needs travels in the payload, by path or verbatim:
 
 - The approved SPEC and PLAN, verbatim, with the tasks it owns marked

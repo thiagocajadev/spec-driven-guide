@@ -108,7 +108,7 @@ Starting values in OKLCH, lightness and chroma, with `H` the neutral hue and `A`
 | `popover`                                   | `99.5% 0.002 H`                    | `26% 0.016 H`                      | Menus and dialogs; shadow separates in light |
 | `muted`                                     | `94% 0.01 H`                       | `14.5% 0.012 H`                    | Wells and tracks: darker than the page       |
 | `border`                                    | `88.5% 0.012 H`                    | `31% 0.016 H`                      | Dividers and decorative edges only           |
-| `input`                                     | `63% 0.02 H`                       | `55% 0.02 H`                       | Boundary of a control, 3:1                   |
+| `input`                                     | `61% 0.02 H`                       | `55% 0.02 H`                       | Boundary of a control, 3:1                   |
 | `foreground`                                | `24% 0.02 H`                       | `93% 0.01 H`                       | Text                                         |
 | `muted-foreground`                          | `47% 0.02 H`                       | `74% 0.015 H`                      | Secondary text                               |
 | `primary`                                   | `50% 0.16 A`                       | `76% 0.13 A`                       | The main action                              |

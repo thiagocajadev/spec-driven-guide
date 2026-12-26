@@ -50,7 +50,7 @@ your-project/
 │   │   │   ├── flavors/         ← principles.md of every flavor; the router names the one chosen
 │   │   │   └── competencies/    ← delivery.md: BFF envelope and UI contract
 │   │   ├── commands/            ← One file per cycle (feat, fix, docs, audit, land, end), and update
-│   │   └── tooling/             ← Hooks, lint rules, release scripts, reviewer agents, samples. No tests. Four Claude Code hooks come on with the install, and `git-guard` waits for `hooks --yes`
+│   │   └── tooling/             ← Hooks, lint rules, release scripts, reviewer agents, samples. No tests. Five Claude Code hooks come on with the install, and `git-guard` waits for `hooks --yes`
 │   └── backlog/                 ← The developer and the agent write it, classified by volatility
 │       ├── context.md           ← Project brief: vision, commands, decisions
 │       ├── stack.md             ← Languages, runtimes and versions, written by land:
@@ -150,7 +150,7 @@ A catalog. `init` and `update` turn on `approval-guard`, `shell-watch`, the gree
 <details>
 <summary><strong>The scripts</strong></summary>
 
-- **Checks**: `check-secrets.mjs`, `check-citations.mjs`, `check-ui.mjs` with its `check-ui-*.mjs` parts, `check-scope.mjs` with `session-mode.mjs`, and `check-dependencies.mjs` with its `check-dependencies-*.mjs` parts, `dependency-registries.mjs` and `dependency-manifests.mjs`, whose readers are one `dependency-manifests-*.mjs` per format.
+- **Checks**: `check-secrets.mjs`, `check-citations.mjs` with `check-citations-files.mjs`, `check-ui.mjs` with its `check-ui-*.mjs` parts, `check-scope.mjs` with `session-mode.mjs`, and `check-dependencies.mjs` with its `check-dependencies-*.mjs` parts, `dependency-registries.mjs` and `dependency-manifests.mjs`, whose readers are one `dependency-manifests-*.mjs` per format.
 - **Session**: `greet.mjs`, `recall-backlog.mjs`, and `check-update.mjs` with `auto-update-policy.mjs` and `context-guard-suggestion.mjs`.
 - **Others**: `bump.mjs`, `capture-ui.mjs`, `set-flavor.mjs`, and `text-file.mjs`, the one reader of project text files.
 

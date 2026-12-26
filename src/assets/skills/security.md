@@ -112,7 +112,7 @@ Fail Closed if: vulnerability **HIGH+** or policy violation.
 - **Cooldown**: A new release of a dependency waits a few days before it is adopted, unless it fixes a CVE that affects the project, and version bumps arrive grouped. A fresh malicious release is a common way into a package registry, and one is often caught within days.
 - **Reproducible Builds**: Guarantee integrity and isolation
 
-Fail Closed if: untrusted signature or critical CVE.
+Fail Closed if: untrusted signature, critical CVE, or a CVE known to be exploited.
 </rule>
 
 ### Phase 4: Runtime Testing (DAST & Fuzzing)

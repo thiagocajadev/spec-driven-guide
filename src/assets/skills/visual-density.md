@@ -23,7 +23,7 @@ Code gets read far more often than it gets written. **Visual density** (how the 
 | **multi-line block**      | An object literal, array literal, or statement broken across multiple lines. Requires a blank line after it to isolate the block                  |
 | **fragments → assembly**  | A final line that stitches together multiple earlier fragments. A distinct phase, with a blank line before the assembly                           |
 | **orphan line**           | An isolated declaration sitting between blank lines, which belongs to the group above. Creates a pause for no reason                              |
-| **declaration + guard**   | A variable followed by the `if` that validates it. Breathing room goes after the pair, not inside it                                              |
+| **declaration + guard**   | A variable followed by the `if` that validates it. The guard is a `{ }` block, a phase of its own, with a blank line before and after it          |
 | **wall of code**          | Four or more related lines without breathing room. Always break into `2+2`                                                                        |
 | **method phase**          | A logical step (prepare, transform, persist, respond). Each phase earns its own breathing room                                                    |
 | **column alignment**      | Extra spaces used to align `=` or `:` vertically. An anti-pattern: fragile to renames, generates noisy diffs                                      |
@@ -39,9 +39,9 @@ Code gets read far more often than it gets written. **Visual density** (how the 
 | **Separated return**                    | A blank line goes before the `return` only when the line immediately above is multi-line, a side effect, or when the value was created several steps earlier |
 | **Chained semantic pair**               | When the final line depends **directly** on the line above it (e.g. `label = f(cityLine)`), they stay tight                                                  |
 | **Fragments → assembly**                | A final line that stitches multiple fragments is a distinct phase, with a blank line before it                                                               |
-| **Declaration + guard = pair**          | A variable and the `if` validating it stay together. Breathing room comes after the pair                                                                     |
+| **Declaration, then guard**             | The `if` that validates a variable comes right after it, as a `{ }` block with a blank line before and after                                                 |
 | **Multi-line takes a blank line after** | An object literal, array literal, or statement broken across multiple lines requires a blank line after it                                                   |
-| **Consecutive ifs with `{}` blocks**    | Always a blank line between them. Exception: a trio of one-line guards stays tight                                                                           |
+| **Consecutive ifs**                     | Always a blank line between them. Every `if` is a `{ }` block                                                                                                |
 | **No column alignment**                 | A single space around `=` or `:`. No artificial spacing                                                                                                      |
 | **Long strings**                        | Extract fragments into named variables before assembling the final result                                                                                    |
 | **Never a double blank**                | Exactly one blank line between groups. Two is noise                                                                                                          |
@@ -134,7 +134,7 @@ function formatOrderDate(isoString, locale = "pt-BR") {
 </details>
 
 <details>
-<summary>✅ Good: return with a blank line when the value is a multi-line object</summary>
+<summary>✅ Good: a blank line after a multi-line object, before the final pair</summary>
 
 ```js
 function buildOrderResponse(order, requestId) {
@@ -144,11 +144,12 @@ function buildOrderResponse(order, requestId) {
     items: order.items,
   };
 
-  return { data, requestId };
+  const envelope = { data, requestId };
+  return envelope;
 }
 ```
 
-`data` is a multi-line object. The blank line before the `return` isolates the large block from the final envelope.
+`data` is a multi-line object. The blank line after it isolates the large block from the final pair.
 
 </details>
 
@@ -298,23 +299,9 @@ Two visible phases: "prepare fragments" (pair) and "assemble + deliver" (tight e
 
 </details>
 
-## Declaration + guard = one group
+## Declaration, then guard
 
-A variable followed by the `if` that validates it forms a semantic pair **when the guard fits on a single line**: `if (...) return;`, `if (...) throw ...;`. In that case the blank line comes **after** the pair, not inside it.
-
-When the guard is written as a **`{ }` block** (any number of physical lines, even with a single statement inside), the `if` becomes its own phase, because the block already carries its own visual weight. The multi-line rule applies: a blank line **before** the block. The criterion is visual, not semantic.
-
-<details>
-<summary>✅ Good: inline guard (one line), tight pair with the declaration</summary>
-
-```js
-const product = await fetchProduct(id);
-if (!product) throw new NotFoundError();
-
-const result = process(product);
-```
-
-</details>
+The `if` that validates a variable comes right after it, with no other statement in between. A guard is always a `{ }` block, even with a single statement inside: `code-style.md` asks for the braces and `curly: all` refuses the one-line form. The block carries its own visual weight, so it is a phase of its own, with a blank line **before** and **after** it.
 
 <details>
 <summary>✅ Good: block guard, own phase with a blank line before it</summary>
@@ -345,7 +332,7 @@ if (response.status !== 429) {
 const delayMs = Math.pow(2, attempt) * 1000;
 ```
 
-The block takes up three physical lines: its own visual weight. Inline would be tight, but as a block, blank line before.
+The block takes up three physical lines: its own visual weight.
 
 </details>
 
@@ -398,7 +385,7 @@ async function createSession(user) {
 
 Two consecutive `if` statements with **multi-line blocks** (`{ ... }`) glued together form a wall: the eye cannot distinguish where one block ends and the other begins. Always insert a blank line between them.
 
-**Exception:** one-line guards (short early returns) form a homogeneous trio and stay tight. The atomic trio rule applies.
+This holds for short guards too: three checks in a row are three blocks, with a blank line between them.
 
 <details>
 <summary>❌ Bad: two `{}` blocks glued together</summary>
@@ -438,13 +425,21 @@ function processOrder(order) {
 </details>
 
 <details>
-<summary>✅ Good: one-line guards stay tight (atomic trio)</summary>
+<summary>✅ Good: three guards, each one a block</summary>
 
 ```js
 function validateInput(input) {
-  if (!input) throw new ValidationError("Input required");
-  if (!input.email) throw new ValidationError("Email required");
-  if (!input.password) throw new ValidationError("Password required");
+  if (!input) {
+    throw new ValidationError("Input required");
+  }
+
+  if (!input.email) {
+    throw new ValidationError("Email required");
+  }
+
+  if (!input.password) {
+    throw new ValidationError("Password required");
+  }
 
   return input;
 }
@@ -459,10 +454,11 @@ Do not align `=`, `:`, or values vertically with multiple spaces. Always use **a
 <details>
 <summary>❌ Bad: extra spaces to align columns</summary>
 
+<!-- prettier-ignore -->
 ```js
-const userName = "alice";
-const userEmail = "alice@example.com";
-const userRole = "admin";
+const userName    = "alice";
+const userEmail   = "alice@example.com";
+const userRole    = "admin";
 const lastLoginAt = new Date();
 ```
 

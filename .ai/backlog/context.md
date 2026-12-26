@@ -45,6 +45,11 @@ language: en. What people read follows it: docs, changelog entries, screen text 
 - **Fixed before the next step**: Thiago, in chat on 2026-12-21: "achou coisa errada, é pra resolver antes. pra passar limpo antes de avançar". A known error is fixed before the agent offers a push, a release or a submission. When the fix needs his word, that is the question to ask, not the next step.
 - **Rules live in the repository**: Thiago, in chat on 2026-12-24: "a regra na memoria se perde facil. isso tem que ta no SDG pra nao se perder". A rule he gives goes to a skill of the kit when it serves every project, and to this file when it serves this one alone.
 - **One-Line Entry Point Mandate**: entry points (`run`/`start`/`init`) are **headline callers**: body is either (a) single-statement side-effect form `await call();` OR (b) canonical 2-statement form `const X = call(); return X;`. Forbidden: ternary on return line, any logic. Enforced by `validateSlaCompliance` shape detector (no length-only check) and aliased through `Pure entry point` checklist label.
+- **A made-up address in a test uses our own domain**: `specdrivenguide.org`, with a subdomain for an invented site. `.example`, `.test` and `.invalid` stay where a test needs an unrelated host.
+
+## Security baseline
+
+OWASP Top 10:2025 and ASVS 5.0.0, read on 2026-12-25. A local CLI and its hooks: no server, no login, no stored personal data. Threats that matter: a secret in a commit, a command run with no ok, a file of the developer lost.
 
 ## Partner
 
