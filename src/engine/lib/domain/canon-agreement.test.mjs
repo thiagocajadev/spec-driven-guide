@@ -74,7 +74,6 @@ const CONCEPT_GUIDE_PATH = path.join(
 // why: the README points to the table instead of carrying it, so its copy
 // moved to the concept guide and is held there.
 const GUARDRAIL_COPIES = [
-  CONCEPT_GUIDE_PATH,
   path.join(REPOSITORY_ROOT, "docs", "reference", "CHEATSHEET.md"),
 ];
 const TRANSLATED_CONCEPT_GUIDE_PATH = path.join(
@@ -208,7 +207,7 @@ describe("canon agreement", () => {
   });
 
   it("keeps every copy of the Guardrails table on the canon's rows", () => {
-    const canonNames = readGuardrailNames(readText(WORKFLOW_PATH));
+    const canonNames = readGuardrailNames(readText(CONCEPT_GUIDE_PATH));
 
     const expectedCopies = GUARDRAIL_COPIES.map(() => canonNames);
     const actualCopies = GUARDRAIL_COPIES.map((copyPath) =>
@@ -217,19 +216,18 @@ describe("canon agreement", () => {
 
     const hasCanonRows = canonNames.length > 0;
 
-    assert.ok(hasCanonRows, "workflow.md has no Guardrails table");
+    assert.ok(hasCanonRows, "the concept guide has no Guardrails table");
     assert.deepEqual(actualCopies, expectedCopies);
   });
 
   /**
    * why: a copy pinned by its row names alone let a changed "3", a dropped
-   * hook name or a renamed command pass. The concept guide restates the rows
-   * in full, so each carries the same numbers and backticked names as the
-   * canon's row.
+   * hook name or a renamed command pass. The translation restates the rows in
+   * full, so each carries the same numbers and backticked names as the source's.
    */
-  it("keeps the numbers and names of every Guardrails row in the concept guide", () => {
-    const canonTokens = readGuardrailTokens(readText(WORKFLOW_PATH));
-    const copyPaths = [CONCEPT_GUIDE_PATH];
+  it("keeps the numbers and names of every Guardrails row in the translation", () => {
+    const canonTokens = readGuardrailTokens(readText(CONCEPT_GUIDE_PATH));
+    const copyPaths = [TRANSLATED_CONCEPT_GUIDE_PATH];
 
     const hasCanonTokens = canonTokens.flat().length > 0;
     const expectedCopies = copyPaths.map(() => canonTokens);

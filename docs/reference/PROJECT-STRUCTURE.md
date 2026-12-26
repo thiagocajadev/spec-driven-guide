@@ -100,7 +100,7 @@ Write it under `## Decisions` in `.ai/backlog/context.md`, which the agent reads
 
 Each skill is a ruleset with `name` and `description` frontmatter, written in [`src/assets/skills/`](../../src/assets/skills/). The router loads them in three groups:
 
-- **Every Phase CODE**: `code-style.md`. Phase TEST verifies the Form items of its `WorkChecklist` on every changed file. The `audit` reads most of them on the `.mjs` files under `src/`, through the heuristics in `governance.mjs`, and the ESLint rules check the others.
+- **When code changes**: `code-style.md`. Phase TEST verifies the Form items of its `WorkChecklist` on every changed code file. The `audit` reads most of them on the `.mjs` files under `src/`, through the heuristics in `governance.mjs`, and the ESLint rules check the others.
 - **By domain**, Backend or Frontend: `api-design.md`, `data-access.md`, `sql-style.md`, `ci-cd.md`, `cloud.md` and `ui-ux.md`.
 - **Surgical**, only when the task directly touches their concern: `testing.md`, `security.md`, `observability.md`, `review.md`, `refactoring.md`, `performance.md`, `domain.md`, `visual-density.md` and `writing-soul.md`.
 
@@ -108,13 +108,13 @@ The other files load with a command:
 
 - **`versioning.md`**, on every Phase END: the commit subject the `commit-msg` hook enforces, the table that derives MAJOR, MINOR or PATCH from the commit type, and the two release modes.
   - On `derived`, CI computes the version and writes `CHANGELOG.md` from the commit subjects. On `manual`, the bump runs locally.
-- **The writing skills**, with `docs:` and `land:`, and with `end:` when it writes a README, a guide or a migration. `writing-readme.md` joins them when a `docs:` cycle touches a README. `tooling/hooks/writing-lint.mjs` reads the lexicon at runtime.
+- **The writing skills**, with `docs:`, and with `end:` when it writes a README, a guide or a migration. `writing-readme.md` joins them when a `docs:` cycle touches a README. `tooling/hooks/writing-lint.mjs` reads the lexicon at runtime.
 
 ## .ai/kit/instructions/
 
 | File                           | What it holds                                                                                                      | When it loads                                                                                      |
 | :----------------------------- | :----------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
-| `templates/workflow.md`        | The five-phase Working Protocol, the Guardrails table, Task Handoff and Token Discipline                           | When a cycle opens                                                                                 |
+| `templates/workflow.md`        | The five-phase Working Protocol, the rules for evidence and unattended runs, Task Handoff and Token Discipline     | When a cycle opens                                                                                 |
 | `templates/fast-lane.md`       | A routine change in one stop, on a three-line SPEC                                                                 | In place of `workflow.md` and the command file, unless `## Mode` in `session.md` holds `spec lane` |
 | `templates/agent-roles.md`     | The handoff for a subagent that takes CODE and TEST                                                                | When the agent delegates                                                                           |
 | `templates/ai-driven.md`       | The AI-Driven mode, every approval moved to the front of the run                                                   | When a developer message turns the mode on, or while `## Mode` holds it                            |
@@ -183,7 +183,7 @@ Any agent can continue from this directory where the last one stopped.
 | SPEC          | `templates/workflow.md`, `commands/sdg-<cycle>.md`, `competencies/delivery.md` on a `feat:` that needs it, and the `learned.md` and `troubleshoot.md` entries `recall-backlog.mjs` prints for the files in play, never `troubleshoot.md` whole |
 | Fast Lane     | `templates/fast-lane.md`, and a skill where it applies                                                                                                                                                                                         |
 | PLAN          | writes `session.md` and `impact-map.md`                                                                                                                                                                                                        |
-| CODE          | `skills/code-style.md`, `flavors/<chosen>/principles.md`, `competencies/delivery.md`, the domain skills the task touches                                                                                                                       |
+| CODE          | `skills/code-style.md` when code changes, `flavors/<chosen>/principles.md`, `competencies/delivery.md`, the domain skills the task touches                                                                                                     |
 | TEST          | the Form items of `code-style.md`; `review.md` for the fresh-context review of an `[M]` or `[L]` change, one touching auth, data or money, or one its author is unsure of                                                                      |
 | END           | `commands/sdg-end.md`, `versioning.md`, the writing skills it needs, `tasks.md`, `learned.md`, `troubleshoot.md`                                                                                                                               |
 

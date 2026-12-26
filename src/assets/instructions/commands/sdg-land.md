@@ -6,7 +6,7 @@ Its phases, VISION, SURVEY (only on an existing codebase), SECURITY, STACK, ARCH
 
 **One reply takes it to the proposal.** Only a doubt about the product itself stops it before, once, in Phase VISION. Every technical choice the developer left open (stack, versions, ASVS level, release mode, flavor) is yours: take the simplest that serves the vision, go on to the next phase in the same reply, and show it in Phase STOP in plain words, where they approve or change it. Every offer a phase makes (a source to read, an advisory lookup, the GitHub Actions, a commit) also waits for Phase STOP. What the developer declared stands.
 
-> **Load now**: `.ai/kit/instructions/templates/workflow.md`, `.ai/kit/skills/writing-soul.md`, `.ai/kit/skills/checklist-soul.md`
+> **Load now**: `.ai/kit/instructions/templates/workflow.md`
 
 ## Outputs
 

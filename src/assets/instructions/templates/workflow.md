@@ -77,7 +77,7 @@ A new request routes through `AGENTS.md`, with a prefix or without. Inside an ac
 
 <rule name="PhaseCODE">
 
-1. **Context Load**: Read `code-style.md` and the domain skills the task touches. The Form items of its `WorkChecklist` are what TEST verifies on every changed file, so the code takes that shape from its first line.
+1. **Context Load**: Read, in one message, the domain skills the task touches, and `code-style.md` when code changes. The Form items of its `WorkChecklist` are what TEST verifies on every changed code file, so the code takes that shape from its first line.
 2. **Plan Adherence**: Follow plan. No extras.
 3. **Blocker Surface**: Raise blockers immediately. A workaround found in silence is a decision the developer never saw.
 
@@ -89,9 +89,9 @@ A new request routes through `AGENTS.md`, with a prefix or without. Inside an ac
 
 1. **Checklist Verification**: Every item from Spec's checklist.
 2. **Regression Check**: For `fix:`, the bug is gone and nothing else broke. Run the `test` command declared in `context.md`.
-3. **Audit Gate**: Modified files vs **Form** section of `WorkChecklist` (`code-style.md`).
+3. **Audit Gate**: Modified code vs **Form** section of `WorkChecklist` (`code-style.md`).
 4. **Lint Fix**: Run the `lint` command declared in `context.md`, fix what's possible.
-5. **Circuit Breaker**: Fail → Phase CODE → re-TEST. An ordinary obstacle (a failing test, a wrong path, a missing import) is diagnosed and fixed. A deliberate blocker (a denied permission, a hook refusal, a gate, a decision the SPEC left open) is a stop: ask, because getting around it undoes the reason it exists. Max 3 attempts; the 3rd failure stops with a Failure Report.
+5. **Circuit Breaker**: Fail → Phase CODE → re-TEST. An ordinary obstacle (a failing test, a wrong path, a missing import) is diagnosed and fixed. A deliberate blocker (a denied permission, a hook refusal, a gate, a decision the SPEC left open) is a stop: ask, because getting around it undoes the reason it exists. Max 3 attempts; the 3rd failure stops with a Failure Report. So do 3 identical errors, or 3 turns without progress.
 6. **Report**: Result per checklist item with its evidence (the command run and what it printed, or the screenshot) + lint + audit status, grouped by wave when the plan has waves. An item with no evidence is reported as not verified, never as passed.
 7. **Review Gate**: Stop. For an [M] or [L] change, or one touching auth, data or money, a fresh-context review on two axes, fidelity to the SPEC and code quality, runs first (`review.md`, Fresh-Context Review). The developer reviews the result and settles the last details. END runs only on `end:` or an explicit go-ahead.
 
@@ -118,31 +118,11 @@ A new request routes through `AGENTS.md`, with a prefix or without. Inside an ac
 
 <rule name="Guardrails">
 
-What the protocol takes off the agent's hands, so the developer is not the one catching it in review.
-
-| Guardrail                    | What it prevents                                                                      | Enforced by                                                         |
-| :--------------------------- | :------------------------------------------------------------------------------------ | :------------------------------------------------------------------ |
-| **Prefix named**             | A cycle guessed in silence. No prefix, the banner and one line say how it was read    | advisory                                                            |
-| **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                         | advisory                                                            |
-| **Assumptions stated**       | An unstated reading shipped as the request. Two readings that diverge materially: ask | advisory                                                            |
-| **SPEC and PLAN gates**      | Code written before the contract is agreed                                            | `approval-guard` and `shell-watch` hooks, on in Claude Code         |
-| **Form check**               | Code that drifts from the standards reaching review                                   | `audit` Code Style (`.mjs`) and the ESLint rules                    |
-| **Scope lock**               | The refactor nobody asked for, riding along with the fix                              | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle |
-| **Blocker surface**          | A workaround invented in silence instead of a question asked out loud                 | advisory                                                            |
-| **Resolve first**            | A problem left for later when it could be solved now                                  | advisory                                                            |
-| **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop  | advisory                                                            |
-| **Commit gate**              | A commit the developer never approved, or a push nobody reviewed                      | `git-guard` hook and an `ask` permission, if set                    |
-| **Evidence**                 | A claim about this codebase asserted from memory                                      | advisory; `check-citations` checks that a cited `file:line` exists  |
-
-**Advisory or enforced.** An advisory gate is text the model reads and follows; an enforced one is a check outside the model that refuses. The text stays either way, as the reason the check exists. A gate that has to hold every time, on every harness that supports it, gets its hook: `tooling/recipes/git-guard.md` carries the recipe for the commit gate.
-
 **Unattended runs.** A run with no developer between turns (a `/goal`, a loop, a scheduled agent) starts only with four things written down: a done condition a command can verify, the scope it may touch, a cap on turns or spend, and who signs off the result. The harness enforces them (`/goal`, a Stop hook that runs the done check, the permission mode); the protocol does not reimplement them.
 
 **AI-Driven mode.** Every approval moves to the front: one package of SPEC and PLAN, approved once, audited in a final report. Only a developer message in chat activates it; while `## Mode` in `session.md` holds it, load `.ai/kit/instructions/templates/ai-driven.md`.
 
-**Evidence, in full.** A statement about this repository is grounded in a file read this session and carries its `file:line`, or it ships marked unverified. Absent means unverified: not read is not the same as not there, and "I did not check" is a cheap and valid answer. This binds the research behind a SPEC, the report that closes TEST, and the summary at END. Outside the repository, only the `land:` allow-list is fetchable, and a source is never invented.
-
-**What none of this does.** No instruction stops a model from being confident. These rules narrow where confidence can do damage and make an ungrounded claim visibly irregular. The checks that hold on their own are mechanical: the tests, the linter, the `audit` command, the hooks.
+**Evidence.** A statement about this repository is grounded in a file read this session and carries its `file:line`, or it ships marked unverified. Absent means unverified: not read is not the same as not there, and "I did not check" is a cheap and valid answer. This binds the research behind a SPEC, the report that closes TEST, and the summary at END. Outside the repository, only the `land:` allow-list is fetchable, and a source is never invented.
 
 </rule>
 
@@ -162,7 +142,7 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 
 **Every close proposes one next step**: that fix, or else the first item of `## Backlog` that waits on nobody, with the reason. Nothing left: say so. It starts only on the developer's word.
 
-**Ambitious and balanced.** Look for the best result the request allows, not the first that works. Persistence changes the route, never the permission: the approval gates, the scope lock and the Circuit Breaker hold, and an extra nobody asked for is offered, not built.
+**Ambitious and balanced.** Look for the best result the request allows, not the first that works. Persistence changes the route, never the permission: the approval gates, the approved scope and the Circuit Breaker hold, and an extra nobody asked for is offered, not built.
 
 </rule>
 

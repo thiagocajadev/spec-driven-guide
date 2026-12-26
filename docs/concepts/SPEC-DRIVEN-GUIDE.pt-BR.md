@@ -88,7 +88,7 @@ A agente transforma a SPEC aprovada em tarefas.
 
 A agente segue o plano e nada além dele.
 
-- **Carga de contexto**: `code-style.md` e as skills do domínio em que a tarefa mexe. O TEST confere os itens Form do Work Checklist dele em cada arquivo alterado. As versões das linguagens vêm de `.ai/backlog/stack.md`.
+- **Carga de contexto**: as skills do domínio em que a tarefa mexe, e `code-style.md` quando há código a mudar, tudo numa leitura só. O TEST confere os itens Form do Work Checklist dele em cada arquivo de código alterado. As versões das linguagens vêm de `.ai/backlog/stack.md`.
 - **Só o que está no plano**: nenhuma funcionalidade a mais e nenhum refactor que ninguém pediu.
 - **Bloqueio avisado**: um bloqueio é avisado assim que aparece, e o desenvolvedor decide como passar por ele.
 - **Delegação**: um subagente que assume CODE e TEST nunca commita e nunca escreve no backlog. `agent-roles.md` guarda as regras dessa passagem.
@@ -98,8 +98,8 @@ A agente segue o plano e nada além dele.
 A agente confere o resultado contra a SPEC.
 
 - **Checklist**: PASS ou FAIL para cada item, com a evidência: o comando rodado e o que ele imprimiu, ou a captura de tela. Um item sem ela é relatado como não verificado. Num `fix:`, o caso que reproduz o bug falha antes da correção e passa depois dela.
-- **Testes, lint e Form**: os comandos `test` e `lint` declarados em `context.md`, e os itens Form de `code-style.md` em cada arquivo alterado.
-- **Circuit Breaker**: a terceira tentativa que falha termina num relatório de falha.
+- **Testes, lint e Form**: os comandos `test` e `lint` declarados em `context.md`, e os itens Form de `code-style.md` em cada arquivo de código alterado.
+- **Circuit Breaker**: a terceira tentativa que falha termina num relatório de falha, e também três erros idênticos ou três turnos sem progresso.
   - Um obstáculo comum, como um teste que falha ou um caminho errado, é diagnosticado e corrigido.
   - Um bloqueio proposital, como uma permissão negada, a recusa de um hook ou uma decisão que a SPEC deixou aberta, é uma parada. A agente pergunta, porque contornar o bloqueio desfaz o motivo de ele existir.
 - **Parada para revisão**: a agente para. O desenvolvedor lê o relatório e manda o ciclo de volta ao CODE ou manda fechar, com as palavras dele ou com `end:`.

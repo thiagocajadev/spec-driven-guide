@@ -98,6 +98,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `// Active users` in a test is no longer taken for `// Act`;
   - "Pinned by" takes a test of Cypress, one in `__tests__/` and one in `tests/`, such as `tests/login.rs`;
   - `run()`, `start()` and `init()` may spread their one call over many lines. A second statement, a ternary or an `if` block is still refused.
+- **Each task loads only what it needs.** Measured on 248 sessions, about 8% of the cost was the texts of the guide and of the backlog, and part of it served nothing:
+  - the agent reads what a task needs in one message, and reads nothing twice;
+  - the queue opens only when you ask for it or at the close, and a SPEC reads of `learned.md` and `troubleshoot.md` only what `recall-backlog.mjs` prints;
+  - `land:` opens with 45% less text, since it writes no page and loaded the writing skills;
+  - `docs:` no longer loads the code style, unless code changes or a page carries an example;
+  - the table that explains the guardrails moved to the [concept guide](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails), and the one of the ESLint rules to its recipe. No rule left: the stop after 3 identical errors, or 3 turns without progress, is now in Phase TEST.
 
 ## [14.7.0] - 2026-12-24
 

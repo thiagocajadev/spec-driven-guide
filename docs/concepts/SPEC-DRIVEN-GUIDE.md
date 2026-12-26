@@ -88,7 +88,7 @@ The agent turns the approved SPEC into tasks.
 
 The agent follows the plan and nothing more.
 
-- **Context load**: `code-style.md` and the skills for the domain the task touches. TEST verifies the Form items of its Work Checklist on every changed file. The language versions come from `.ai/backlog/stack.md`.
+- **Context load**: the skills for the domain the task touches, and `code-style.md` when code changes, all in one reading. TEST verifies the Form items of its Work Checklist on every changed code file. The language versions come from `.ai/backlog/stack.md`.
 - **Plan adherence**: no extra feature and no refactor nobody asked for.
 - **Blocker surface**: a blocker is raised as soon as it appears, and the developer decides how to get past it.
 - **Delegation**: a subagent taking CODE and TEST never commits and never writes the backlog. `agent-roles.md` holds the handoff.
@@ -98,8 +98,8 @@ The agent follows the plan and nothing more.
 The agent checks the result against the SPEC.
 
 - **Checklist**: PASS or FAIL for every item, each with its evidence: the command run and what it printed, or the screenshot. An item without it is reported as not verified. On a `fix:`, the reproduction case fails before the fix and passes after it.
-- **Test, lint and Form**: the `test` and `lint` commands declared in `context.md`, and the Form items of `code-style.md` on every changed file.
-- **Circuit Breaker**: the third failed attempt ends with a failure report.
+- **Test, lint and Form**: the `test` and `lint` commands declared in `context.md`, and the Form items of `code-style.md` on every changed code file.
+- **Circuit Breaker**: the third failed attempt ends with a failure report, and so do three identical errors or three turns without progress.
   - An ordinary obstacle, such as a failing test or a wrong path, is diagnosed and fixed.
   - A deliberate blocker, such as a denied permission, a hook refusal or a decision the SPEC left open, is a stop. The agent asks, because getting around it undoes the reason it exists.
 - **Review gate**: the agent stops. The developer reads the report and either sends the cycle back to CODE or closes it, by saying so or with `end:`.

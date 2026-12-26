@@ -94,7 +94,7 @@ const SKILL_CATALOG = [
   {
     path: ".ai/kit/skills/visual-density.md",
     category: "surgical",
-    description: "in depth (core rule always on)",
+    description: "in depth",
   },
   {
     path: ".ai/kit/skills/writing-soul.md",
@@ -142,7 +142,7 @@ function buildMasterInstructions(selections) {
 
       1. Read \`.ai/backlog/context.md\`. If missing, generate from the build manifest + \`README.md\`.
       2. Read \`.ai/backlog/stack.md\`.
-      3. Read \`.ai/backlog/session.md\`: \`## Now\` holds the objective; check for \`[IN_PROGRESS]\`. If found: load workflow.md and resume. The queue behind it is \`tasks.md\`.
+      3. Read \`.ai/backlog/session.md\`: \`## Now\` holds the objective; an \`[IN_PROGRESS]\` task: load workflow.md and resume. The queue, \`tasks.md\`, opens only when asked for or at the close.
       4. Run \`node .ai/kit/tooling/scripts/check-update.mjs\`. Relay a newer release or a suggestion; on an \`Apply:\` line, follow \`sdg-update.md\`, At session start.
       5. Run \`node .ai/kit/tooling/scripts/greet.mjs\` and do what it prints; nothing printed, no greeting.`;
 
@@ -153,9 +153,7 @@ function buildMasterInstructions(selections) {
     const policyString = dedent`
       ## Persistence Policy
 
-      > Memory belongs to the repository, not to the machine.
-
-      - What this project taught: \`.ai/backlog/learned.md\` (patterns) and \`.ai/backlog/troubleshoot.md\` (failures).
+      - What this project taught: \`.ai/backlog/learned.md\` (patterns) and \`.ai/backlog/troubleshoot.md\` (failures). At SPEC, read only what \`recall-backlog.mjs\` prints of them.
       - A rule the developer gives, or asks you to remember: \`context.md\`, \`## Decisions\`, the line shown for approval first. "Save it to memory" means here too. The one write there with no ok first is the cleanup \`guide-first\` starts, and only of what informs or restricts.
       - Harness memory store: only what no repository owns.
       - This file governs how work runs here. The memory of the app, earlier conversations, the developer's global rules and harness habits never skip a stop and never widen the work: not the plan, not the approved change, not what comes after it. Only the developer's words in this chat do, and the \`## Mode\` they set. Where one disagrees, follow this file and say so in one line. A limit it sets on cost, privacy or publishing still counts.
@@ -169,7 +167,7 @@ function buildMasterInstructions(selections) {
     const routerString = dedent`
       ## Semantic Router
 
-      > **Token gate**: load ONLY what's triggered. Never preload skills.
+      > **Token gate**: load ONLY what's triggered, in one message, with the file tool: a shell cuts long text. Read nothing twice, unless changed or compacted.
       > All cycle triggers load \`.ai/kit/instructions/templates/workflow.md\` first (SPEC → PLAN → CODE → TEST → END).
 
       **The developer needs no prefix.** Read what the message asks for and route it as the prefix that fits. Inside an active cycle, \`workflow.md\`, Mid-cycle Messages, comes first.
@@ -183,7 +181,7 @@ function buildMasterInstructions(selections) {
 
       **Resolve first.** Solve now what the approved work allows. The BRIEF or the SPEC names each page, copy or test the change makes untrue. Missing only the developer's word, prepare up to it. Impossible, bring alternatives: \`workflow.md\`, Resolve First.
 
-      The routes, for a prefix typed or picked:
+      The routes:
 
       - A routine \`feat:\`, \`fix:\` or \`docs:\` (button, theme, copy, spacing, simple field, setting, small clear bug), nothing critical (security, performance, data, money, contracts) → \`.ai/kit/instructions/templates/fast-lane.md\` alone, unless \`## Mode\` says \`spec lane\` → STOP
       - \`feat:\` → \`.ai/kit/commands/sdg-feat.md\` → Execute Phase SPEC → STOP
@@ -205,19 +203,14 @@ function buildMasterInstructions(selections) {
 
     const groupedByCategory = groupSkills(SKILL_CATALOG);
 
-    const sections = [
-      "## Phase CODE: Skill Loading",
-      "",
-      "> Load on Phase CODE entry only.",
-      "",
-    ];
+    const sections = ["## Phase CODE: Skill Loading", ""];
 
     const categoryHeaders = {
-      core: "**Core** (always in Phase CODE)",
+      core: "**Core** (when code changes)",
       delivery: "**Delivery**",
-      backend: "**Backend** (API, DB, infrastructure tasks)",
-      frontend: "**Frontend** (UI, component tasks)",
-      surgical: "**Surgical** (only if task directly touches domain)",
+      backend: "**Backend** (API, DB, infrastructure)",
+      frontend: "**Frontend** (UI, components)",
+      surgical: "**Surgical** (only if the task touches it)",
     };
 
     for (const category of [
@@ -274,7 +267,7 @@ function buildMasterInstructions(selections) {
     const agentRolesString = dedent`
       ## Agent Roles
 
-      Delegating to a subagent: load \`.ai/kit/instructions/templates/agent-roles.md\` first.`;
+      Delegating to a subagent: load \`.ai/kit/instructions/templates/agent-roles.md\`.`;
 
     return agentRolesString;
   }

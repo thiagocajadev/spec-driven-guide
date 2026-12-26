@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: The SDG code style and the Form items Phase TEST verifies on every changed file. Load at every Phase CODE entry, before the first line of code.
+description: The SDG code style and the Form items Phase TEST verifies on every changed code file. Load in Phase CODE when code changes, before its first line.
 ---
 
 # Code Style: SDG Essentials
@@ -64,7 +64,7 @@ Climb it in order and stop at the first rung that answers:
 | Principle             | Rule                                                                                                                            |
 | :-------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
 | Early return          | Exit early on failure; no `else` after `return`; max 2 indent levels                                                            |
-| Control flow          | Tool matches shape: guards / lookup table / `switch` / `Map` / ternary. `===` always; SLA per function                          |
+| Control flow          | Tool matches shape: guards / lookup table / `switch` / `Map` / ternary. `===` always, but never `=== true`; SLA per function    |
 | Braced guards         | Every `if` / `else` / `for` / `while` body wrapped in `{ }` (enforced by `curly: all`)                                          |
 | Vertical density      | 1 blank between groups, 0 within, never 2+. Wall-of-tight and double-blank are equal violations (in depth: `visual-density.md`) |
 | Expressive names      | Domain intent over storage detail: banned verbs / nouns / abbreviations (see anchors)                                           |
@@ -101,7 +101,7 @@ Climb it in order and stop at the first rung that answers:
 | Centralized errors    | Typed error classes; `try` / `catch` at boundaries, not scattered                        |
 | Async I/O             | `async` / `await`, never block                                                           |
 | Explicit types        | No `any`; no untyped public function (where the language supports types)                 |
-| No duplication        | Rule of Three: extract on the third occurrence, not sooner                               |
+| No duplication        | Rule of Three: extract on the third occurrence, not sooner; no statement twice in a row  |
 | Structured tests      | F.I.R.S.T + AAA explicit; mock external I/O with named fakes; happy + edge + failure     |
 
 ---
@@ -110,7 +110,7 @@ Climb it in order and stop at the first rung that answers:
 
 ## Work Checklist
 
-> Phase TEST checks every changed file against these items, each pass or fail. A label with no rule beside it is defined in the tables above.
+> Phase TEST checks every changed code file against these items, each pass or fail. A label with no rule beside it is defined in the tables above.
 
 ### Form (verified at Phase TEST)
 
@@ -125,23 +125,6 @@ Climb it in order and stop at the first rung that answers:
 
 </rule>
 
-## Linter-enforced (ESLint auto-fix on save)
-
-> ESLint enforces these, not the `audit`, once the recipe below wires them.
-
-| Rule                                    | Coverage                                                                                                                                                 |
-| :-------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `curly: all`                            | Every `if`/`else`/`for`/`while` body wrapped in `{ }`                                                                                                    |
-| `local/semantic-spacing`                | Blank line after multiline statement; 2+2 split in 4-statement non-test bodies; no spurious blanks between consecutive VDs before a side-effect terminal |
-| `local/no-boolean-comparison`           | `value === true/false` → `value` / `!value`, offered, never applied by `--fix`                                                                           |
-| `local/no-inline-assert`                | Named `actual*` / `expected*` identifiers on both sides of every assertion (test files)                                                                  |
-| `local/blank-before-assertion`          | Blank line before first `assert.*` / `expect()` in a block; no blank between consecutive assertions (test files)                                         |
-| `local/duplicate-consecutive-statement` | Two adjacent statements with identical source text; deliberate repetition carries an `eslint-disable-next-line` plus a WHY comment                       |
-| `local/explaining-return`               | Logic in a `return`, and a `const` that only renames what it returns (a warning in the recipe)                                                           |
-| `local/stepdown`                        | A top-level function with one caller declared above that caller (a warning in the recipe)                                                                |
-| `padding-line-between-statements`       | Blank line before/after top-level function declarations                                                                                                  |
-| `prettier`                              | Formatting, indentation, quotes, semicolons, dot-chain wrapping (width from `.prettierrc`)                                                               |
-
-Activation recipe: `.ai/kit/tooling/eslint-config/snippet.mjs` + `.ai/kit/tooling/recipes/eslint.md`.
+ESLint enforces part of this, not the `audit`, once wired: `.ai/kit/tooling/eslint-config/snippet.mjs` + `.ai/kit/tooling/recipes/eslint.md`.
 
 </ruleset>

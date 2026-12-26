@@ -229,14 +229,20 @@ import { LoadMeasure } from "./load-measure.mjs";
  * to `context.md` with no ok first, the cleanup of the app memory: audit 28084,
  * docs 54744, end 35747, feat 27154, fix 27553, land 64826, update 10444, the lane
  * 11230, each rounded up to the next ten.
+ *
+ * why: lowered by the necessary-load run (2026-12-26), with the developer's
+ * approval of its SPEC. The table that explains the guardrails left
+ * `workflow.md` for the concept guide, and `land:`, which writes no page, opens
+ * without the voice skills: audit 24944, docs 51654, end 32607, feat 24014, fix
+ * 24413, land 35560, each rounded up to the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 28090;
-const DOCS_LOAD_BUDGET_BYTES = 54750;
-const END_LOAD_BUDGET_BYTES = 35750;
+const AUDIT_LOAD_BUDGET_BYTES = 24950;
+const DOCS_LOAD_BUDGET_BYTES = 51660;
+const END_LOAD_BUDGET_BYTES = 32610;
 const FAST_LANE_LOAD_BUDGET_BYTES = 11230;
-const FEAT_LOAD_BUDGET_BYTES = 27160;
-const FIX_LOAD_BUDGET_BYTES = 27560;
-const LAND_LOAD_BUDGET_BYTES = 64830;
+const FEAT_LOAD_BUDGET_BYTES = 24020;
+const FIX_LOAD_BUDGET_BYTES = 24420;
+const LAND_LOAD_BUDGET_BYTES = 35560;
 const UPDATE_LOAD_BUDGET_BYTES = 10450;
 
 const CYCLE_LOAD_BUDGETS = {
@@ -294,6 +300,21 @@ describe("Routed load budgets", () => {
     const actualPrefixes = expectedPrefixes.filter((prefix) =>
       LoadMeasure.readRoutedFiles(prefix).some((filePath) =>
         filePath.endsWith("workflow.md"),
+      ),
+    );
+
+    assert.deepEqual(actualPrefixes, expectedPrefixes);
+  });
+
+  /**
+   * why: `land:` writes the backlog and no page, and yet it opened with the two
+   * voice skills, 26 KB (2026-12-26).
+   */
+  it("opens with the voice skills only on the cycle that writes a page", () => {
+    const expectedPrefixes = ["docs"];
+    const actualPrefixes = Object.keys(CYCLE_LOAD_BUDGETS).filter((prefix) =>
+      LoadMeasure.readRoutedFiles(prefix).some((filePath) =>
+        filePath.endsWith("-soul.md"),
       ),
     );
 

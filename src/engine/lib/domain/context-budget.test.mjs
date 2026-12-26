@@ -186,8 +186,14 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: raised from 42840 by the audit corrections (2026-12-25), under the
  * standing approval in `context.md`. `code-style.md` leaves the `run()` of an
  * entry point out of the banned verbs: 42872, rounded to the next ten.
+ *
+ * why: lowered by the necessary-load run (2026-12-26), with the developer's
+ * approval of its SPEC. The table that explains the guardrails left
+ * `workflow.md` for the concept guide, and the ESLint table left
+ * `code-style.md` for its recipe: 37265, rounded to
+ * the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 42880;
+const PHASE_CODE_BUDGET_BYTES = 37270;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

@@ -52,7 +52,6 @@ const CHEATSHEET = "../../docs/reference/CHEATSHEET.md";
 const CONCEPT_GUIDE = "../../docs/concepts/SPEC-DRIVEN-GUIDE.md";
 const PROJECT_STRUCTURE = "../../docs/reference/PROJECT-STRUCTURE.md";
 const ESLINT_SNIPPET = "tooling/eslint-config/snippet.mjs";
-const CODE_STYLE_LINTER_TABLE = "## Linter-enforced";
 const TOOLING_LINTER_TABLE = "  sdgTestConfig,\n];";
 const FORMATTER_ROW = "prettier";
 const COMMIT_EXCEPTION =
@@ -288,12 +287,14 @@ const CANON_COPIES = [
     sameNumber: [
       [WORKFLOW, /Max (\w+) attempts/],
       [WORKFLOW, /the (\d+)(?:st|nd|rd|th) failure stops/],
-      [WORKFLOW, /The loop: (\w+) failed TESTs/],
+      [CONCEPT_GUIDE, /The loop: (\w+) failed TESTs/],
       [AGENT_ROLES, /the (\w+) attempts of the Circuit Breaker/],
       [AGENT_ROLES, /; the (\w+) stops the cycle/],
       [AI_DRIVEN, /(\w+) failed attempts park the epic/],
-      [WORKFLOW, /, (\w+) identical errors,/],
+      [WORKFLOW, /So do (\w+) identical errors,/],
+      [CONCEPT_GUIDE, /, (\w+) identical errors,/],
       [WORKFLOW, /or (\w+) turns without progress/],
+      [CONCEPT_GUIDE, /or (\w+) turns without progress/],
     ],
     plant: [AGENT_ROLES, "the three attempts", "the two attempts"],
   },
@@ -542,19 +543,14 @@ const CANON_COPIES = [
     ],
   },
   {
-    rule: "the ESLint rules the snippet configures and its two tables",
+    rule: "the ESLint rules the snippet configures and the table of its recipe",
     sameNames: [
       [
         [ESLINT_RECIPE, (text) => readTableNames(text, TOOLING_LINTER_TABLE)],
         [ESLINT_SNIPPET, readConfiguredRules],
       ],
     ],
-    includesNames: [
-      [
-        [CODE_STYLE, (text) => readTableNames(text, CODE_STYLE_LINTER_TABLE)],
-        [ESLINT_RECIPE, (text) => readTableNames(text, TOOLING_LINTER_TABLE)],
-      ],
-    ],
+    lacks: [[CODE_STYLE, "## Linter-enforced"]],
     plant: [ESLINT_SNIPPET, "'local/no-inline-assert': 'error',", ""],
   },
   {
@@ -711,17 +707,17 @@ const CANON_COPIES = [
     ],
   },
   {
-    rule: "who enforces the linter table",
+    rule: "who enforces what the linter covers",
     contains: [
       [
         CODE_STYLE,
-        "ESLint enforces these, not the `audit`, once the recipe below wires them.",
+        "ESLint enforces part of this, not the `audit`, once wired:",
       ],
     ],
     lacks: [[CODE_STYLE, "No gate check needed."]],
     plant: [
       CODE_STYLE,
-      "ESLint enforces these, not the `audit`",
+      "ESLint enforces part of this, not the `audit`",
       "These run before the agent sees the code",
     ],
   },
@@ -969,8 +965,7 @@ function findCanonGaps(entry, read, exists) {
     ...findHeadingGaps(entry.headings ?? [], read),
     ...findSectionGaps(entry.sameSections ?? [], read),
     ...findUnresolvedKitPaths(entry.kitPaths ?? [], read, exists),
-    ...findNameSetGaps(entry.sameNames ?? [], read, true),
-    ...findNameSetGaps(entry.includesNames ?? [], read, false),
+    ...findNameSetGaps(entry.sameNames ?? [], read),
     ...findUnresolvedSectionRefs(entry.sectionRefs ?? [], read),
   ];
 
@@ -1192,9 +1187,9 @@ function resolveKitSources(kitPath) {
  * why: the ESLint table had drifted to five rows in the tooling README while
  * the snippet configured nine rules. The snippet is the one that runs, so
  * the recipe lists exactly what it configures (plus the formatter, which is
- * a plugin, not a rule), and `code-style.md` names a subset of it.
+ * a plugin, not a rule).
  */
-function findNameSetGaps(claims, read, isExact) {
+function findNameSetGaps(claims, read) {
   const gaps = claims.flatMap(
     ([[leftKey, readLeft], [rightKey, readRight]]) => {
       const leftNames = readLeft(read(leftKey)).filter(
@@ -1211,11 +1206,9 @@ function findNameSetGaps(claims, read, isExact) {
         .filter((name) => !rightNames.has(name))
         .map((name) => `${rightKey}: lacks "${name}" that ${leftKey} lists`);
 
-      const missingLeft = isExact
-        ? [...rightNames]
-            .filter((name) => !leftSet.has(name))
-            .map((name) => `${leftKey}: lacks "${name}" that ${rightKey} lists`)
-        : [];
+      const missingLeft = [...rightNames]
+        .filter((name) => !leftSet.has(name))
+        .map((name) => `${leftKey}: lacks "${name}" that ${rightKey} lists`);
 
       const emptyGap =
         leftNames.length === 0 ? [`${leftKey}: no rule names found`] : [];

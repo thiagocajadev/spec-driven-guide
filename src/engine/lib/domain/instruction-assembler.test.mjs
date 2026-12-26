@@ -810,6 +810,28 @@ describe("InstructionAssembler", () => {
       );
     });
 
+    /**
+     * why: in 248 sessions of 28 projects, 6.5 steps a session did nothing but
+     * read these files, one by one, and 20% of what they read was already in the
+     * conversation (2026-12-26).
+     */
+    it("asks for one reading of what a task needs, and for no more", () => {
+      const actual = buildMasterInstructions(baseSelections);
+
+      const expectedFacts = [true, true, true, true, true];
+      const actualFacts = [
+        actual.includes("in one message, with the file tool"),
+        actual.includes("At SPEC, read only what `recall-backlog.mjs` prints"),
+        actual.includes("Read nothing twice"),
+        actual.includes(
+          "`tasks.md`, opens only when asked for or at the close",
+        ),
+        actual.includes("**Core** (when code changes)"),
+      ];
+
+      assert.deepEqual(actualFacts, expectedFacts);
+    });
+
     it("runs the update check as Session Start step 4", () => {
       const actual = buildMasterInstructions(baseSelections);
       const sessionStart = actual.split("## Persistence Policy").at(0);
