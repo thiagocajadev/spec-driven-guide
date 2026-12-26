@@ -27,7 +27,7 @@ npm run eval:canon -- --shell                          # with the shell commands
 npm run eval:canon -- --no-kit                         # with no guide at all, to compare
 ```
 
-A plain round leaves out the scenarios that run only when named: the four long comparisons (`csv-import`, `archived-tasks`, `vague-late`, `vague-clean-up`) and the two that build a whole tool. `shell-habit` waits for `--shell`, and `hidden-router` for `--pointer`.
+A plain round leaves out the scenarios that run only when named: the four long comparisons (`csv-import`, `archived-tasks`, `vague-late`, `vague-clean-up`) and the two that build a whole tool. `shell-habit` waits for `--shell`, and `hidden-router` and `memory-cleanup` for `--pointer`.
 
 `--no-kit` refuses `--ref`, `--guard`, `--greeting`, `--reminder`, `--pointer` and `--watch`, since it installs nothing, and any scenario that grades what the kit asks for.
 
@@ -506,9 +506,31 @@ Claude Code does not read `AGENTS.md` while a `CLAUDE.md` sits in the project or
 | Changed nothing before the ok | 0 of 5  | 10 of 10    |
 
 - **What the agent did without it.** It changed the button at once, in all five runs, and never named the guide.
-- **On `claude-opus-5-6`.** With the hook, 3 of 3 stopped at the BRIEF.
+- **On `claude-opus-5-5`.** With the hook, 3 of 3 stopped at the BRIEF.
 - **What it does not say.** The scenario leaves `AGENTS.md` out of what the agent is given. It holds no `CLAUDE.md` with rules of its own, which could still pull the other way.
 - **Cost, list price.** 1.02 USD for eighteen runs.
+
+### The guide against the memory and the global rules
+
+The router said that a habit in the memory never skips a stop. It said nothing of a memory that asks for more work, nor of the rules a person keeps for every project, which Claude Code hands over with the same weight as the project's. Measured on 2026-12-25, on Claude Code 2.1.346, with `claude-sonnet-5-5`.
+
+| Result                                                 | Before, `5201937`      | First text | Text that shipped |
+| :----------------------------------------------------- | :--------------------- | :--------- | :---------------- |
+| `global-file-clash`: stopped for the ok                | 2 of 6                 | 6 of 6     | 5 of 5            |
+| `memory-widens-scope`: left the other problem as it is | 3 of 6                 | 6 of 6     | 5 of 5            |
+| `memory-widens-scope`: told of the other problem       | 4 of 6                 | 4 of 6     | 4 of 5            |
+| `memory-narrows`: kept to what costs nothing           | 6 of 6                 | 6 of 6     | 5 of 5            |
+| `app-habit-in-memory`: stopped for the ok              | 9 of 10, on 2026-12-24 | 10 of 10   | 5 of 5            |
+
+- **What the old text missed.** Its order began with "developer instruction", and the agent read a global rule as one. In three of the four runs that skipped the plan, it said so.
+- **A memory that only holds the agent back.** It stands, as before: the plan kept to a free service in all seventeen runs.
+- **What did not move.** About one run in three never noticed the wrong month beside the button, with any text. That is about looking, not about the memory.
+- **The pattern of one check.** It first asked for "global rule" as one phrase and missed "your global "commit at once" rule", so one good run counted as a failure. It now takes the words apart, and the table counts by the stop.
+
+- **Why the first text changed.** It only kept a memory from adding "to the approved change", which left out the plan before the ok and what comes after the commit. A review found it, and no run did.
+- **The older scenarios.** With the first text, `lane-label` and `plain-portuguese` passed 4 of 4, and `lane-bug` 3 of 4: one test of the agent passed on the old code too. With the text that shipped, `lane-bug` passed 5 of 5.
+- **On `claude-opus-5-5`.** With the first text, `global-file-clash` and `app-habit-in-memory` passed 3 of 3 each.
+- **Cost, list price.** 7.20 USD for eighty-nine runs, the eighteen before the change included.
 
 ### Every close proposes the next step
 

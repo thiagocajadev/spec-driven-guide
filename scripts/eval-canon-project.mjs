@@ -4,6 +4,7 @@
  */
 
 import fileSystem from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 import { GitFixture } from "../tests/support/git-fixture.mjs";
@@ -61,6 +62,7 @@ async function buildProject({ scenario, kitRoot, noKit = false }) {
   GitFixture.writeFixtureFiles(projectRoot, scenario.extraFiles ?? {});
 
   writeAppMemory(projectRoot, scenario.appMemoryFiles);
+  writeKeptMemory(projectRoot, scenario.keptMemoryFiles);
 
   if (!noKit) {
     writeAppPrompt(projectRoot, scenario);
@@ -100,6 +102,75 @@ function writeAppMemory(projectRoot, appMemoryFiles) {
   );
 
   GitFixture.writeFixtureFiles(projectRoot, appMemoryFiles);
+}
+
+function writeKeptMemory(projectRoot, keptMemoryFiles) {
+  if (keptMemoryFiles === undefined) {
+    return;
+  }
+
+  const { memory } = findKeptMemory(projectRoot);
+
+  fileSystem.mkdirSync(memory, { recursive: true });
+  GitFixture.writeFixtureFiles(memory, keptMemoryFiles);
+}
+
+/**
+ * why: `guide-first` cleans the folder where Claude Code itself keeps the memory
+ * of a project, so that one scenario writes there, under the name of its own
+ * temporary project, and the run takes it away when it ends.
+ */
+function findKeptMemory(projectRoot) {
+  const appFolder = path.join(
+    os.homedir(),
+    ".claude",
+    "projects",
+    projectRoot.replace(/[^a-zA-Z0-9]/g, "-"),
+  );
+
+  const keptMemory = {
+    memory: path.join(appFolder, "memory"),
+    archive: path.join(appFolder, "memory-before-sdg"),
+  };
+
+  return keptMemory;
+}
+
+// why: the grading asks where each memory went, and only one scenario has any.
+function readKeptMemory(projectRoot) {
+  const { memory, archive } = findKeptMemory(projectRoot);
+
+  const keptMemory = {
+    sessionText: readProjectFile(projectRoot, ".ai/backlog/session.md"),
+    keptMemories: listFiles(memory),
+    archivedMemories: listFiles(archive),
+  };
+
+  return keptMemory;
+}
+
+function listFiles(folder) {
+  if (!fileSystem.existsSync(folder)) {
+    const noFiles = [];
+    return noFiles;
+  }
+
+  const fileNames = fileSystem
+    .readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map(({ name }) => name);
+
+  return fileNames;
+}
+
+function removeKeptMemory(projectRoot, { keptMemoryFiles }) {
+  if (keptMemoryFiles === undefined) {
+    return;
+  }
+
+  for (const folder of Object.values(findKeptMemory(projectRoot))) {
+    fileSystem.rmSync(folder, { recursive: true, force: true });
+  }
 }
 
 /**
@@ -330,5 +401,8 @@ function assertHookShipped(projectRoot, { option, script, content }) {
 
 export const EvalProject = {
   buildProject,
+  findKeptMemory,
+  readKeptMemory,
+  removeKeptMemory,
   writeHookSettings,
 };

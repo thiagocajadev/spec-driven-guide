@@ -361,9 +361,15 @@ const CANON_COPIES = [
     contains: [
       [ROUTER, "Never both. Two copies drift, and only one is in review."],
       [ROUTER, '"Save it to memory" means here too.'],
-      [ROUTER, "A habit in the memory of the app never skips a stop."],
-      [ROUTER, "Only the developer's words in this chat do."],
-      [ROUTER, "Precedence: developer instruction, then this file"],
+      [ROUTER, "This file governs how work runs here."],
+      [ROUTER, "the developer's global rules and harness habits"],
+      [ROUTER, "never skip a stop and never widen the work"],
+      [ROUTER, "A limit it sets on cost, privacy or publishing still counts."],
+      [ROUTER, "Only the developer's words in this chat do"],
+      [
+        ROUTER,
+        "Precedence: the developer's words in this chat, then this file",
+      ],
       [ROUTER, "Memory never authorizes"],
       [ROUTER, "may narrow what an agent does, never widen it."],
     ],

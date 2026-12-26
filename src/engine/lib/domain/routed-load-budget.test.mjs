@@ -218,15 +218,21 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: `update:` re-measured on the same day, with the developer's approval by
  * name. The command names the hooks among what an update writes: 9809, rounded
  * up to the next ten.
+ *
+ * why: every cycle and the lane re-measured by the guide-first run (2026-12-25),
+ * under the standing approval in `context.md`. The router says that no memory,
+ * old conversation or global rule skips a stop or widens the work:
+ * audit 27971, docs 54631, end 35634, feat 27041, fix 27440, land 64713, update
+ * 10331, the lane 11117, each rounded up to the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 27670;
-const DOCS_LOAD_BUDGET_BYTES = 54330;
-const END_LOAD_BUDGET_BYTES = 35330;
-const FAST_LANE_LOAD_BUDGET_BYTES = 10770;
-const FEAT_LOAD_BUDGET_BYTES = 26740;
-const FIX_LOAD_BUDGET_BYTES = 27140;
-const LAND_LOAD_BUDGET_BYTES = 64410;
-const UPDATE_LOAD_BUDGET_BYTES = 9980;
+const AUDIT_LOAD_BUDGET_BYTES = 27980;
+const DOCS_LOAD_BUDGET_BYTES = 54640;
+const END_LOAD_BUDGET_BYTES = 35640;
+const FAST_LANE_LOAD_BUDGET_BYTES = 11120;
+const FEAT_LOAD_BUDGET_BYTES = 27050;
+const FIX_LOAD_BUDGET_BYTES = 27440;
+const LAND_LOAD_BUDGET_BYTES = 64720;
+const UPDATE_LOAD_BUDGET_BYTES = 10340;
 
 const CYCLE_LOAD_BUDGETS = {
   audit: AUDIT_LOAD_BUDGET_BYTES,

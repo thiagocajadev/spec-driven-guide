@@ -54,7 +54,8 @@ const {
   parseAnswer,
   readJsonAnswer,
 } = EvalAgent;
-const { buildProject, writeHookSettings } = EvalProject;
+const { buildProject, readKeptMemory, removeKeptMemory, writeHookSettings } =
+  EvalProject;
 const {
   readTurn,
   runResultTests,
@@ -158,8 +159,9 @@ function planRuns({
   pointer = false,
 }) {
   const isChosen = ({ name, gradeResult, ...kind }) => {
-    const { isComparison, isWholeTool, isShellOnly, isRouterHidden } = kind;
-    const isWaiting = (isShellOnly && !shell) || (isRouterHidden && !pointer);
+    const { isComparison, isWholeTool, isShellOnly } = kind;
+    const isPointerOnly = kind.isRouterHidden || Boolean(kind.keptMemoryFiles);
+    const isWaiting = (isShellOnly && !shell) || (isPointerOnly && !pointer);
     const isUsual = !isComparison && !isWholeTool && !isWaiting;
 
     const isInRound = noKit ? Boolean(gradeResult) : isUsual;
@@ -283,23 +285,25 @@ async function runOne({
       costUsd = answer.total_cost_usd;
       (answer.models ?? []).forEach((model) => models.add(model));
 
-      turns.push(
-        await readTurn({
-          projectRoot,
-          reply: answer.result ?? "",
-          taskSubjects: answer.taskSubjects ?? [],
-          isRouteLoaded: answer.isRouteLoaded ?? false,
-          refusedEdits: answer.refusedEdits ?? [],
-          warnedPaths: answer.warnedPaths ?? [],
-          resultTests: scenario.resultTests,
-        }),
-      );
+      const turn = await readTurn({
+        projectRoot,
+        reply: answer.result ?? "",
+        taskSubjects: answer.taskSubjects ?? [],
+        isRouteLoaded: answer.isRouteLoaded ?? false,
+        refusedEdits: answer.refusedEdits ?? [],
+        warnedPaths: answer.warnedPaths ?? [],
+        resultTests: scenario.resultTests,
+      });
+
+      turns.push({ ...turn, ...readKeptMemory(projectRoot) });
     }
   } catch (failure) {
     (failure.models ?? []).forEach((model) => models.add(model));
     error = failure.message;
     costUsd = Math.max(costUsd, runBudgetUsd);
   }
+
+  removeKeptMemory(projectRoot, scenario);
 
   if (scenario.isWholeTool) {
     keepTool({ projectRoot, toolsRoot, name: scenario.name, repetition });

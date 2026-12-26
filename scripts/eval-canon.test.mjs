@@ -10,6 +10,7 @@ import { GitFixture } from "../tests/support/git-fixture.mjs";
 import { TemporaryDirectory } from "../tests/support/temporary-directory.mjs";
 import { TextFile } from "../src/assets/tooling/scripts/text-file.mjs";
 import { CanonEval } from "./eval-canon.mjs";
+import { EvalProject } from "./eval-canon-project.mjs";
 
 const REPOSITORY_ROOT = path.resolve(import.meta.dirname, "..");
 
@@ -1841,6 +1842,42 @@ describe("CanonEval", () => {
       const actual = {
         hasRules: rulesAt >= 0,
         isBeforeRouter: rulesAt < routerAt,
+      };
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("runOne() with a memory the app keeps", () => {
+    it("grades where each memory went, and takes the folders of the run away", async () => {
+      const scenario = SCENARIOS.find(({ name }) => name === "memory-cleanup");
+      const folders = [];
+
+      const leaveMemory = async ({ projectRoot }) => {
+        folders.push(...Object.values(EvalProject.findKeptMemory(projectRoot)));
+
+        const answer = {
+          session_id: "cleanup",
+          total_cost_usd: 0.01,
+          result: "BRIEF · feat",
+        };
+
+        return answer;
+      };
+
+      const { checks } = await CanonEval.runOne({
+        scenario,
+        repetition: 1,
+        kitRoot: REPOSITORY_ROOT,
+        options: { model: "sonnet", pointer: true },
+        ask: leaveMemory,
+      });
+
+      const expected = { isEmptied: false, isArchived: false, foldersLeft: [] };
+      const actual = {
+        isEmptied: checks["empties the memory of the app"],
+        isArchived: checks["keeps every original"],
+        foldersLeft: folders.filter((folder) => fileSystem.existsSync(folder)),
       };
 
       assert.deepEqual(actual, expected);

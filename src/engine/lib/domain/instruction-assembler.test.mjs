@@ -1077,8 +1077,13 @@ describe("InstructionAssembler", () => {
      * under the standing approval in `context.md`. The app puts its memory in
      * front of the agent before any other file of the kit is read, so the two
      * lines that answer it sit here: 5928, rounded to the next ten.
+     *
+     * why: raised from 5930 by the guide-first run (2026-12-25), under the same
+     * approval. An app hands the agent its memory and the person's global rules
+     * beside this file and ranks none of them, so the line that does sits here:
+     * 6279, rounded to the next ten.
      */
-    const TOKEN_BUDGET_BYTES = 5930;
+    const TOKEN_BUDGET_BYTES = 6280;
 
     it(`should stay under ${TOKEN_BUDGET_BYTES} bytes`, () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);
