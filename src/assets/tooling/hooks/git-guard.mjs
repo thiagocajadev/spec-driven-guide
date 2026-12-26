@@ -85,13 +85,26 @@ const {
   isDownloadEvaluated,
   placeSegments,
 } = GuardSegments;
-const { findGitRefusal } = GuardGit;
+const { findGitRefusal, blankMessages } = GuardGit;
 
 const BLOCKED_EXIT_CODE = 2;
 // why: a lone `&` is bash's background operator and PowerShell's call
 // operator; `2>&1` and `&>` are redirections, not separators, and `|&` is a
 // pipe. The pipes are split apart from the rest, so a pipeline stays whole.
 const COMMAND_SEPARATOR = /&&|\|\||[;\r\n]|(?<![<>|])&(?!>)/;
+// why: the shell joins these lines before it reads the command. A backslash
+// joins with nothing between, a PowerShell backtick with a space, and a pipe
+// goes on to the next line, or starts it in PowerShell.
+const BACKSLASH_CONTINUATION = /(?<!\\)((?:\\\\)*)\\\r?\n/g;
+const BACKTICK_CONTINUATION = /`\r?\n/g;
+const PIPE_CONTINUATION = /\|[ \t]*\r?\n|\r?\n[ \t]*\|(?!\|)/g;
+// why: another tool that carries a command does not say its shell, so its text
+// is read both ways.
+const SHELLS_BY_TOOL = new Map([
+  ["Bash", ["bash"]],
+  ["PowerShell", ["powershell"]],
+]);
+const ANY_SHELL = ["bash", "powershell"];
 const SUBSTITUTION = /\$\(([^)]*)\)|<\(([^)]*)\)|`([^`]*)`/g;
 // why: `HUSKY=0` stops husky's runner before any hook, and the
 // `GIT_CONFIG_*` variables set `core.hooksPath` without naming it, so the
@@ -101,6 +114,9 @@ const HOOK_SKIP_ASSIGNMENT =
 const HOOK_SKIP_REASON =
   "Setting HUSKY=0 or git configuration through the environment skips the hooks the project runs on every commit, the scope check of an AI-Driven run among them. Commit with the hooks on.";
 const SCRIPT_DEPTH_LIMIT = 3;
+// why: npm, pnpm and yarn read the script in the folder one of these names.
+const FOLDER_OPTION =
+  /(?<=\s)(?:--prefix|--dir|--cwd|--workspace|--filter|-C|-F|-w)(?:=|\s+)("[^"]*"|'[^']*'|\S+)/g;
 const RUN_SCRIPT_VERBS = new Set(["run", "run-script", "rum", "urn"]);
 const NPM_SCRIPT_SHORTCUTS = new Set(["test", "start", "stop", "restart"]);
 // why: npm runs `pre<name>` and `post<name>` around `<name>`, so a publish
@@ -164,16 +180,22 @@ async function orchestrateGuard() {
 
   const isAiDrivenRun = await readAiDrivenRun(startDirectory);
   const workingDirectory = readRealPath(startDirectory);
-  const refusal = findBlockedCommand(command, {
+  const guardOptions = {
     isAiDrivenRun,
-    readPackageScript: (scriptName) =>
-      readPackageScript(startDirectory, scriptName),
+    readPackageScript: (scriptName, directory) =>
+      readPackageScript(directory ?? startDirectory, scriptName),
     resolvesToCommit: (revision) => resolvesToCommit(startDirectory, revision),
     workingDirectory,
     homeDirectory: readRealPath(os.homedir()),
     readProjectRoot: readOnce(() => readProjectRoot(workingDirectory)),
     resolvePath: readPhysicalPath,
-  });
+  };
+
+  const shells = SHELLS_BY_TOOL.get(payload.tool_name) ?? ANY_SHELL;
+  const refusal =
+    shells
+      .map((shell) => findBlockedCommand(command, { ...guardOptions, shell }))
+      .find(Boolean) ?? null;
 
   if (refusal === null) {
     process.exit(0);
@@ -194,6 +216,7 @@ function findBlockedCommand(command, guardOptions = {}) {
 
   const guard = {
     isAiDrivenRun,
+    isPowerShell: guardOptions.shell === "powershell",
     activeRules: BLOCKED_COMMANDS.filter(
       (rule) => rule.scope === ALWAYS || isAiDrivenRun,
     ),
@@ -211,11 +234,42 @@ function findBlockedCommand(command, guardOptions = {}) {
 }
 
 /**
+ * why: a message may hold the line breaks and separators that split a command, and
+ * a `--no-verify` after it would land in a piece that no longer names git. So
+ * the command is read twice, as written and with its messages blanked.
+ */
+function findCommandRefusal(command, guard) {
+  const joinedCommand = joinContinuedLines(command, guard.isPowerShell);
+  const readings = [
+    ...new Set([
+      joinedCommand,
+      blankMessages(joinedCommand, guard.isPowerShell),
+    ]),
+  ];
+
+  const refusal =
+    readings
+      .map((reading) => findJoinedRefusal(reading, guard))
+      .find(Boolean) ?? null;
+
+  return refusal;
+}
+
+function joinContinuedLines(command, isPowerShell) {
+  const joinedCommand = isPowerShell
+    ? command.replace(BACKTICK_CONTINUATION, " ")
+    : command.replace(BACKSLASH_CONTINUATION, "$1");
+
+  const pipedCommand = joinedCommand.replace(PIPE_CONTINUATION, "| ");
+  return pipedCommand;
+}
+
+/**
  * why: a substitution (`$(...)`, `<(...)`, a backtick pair) runs before the
  * command around it, so its body is checked as a command of its own, even
  * inside a git message or a search tool's arguments.
  */
-function findCommandRefusal(command, guard) {
+function findJoinedRefusal(command, guard) {
   const substitutionRefusal =
     [...command.matchAll(SUBSTITUTION)]
       .map((match) => match[1] ?? match[2] ?? match[3])
@@ -275,6 +329,7 @@ function findSegmentRefusal(segment, isEvaluated, guard) {
       executable: segment.executable,
       argumentsText: segment.argumentsText,
       guard,
+      directory: segment.directory,
       isBareInvocation,
     });
 
@@ -315,6 +370,7 @@ function findParsedRefusal({
   executable,
   argumentsText,
   guard,
+  directory = guard.workingDirectory,
   isBareInvocation = false,
 }) {
   const toolRules = guard.activeRules.filter((rule) => rule.tool === tool);
@@ -339,7 +395,7 @@ function findParsedRefusal({
 
   const scriptRefusal =
     tool === PACKAGE_MANAGER
-      ? findScriptRefusal({ executable, argumentsText, guard })
+      ? findScriptRefusal({ executable, argumentsText, guard, directory })
       : null;
 
   return scriptRefusal;
@@ -350,29 +406,52 @@ function findParsedRefusal({
  * script's body is checked as a command, a nested run included, up to a depth
  * that also ends a script calling itself. Options may sit before the name
  * (`npm run --silent release`, `npm run -w pkg release`), so every word
- * after the run verb is tried as a name: a false refusal costs a retry.
+ * after the run verb is tried as a name: a false refusal costs a retry. The
+ * script may sit in the folder an option names, so each is read there too.
  */
-function findScriptRefusal({ executable, argumentsText, guard }) {
+function findScriptRefusal({ executable, argumentsText, guard, directory }) {
   const isTooDeep = guard.scriptDepth >= SCRIPT_DEPTH_LIMIT;
   const scriptNames = isTooDeep
     ? []
     : readScriptNames(executable, argumentsText);
+
+  const folders = listScriptFolders({ argumentsText, guard, directory });
 
   const refusal =
     scriptNames
       .flatMap((scriptName) =>
         SCRIPT_HOOK_PREFIXES.map((prefix) => `${prefix}${scriptName}`),
       )
-      .map((scriptName) => findScriptBodyRefusal(scriptName, guard))
+      .flatMap((scriptName) =>
+        folders.map((folder) =>
+          findScriptBodyRefusal({ scriptName, folder, guard }),
+        ),
+      )
       .find(Boolean) ?? null;
 
   return refusal;
+}
+
+function listScriptFolders({ argumentsText, guard, directory }) {
+  const optionFolders = [...argumentsText.matchAll(FOLDER_OPTION)]
+    .map((match) => stripQuotes(match[1]))
+    .map((folder) => resolveLiteralPath(folder, directory, guard))
+    .filter((folder) => folder !== null);
+
+  const folders = [directory ?? guard.workingDirectory, ...optionFolders];
+  return folders;
+}
+
+function stripQuotes(word) {
+  const plainWord = word.replace(/^["']|["']$/g, "");
+  return plainWord;
 }
 
 function readScriptNames(executable, argumentsText) {
   const words = argumentsText
     .trim()
     .split(/\s+/)
+    .map(stripQuotes)
     .filter((word) => word !== "" && !word.startsWith("-"));
 
   const runIndex = words.findIndex((word) =>
@@ -384,25 +463,34 @@ function readScriptNames(executable, argumentsText) {
     return namesAfterVerb;
   }
 
-  const isNpmShortcut =
-    executable === "npm" && NPM_SCRIPT_SHORTCUTS.has(words[0]);
+  // why: `pnpm --filter cli release` names the package first, while the `-w`
+  // of pnpm takes no value, so the first word is read with and without them.
+  const [nameAfterOptions = ""] = argumentsText
+    .replace(FOLDER_OPTION, " ")
+    .trim()
+    .split(/\s+/)
+    .map(stripQuotes)
+    .filter((word) => !word.startsWith("-"));
 
-  const isFirstWordScript = executable !== "npm";
-
-  const scriptNames =
-    isNpmShortcut || isFirstWordScript ? words.slice(0, 1) : [];
+  const scriptNames = [
+    ...new Set([...words.slice(0, 1), nameAfterOptions]),
+  ].filter(
+    (name) =>
+      name !== "" && (executable !== "npm" || NPM_SCRIPT_SHORTCUTS.has(name)),
+  );
 
   return scriptNames;
 }
 
-function findScriptBodyRefusal(scriptName, guard) {
-  const scriptBody = guard.readPackageScript(scriptName);
+function findScriptBodyRefusal({ scriptName, folder, guard }) {
+  const scriptBody = guard.readPackageScript(scriptName, folder);
 
   const bodyRefusal =
     scriptBody === null
       ? null
       : findCommandRefusal(scriptBody, {
           ...guard,
+          workingDirectory: folder,
           scriptDepth: guard.scriptDepth + 1,
         });
 

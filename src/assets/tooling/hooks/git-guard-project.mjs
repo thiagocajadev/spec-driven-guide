@@ -8,15 +8,13 @@ import path from "node:path";
 import fileSystem from "node:fs";
 import { execFileSync } from "node:child_process";
 
-import { TextFile } from "../scripts/text-file.mjs";
+// why: a hook copied without `scripts/` would die on a static import, and the
+// harness reads that exit as a non-blocking error, letting every command
+// through. Read here, a missing module costs the script and run rows alone.
+const { TextFile } = await import("../scripts/text-file.mjs").catch(() => ({}));
 
 const REVISION_TIMEOUT_MS = 1000;
 
-/**
- * why: a hook copied without `scripts/` would die on a static import, and the
- * harness reads that exit as a non-blocking error, letting every command
- * through. Loaded here, a missing module costs only the run rows.
- */
 async function readAiDrivenRun(startDirectory) {
   try {
     const { SessionMode } = await import("../scripts/session-mode.mjs");
@@ -36,13 +34,12 @@ async function readAiDrivenRun(startDirectory) {
 /**
  * why: an unreadable `package.json` passes, so the guard never blocks the
  * developer's own scripts on a parse error; the direct publish forms still
- * hold through their rows.
+ * hold through their rows. A package manager started in a subfolder reads the
+ * nearest manifest above it.
  */
 function readPackageScript(startDirectory, scriptName) {
   try {
-    const manifestText = TextFile.read(
-      path.join(startDirectory, "package.json"),
-    );
+    const manifestText = TextFile.read(findPackageManifest(startDirectory));
 
     const script = JSON.parse(manifestText).scripts?.[scriptName];
 
@@ -52,6 +49,18 @@ function readPackageScript(startDirectory, scriptName) {
     const noScript = null;
     return noScript;
   }
+}
+
+function findPackageManifest(directory) {
+  const manifestPath = path.join(directory, "package.json");
+  const parentDirectory = path.dirname(directory);
+
+  if (fileSystem.existsSync(manifestPath) || parentDirectory === directory) {
+    return manifestPath;
+  }
+
+  const nearestManifest = findPackageManifest(parentDirectory);
+  return nearestManifest;
 }
 
 /**

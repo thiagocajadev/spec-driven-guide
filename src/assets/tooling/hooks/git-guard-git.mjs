@@ -7,26 +7,64 @@ import { GuardRules } from "./git-guard-rules.mjs";
 
 const { RESET_TO_REVISION_REASON } = GuardRules;
 
-const OPTION_VALUE = String.raw`(?:"[^"]*"|'[^']*'|\S+)`;
+// why: a value may hold a quoted part or, in bash, a space after a backslash
+// (`user.name="A B"`, `C:/a\ b`). PowerShell ends the word at that space, and
+// a lone apostrophe opens no quote after a backslash, so every reading is tried,
+// and a command one of them refuses is refused.
+const PLAIN_VALUE = String.raw`(?:"[^"]*"|'[^']*'|\S+)`;
+const OPTION_VALUE = String.raw`(?:"[^"]*"|'[^']*'|[^\s"'])+`;
+const ESCAPED_OPTION_VALUE = String.raw`(?:"[^"]*"|'[^']*'|\\[\s\S]|[^\s"'\\])+`;
 const SEPARATE_VALUE_OPTIONS =
   "-C|-c|--git-dir|--work-tree|--namespace|--exec-path|--super-prefix|--config-env";
-const GIT_OPTIONS_AND_SUBCOMMAND = new RegExp(
-  String.raw`^((?:\s+(?:(?:${SEPARATE_VALUE_OPTIONS})\s+${OPTION_VALUE}|--[\w-]+(?:=${OPTION_VALUE})?|-[A-Za-z]))*)\s+(.+)$`,
-  "s",
+const GIT_READINGS = [PLAIN_VALUE, OPTION_VALUE, ESCAPED_OPTION_VALUE].map(
+  (optionValue) =>
+    new RegExp(
+      String.raw`^((?:\s+(?:(?:${SEPARATE_VALUE_OPTIONS})\s+${optionValue}|--[\w-]+(?:=${optionValue})?|-[A-Za-z]))*)\s+(.+)$`,
+      "s",
+    ),
 );
 const INLINE_ALIAS = new RegExp(
   String.raw`alias\.[^=\s]*=(${OPTION_VALUE})`,
   "g",
 );
-// why: a commit message may say `-n` or `--no-verify` as text; its quoted
-// value is blanked before the flags are read.
-const QUOTED_MESSAGE =
-  /(\s(?:-[A-Za-z]*m\s*|--message(?:=|\s+)))(["'])(?:(?!\2).)*\2/gs;
+// why: a commit message may say `-n` or `--no-verify` as text; its value is
+// blanked before the flags are read: a heredoc inside a substitution, a
+// PowerShell here-string, or a quoted string. PowerShell escapes a quote with a
+// backtick, so there `"C:\src\"` ends at its last quote.
+const BASH_STRING = String.raw`"(?:\\.|[^"\\])*"`;
+const POWERSHELL_STRING = '"(?:`.|[^"`])*"';
+const [BASH_MESSAGE, POWERSHELL_MESSAGE] = [BASH_STRING, POWERSHELL_STRING].map(
+  buildMessagePattern,
+);
+
+function buildMessagePattern(doubleQuotedString) {
+  const messageValues = [
+    String.raw`"\$\(cat\s+<<-?\s*(["']?)(\w+)\2\r?\n.*?\n\s*\3\s*\)"`,
+    String.raw`@(["'])\r?\n.*?\n\4@`,
+    doubleQuotedString,
+    "'[^']*'",
+  ].join("|");
+
+  const messagePattern = new RegExp(
+    String.raw`(\s(?:-[A-Za-z]*m\s*|--message(?:=|\s+)))(?:${messageValues})`,
+    "gs",
+  );
+
+  return messagePattern;
+}
 
 function findGitRefusal(argumentsText, gitRules, guard) {
-  const gitMatch = argumentsText.match(GIT_OPTIONS_AND_SUBCOMMAND);
+  const refusal =
+    GIT_READINGS.map((reading) =>
+      findReadingRefusal(argumentsText.match(reading), gitRules, guard),
+    ).find(Boolean) ?? null;
+
+  return refusal;
+}
+
+function findReadingRefusal(gitMatch, gitRules, guard) {
   const options = gitMatch?.[1] ?? "";
-  const subcommand = (gitMatch?.[2] ?? "").replace(QUOTED_MESSAGE, '$1""');
+  const subcommand = blankMessages(gitMatch?.[2] ?? "", guard.isPowerShell);
   const aliasBodies = [...options.matchAll(INLINE_ALIAS)]
     .map((match) => match[1])
     .join(" ");
@@ -52,6 +90,12 @@ function findGitRefusal(argumentsText, gitRules, guard) {
 
   const resetRefusal = findResetRevisionRefusal(subcommand, guard);
   return resetRefusal;
+}
+
+function blankMessages(commandText, isPowerShell) {
+  const messagePattern = isPowerShell ? POWERSHELL_MESSAGE : BASH_MESSAGE;
+  const blankedText = commandText.replace(messagePattern, '$1""');
+  return blankedText;
 }
 
 /**
@@ -91,4 +135,5 @@ function readResetOperands(subcommand) {
 
 export const GuardGit = {
   findGitRefusal,
+  blankMessages,
 };

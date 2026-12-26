@@ -31,6 +31,10 @@ import { fileURLToPath } from "node:url";
 // codes out of the text this parser reads; -U0 lists added lines alone.
 // --no-renames lists a renamed file as added, so an edit made with the rename
 // is read too; with rename detection on, its `R` status escaped the filter.
+// --text reads a file git would call binary, as PowerShell writes one in UTF-16
+// or `.gitattributes` marks a lockfile. --no-textconv reads the file and not
+// what a filter makes of it, --inter-hunk-context keeps every hunk free of
+// context lines, and `T` is a link that became a file.
 const DIFF_ARGUMENTS = [
   "diff",
   "--cached",
@@ -38,11 +42,16 @@ const DIFF_ARGUMENTS = [
   "--no-color",
   "--no-ext-diff",
   "--no-renames",
-  "--diff-filter=AM",
+  "--text",
+  "--no-textconv",
+  "--inter-hunk-context=0",
+  "--diff-filter=AMT",
 ];
 const GIT_DIRECTORY_ARGUMENTS = ["rev-parse", "--git-dir"];
 const DIFF_BUFFER_BYTES = 512 * 1024 * 1024;
 
+// why: read as UTF-8, a UTF-16 file has a null beside each ASCII character.
+const NULL_CHARACTER = "\0";
 const FILE_HEADER = /^\+\+\+ (?:b\/)?(.+?)\t?$/;
 const HUNK_HEADER = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
 const ALLOW_PRAGMA = /secret-scan:\s*allow\b(.*)$/;
@@ -225,7 +234,7 @@ function readDiffLine(state, rawLine) {
   state.addedLines.push({
     file: state.file,
     line: state.nextLine,
-    text: rawLine.slice(1),
+    text: rawLine.slice(1).replaceAll(NULL_CHARACTER, ""),
   });
 
   const addedState = {

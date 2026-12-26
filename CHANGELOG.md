@@ -25,6 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`restore --dry-run` writes nothing.** It repaired the kit all the same.
 - **A file with accents that is not saved as UTF-8 is left alone.** Rewriting it broke the accents. The command now names it.
 - **`clear` removes the `AGENTS.md` of each package of a monorepo**, which kept pointing at a kit that was gone.
+- **The guards refuse what they promise.** Each of these got past them:
+  - a commit with `--no-verify` after a message with a line break, `;`, `&` or `|` in it;
+  - a refused command split over two lines, such as `git \` and then `push`;
+  - `git -c user.name="A B" push`, `git restore "."` and `gh api -X "DELETE"`;
+  - a script that publishes, run from a subfolder, or from the folder `--prefix`, `-w` or a `cd` names;
+  - a credential in a file git calls binary, such as one PowerShell saves in UTF-16;
+  - an edit with no approved plan, by a link to the project or a path written as `/c/...`.
 - **A long conversation no longer sends you to a new one.** The agent saved its handoff and asked you to open another session. The work now stays where it is: the agent saves the checkpoint, the app compacts the conversation, and the agent reads the checkpoint back and goes on. With `context-guard` on, it is reminded of both. An AI-Driven run also stays in one conversation. Only an app that cannot compact still asks you for a new one.
 - **The guards of an AI-Driven run hold in its worktree.** In a worktree beside the project, a rebase and a file outside the plan passed unseen, and in one inside it a correct commit could be refused. The checks now read the session and the plan of the main checkout.
 - **An AI-Driven run turns on the git hooks of its worktree.** With husky, a new worktree lacks the folder git reads the hooks from, so the commits of a run skipped every check and nothing said so. The run now copies the folder from the main checkout before its first commit.

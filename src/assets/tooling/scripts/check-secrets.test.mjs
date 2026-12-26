@@ -273,6 +273,73 @@ describe("check-secrets, in a repository", () => {
     }
   });
 
+  it("reads a file git calls binary, in UTF-16 or marked -diff", () => {
+    const secretLine = `token = "${FAKE_GITHUB_TOKEN}"\n`;
+    const byteOrderMark = Buffer.from([0xff, 0xfe]);
+    const utf16Bytes = Buffer.concat([
+      byteOrderMark,
+      Buffer.from(`# config\n${secretLine}`, "utf16le"),
+    ]);
+
+    const stagedFiles = [
+      { "config.ps1": utf16Bytes },
+      { "deploy.lock": secretLine, ".gitattributes": "*.lock -diff\n" },
+    ];
+
+    const actualOutcomes = stagedFiles.map((files) => {
+      const repositoryDirectory = makeRepository();
+
+      for (const [fileName, content] of Object.entries(files).reverse()) {
+        stageFile(repositoryDirectory, fileName, content);
+      }
+
+      const { status, stderr, stdout } = runScript(repositoryDirectory);
+      fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+
+      const isKindNamed = `${stdout}${stderr}`.includes("GitHub token");
+      const outcome = { status, isKindNamed };
+      return outcome;
+    });
+
+    const expectedOutcomes = stagedFiles.map(() => ({
+      status: 1,
+      isKindNamed: true,
+    }));
+
+    assert.deepEqual(actualOutcomes, expectedOutcomes);
+  });
+
+  it("keeps each hunk apart when the project joins near ones", () => {
+    const repositoryDirectory = makeRepository();
+    const runGit = (...gitArguments) =>
+      execFileSync("git", gitArguments, {
+        cwd: repositoryDirectory,
+        stdio: "ignore",
+      });
+
+    runGit("config", "user.email", "test@example.test");
+    runGit("config", "user.name", "test");
+    runGit("config", "diff.interHunkContext", "9");
+    stageFile(repositoryDirectory, "a.txt", "1\n2\n3\n4\n");
+    runGit("commit", "--no-gpg-sign", "-m", "a");
+    stageFile(
+      repositoryDirectory,
+      "a.txt",
+      `one\n2\n3\n${FAKE_GITHUB_TOKEN}\n`,
+    );
+
+    const { status, stdout, stderr } = runScript(repositoryDirectory);
+    fileSystem.rmSync(repositoryDirectory, { recursive: true, force: true });
+
+    const expected = { status: 1, isLineNamed: true };
+    const actual = {
+      status,
+      isLineNamed: `${stdout}${stderr}`.includes("a.txt:4"),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("exits 1 on a staged token and 0 once it is gone", () => {
     const repositoryDirectory = makeRepository();
 

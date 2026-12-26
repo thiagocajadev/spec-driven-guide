@@ -21,7 +21,7 @@ const SHORT_FLAG = (letter) => String.raw`\s-(?!-)[A-Za-z]*${letter}`;
 // git would no longer read it as another option.
 const LONG_FORCE = String.raw`\s--f\w*`;
 const LONG_NO_VERIFY = String.raw`\s--no-veri\w*`;
-const WHOLE_TREE_PATHSPEC = String.raw`\s(?:\.[\\/]?|:\/|["']?\*["']?)(?:\s|$|["'])`;
+const WHOLE_TREE_PATHSPEC = String.raw`\s["']?(?:\.[\\/]?|:\/|\*)["']?(?:\s|$|["'])`;
 const REWIND_TARGET = String.raw`(?:\S*[~^]\d*|[0-9a-f]{7,40}|ORIG_HEAD|\S*@\{\d+\})(?:\s|$)`;
 
 /**
@@ -201,7 +201,7 @@ const BLOCKED_COMMANDS = [
     tool: GITHUB_CLI,
     scope: ALWAYS,
     pattern:
-      /(?:^|\s)api(?=\s)(?=.*(?:\s-X\s*(?!GET\b)\w|\s--method(?:=|\s+)(?!GET\b)\w|\s-[fF](?:\s|=|$)|\s--(?:field|raw-field|input)(?:=|\s|$)))/is,
+      /(?:^|\s)api(?=\s)(?=.*(?:\s(?:-X(?:=|\s*)|--method(?:=|\s+))(?!["']?GET\b)["']?\w|\s-[fF](?:\s|=|$)|\s--(?:field|raw-field|input)(?:=|\s|$)))/is,
     mention:
       /\bapi\b.*(?:\s-X|--method|\s-[fF]\b|--field|--raw-field|--input)/is,
     reason:

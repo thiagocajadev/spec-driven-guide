@@ -40,7 +40,9 @@ permissions, which differ per machine. A `-n` or
 
 It finds them inside a chain (`npm test && git push`, `cd ..; git push`),
 behind environment variables, after git's global options (`git -C dir push`),
-and through PowerShell's call operator or a path to `git.exe` or `npm.cmd`. A
+in a command that goes on in the next line, in a script of the folder an option
+or a `cd` names (`npm --prefix cli run release`; a workspace called by its
+package name is not looked up), and through PowerShell's call operator or a path to `git.exe` or `npm.cmd`. A
 form it cannot parse, such as `bash -c '...'`, `iex` or
 `Start-Process`, is refused when it names a blocked command: a false refusal
 costs a retry, a false pass costs a push. A search tool (`grep`, `rg`,

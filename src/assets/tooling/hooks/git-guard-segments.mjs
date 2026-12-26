@@ -77,6 +77,8 @@ const DIRECTORY_CHANGES = new Set([
   "sl",
   "push-location",
 ]);
+// why: PowerShell turns text into code with this call as well as with `iex`.
+const SCRIPT_BLOCK_FACTORY = /\[scriptblock\]::create\s*\(/i;
 const QUOTES_AND_BRACES = /["'{}]/g;
 
 function readPipeline(commandText) {
@@ -113,6 +115,7 @@ function isDownloadEvaluated(pipeline) {
       INTERPRETERS.has(executable) ||
       VARIABLE_CALL.test(executable) ||
       isWrappedInterpreter ||
+      SCRIPT_BLOCK_FACTORY.test(segment.text) ||
       segment.isDotSourced;
 
     const isFedDownload =

@@ -33,12 +33,17 @@ import { fileURLToPath } from "node:url";
 
 import { SessionMode } from "../scripts/session-mode.mjs";
 import { ApprovalTurn } from "./approval-turn.mjs";
+import { GuardProject } from "./git-guard-project.mjs";
+
+const { readPhysicalPath } = GuardProject;
 
 const REFUSED_EXIT_CODE = 2;
 const TURN_FLAG = "--turn";
 const TURN_END_EVENT = "Stop";
 const TOOL_ANSWER_EVENT = "PostToolUse";
 const BACKLOG_FOLDER = path.join(".ai", "backlog");
+// why: Git Bash writes `C:\` as `/c/`, and Windows reads that as a folder `c`.
+const MSYS_DRIVE = /^\/([A-Za-z])(?=\/|$)/;
 
 async function run() {
   await answerEvent();
@@ -142,11 +147,12 @@ function findRefusal(payload) {
     return noFile;
   }
 
-  const workingDirectory = path.resolve(payload.cwd ?? process.cwd());
-  const absolutePath = path.resolve(workingDirectory, filePath);
+  const workingDirectory = resolveNativePath(payload.cwd ?? process.cwd());
+  const absolutePath = resolveNativePath(filePath, workingDirectory);
+  const noteFolder = readPhysicalPath(ApprovalTurn.STATE_DIRECTORY);
 
   // why: the agent that writes the note would open its own edits.
-  if (isInside(path.relative(ApprovalTurn.STATE_DIRECTORY, absolutePath))) {
+  if (isInside(path.relative(noteFolder, readPhysicalPath(absolutePath)))) {
     const guardedNote = {
       filePath: absolutePath,
       isSelfApproved: false,
@@ -156,24 +162,23 @@ function findRefusal(payload) {
     return guardedNote;
   }
 
-  const projectRoot = findProjectRoots(workingDirectory).find((root) =>
-    isInside(path.relative(root, absolutePath)),
-  );
+  const places = locateInProject(absolutePath, workingDirectory);
 
-  if (projectRoot === undefined) {
+  if (places.length === 0) {
     const outsideFile = null;
     return outsideFile;
   }
 
-  const projectPath = path.relative(projectRoot, absolutePath);
+  const [{ projectRoot, projectPath }] = places;
+  const isProjectRecord = places.some((place) => isRecord(place.projectPath));
 
   const isApproved = SessionMode.isCycleApproved(projectRoot);
   const isFree =
-    isRecord(projectPath) ||
+    isProjectRecord ||
     (isApproved && ApprovalTurn.isOpenForEdits(payload.session_id));
 
   if (isFree) {
-    noteEdit({ projectPath, sessionId: payload.session_id });
+    noteEdit({ isProjectRecord, sessionId: payload.session_id });
 
     const freeFile = null;
     return freeFile;
@@ -187,8 +192,45 @@ function findRefusal(payload) {
   return refusal;
 }
 
-function noteEdit({ projectPath, sessionId }) {
-  if (isRecord(projectPath)) {
+function resolveNativePath(rawPath, directory = process.cwd()) {
+  const nativePath =
+    process.platform === "win32"
+      ? rawPath.replace(MSYS_DRIVE, "$1:/")
+      : rawPath;
+
+  const absolutePath = path.resolve(directory, nativePath);
+  return absolutePath;
+}
+
+/**
+ * why: a link gives one file two paths, the one typed and the one it leads to,
+ * and either may be the one inside the project. So the file is looked for by
+ * both, and counts as the project's when one of them is.
+ */
+function locateInProject(absolutePath, workingDirectory) {
+  const typedRoots = findProjectRoots(workingDirectory);
+  const readings = [
+    { roots: typedRoots, file: absolutePath },
+    {
+      roots: typedRoots.map(readPhysicalPath),
+      file: readPhysicalPath(absolutePath),
+    },
+  ];
+
+  const places = readings.flatMap(({ roots, file }) =>
+    roots
+      .map((projectRoot) => ({
+        projectRoot,
+        projectPath: path.relative(projectRoot, file),
+      }))
+      .filter(({ projectPath }) => isInside(projectPath)),
+  );
+
+  return places;
+}
+
+function noteEdit({ isProjectRecord, sessionId }) {
+  if (isProjectRecord) {
     return;
   }
 
@@ -207,7 +249,7 @@ function noteEdit({ projectPath, sessionId }) {
 function findProjectRoots(workingDirectory) {
   const projectRoots = [process.env.CLAUDE_PROJECT_DIR, workingDirectory]
     .filter(Boolean)
-    .map((directory) => findProjectRoot(path.resolve(directory)))
+    .map((directory) => findProjectRoot(resolveNativePath(directory)))
     .filter((root) => root !== null);
 
   return projectRoots;

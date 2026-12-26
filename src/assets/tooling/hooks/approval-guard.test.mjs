@@ -163,6 +163,55 @@ describe("approval-guard", { concurrency: true }, () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("knows a file of the project by every path that leads to it", () => {
+    const projectDirectory = makeProject("");
+    const linkFolder = TemporaryDirectory.make("sdg-approval-link-");
+    const linkPath = path.join(linkFolder, "project");
+    // why: a junction links a folder on Windows with no privilege.
+    fileSystem.symlinkSync(projectDirectory, linkPath, "junction");
+
+    const posixPath = projectDirectory
+      .replaceAll("\\", "/")
+      .replace(/^([A-Za-z]):/, "/$1");
+
+    const outcomes = [
+      editFile(projectDirectory, path.join(linkPath, "src", "form.mjs")),
+      editFile(projectDirectory, `${posixPath}/src/form.mjs`),
+      editFile(projectDirectory, "src/form.mjs", { cwd: linkPath }),
+    ];
+
+    fileSystem.unlinkSync(linkPath);
+
+    const expectedStatuses = outcomes.map(() => REFUSED);
+    const actualStatuses = outcomes.map(({ status }) => status);
+
+    assert.deepEqual(actualStatuses, expectedStatuses);
+  });
+
+  it("holds a folder of the project that links out, and frees a linked backlog", () => {
+    const projectDirectory = makeProject("");
+    const outsideDirectory = TemporaryDirectory.make("sdg-approval-out-");
+    const backlogPath = path.join(projectDirectory, ".ai", "backlog");
+    const sharedPath = path.join(projectDirectory, "shared");
+    const notesPath = path.join(projectDirectory, "notes");
+    fileSystem.symlinkSync(outsideDirectory, sharedPath, "junction");
+    fileSystem.renameSync(backlogPath, notesPath);
+    fileSystem.symlinkSync(notesPath, backlogPath, "junction");
+
+    const outcomes = [
+      editFile(projectDirectory, "shared/a.mjs"),
+      editFile(projectDirectory, ".ai/backlog/session.md"),
+    ];
+
+    fileSystem.unlinkSync(sharedPath);
+    fileSystem.unlinkSync(backlogPath);
+
+    const expectedStatuses = [REFUSED, PASSED];
+    const actualStatuses = outcomes.map(({ status }) => status);
+
+    assert.deepEqual(actualStatuses, expectedStatuses);
+  });
+
   it("leaves the records and the files outside the project alone", () => {
     const projectDirectory = makeProject("");
     const outsideDirectory = TemporaryDirectory.make("sdg-approval-outside-");
