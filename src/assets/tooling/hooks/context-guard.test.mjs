@@ -52,8 +52,8 @@ function makeConversation() {
       stateDirectory,
     });
 
-    const hasWarned = warning !== null;
-    return hasWarned;
+    const change = warning?.change ?? null;
+    return change;
   };
 
   const conversation = { transcriptPath, stateDirectory, warnAt };
@@ -65,17 +65,17 @@ describe("context-guard.evaluateConversation", () => {
     const { warnAt } = makeConversation();
     const inputSizes = [299_999, 300_000, 350_000, 399_999, 400_000, 620_000];
 
-    const expectedWarnings = [false, true, false, false, true, true];
+    const expectedWarnings = [null, "grown", null, null, "grown", "grown"];
     const actualWarnings = inputSizes.map((size) => warnAt(size));
 
     assert.deepEqual(actualWarnings, expectedWarnings);
   });
 
-  it("warns again when a compacted conversation grows back to the limit", () => {
+  it("tells of a compaction once, and warns again when the conversation grows back", () => {
     const { warnAt } = makeConversation();
-    const inputSizes = [310_000, 90_000, 310_000];
+    const inputSizes = [90_000, 310_000, 90_000, 120_000, 310_000];
 
-    const expectedWarnings = [true, false, true];
+    const expectedWarnings = [null, "grown", "compacted", null, "grown"];
     const actualWarnings = inputSizes.map((size) => warnAt(size));
 
     assert.deepEqual(actualWarnings, expectedWarnings);
@@ -86,7 +86,7 @@ describe("context-guard.evaluateConversation", () => {
     fileSystem.mkdirSync(stateDirectory);
     fileSystem.writeFileSync(path.join(stateDirectory, "session-1.txt"), "?");
 
-    const expectedWarnings = [true, false];
+    const expectedWarnings = ["grown", null];
     const actualWarnings = [warnAt(310_000), warnAt(310_000)];
 
     assert.deepEqual(actualWarnings, expectedWarnings);
@@ -95,7 +95,7 @@ describe("context-guard.evaluateConversation", () => {
   it("stays silent inside a subagent", () => {
     const { warnAt } = makeConversation();
 
-    const expectedWarning = false;
+    const expectedWarning = null;
     const actualWarning = warnAt(500_000, { agent_id: "reviewer-1" });
 
     assert.equal(actualWarning, expectedWarning);
@@ -174,8 +174,11 @@ describe("context-guard.readLimitTokens", () => {
 });
 
 describe("context-guard command line", () => {
-  function spawnHook(input, limit = "") {
-    const temporaryFolder = TemporaryDirectory.make("sdg-context-guard-");
+  function spawnHook(
+    input,
+    limit = "",
+    temporaryFolder = TemporaryDirectory.make("sdg-context-guard-"),
+  ) {
     const hookRun = spawnSync(process.execPath, [HOOK_PATH], {
       input,
       encoding: "utf8",
@@ -191,7 +194,7 @@ describe("context-guard command line", () => {
     return hookRun;
   }
 
-  it("answers the event that called it, with the handoff steps", () => {
+  it("answers the event that called it, and keeps the work in the conversation", () => {
     const { transcriptPath } = makeConversation();
     fileSystem.writeFileSync(transcriptPath, buildAnswer(152_000));
 
@@ -208,6 +211,7 @@ describe("context-guard command line", () => {
       "152 thousand tokens",
       "limit of 150 thousand",
       "session.md",
+      "Go on with the work here",
     ];
 
     const expectedEvent = "PostToolUse";
@@ -218,6 +222,30 @@ describe("context-guard command line", () => {
     );
 
     assert.equal(actualEvent, expectedEvent);
+    assert.deepEqual(actualParts, expectedParts);
+  });
+
+  it("sends the agent back to its checkpoint after a compaction", () => {
+    const { transcriptPath } = makeConversation();
+    const temporaryFolder = TemporaryDirectory.make("sdg-context-guard-");
+    const payload = JSON.stringify({
+      session_id: "session-1",
+      transcript_path: transcriptPath,
+      hook_event_name: "UserPromptSubmit",
+    });
+
+    fileSystem.writeFileSync(transcriptPath, buildAnswer(152_000));
+    spawnHook(payload, "150000", temporaryFolder);
+    fileSystem.writeFileSync(transcriptPath, buildAnswer(40_000));
+
+    const hookRun = spawnHook(payload, "150000", temporaryFolder);
+    const { additionalContext } = JSON.parse(hookRun.stdout).hookSpecificOutput;
+
+    const expectedParts = ["just compacted", "read the checkpoint"];
+    const actualParts = expectedParts.filter((part) =>
+      additionalContext.includes(part),
+    );
+
     assert.deepEqual(actualParts, expectedParts);
   });
 

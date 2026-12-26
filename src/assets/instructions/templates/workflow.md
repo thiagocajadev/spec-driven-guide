@@ -110,7 +110,7 @@ A new request routes through `AGENTS.md`, with a prefix or without. Inside an ac
 4. **Commit**: Propose `<type>: <description>`. No cycle bumps the version: on `derived` CI computes it, and on `manual` the entries wait under `## [Unreleased]` until the developer asks for a release (`sdg-end.md`, Release). Stage only the files this cycle changed (impact map `## Changed`, plus CHANGELOG and backlog), not `git add .`, which sweeps in whatever else sits in the tree. `versioning.md`, `VersionControl`, owns the shape. Then stop until the developer approves that message. This holds in every mode but one, unattended runs included: a commit is where the work leaves the agent's hands, and one nobody read becomes history anyway. A fast-lane SPEC carries the message its ok approves. The exception is an AI-Driven run a developer message activated: while it is active, its approved package signs off local commits on its own branch, and never a push.
 5. **Session Reset**: once the commit is made, and never before, since its checks read the task and the map: clear `## Active` in `session.md`. Set `## Now` to the next objective, or leave it empty.
 6. **Map Reset**: Overwrite `impact-map.md` with idle state. Missing → skip.
-7. **Session Gate**: Stop, with the next step of Resolve First: _"Cycle complete. Next: [step], because [reason]. Reply ok to start, here or in a new session."_ With nothing left, it says that instead.
+7. **Session Gate**: Stop, with the next step of Resolve First: _"Cycle complete. Next: [step], because [reason]. Reply ok to start."_ With nothing left, it says that instead.
 
 </rule>
 
@@ -172,9 +172,9 @@ What the protocol takes off the agent's hands, so the developer is not the one c
 
 `.ai/backlog/session.md` is the SSOT for where the cycle stopped, and `.ai/backlog/tasks.md` for the queue behind it. Any agent, any session can continue.
 
-**Checkpoint** (after each atomic task): In `## Active` of `session.md`, mark the finished task done and the next one `- [IN_PROGRESS]` with its phase, which the banner reads, and a context note. The end of a wave is the natural point to hand over to a new session, since the suite is green there. END removes the cycle's item from `tasks.md`, and an AI-Driven epic parks there.
+**Checkpoint** (after each atomic task): In `## Active` of `session.md`, mark the finished task done and the next one `- [IN_PROGRESS]` with its phase, which the banner reads, and a note of decisions and failures. END removes the cycle's item from `tasks.md`, and an AI-Driven epic parks there.
 
-**Proactive Handoff** (near the context limit, or on a `context-guard` warning): Write the checkpoint in 60 lines at most, with the exact files and lines to read next. The new session reads those first and nothing else until a task needs it. Announce: _"Saved checkpoint. Start new session."_
+**Long conversation** (near its limit, or on a `context-guard` warning): stay; the harness compacts it. First update the checkpoint, 60 lines at most, with the files and lines to read next. After a compaction, read it and what it names first; an approval in neither it nor the summary is asked for again. A new session is for another subject or on request; where the harness cannot compact, ask for one.
 
 **Recovery** (session.md lost): `git log --oneline -20` → rebuild.
 

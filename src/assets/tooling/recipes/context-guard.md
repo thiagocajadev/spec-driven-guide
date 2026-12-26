@@ -9,15 +9,23 @@ the tokens it reread came after the first 300 thousand.
 
 It reads the size of the last answer from the end of Claude Code's transcript.
 At 300 thousand tokens, and again at each 100 thousand above, it tells the agent
-to finish the step in progress, write a handoff of at most 60 lines in
-`session.md`, and continue in a new session that reads only what the handoff
-names.
+to save where the work stands in `session.md`, in at most 60 lines, and to go on
+in the same conversation. Claude Code compacts it soon after, and the hook then
+tells the agent to read that checkpoint back before anything else.
+
+It asks for no new session. In the maintainer's own use, the conversation held 131
+thousand tokens twenty calls after a compaction (24 cases), and 184 thousand
+twenty calls into a new session that continued the work (182 cases). That is a
+sign and not a proof, since the new sessions may have had heavier work.
 
 - `SDG_CONTEXT_LIMIT` changes the limit: a whole number of tokens, such as
   `150000`. Set it lower for a model with a smaller context window. Anything
   else reads as the default.
 - A compaction that brings the conversation back under the limit arms the
   warning again.
+- A conversation that compacts before the limit gets no warning, and one that is
+  still above the limit after a compaction is not told to read the checkpoint. The agent also
+  saves the checkpoint after each task (`workflow.md`, Task Handoff).
 - It ignores subagents, never blocks, and says nothing when it cannot read the
   transcript. The last warning of each conversation is kept in the system's
   temporary folder.
@@ -87,13 +95,20 @@ offer it again.
 { "bashOutputMaxChars": 12000 }
 ```
 
-3. Optional: compact the conversation when a warning goes unanswered. Set it
-   above the hook's limit, so the handoff comes first. A window saved with
-   `/autocompact` for one model wins over this one:
+3. Optional: choose when Claude Code compacts. Keep it above the hook's limit, so
+   the checkpoint comes first. It compacts a little before the window, near 367
+   thousand tokens with the one below, which is its default where the model holds
+   a million. A window saved with `/autocompact` for one model wins over this one:
 
 ```json
 { "autoCompactWindow": 400000 }
 ```
+
+Do not set it very low, since each compaction costs a summary and some reading
+again. In [one study](https://arxiv.org/html/2612.05657v1) of Claude Code on
+15 long tasks, compacting at 101 thousand tokens cost on average 1.7 times as
+much as at 167 thousand, and at 65 thousand the agent solved fewer tasks. With
+no compaction, neither cost nor success changed in a way the study could detect.
 
 4. Optional: turn off what this project does not use, before the conversation
    starts. A plugin takes `"enabledPlugins": { "<plugin>@<marketplace>": false }`
@@ -108,6 +123,6 @@ The official pages: [hooks](https://code.claude.com/docs/en/hooks),
 Test it with a limit any conversation passes: add `"env": {
 "SDG_CONTEXT_LIMIT": "1000" }` to the same file, open a new session and send two
 messages. The first has no answer to measure yet; on the second the agent
-receives the warning and starts the handoff. Take the line out afterwards.
+receives the warning and saves the checkpoint. Take the line out afterwards.
 
 Or ask your agent: "wire the context-guard hook."

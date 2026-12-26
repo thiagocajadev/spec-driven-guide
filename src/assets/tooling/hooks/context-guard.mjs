@@ -4,13 +4,14 @@
  *
  * Every request sends the whole conversation again, so a long one spends most
  * of its tokens on being reread. This hook reads the size of the conversation
- * from Claude Code's transcript and, past the limit, tells the agent to finish
- * the step in progress, write a short handoff and continue in a new session.
+ * from Claude Code's transcript and, past the limit, tells the agent to save
+ * where the work stands and go on in the same conversation, which Claude Code
+ * compacts by itself. After the compaction, it tells the agent to read that back.
  *
  * It runs on `UserPromptSubmit` and `PostToolUse`, warns once at the limit and
  * again at each `REPEAT_EVERY_TOKENS` above it. A compaction that brings the
  * conversation back under the limit arms the warning again. A subagent has a
- * context of its own and hands nothing over, so its calls are ignored.
+ * context of its own and keeps no checkpoint, so its calls are ignored.
  *
  * The limit is `DEFAULT_LIMIT_TOKENS`, or the whole number of tokens in
  * `SDG_CONTEXT_LIMIT`. It never blocks: a payload, a transcript or a state
@@ -36,6 +37,10 @@ const MAX_TAIL_BYTES = 32 * 1024 * 1024;
 const STATE_DIRECTORY = path.join(os.tmpdir(), "sdg-context-guard");
 const UNSAFE_FILE_CHARACTER = /[^\w-]/g;
 const NOT_WARNED = -1;
+const GROWN = "grown";
+const COMPACTED = "compacted";
+const COMPACTED_TEXT =
+  "This conversation was just compacted (context-guard hook, which the developer turned on). Before anything else, read the checkpoint in `.ai/backlog/session.md` and only the files and lines it names, then go on from there. An approval that is neither there nor in the summary is asked for again.";
 
 async function run() {
   await warnLongConversation();
@@ -53,7 +58,8 @@ async function warnLongConversation() {
   const hookAnswer = {
     hookSpecificOutput: {
       hookEventName: payload.hook_event_name,
-      additionalContext: formatWarning(warning),
+      additionalContext:
+        warning.change === COMPACTED ? COMPACTED_TEXT : formatWarning(warning),
     },
   };
 
@@ -106,9 +112,11 @@ function evaluateConversation({
   try {
     const contextTokens = readContextTokens(payload.transcript_path);
     const statePath = resolveStatePath(stateDirectory, payload.session_id);
-    const isNewLevel = recordLevel({ contextTokens, limitTokens, statePath });
+    const change = recordLevel({ contextTokens, limitTokens, statePath });
 
-    const warning = isNewLevel ? { contextTokens, limitTokens } : null;
+    const warning =
+      change === null ? null : { change, contextTokens, limitTokens };
+
     return warning;
   } catch {
     const unreadableConversation = null;
@@ -207,17 +215,22 @@ function resolveStatePath(stateDirectory, sessionId) {
   return statePath;
 }
 
+/**
+ * why: a warned conversation that falls under the limit was compacted, or in rare
+ * cases taken back to an earlier point. Reading the checkpoint again fits both,
+ * so a state file found under the limit is what tells of it, and only once.
+ */
 function recordLevel({ contextTokens, limitTokens, statePath }) {
   if (contextTokens === null) {
-    const noReading = false;
+    const noReading = null;
     return noReading;
   }
 
   if (contextTokens < limitTokens) {
+    const change = fileSystem.existsSync(statePath) ? COMPACTED : null;
     fileSystem.rmSync(statePath, { force: true });
 
-    const underLimit = false;
-    return underLimit;
+    return change;
   }
 
   const level = Math.floor((contextTokens - limitTokens) / REPEAT_EVERY_TOKENS);
@@ -228,7 +241,8 @@ function recordLevel({ contextTokens, limitTokens, statePath }) {
     TextFile.write(statePath, String(level));
   }
 
-  return isNewLevel;
+  const change = isNewLevel ? GROWN : null;
+  return change;
 }
 
 function readWarnedLevel(statePath) {
@@ -244,11 +258,9 @@ function readWarnedLevel(statePath) {
 
 function formatWarning({ contextTokens, limitTokens }) {
   const warningLines = [
-    `This conversation holds ${formatThousands(contextTokens)} thousand tokens, past the developer's limit of ${formatThousands(limitTokens)} thousand (context-guard hook, which the developer turned on). Every request sends all of it again. Finish only the step in progress, then hand over:`,
-    "1. Write the handoff in `.ai/backlog/session.md`, 60 lines at most: the objective, the state, the decisions taken and pending, the next step, and the exact files and lines to read. Point at files, never copy them.",
-    "2. Continue in a new session that reads that handoff and only what it names. Open it yourself if this harness and the developer's instructions let you; if not, ask the developer to open it.",
-    "3. Say where the work continues and edit nothing else here.",
-    "If this conversation was already handed over, ignore this warning.",
+    `This conversation holds ${formatThousands(contextTokens)} thousand tokens, past the developer's limit of ${formatThousands(limitTokens)} thousand (context-guard hook, which the developer turned on). Every request sends all of it again, and Claude Code compacts it soon. Finish the step in progress, then:`,
+    "1. Bring the checkpoint in `.ai/backlog/session.md` up to date, 60 lines at most: the objective, what is done, the decisions taken and pending, what failed and why, the next step, and the exact files and lines to read. Point at files, never copy them.",
+    "2. Go on with the work here. This warning is no reason to open a new session, nor to ask the developer for one.",
   ];
 
   const warningText = warningLines.join("\n");

@@ -1,7 +1,7 @@
 /**
  * context-guard-suggestion: the line that offers the context-guard hook.
  *
- * The kit wires nothing by default, so a project gains the warning about long
+ * The kit wires nothing by default, so a project gains the reminder about long
  * conversations only if someone tells the developer it exists. `check-update`
  * prints this line at session start, and the agent offers the hook.
  *
@@ -22,7 +22,7 @@ import { TextFile } from "./text-file.mjs";
 const HOOK_FILE = "context-guard.mjs";
 const DECLINED_LINE = /^context-guard: declined\b/;
 const SUGGESTION =
-  "Suggestion: the context-guard hook is off. It warns when a conversation grows long enough to waste tokens. Offer it before the first task and wire it only on a yes: `.ai/kit/tooling/recipes/context-guard.md`, Activate context-guard hook. On a no, write `context-guard: declined, <date>` under `## Mode` in `.ai/backlog/session.md`.";
+  "Suggestion: the context-guard hook is off. It has you save the checkpoint before a long conversation compacts, and read it back after. Offer it before the first task and wire it only on a yes: `.ai/kit/tooling/recipes/context-guard.md`, Activate context-guard hook. On a no, write `context-guard: declined, <date>` under `## Mode` in `.ai/backlog/session.md`.";
 const NO_SUGGESTION = [];
 
 /**

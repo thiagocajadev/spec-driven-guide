@@ -51,7 +51,7 @@ The package also writes down the four things `workflow.md`, Guardrails, asks of 
 
 <rule name="AiDrivenExecution">
 
-- **A fresh context per epic, where the harness offers one.** The end of an epic is a checkpoint of `workflow.md`, Task Handoff, and the natural point to hand over when the context nears its limit: the next session reads `session.md` and continues. A handoff is not a stop. The agent opens the next session itself where the harness lets it, and the run continues without waiting for the developer.
+- **The run stays in one conversation.** The end of an epic is a checkpoint of `workflow.md`, Task Handoff. When the context nears its limit the harness compacts it, and the agent reads `session.md` and goes on, as Long conversation says there. A compaction is not a stop, and neither the epics nor the size of the conversation ask the developer for a new session.
 - **Every checklist item starts as failing.** It turns to passed only with evidence, the output of the command that verifies it.
 - **CODE and TEST run without the stops.** The fresh-context review of `review.md` runs on every epic, whatever its size, because no developer reads between epics. The agent answers each finding inside the approved SPEC: fixed, or declined with a reason.
 - **The checks run green before each commit**: the `test` and `lint` commands from `context.md`, and its `gate` command where it declares one.
