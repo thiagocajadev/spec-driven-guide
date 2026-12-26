@@ -1243,6 +1243,56 @@ describe("InstructionAssembler", () => {
       }
     });
 
+    it("adds npm test to pre-push only where the project has a test to run", () => {
+      const placeholder = 'echo "Error: no test specified" && exit 1';
+      const testScripts = {
+        noScripts: undefined,
+        placeholder: placeholder,
+        blank: " ",
+        real: "node --test",
+      };
+
+      const hasHookLine = (test) => {
+        const tmpDir = makeTempDir();
+        const huskyDirectory = path.join(tmpDir, ".husky");
+        const hookPath = path.join(huskyDirectory, "pre-push");
+        const packageText = JSON.stringify({ name: "app", scripts: { test } });
+        fileSystem.mkdirSync(huskyDirectory);
+        fileSystem.writeFileSync(
+          path.join(tmpDir, "package.json"),
+          packageText,
+        );
+
+        try {
+          writeAutomationScripts(tmpDir, { bump: true });
+
+          const hasTestLine =
+            fileSystem.existsSync(hookPath) &&
+            fileSystem.readFileSync(hookPath, "utf8").includes("npm test");
+
+          return hasTestLine;
+        } finally {
+          cleanup(tmpDir);
+        }
+      };
+
+      const expectedLines = {
+        noScripts: false,
+        placeholder: false,
+        blank: false,
+        real: true,
+      };
+
+      const actualLines = Object.fromEntries(
+        Object.entries(testScripts).map(([name, test]) => [
+          name,
+          hasHookLine(test),
+        ]),
+      );
+
+      assert.deepEqual(actualLines, expectedLines);
+    });
+
     it("installs the kit's own bump as scripts/bump.mjs", () => {
       const tmpDir = makeTempDir();
       const packagePath = path.join(tmpDir, "package.json");

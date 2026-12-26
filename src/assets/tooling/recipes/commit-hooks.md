@@ -11,7 +11,9 @@ before the commit.
 ## `husky/commit-msg`
 
 Validates conventional-commit prefix:
-`feat|fix|docs|audit|land|chore|refactor|test|perf`. Where the kit holds
+`feat|fix|docs|audit|land|chore|refactor|test|perf`, also after `fixup!`,
+`squash!` or `amend!`. The subject git writes for a merge that is no
+fast-forward passes too, only while that merge is being made. Where the kit holds
 `scripts/check-citations.mjs`, it refuses a message that cites a `file:line`
 that does not exist; where it holds `scripts/check-scope.mjs`, it then runs it
 with `--message`, which stamps an AI-Driven run's commits with the impact map
@@ -64,7 +66,7 @@ cycle's. Run from a git `pre-commit` hook at the project root:
   epic and a map of its own (`ai-driven.md`, Findings).
 - `## Changed` is read as its backticked spans: braces expand
   (`{a,b}.mjs`), a span ending in `/` covers a directory, `*` and `**` are
-  globs, a span with no `/` matches by file name, and `./README.md` names the
+  globs (`src/**/*.ts` covers `src/a.ts` too), a span with no `/` matches by file name, and `./README.md` names the
   root file only.
 - During a run with no map, or a map that names no path, it refuses: the
   run's package requires the map.

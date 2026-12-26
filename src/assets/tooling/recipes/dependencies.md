@@ -24,7 +24,9 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
 - `npm` answers, started in the nearest folder with a `.npmrc`, from the
   manifest's up to the root, so the registry and auth npm uses there apply. Only names
   already in the manifest leave the machine. An npm alias is read by its
-  target. A path, git or workspace spec is named and not looked up, and so is a
+  target, and `npm:^1.2.3`, a plain version to Yarn, pnpm and Bun, by its own
+  name. A path, git, workspace, `portal:`, `jsr:` or local archive (`.tgz`) spec
+  is named and not looked up, and so is a
   name that another `package.json` of this repository declares, since npm links
   it from there.
 - Offline, it reports skipped and exits 0, so the network never blocks a
@@ -49,7 +51,8 @@ node .ai/kit/tooling/scripts/check-dependencies.mjs --base origin/main --strict
   Poetry's dependency tables, and uv's `dev-dependencies`. Each name is asked
   in the form PEP 503 gives it. A name that `[tool.uv.sources]` takes from a
   path, git, the workspace or an index, there or in a `pyproject.toml` above
-  it in the repository, is named and not looked up; so is a `[project]` name
+  it in the repository, is named and not looked up; so is the project's own
+  name, which an extra may cite (`all = ["app[dev]"]`); so is a `[project]` name
   that Poetry takes from a path, git, a URL or a source. An include with another name is read when the file that
   names it changes, not on its own.
 - A manifest that routes its names to a private source is skipped with its

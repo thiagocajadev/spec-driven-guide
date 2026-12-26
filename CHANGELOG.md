@@ -83,6 +83,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `git restore --staged .`, which leaves your files as they are, and reading `core.hooksPath`;
   - `gh api -X GET` with fields, which only reads.
 - **The git guard refuses a piped delete that names no folder of its own.** In `Get-ChildItem C:\x | Remove-Item -Recurse -ErrorAction SilentlyContinue` it took `SilentlyContinue` for the folder, and let the delete through.
+- **The dependency check and the commit hooks no longer stop right work:**
+  - `npm:^1.2.3` is asked by the name of the package. `portal:`, `jsr:`, `~/` and `.tgz` are named and not looked up, since npm does not serve them;
+  - a `pyproject.toml` with an extra that cites the project itself passes, and the name of your project no longer goes to PyPI;
+  - a manifest that starts with a byte order mark is read;
+  - `commit-msg` lets git finish a merge that is no fast-forward, and takes `fixup!`, `squash!` and `amend!` before a valid subject;
+  - `npm test` goes into `.husky/pre-push` only once the project has a test to run. Without one it refused every push. A line an earlier install wrote stays: take it out by hand if you have no test;
+  - in the impact map, `src/**/*.ts` covers `src/a.ts`.
 
 ## [14.7.0] - 2026-12-24
 

@@ -27,7 +27,7 @@ Session Start step 4 runs `node .ai/kit/tooling/scripts/check-update.mjs`. The s
 
 ## What an update never touches
 
-As with `init`: `.ai/backlog/`, the project's memory, apart from the Partner line of `context.md`; a hand-written `AGENTS.md`, which gets the `AGENTS.sdg.md` sidecar instead; and every file outside `.ai/` but those `init` writes: the router, the managed block of `.gitignore`, that of `.gitattributes`, `.editorconfig`, the hooks of the kit in `.claude/settings.json`, `scripts/bump.mjs`, the `bump` script in `package.json` and the `npm test` line of `.husky/pre-push` unless the manifest opted out, and the removal of the `CLAUDE.md` pointer earlier releases left. A developer's file inside `.ai/kit/` is named in the plan, as the kit is rebuilt whole: move it to `.ai/backlog/` before applying.
+As with `init`: `.ai/backlog/`, the project's memory, apart from the Partner line of `context.md`; a hand-written `AGENTS.md`, which gets the `AGENTS.sdg.md` sidecar instead; and every file outside `.ai/` but those `init` writes: the router, the managed block of `.gitignore`, that of `.gitattributes`, `.editorconfig`, the kit's hooks in `.claude/settings.json`, `scripts/bump.mjs`, the `bump` script in `package.json` and the `npm test` line of `.husky/pre-push`, given a test, unless the manifest opted out, and the removal of the `CLAUDE.md` pointer earlier releases left. A developer's file in `.ai/kit/` is named in the plan, as the kit is rebuilt whole: move it to `.ai/backlog/` before applying.
 
 ## When it refuses
 

@@ -213,6 +213,66 @@ describe("husky commit-msg", () => {
     }
   });
 
+  it("lets git finish its own merge and a fixup, and no other subject", async () => {
+    const repositoryDir = makeStagedRepository();
+    const hooksDir = path.join(repositoryDir, ".git", "sample-hooks");
+    const installedHook = path.join(hooksDir, "commit-msg");
+    const runGit = (gitArguments) =>
+      GitFixture.runFixtureGit(repositoryDir, gitArguments);
+
+    const isAccepted = async (gitArguments) => {
+      try {
+        await runGit(gitArguments);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    fileSystem.mkdirSync(hooksDir);
+    fileSystem.copyFileSync(COMMIT_MSG_PATH, installedHook);
+    fileSystem.chmodSync(installedHook, 0o755);
+
+    try {
+      await runGit(["config", "core.hooksPath", hooksDir]);
+      await runGit(["commit", "-qm", "feat: greet"]);
+      await runGit(["checkout", "-qb", "side"]);
+      await runGit(["commit", "--allow-empty", "-qm", "feat: side"]);
+      await runGit(["checkout", "-q", "-"]);
+      await runGit(["commit", "--allow-empty", "-qm", "feat: main"]);
+
+      const expectedAccepted = {
+        fixup: true,
+        typedMerge: false,
+        renamedMerge: false,
+        merge: true,
+        fixupOfNothing: false,
+      };
+
+      const actualAccepted = {
+        fixup: await isAccepted(["commit", "--allow-empty", "--fixup", "HEAD"]),
+        typedMerge: await isAccepted([
+          "commit",
+          "--allow-empty",
+          "-m",
+          "Merge branch 'side'",
+        ]),
+        renamedMerge: await isAccepted(["merge", "side", "-m", "stuff"]),
+        merge: await isAccepted(["commit", "-m", "Merge branch 'side'"]),
+        fixupOfNothing: await isAccepted([
+          "commit",
+          "--allow-empty",
+          "-m",
+          "fixup! stuff",
+        ]),
+      };
+
+      assert.deepEqual(actualAccepted, expectedAccepted);
+    } finally {
+      cleanup(repositoryDir);
+    }
+  });
+
   it("names the unreadable message file instead of aborting in silence", () => {
     const targetDir = makeTempDir();
 

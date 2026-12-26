@@ -22,6 +22,7 @@ const {
 } = PythonIndex;
 const { readPythonRequirement, normalizePythonName } = RequirementsManifest;
 
+const PROJECT_NAME_KEYS = new Set(["project.name", "tool.poetry.name"]);
 const POETRY_LOCAL_KEYS = ["path", "git", "url", "file", "source"];
 
 /**
@@ -67,14 +68,33 @@ function readPyprojectManifest(manifestText, context = NO_CONTEXT) {
     ...listUvSources(document),
   ]);
 
+  const projectName = readProjectName(document);
+
   const reading = {
-    entries: entries.map((entry) => skipOwnSource(entry, ownSources)),
+    entries: entries
+      .map((entry) => skipOwnSource(entry, ownSources))
+      .map((entry) => skipOwnProject(entry, projectName)),
     privateSource: indexDeclaration
       ? `it declares its own package index (${indexDeclaration.path.join(".")}, line ${indexDeclaration.line})`
       : (findProjectIndex(parents) ?? findPythonConfigSource(context)),
   };
 
   return reading;
+}
+
+function readProjectName({ statements }) {
+  const nameStatement = statements.find(({ path: keyPath, node }) => {
+    const isProjectName =
+      PROJECT_NAME_KEYS.has(keyPath.join(".")) && node.kind === "string";
+
+    return isProjectName;
+  });
+
+  const projectName = nameStatement
+    ? normalizePythonName(nameStatement.node.value)
+    : null;
+
+  return projectName;
 }
 
 /**
@@ -128,6 +148,17 @@ function skipOwnSource(entry, ownSources) {
         target: null,
         skipReason: "a dependency the project takes from a source of its own",
       }
+    : entry;
+
+  return readEntry;
+}
+
+// why: an extra groups others by naming the project itself (`all = ["app[dev]"]`).
+// The installer reads it from this folder, and PyPI has no need of the name.
+function skipOwnProject(entry, projectName) {
+  const isOwn = entry.target !== null && entry.target === projectName;
+  const readEntry = isOwn
+    ? { ...entry, target: null, skipReason: "the project itself" }
     : entry;
 
   return readEntry;

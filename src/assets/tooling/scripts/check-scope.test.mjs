@@ -118,6 +118,35 @@ describe("check-scope.judgeScope", () => {
     assert.equal(actualExitCode, expectedExitCode);
   });
 
+  it("reads **/ as no folder or any number of them", () => {
+    const mapText = "## Changed\n\n- `src/**/*.ts`\n- `**/setup.py`\n";
+    const inputPaths = {
+      inside: [
+        "src/a.ts",
+        "src/x/a.ts",
+        "src/x/y/a.ts",
+        "setup.py",
+        "x/setup.py",
+      ],
+      outside: ["srcx/a.ts", "a.ts", "src/a.tsx", "src/xa.js", "my-setup.py"],
+    };
+
+    const isAccepted = (stagedPath) =>
+      judgePaths([stagedPath], mapText).exitCode === 0;
+
+    const expectedAccepted = {
+      inside: [true, true, true, true, true],
+      outside: [false, false, false, false, false],
+    };
+
+    const actualAccepted = {
+      inside: inputPaths.inside.map(isAccepted),
+      outside: inputPaths.outside.map(isAccepted),
+    };
+
+    assert.deepEqual(actualAccepted, expectedAccepted);
+  });
+
   it("refuses and names each path outside the map", () => {
     const inputPaths = [
       "src/assets/tooling/scripts/session-mode.mjs",

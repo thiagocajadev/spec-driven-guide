@@ -11,10 +11,15 @@ const DEPENDENCY_SECTIONS = [
 ];
 
 const NPM_ALIAS = /^npm:((?:@[^/@]+\/)?[^@]+)(?:@.*)?$/;
-// why: a path, a URL, a git remote, a workspace and the `owner/repo` GitHub
-// shorthand are not registry versions; looking them up would read as found.
+// why: Yarn, pnpm and Bun write a plain version as `npm:^1.2.3`, where npm
+// writes the name of another package.
+const NPM_RANGE =
+  /^npm:(?:[\^~<>=*]|v?\d+(?:\.[\dx*]+)*(?:\s|$)|v?\d+\.\d+\.\d+[-+])/i;
+// why: a path, a URL, a git remote, a workspace, another registry (JSR), a local
+// archive and the `owner/repo` GitHub shorthand are not versions of the npm
+// registry; looking them up would read as found.
 const NON_REGISTRY_SPEC =
-  /^(?:file:|link:|workspace:|git\+|git:|git@|ssh:|github:|gitlab:|bitbucket:|https?:|\.{0,2}\/|[\w.-]+\/[\w.-]+(?:#.*)?$)/;
+  /^(?:file:|link:|portal:|workspace:|jsr:|git\+|git:|git@|ssh:|github:|gitlab:|bitbucket:|https?:|~\/|\.{0,2}\/|[\w.-]+\/[\w.-]+(?:#.*)?$)|\.(?:tgz|tar|tar\.gz)$/i;
 
 function readPackageManifest(manifestText) {
   const manifest = parseJson(manifestText);
@@ -85,7 +90,7 @@ function skipOwnPackages(entries, ownNames) {
 function readRegistryName({ name, spec }) {
   const aliasMatch = spec.match(NPM_ALIAS);
 
-  if (aliasMatch) {
+  if (aliasMatch && !NPM_RANGE.test(spec)) {
     const aliasTarget = aliasMatch[1];
     return aliasTarget;
   }

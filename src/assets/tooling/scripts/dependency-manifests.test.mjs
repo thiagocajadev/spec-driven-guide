@@ -512,6 +512,24 @@ describe("dependency-manifests, a Python name with a source of its own", () => {
     assert.deepEqual(actualSources, expectedSources);
   });
 
+  it("never asks for the project's own name, which an extra may cite", () => {
+    const manifests = [
+      '[project]\nname = "Acme_App"\ndependencies = ["requests"]\n[project.optional-dependencies]\nall = ["acme-app[dev]"]\n',
+      '[tool.poetry]\nname = "acme-app"\n[tool.poetry.dependencies]\nacme-app = "*"\n',
+      '[project]\nname = "other"\ndependencies = ["acme-app"]\n',
+    ];
+
+    const expectedTargets = [["requests", null], [null], ["acme-app"]];
+    const actualTargets = manifests.map((manifestText) =>
+      DependencyManifests.readPyprojectManifest(
+        manifestText,
+        makeContext({}),
+      ).entries.map(({ target }) => target),
+    );
+
+    assert.deepEqual(actualTargets, expectedTargets);
+  });
+
   it("leaves a [project] name alone when Poetry takes it from a path", () => {
     const reading = DependencyManifests.readPyprojectManifest(
       '[project]\ndependencies = ["acme-core"]\n[tool.poetry.dependencies]\nacme-core = { path = "../core" }\n',

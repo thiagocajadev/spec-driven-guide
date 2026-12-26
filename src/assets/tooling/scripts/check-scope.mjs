@@ -53,6 +53,8 @@ const BACKTICK_SPAN = /`([^`\s]+)`/g;
 const BRACE_GROUP = /\{([^{}]*)\}/;
 const DIRECTORY_SUFFIX = /\/(?:\*\*)?$/;
 const GLOB_CHARACTER = /[*?]/;
+// why: `**/` stands for no folder as well as for any number of them.
+const ANY_FOLDERS = /(?<=^|\/)\*\*\//g;
 const REGEX_SPECIAL = /[.+^${}()|[\]\\]/g;
 const LEADING_DOT_SLASH = /^\.\//;
 // why: with rename detection on, a rename lists only its new path and hides
@@ -394,10 +396,12 @@ function compileScopePattern(rawEntry) {
 function compileGlob(entry) {
   const source = entry
     .replace(REGEX_SPECIAL, String.raw`\$&`)
+    .replace(ANY_FOLDERS, "\u0001")
     .replaceAll("**", "\u0000")
     .replaceAll("*", "[^/]*")
     .replaceAll("?", "[^/]")
-    .replaceAll("\u0000", ".*");
+    .replaceAll("\u0000", ".*")
+    .replaceAll("\u0001", "(?:.*/)?");
 
   const globExpression = new RegExp(`^${source}$`);
   return globExpression;

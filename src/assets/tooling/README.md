@@ -6,7 +6,7 @@ itself runs a few scripts, such as `check-update.mjs` at session start.
 `spec-driven-guide init` copies these files into `.ai/kit/tooling/`: no devDep is added,
 `package.json` gains only the `bump` script of [bump](recipes/bump.md), and the one git hook
 it writes is a `.husky/pre-push` line that runs `npm test`, only where `.husky/`
-already exists (`--no-bump` skips both). An install also removes a `package.json`
+already exists and the project has a `test` script to run (`--no-bump` skips both). An install also removes a `package.json`
 script that only ran `prune-backlog.mjs`, which left the kit. Activate on demand with agent assistance or manually.
 
 The kit carries what runs and leaves out the tests: no `*.test.mjs` and no

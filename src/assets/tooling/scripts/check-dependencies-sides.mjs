@@ -13,6 +13,7 @@ import { TextFile } from "./text-file.mjs";
 // why: one output holds every changed manifest, or every file of a large
 // repository, past the 1 MB execFileSync allows by default.
 const GIT_OUTPUT_BYTES = 64 * 1024 * 1024;
+const LEADING_BYTE_ORDER_MARK = /^\uFEFF/;
 
 /**
  * why: every changed manifest is read on each side in one `cat-file --batch`,
@@ -40,9 +41,11 @@ function buildSideReaders({ rootDirectory, options, changedPaths, gitReader }) {
       );
 
   const readBlob = (blobs, objectName) =>
-    blobs.has(objectName)
-      ? blobs.get(objectName)
-      : readGitHere(["cat-file", "blob", objectName]);
+    dropByteOrderMark(
+      blobs.has(objectName)
+        ? blobs.get(objectName)
+        : readGitHere(["cat-file", "blob", objectName]),
+    );
 
   const readAfter = (filePath) =>
     options.isBaseMode
@@ -69,7 +72,7 @@ function buildSideReaders({ rootDirectory, options, changedPaths, gitReader }) {
       const texts = filePaths.map((filePath) => {
         const objectName = `:${filePath}`;
         const text = laterBlobs.has(objectName)
-          ? laterBlobs.get(objectName)
+          ? dropByteOrderMark(laterBlobs.get(objectName))
           : readAfter(filePath);
 
         return text;
@@ -98,6 +101,13 @@ function buildSideReaders({ rootDirectory, options, changedPaths, gitReader }) {
   };
 
   return readers;
+}
+
+// why: some editors on Windows open a file with this mark, which no parser takes.
+// A blob keeps its bytes, and `TextFile` drops the mark of a file on disk.
+function dropByteOrderMark(blobText) {
+  const manifestText = blobText?.replace(LEADING_BYTE_ORDER_MARK, "") ?? null;
+  return manifestText;
 }
 
 /**

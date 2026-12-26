@@ -19,7 +19,19 @@ fi
 pattern='^(feat|fix|docs|audit|land|chore|refactor|test|perf)(\([^)]+\))?!?:\s'
 first_line=$(head -n 1 "$1")
 
-if ! echo "$first_line" | grep -qE "$pattern"; then
+# why: `fixup!`, `squash!` and `amend!` name the commit a later rebase folds
+# them into, so what follows them is held to the same rule.
+subject=$(echo "$first_line" | sed -E 's/^((fixup|squash|amend)! )+//')
+
+# why: git writes the subject of a merge that is no fast-forward, and refusing it
+# stops the merge halfway. MERGE_HEAD is there only while git makes one, so a
+# subject typed as "Merge" on another commit is still refused.
+is_merge=false
+case "$first_line" in
+  "Merge "*) git rev-parse --quiet --verify MERGE_HEAD >/dev/null 2>&1 && is_merge=true ;;
+esac
+
+if [ "$is_merge" = false ] && ! echo "$subject" | grep -qE "$pattern"; then
   echo "❌ Commit message must start with: feat|fix|docs|audit|land|chore|refactor|test|perf"
   echo "   Optional scope in parentheses, optional ! before the colon to mark a breaking change."
   echo "Got: $first_line"

@@ -19,6 +19,8 @@ const { writeJsonAtomic, safeReadJson } = FsUtils;
 const { resolveKitPath } = KitEmission;
 const { SOURCE_TOOLING } = KitSources;
 
+const NPM_TEST_PLACEHOLDER = "no test specified";
+
 /**
  * Injects automation scripts and configurations (Bump, Husky) if enabled.
  * Idempotent: skips if scripts/bump.mjs exists or if selections.bump is false.
@@ -59,7 +61,7 @@ function writeAutomationScripts(targetDirectory, selections) {
   }
 
   const huskyDirectory = path.join(targetDirectory, ".husky");
-  if (fileSystem.existsSync(huskyDirectory)) {
+  if (fileSystem.existsSync(huskyDirectory) && hasTestToRun(packageData)) {
     const prePushPath = path.join(huskyDirectory, "pre-push");
     const nvmShim = dedent`
       # NVM Shim (Essential for projects Staff in Linux/NVM)
@@ -88,6 +90,17 @@ function writeAutomationScripts(targetDirectory, selections) {
       fileSystem.writeFileSync(prePushPath, prePushContent, { mode: 0o755 });
     }
   }
+}
+
+// why: `npm test` fails with no script, and with the one `npm init` writes, so the
+// line would refuse every push. The next update adds it once there is a test.
+function hasTestToRun({ scripts }) {
+  const testScript = String(scripts.test ?? "").trim();
+
+  const isRunnable =
+    testScript !== "" && !testScript.includes(NPM_TEST_PLACEHOLDER);
+
+  return isRunnable;
 }
 
 const BUMP_COPY_MARKER = "The release bump of the `manual` mode";

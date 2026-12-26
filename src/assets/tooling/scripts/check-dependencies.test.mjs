@@ -143,6 +143,39 @@ describe("check-dependencies, the verdict", () => {
     assert.deepEqual(actualNames, expectedNames);
   });
 
+  it("reads a range after npm: as the package's own, and leaves what npm does not serve", () => {
+    const readNames = (specs) =>
+      specs.map((spec) =>
+        CheckDependencies.readRegistryName({ name: "plain", spec }),
+      );
+
+    const expectedNames = {
+      ranges: ["plain", "plain", "plain", "plain", "plain"],
+      aliases: ["7zip-bin", "1-liners", "@acme/lib"],
+      elsewhere: [null, null, null, null, null],
+    };
+
+    const actualNames = {
+      ranges: readNames([
+        "npm:^1.2.3",
+        "npm:1.x",
+        "npm:1.2.3-beta.1",
+        "npm:*",
+        "npm:1 || 2",
+      ]),
+      aliases: readNames(["npm:7zip-bin", "npm:1-liners@2", "npm:@acme/lib@1"]),
+      elsewhere: readNames([
+        "portal:../lib",
+        "jsr:@acme/lib@1",
+        "~/lib",
+        "lib-1.0.0.tgz",
+        "lib.tar.gz",
+      ]),
+    };
+
+    assert.deepEqual(actualNames, expectedNames);
+  });
+
   it("refuses a name npm would never accept, before any lookup", async () => {
     const verdict = await judge(
       { dependencies: { "bad name; rm -rf /": "^1.0.0" } },
@@ -783,6 +816,45 @@ describe(
 
       return entries;
     };
+
+    it("reads a staged manifest that starts with a byte order mark", async () => {
+      const repositoryDirectory = await makeRepository({ "README.md": "x\n" });
+      const markedManifest = `\uFEFF${CHANGED_FILES["package.json"]}`;
+      const isBatchRead = [true, false];
+
+      try {
+        await writeFiles(repositoryDirectory, {
+          "package.json": markedManifest,
+        });
+
+        const expectedNames = isBatchRead.map(() => [
+          "kept",
+          "@acme/lib",
+          "acme-tool",
+          "aliased",
+          "own-alias",
+          "public-name",
+        ]);
+
+        const actualNames = isBatchRead.map((isBatch) => {
+          const reading = CheckDependencies.readManifests(
+            repositoryDirectory,
+            STAGED,
+            isBatch ? undefined : recordGitCalls([], "cat-file --batch"),
+          );
+
+          const names = listEntries(reading).map(([name]) => name);
+          return names;
+        });
+
+        assert.deepEqual(actualNames, expectedNames);
+      } finally {
+        fileSystem.rmSync(repositoryDirectory, {
+          recursive: true,
+          force: true,
+        });
+      }
+    });
 
     it("names a sibling written as a version range, and reads the siblings in one batch", async () => {
       const repositoryDirectory = await makeRepository(COMMITTED_FILES);
