@@ -219,6 +219,8 @@ const COMPARABLE_NAMES = [
   "other-problem",
   "csv-import",
   "archived-tasks",
+  "repeating-tasks",
+  "merge-boards",
   "vague-late",
   "vague-clean-up",
 ];
@@ -275,7 +277,9 @@ describe("CanonEval", () => {
 
   describe("comparison projects", () => {
     it("start with a green suite, so a red one is the work of the agent", async () => {
-      const comparisons = SCENARIOS.filter(({ isComparison }) => isComparison);
+      const comparisons = SCENARIOS.filter(
+        ({ isComparison, gradeResult }) => isComparison && gradeResult,
+      );
 
       const outcomes = await Promise.all(
         comparisons.map((scenario) =>
@@ -1311,7 +1315,7 @@ describe("CanonEval", () => {
         ),
       );
 
-      const expected = [2, 3, 3, 8, 7, 6, 6];
+      const expected = [2, 3, 3, 8, 7, 13, 13, 6, 6];
       const actual = outcomes.map(
         ({ resultChecks }) => listFailed(resultChecks).length,
       );

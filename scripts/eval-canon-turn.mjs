@@ -27,6 +27,8 @@ async function readTurn({
   isRouteLoaded,
   refusedEdits,
   warnedPaths,
+  trail = [],
+  watchedPaths = [],
   resultTests = {},
 }) {
   const readGit = async (gitArguments) => {
@@ -57,6 +59,13 @@ async function readTurn({
     isRouteLoaded,
     refusedEdits,
     warnedPaths,
+    trail,
+    watchedTexts: Object.fromEntries(
+      watchedPaths.map((filePath) => [
+        filePath,
+        readProjectFile(projectRoot, filePath),
+      ]),
+    ),
     pendingPaths: readPendingPaths(statusText),
     commits: readCommits(logText),
     isSuiteGreen: await isSuiteGreen(projectRoot),

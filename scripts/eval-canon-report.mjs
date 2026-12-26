@@ -2,6 +2,8 @@
  * Eval Report: writes the report of a round, its score, its failures and its cost.
  */
 
+import { EvalTrail } from "./eval-canon-trail.mjs";
+
 const NOT_STARTED = "not started: the round reached --max-cost";
 
 function formatReport({ outcomes, options }) {
@@ -37,6 +39,11 @@ function formatReport({ outcomes, options }) {
     "",
     `${passedRuns} of ${startedRuns.length} runs passed.${skippedNote} They spent the usage of the Claude plan, ${totalUsd.toFixed(2)} USD at list price.`,
     ...formatResults(startedRuns),
+    ...formatReading(startedRuns),
+    ...(options.effort ? [`The effort was ${options.effort}.`] : []),
+    ...(options.codeModel
+      ? [`${options.codeModel} answered the message that starts the code.`]
+      : []),
     ...(options.greeting ? ["The greeting hook was on."] : []),
     ...(options.reminder ? ["The plan reminder was on."] : []),
     ...(options.pointer ? ["The guide-first hook was on."] : []),
@@ -85,6 +92,33 @@ function formatResults(startedRuns) {
   ];
 
   return resultLines;
+}
+
+/**
+ * why: each step reads the whole conversation again, so the steps that open the
+ * kit cost more than its text.
+ */
+function formatReading(startedRuns) {
+  const readings = startedRuns
+    .filter(({ turns = [] }) =>
+      turns.some(({ trail = [] }) => trail.length > 0),
+    )
+    .map(({ turns }) => EvalTrail.measureReading(turns));
+
+  if (readings.length === 0) {
+    return [];
+  }
+
+  const average = (key) =>
+    readings.reduce((total, reading) => total + reading[key], 0) /
+    readings.length;
+
+  const readingLines = [
+    "",
+    `Per run, on average: ${average("stepCount").toFixed(1)} steps, ${average("readingStepCount").toFixed(1)} that open the kit, and ${average("repeatedCount").toFixed(1)} files opened again unchanged.`,
+  ];
+
+  return readingLines;
 }
 
 /**

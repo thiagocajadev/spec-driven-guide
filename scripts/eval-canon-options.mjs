@@ -7,6 +7,8 @@ import { parseArgs } from "node:util";
 
 import { SCENARIOS } from "../tests/evals/scenarios.mjs";
 
+const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"];
+
 function readOptions(commandArguments) {
   const { values } = parseArgs({
     args: commandArguments,
@@ -15,7 +17,10 @@ function readOptions(commandArguments) {
       only: { type: "string", default: "" },
       repeat: { type: "string", default: "2" },
       model: { type: "string", default: "sonnet" },
+      "code-model": { type: "string", default: "" },
+      effort: { type: "string", default: "" },
       "max-cost": { type: "string", default: "9" },
+      "run-budget": { type: "string", default: "" },
       guard: { type: "boolean", default: false },
       greeting: { type: "boolean", default: false },
       reminder: { type: "boolean", default: false },
@@ -31,7 +36,10 @@ function readOptions(commandArguments) {
     only: values.only.split(",").filter(Boolean),
     repeat: Number(values.repeat),
     model: values.model,
+    codeModel: values["code-model"],
+    effort: values.effort,
     maxCostUsd: Number(values["max-cost"]),
+    runBudgetUsd: Number(values["run-budget"]),
     guard: values.guard,
     greeting: values.greeting,
     reminder: values.reminder,
@@ -61,8 +69,39 @@ function assertOptions({ only, repeat, maxCostUsd, ...kitOptions }) {
     throw new Error("--repeat takes a whole number and --max-cost an amount.");
   }
 
+  assertAgentOptions({ only, ...kitOptions });
+
   if (kitOptions.noKit) {
     assertNoKitOptions({ only, ...kitOptions });
+  }
+}
+
+/**
+ * why: the model changes at the message that starts the code, and only a
+ * scenario that names that message can say which one it is.
+ */
+function assertAgentOptions({ only, effort, codeModel, runBudgetUsd, noKit }) {
+  if (effort !== "" && !EFFORT_LEVELS.includes(effort)) {
+    throw new Error(
+      `No effort named ${effort}. The levels are ${EFFORT_LEVELS.join(", ")}.`,
+    );
+  }
+
+  if (!(runBudgetUsd >= 0)) {
+    throw new Error("--run-budget takes an amount.");
+  }
+
+  const splitNames = SCENARIOS.filter(
+    ({ codeMessage }) => codeMessage !== undefined,
+  ).map(({ name }) => name);
+
+  const isSplittable =
+    only.length > 0 && only.every((name) => splitNames.includes(name));
+
+  if (codeModel !== "" && (noKit || !isSplittable)) {
+    throw new Error(
+      `--code-model needs the kit and --only with some of ${splitNames.join(", ")}.`,
+    );
   }
 }
 

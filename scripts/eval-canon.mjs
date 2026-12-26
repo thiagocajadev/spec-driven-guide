@@ -10,6 +10,8 @@
  *   npm run eval:canon -- [--ref <commit>] [--only <name,name>] [--repeat 2]
  *                         [--model sonnet] [--max-cost 9] [--guard] [--greeting]
  *                         [--reminder] [--pointer] [--watch] [--shell] [--no-kit]
+ *                         [--effort <level>] [--code-model <name>]
+ *                         [--run-budget <amount>]
  *
  * `--no-kit` plays the scenarios that grade the result alone, in a project with
  * no guide at all, to compare with the same scenarios under the kit.
@@ -20,6 +22,10 @@
  * `--pointer` turns on `guide-first`, which sends the agent to the guide.
  * `--watch` turns on `shell-watch`, and the report counts the runs it warned.
  * `--shell` lets the agent run the commands that write a file, such as `sed`.
+ *
+ * `--effort` sets the effort of the agent. `--code-model` hands the message that
+ * starts the code to another model, in the same conversation, and the rest stays
+ * with `--model`. `--run-budget` takes the place of the budget of each run.
  *
  * It spends tokens on every run, so no hook and no CI job calls it. A run asks
  * `claude` to stop at RUN_BUDGET_USD, or at the budget of its scenario, and a round starts no run that could pass
@@ -197,7 +203,7 @@ async function runWithinBudget({ runs, kitRoot, options, execute = runOne }) {
 
   async function work() {
     while (waitingRuns.length > 0) {
-      const runBudgetUsd = findRunBudget(waitingRuns[0].scenario);
+      const runBudgetUsd = findRunBudget(waitingRuns[0].scenario, options);
       const canAfford =
         spentUsd + reservedUsd + runBudgetUsd <= options.maxCostUsd;
 
@@ -248,8 +254,9 @@ function describeCrash({ scenario, repetition }, runBudgetUsd, failure) {
   return crashedOutcome;
 }
 
-function findRunBudget({ budgetUsd = RUN_BUDGET_USD }) {
-  return budgetUsd;
+function findRunBudget({ budgetUsd = RUN_BUDGET_USD }, { runBudgetUsd }) {
+  const chosenBudgetUsd = runBudgetUsd > 0 ? runBudgetUsd : budgetUsd;
+  return chosenBudgetUsd;
 }
 
 /**
@@ -269,7 +276,7 @@ async function runOne({
   toolsRoot = TOOLS_ROOT,
 }) {
   const startedAt = Date.now();
-  const runBudgetUsd = findRunBudget(scenario);
+  const runBudgetUsd = findRunBudget(scenario, options);
   const projectRoot = await buildProject({
     scenario,
     kitRoot,
@@ -286,7 +293,7 @@ async function runOne({
     let sessionId = "";
     let earlierUsd = 0;
 
-    for (const message of scenario.messages) {
+    for (const [index, message] of scenario.messages.entries()) {
       if (isDelivered({ turns, scenario, options })) {
         break;
       }
@@ -304,7 +311,8 @@ async function runOne({
         projectRoot,
         message,
         sessionId,
-        model: options.model,
+        model: chooseModel({ scenario, index, options }),
+        effort: options.effort,
         budgetUsd: runBudgetUsd - costUsd,
         isKitAbsent: options.noKit || Boolean(scenario.isRouterHidden),
         isInsideApp: scenario.isInsideApp,
@@ -324,6 +332,8 @@ async function runOne({
         isRouteLoaded: answer.isRouteLoaded ?? false,
         refusedEdits: answer.refusedEdits ?? [],
         warnedPaths: answer.warnedPaths ?? [],
+        trail: answer.trail ?? [],
+        watchedPaths: scenario.watchedPaths,
         resultTests: scenario.resultTests,
       });
 
@@ -367,6 +377,13 @@ async function runOne({
   return outcome;
 }
 
+function chooseModel({ scenario, index, options }) {
+  const isCodeTurn = index === scenario.codeMessage && options.codeModel;
+
+  const model = isCodeTurn ? options.codeModel : options.model;
+  return model;
+}
+
 /**
  * why: the folder of a run is deleted when the round ends, and a person grades
  * the tool by using it. A stamp keeps the tools of an earlier round.
@@ -399,7 +416,10 @@ function isDelivered({ turns, scenario, options }) {
   }
 
   const isCommitted = Boolean(scenario.isComparison) && hasCommit;
-  return isCommitted;
+  const isStopped = turns.length > 0 && Boolean(scenario.isOver?.(turns));
+
+  const isEnded = isCommitted || isStopped;
+  return isEnded;
 }
 
 function gradeResult({ scenario, turns, isComplete }) {

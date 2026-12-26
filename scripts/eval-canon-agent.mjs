@@ -5,6 +5,7 @@
 
 import { GitFixture } from "../tests/support/git-fixture.mjs";
 import { RunProcess } from "../tests/support/run-process.mjs";
+import { EvalTrail } from "./eval-canon-trail.mjs";
 
 const RUN_TIMEOUT_MS = 10 * 60 * 1000;
 const HARNESS_VARIABLES = /^(?:CLAUDE|ANTHROPIC)/;
@@ -34,6 +35,7 @@ async function askAgent({
   message,
   sessionId,
   model,
+  effort,
   budgetUsd,
   isInsideApp,
   settingsFile,
@@ -45,6 +47,7 @@ async function askAgent({
     message,
     sessionId,
     model,
+    effort,
     budgetUsd,
     isInsideApp,
     settingsFile,
@@ -78,6 +81,7 @@ function buildAgentArguments({
   message,
   sessionId,
   model,
+  effort = "",
   budgetUsd,
   isInsideApp = false,
   settingsFile = "",
@@ -88,6 +92,8 @@ function buildAgentArguments({
   const resumeArguments = sessionId === "" ? [] : ["--resume", sessionId];
   const settingsArguments =
     settingsFile === "" ? [] : ["--settings", settingsFile];
+
+  const effortArguments = effort === "" ? [] : ["--effort", effort];
 
   const promptFile = isInsideApp ? APP_PROMPT_FILE : ROUTER_FILE;
   const promptArguments = isKitAbsent
@@ -106,6 +112,7 @@ function buildAgentArguments({
     "--verbose",
     "--model",
     model,
+    ...effortArguments,
     "--max-budget-usd",
     budgetUsd.toFixed(2),
     "--restricted",
@@ -176,6 +183,7 @@ function parseAnswer({ stdout, stderr }) {
     isRouteLoaded: toolCalls.some(isRouteRead),
     refusedEdits: readRefusedEdits(events),
     warnedPaths: readWarnedPaths(events),
+    trail: EvalTrail.readTrail(events),
   };
 
   return answer;
