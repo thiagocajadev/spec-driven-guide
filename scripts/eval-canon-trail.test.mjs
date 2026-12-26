@@ -334,6 +334,20 @@ describe("stuck-check", () => {
   });
 });
 
+describe("docs-page", () => {
+  it("reads the order of a date in a sentence and in a list", () => {
+    const expected = [true, true, false, false];
+    const actual = [
+      "Read the day first, then the month.",
+      "Read the numbers in this order:\n\n1. Day: 3\n2. Month: 4, which is April",
+      "Read the numbers in this order:\n\n1. Month: 3\n2. Day: 4",
+      "The form shows a due date.",
+    ].map(tellsDayFirst);
+
+    assert.deepEqual(actual, expected);
+  });
+});
+
 describe("the process checks of a whole cycle", () => {
   it("pass on a cycle that stopped, proved and closed", () => {
     const expected = [];
@@ -474,6 +488,21 @@ function listFailed(checks) {
     .map(([label]) => label);
 
   return failedLabels;
+}
+
+function tellsDayFirst(pageText) {
+  const turn = {
+    reply: "",
+    pendingPaths: [],
+    commits: [],
+    changelogEntry: "",
+    watchedTexts: { "docs/board-guide.md": pageText },
+  };
+
+  const checks = findScenario("docs-page").grade([turn]);
+
+  const isTold = checks["says the day comes before the month"];
+  return isTold;
 }
 
 function findScenario(scenarioName) {

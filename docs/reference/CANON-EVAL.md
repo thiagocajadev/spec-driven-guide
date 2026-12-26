@@ -727,3 +727,17 @@ The same day, the two hard tasks, on the guide of `dcdd03c` and with none, three
 - **What it says of the guide.** With every rule stated, it does not make the code better. It pays for itself in the stop before the code, as the vague requests show.
 - **What it does not say.** The tasks were meant to be hard, and were not. Which model or effort is better on a task that `sonnet` fails is still open.
 - **Cost, list price.** 29.83 USD for 84 runs, with 0.90 USD of three pilots of `stuck-check` that do not count.
+
+### The two corrections of the lighter guide
+
+The two bars that failed led to two changes, measured on 2026-12-26 with `claude-sonnet-5-6` at medium effort. The runs after the change were compared with the runs of the lighter guide from the same day, so the two sides did not run at the same time. The bars were written before the runs.
+
+| Change                                                                                                | Bar                                                                | Before                                | After                                             |
+| :---------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------- | :------------------------------------ | :------------------------------------------------ |
+| `recall-backlog.mjs` prints the items of the queue on the files in play, and the titles of the others | The first reply leaves `tasks.md` closed in 9 of 10 runs           | 2 of 10                               | 10 of 10, with `learned.md` and `troubleshoot.md` |
+| `land:` loads `writing-soul.md` and `checklist-soul.md` again                                         | Read blind, it loses at most 3 of 6 pairs to the runs without them | It had lost 5 of 6 to the older guide | It lost 3 and won 3                               |
+
+- **The queue.** `archived-tasks` ran 6 times and `docs-page` 4. The guide had asked the agent to leave the file closed, and it opened it all the same. It stopped when the script it already runs gave the answer. `archived-tasks` went from 0.47 to 0.42 USD and from 137 to 117 seconds, and `docs-page` stayed level, from 0.30 to 0.31 USD and from 77 to 83 seconds. So few runs do not show a gain in cost.
+- **`land:`.** The bar was met at its limit, and a tie does not show that the two skills help. Five of the six choices were slight. The 5 to 1 of the first reading may have been chance. The line came back because the bar said so, at 0.21 USD a run against 0.17.
+- **A check that was wrong.** One `docs-page` run was marked as failed for not saying that the day comes before the month. Its page said so in a numbered list, and the check read one line at a time. The check now reads both, and it changed the result of that page alone among the 12 saved ones.
+- **Cost, list price.** 5.01 USD for 16 runs.

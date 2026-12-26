@@ -224,6 +224,87 @@ describe("recall-backlog.recallEntries", () => {
   });
 });
 
+describe("recall-backlog and the queue", () => {
+  const QUEUE = `# Tasks
+
+## Backlog
+
+<!-- - [TODO] description -->
+
+- [TODO] **Fix the date**: \`src/form.mjs:4\` shows the month one too low.
+- [TODO] **Export to a sheet**: asked by the club.
+
+### Decided against
+
+- **A dark theme** (won't-do): \`src/board.mjs\` has no styles.
+`;
+
+  const recall = (queueText, query) =>
+    recallEntries({
+      backlogTexts: { "tasks.md": queueText },
+      queries: [query],
+    });
+
+  it("prints the item that names the file, and the titles of the others", () => {
+    const expectedOutput = `tasks.md
+- [TODO] **Fix the date**: \`src/form.mjs:4\` shows the month one too low.
+
+tasks.md was read. Other items in the queue, titles only:
+- [TODO] **Export to a sheet**: asked by the club.
+`;
+
+    const actualOutput = recall(QUEUE, "src/form.mjs");
+
+    assert.equal(actualOutput, expectedOutput);
+  });
+
+  it("recalls a proposal already decided against, and counts it as no waiting item", () => {
+    const actualOutput = recall(QUEUE, "src/board.mjs");
+    const isDecisionShown = actualOutput.includes("**A dark theme**");
+    const isListedOnce = actualOutput.split("**A dark theme**").length === 2;
+
+    assert.ok(isDecisionShown);
+    assert.ok(isListedOnce);
+  });
+
+  it("says that the queue is empty, so nobody opens it to see", () => {
+    const expectedOutput =
+      "\ntasks.md was read: no other item waits in the queue.\n";
+
+    const actualOutput = recall("# Tasks\n\n## Backlog\n", "src/form.mjs");
+
+    assert.equal(actualOutput, expectedOutput);
+  });
+
+  it("stays under 2 KB with a long queue and long lessons", () => {
+    const items = Array.from(
+      { length: 30 },
+      (_, index) => `- [TODO] **Item ${index}**: ${"x".repeat(200)}`,
+    ).join("\n");
+
+    const lessons = Array.from(
+      { length: 30 },
+      (_, index) => `- **Lesson ${index}**: \`src/a.mjs\` ${"y".repeat(200)}`,
+    ).join("\n");
+
+    const output = recallEntries({
+      backlogTexts: {
+        "learned.md": lessons,
+        "tasks.md": `## Backlog\n\n${items}\n`,
+      },
+      queries: ["src/a.mjs"],
+    });
+
+    const isWithinCap =
+      Buffer.byteLength(output, "utf8") <= OUTPUT_BUDGET_BYTES;
+
+    const isRestCounted = output.endsWith("and 25 more\n");
+
+    assert.ok(isWithinCap);
+    assert.ok(isRestCounted);
+  });
+});
+
 describe("recall-backlog as a script", () => {
   it("exits 0 with no output in a project with no backlog", () => {
     const emptyProject = fileSystem.mkdtempSync(

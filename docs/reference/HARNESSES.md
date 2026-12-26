@@ -68,6 +68,16 @@ With no personal `CLAUDE.md`, all six cases carried it. The home folder was a te
 
 A script that starts `claude` with `--setting-sources project` keeps the kit by passing `user,project`, which also loads your personal settings. `init` gives no warning, since it cannot see the flags of a later session.
 
+## Which model to start with
+
+With Claude, start with Sonnet at medium effort, and go up only when it gets stuck.
+
+- **What was measured.** On 2026-12-26, `claude-sonnet-5-6` at medium effort got every hidden test right in 12 of 12 runs of the two hardest tasks written so far, six with the guide and six without. Opus passed the same checks as Sonnet on the two scenarios both played, at 1.8 and 2.7 times the cost. [The lighter guide](CANON-EVAL.md#the-lighter-guide)
+- **When to go up.** The same check failed three times, the agent says it cannot prove its plan, or a review finds a wrong result that the tests let through. Try a higher effort or Opus on that task, then come back. This is advice, not a measurement: no task has defeated Sonnet in the tests yet.
+- **Two models in one task.** Opus to plan and Sonnet to write the code is not worth setting up for a request like these. The one run of it got everything right, for 1.52 USD against 0.59.
+
+Nobody has compared the models of other companies with this guide.
+
 ## Models inside a harness
 
 A model gateway or a model plan changes the model, not the harness. The harness reads `AGENTS.md` the same way whichever model answers.

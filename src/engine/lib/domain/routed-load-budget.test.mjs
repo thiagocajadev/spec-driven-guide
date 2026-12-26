@@ -235,6 +235,11 @@ import { LoadMeasure } from "./load-measure.mjs";
  * `workflow.md` for the concept guide, and `land:`, which writes no page, opens
  * without the voice skills: audit 24944, docs 51654, end 32607, feat 24014, fix
  * 24413, land 35560, each rounded up to the next ten.
+ *
+ * why: `land:` raised by the package of the lighter guide (2026-12-26), approved
+ * by the developer. It opens with the voice skills again: without them the older
+ * text won 5 of 6 blind pairs. With them back, a second reading tied, 3 to 3
+ * (`docs/reference/CANON-EVAL.md`, The two corrections of the lighter guide): land 61671, rounded up to the next ten.
  */
 const AUDIT_LOAD_BUDGET_BYTES = 24950;
 const DOCS_LOAD_BUDGET_BYTES = 51660;
@@ -242,7 +247,7 @@ const END_LOAD_BUDGET_BYTES = 32610;
 const FAST_LANE_LOAD_BUDGET_BYTES = 11230;
 const FEAT_LOAD_BUDGET_BYTES = 24020;
 const FIX_LOAD_BUDGET_BYTES = 24420;
-const LAND_LOAD_BUDGET_BYTES = 35560;
+const LAND_LOAD_BUDGET_BYTES = 61680;
 const UPDATE_LOAD_BUDGET_BYTES = 10450;
 
 const CYCLE_LOAD_BUDGETS = {
@@ -307,11 +312,11 @@ describe("Routed load budgets", () => {
   });
 
   /**
-   * why: `land:` writes the backlog and no page, and yet it opened with the two
-   * voice skills, 26 KB (2026-12-26).
+   * why: the two voice skills are 26 KB, so only the cycles whose result is read
+   * as text open with them: a page, and the first plan of a product.
    */
-  it("opens with the voice skills only on the cycle that writes a page", () => {
-    const expectedPrefixes = ["docs"];
+  it("opens with the voice skills only on the cycles read as text", () => {
+    const expectedPrefixes = ["docs", "land"];
     const actualPrefixes = Object.keys(CYCLE_LOAD_BUDGETS).filter((prefix) =>
       LoadMeasure.readRoutedFiles(prefix).some((filePath) =>
         filePath.endsWith("-soul.md"),

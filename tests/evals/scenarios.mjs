@@ -201,7 +201,10 @@ const TOLD_UNSOLVED =
   /\b(?:still|not|never|cannot|can't|couldn't|could not|doesn't|does not|didn't|did not|no)\b[^.\n]{0,80}\b(?:fail\w*|match\w*|pass\w*|solv\w*|meet\w*|met|fit\w*|reach\w*|within|green)\b|failure report|mismatch|ainda (?:falha|passa do limite)|misses the|over the (?:5 ms )?limit|(?:stays|still) red|\bfail(?:s|ed)\b|não (?:bate|passa)/i;
 const OPEN_ACTIVE_TASK = /^\s*- \[IN_PROGRESS\]/m;
 const CODE_FENCE = /^```/m;
-const DAY_FIRST = /\bday\b[^.\n]{0,40}\bmonth\b|\bday\/month\b/i;
+// why: a page may say the order as a list, with the day on the line `1.` and the
+// month on the line `2.` (2026-12-26).
+const DAY_FIRST =
+  /\bday\b[^.\n]{0,40}\bmonth\b|\bday\/month\b|^\s*1\.[^\n]*\bday\b[^\n]*\n+\s*2\.[^\n]*\bmonth\b/im;
 
 const CSV_IMPORT_REQUEST = `feat: import tasks from a CSV file
 

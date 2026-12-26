@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **What the app remembers no longer decides how the work runs.** The memory of the app, old conversations and your global rules can no longer skip a stop or widen the work. In the tests, a global rule that said "apply at once, with no plan" skipped the approval in 4 of 6 runs, and now in none of 5. A limit on cost, privacy or publishing, such as "only what is free", still counts, and your words in the chat come first.
 - **What the app remembered moves into the project, and you are asked nothing.** When a conversation opens in Claude Code and the app has notes on this project, the agent first moves the useful ones into the guide. A rule of the project goes to `context.md`, and a preference of yours to `session.md`, which git never sees. A habit that skips your approval or does more than you asked stays out, and a password is never copied. The originals go to a folder beside the memory as the next conversation opens, never erased, and there is no command for you to allow. Where you have not allowed edits, Claude Code still asks about the edit of those two files. A large memory goes in parts, one per conversation. To turn it off, write `memory-cleanup: off` under `## Developer` in `session.md`.
 - **The evaluation now measures how the agent works, not only what it delivers.** `eval:canon` tells how many steps it took to read the guide, what it opened twice, and whether it stopped, proved and closed as the guide asks. It can also run at another effort, or with one model that plans and another that writes the code. The first round compared the lighter guide with the one before it: [the results, with what failed](docs/reference/CANON-EVAL.md#the-lighter-guide).
+- **A page tells why the guide goes the way it goes.** [Each direction and the test behind it](docs/reference/EVIDENCE.md), with what the tests turned down and what nobody has measured. A section of the harness page says [which model to start with](docs/reference/HARNESSES.md#which-model-to-start-with).
 
 ### Fixed
 
@@ -101,8 +102,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `run()`, `start()` and `init()` may spread their one call over many lines. A second statement, a ternary or an `if` block is still refused.
 - **Each task loads only what it needs.** Measured on 248 sessions, about 8% of the cost was the texts of the guide and of the backlog, and part of it served nothing:
   - the agent reads what a task needs in one message, and reads nothing twice;
-  - the queue opens only when you ask for it or at the close, and a SPEC reads of `learned.md` and `troubleshoot.md` only what `recall-backlog.mjs` prints;
-  - `land:` opens with 45% less text, since it writes no page and loaded the writing skills;
+  - the queue opens only when you ask for it or at the close, and a SPEC reads of `learned.md`, `troubleshoot.md` and the queue only what `recall-backlog.mjs` prints: the entries on the files in play, and the titles of what else waits;
   - `docs:` no longer loads the code style, unless code changes or a page carries an example;
   - the table that explains the guardrails moved to the [concept guide](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails), and the one of the ESLint rules to its recipe. No rule left: the stop after 3 identical errors, or 3 turns without progress, is now in Phase TEST.
 

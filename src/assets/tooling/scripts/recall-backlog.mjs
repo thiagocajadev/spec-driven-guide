@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * recall-backlog: prints the `learned.md` and `troubleshoot.md` entries that
- * mention the files a request touches, and nothing else of either file.
+ * recall-backlog: prints the `learned.md`, `troubleshoot.md` and `tasks.md`
+ * entries that mention the files a request touches. Of the queue in `tasks.md`
+ * it also prints the titles of the other items, so nobody opens the file to see
+ * whether the request already waits there.
  *
  * Usage: node .ai/kit/tooling/scripts/recall-backlog.mjs <path> [<path>...]
  *
@@ -11,8 +13,8 @@
  * `package.json` matches every path that ends in it, which costs precision
  * and never a missed entry. An absolute path is read relative to the project.
  *
- * With no match the script prints nothing and exits 0: an empty recall is an
- * answer, not a failure. The output is capped at 2 KB, so a recall can never
+ * With no match and an empty queue the script prints one line that says so and
+ * exits 0: an empty recall is an answer, not a failure. The output is capped at 2 KB, so a recall can never
  * flood the context: whole entries first, in file order, then the first line
  * of each entry that did not fit, then the count of any still left out.
  */
@@ -24,7 +26,10 @@ import { fileURLToPath } from "node:url";
 import { TextFile } from "./text-file.mjs";
 
 const BACKLOG_DIRECTORY = path.join(".ai", "backlog");
-const BACKLOG_FILES = ["learned.md", "troubleshoot.md"];
+const QUEUE_FILE = "tasks.md";
+const BACKLOG_FILES = ["learned.md", "troubleshoot.md", QUEUE_FILE];
+const QUEUE_SECTION = /^## Backlog\s*$([\s\S]*?)(?=^#{1,3} |(?![\s\S]))/m;
+const QUEUE_TITLE_LIMIT = 5;
 const OUTPUT_BUDGET_BYTES = 2048;
 const TITLE_RESERVE_BYTES = 500;
 const FOOTER_RESERVE_BYTES = 100;
@@ -96,8 +101,41 @@ function recallEntries({ backlogTexts, queries, rootDirectory = "." }) {
       .map((entry) => ({ fileName, entry })),
   );
 
-  const output = formatWithinBudget(matches);
+  const queueNote = describeQueue({ backlogTexts, matches });
+  const recallBudget = OUTPUT_BUDGET_BYTES - byteLength(queueNote);
+
+  const output = formatWithinBudget(matches, recallBudget) + queueNote;
   return output;
+}
+
+/**
+ * why: an agent told to leave the queue closed opened it in half of the runs. A
+ * line that says the queue was read, with what is in it, leaves no reason to.
+ */
+function describeQueue({ backlogTexts, matches }) {
+  const queueText = backlogTexts[QUEUE_FILE];
+
+  if (!queueText) {
+    return "";
+  }
+
+  const matchedEntries = matches.map(({ entry }) => entry);
+  const otherItems = splitEntries(
+    queueText.match(QUEUE_SECTION)?.[1] ?? "",
+  ).filter((item) => !matchedEntries.includes(item));
+
+  if (otherItems.length === 0) {
+    const emptyNote = `\n${QUEUE_FILE} was read: no other item waits in the queue.\n`;
+    return emptyNote;
+  }
+
+  const titles = otherItems.slice(0, QUEUE_TITLE_LIMIT).map(readTitle);
+  const hiddenCount = otherItems.length - titles.length;
+  const hiddenLine = hiddenCount === 0 ? [] : [`and ${hiddenCount} more`];
+  const heading = `\n${QUEUE_FILE} was read. Other items in the queue, titles only:`;
+
+  const note = `${[heading, ...titles, ...hiddenLine].join("\n")}\n`;
+  return note;
 }
 
 function relativeToRoot(query, rootDirectory) {
@@ -205,11 +243,9 @@ function baseName(normalizedPath) {
  * does not fit is listed by its first line, so the agent knows it exists and
  * can recall it alone. Only when even the titles overflow is a count left.
  */
-function formatWithinBudget(matches) {
-  const entryBudget =
-    OUTPUT_BUDGET_BYTES - TITLE_RESERVE_BYTES - FOOTER_RESERVE_BYTES;
-
-  const titleBudget = OUTPUT_BUDGET_BYTES - FOOTER_RESERVE_BYTES;
+function formatWithinBudget(matches, budgetBytes = OUTPUT_BUDGET_BYTES) {
+  const entryBudget = budgetBytes - TITLE_RESERVE_BYTES - FOOTER_RESERVE_BYTES;
+  const titleBudget = budgetBytes - FOOTER_RESERVE_BYTES;
 
   const wholeCount = countWholeEntries(matches, entryBudget);
   const wholeText = formatWholeEntries(matches.slice(0, wholeCount));

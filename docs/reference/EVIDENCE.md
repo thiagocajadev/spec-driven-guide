@@ -27,8 +27,8 @@ Most tests hold from two to ten runs a side. They show a rule that works or brea
 ## What the tests turned down
 
 - **A router line about the task list of an app.** It worked on `opus` and cost `sonnet` its banner, so neither wording shipped. [A hook took its place](CANON-EVAL.md#a-hook-that-answers-the-task-list).
-- **`land:` without the writing skills.** The older text won 5 of 6 blind pairs, most of them by little, and leaving the skills out saved nothing. [The lighter guide](CANON-EVAL.md#the-lighter-guide)
-- **A sentence that asks the agent to leave the queue closed.** It opened `tasks.md` in 13 of 24 first replies all the same, against 19 before. [The lighter guide](CANON-EVAL.md#the-lighter-guide)
+- **`land:` without the writing skills.** The older text won 5 of 6 blind pairs, and leaving the skills out saved nothing, so they came back. A second reading, with and without them, tied 3 to 3, so nobody has shown that they help. [The two corrections](CANON-EVAL.md#the-two-corrections-of-the-lighter-guide)
+- **A sentence that asks the agent to leave the queue closed.** It opened `tasks.md` in 13 of 24 first replies all the same. When the script it already runs began to print the queue, it left the file closed in 10 of 10. [The two corrections](CANON-EVAL.md#the-two-corrections-of-the-lighter-guide)
 - **Two models in one cycle, or high effort by default.** `sonnet` at medium effort got 6 of 6 on the two hardest tasks written so far, so there was no error left to correct. [The lighter guide](CANON-EVAL.md#the-lighter-guide)
 
 ## What the guide does not do better

@@ -89,11 +89,11 @@ Rode npx spec-driven-guide aqui, depois leia o AGENTS.md e siga.
 
 Depois diga o que você quer, **com as suas palavras**. Ela conta como entendeu e para antes de mudar o código. [Formas de pedir](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#como-abrir-um-ciclo)
 
-Um `AGENTS.md` seu fica como está, e o guia vai para `AGENTS.sdg.md`. Nenhum agente o lê até você incluir a linha que o instalador mostra.
+Um `AGENTS.md` seu fica como está, e o guia vai para `AGENTS.sdg.md`. Nenhum agente o lê sem a linha que o instalador mostra.
 
 **Você precisa** do **Node.js LTS** atual e de um agente que leia `AGENTS.md`, como Claude Code ou Codex.
 
-[Opções de instalação](reference/CHEATSHEET.md#quick-setup) e [agentes confirmados](reference/HARNESSES.md)
+[Opções de instalação](reference/CHEATSHEET.md#quick-setup), [agentes confirmados](reference/HARNESSES.md) e [modelos](reference/HARNESSES.md#which-model-to-start-with)
 
 <details>
 <summary><strong>Experimente só o método, com um plugin</strong></summary>
@@ -120,7 +120,7 @@ claude plugin update spec-driven-guide@spec-driven-guide
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-building.webp" alt="Cadija, de terno escuro e óculos de sol, digita em um teclado luminoso" width="220">
 </p>
 
-Em um projeto novo, a **Cadija** entra e rouba a cena! Sua agente "secreta" mostra o plano e espera o seu sim. No Claude Code, [o guia vem antes da memória do app](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails).
+Em um projeto novo, a **Cadija** chega chegando e cuida do processo! Sua agente "secreta" mostra o plano e espera o seu sim. No Claude Code, [o guia vem antes da memória do app](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails).
 
 Diga "desliga a Cadija" quando quiser. [Mais sobre ela](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
@@ -192,8 +192,7 @@ Ao abrir a sessão, uma **patch** ou **minor** com 7 dias entra sozinha, e você
 - [Spec-Driven Guide](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md): cada fase e suas regras
 - [Guias de migração](guides/)
 - [Changelog](../CHANGELOG.md), [o arquivo dele](CHANGELOG-archive.md) e o [Roadmap](ROADMAP.md)
-- [Por que o guia segue este caminho](reference/EVIDENCE.md): cada direção e o teste que a sustenta (em inglês)
-- Avaliações: [revisor](reference/REVIEWER-EVAL.md), [auditoria](reference/AUDIT-EVAL.md) e [kit](reference/CANON-EVAL.md)
+- Avaliações: [o que decidiram](reference/EVIDENCE.md), [revisor](reference/REVIEWER-EVAL.md), [auditoria](reference/AUDIT-EVAL.md) e [kit](reference/CANON-EVAL.md)
 - Pesquisa: [anti-slop](research/ANTI-SLOP-SURVEY.md) e [créditos](reference/REFERENCES.md)
 
 </details>

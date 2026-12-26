@@ -177,15 +177,15 @@ Any agent can continue from this directory where the last one stopped.
 
 ## What loads, and when
 
-| Moment        | Files read                                                                                                                                                                                                                                     |
-| :------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Session start | `AGENTS.md`, `.ai/backlog/context.md`, `stack.md`, `session.md`                                                                                                                                                                                |
-| SPEC          | `templates/workflow.md`, `commands/sdg-<cycle>.md`, `competencies/delivery.md` on a `feat:` that needs it, and the `learned.md` and `troubleshoot.md` entries `recall-backlog.mjs` prints for the files in play, never `troubleshoot.md` whole |
-| Fast Lane     | `templates/fast-lane.md`, and a skill where it applies                                                                                                                                                                                         |
-| PLAN          | writes `session.md` and `impact-map.md`                                                                                                                                                                                                        |
-| CODE          | `skills/code-style.md` when code changes, `flavors/<chosen>/principles.md`, `competencies/delivery.md`, the domain skills the task touches                                                                                                     |
-| TEST          | the Form items of `code-style.md`; `review.md` for the fresh-context review of an `[M]` or `[L]` change, one touching auth, data or money, or one its author is unsure of                                                                      |
-| END           | `commands/sdg-end.md`, `versioning.md`, the writing skills it needs, `tasks.md`, `learned.md`, `troubleshoot.md`                                                                                                                               |
+| Moment        | Files read                                                                                                                                                                                                                                       |
+| :------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Session start | `AGENTS.md`, `.ai/backlog/context.md`, `stack.md`, `session.md`                                                                                                                                                                                  |
+| SPEC          | `templates/workflow.md`, `commands/sdg-<cycle>.md`, `competencies/delivery.md` on a `feat:` that needs it, and what `recall-backlog.mjs` prints of `learned.md`, `troubleshoot.md` and `tasks.md` for the files in play, never those files whole |
+| Fast Lane     | `templates/fast-lane.md`, and a skill where it applies                                                                                                                                                                                           |
+| PLAN          | writes `session.md` and `impact-map.md`                                                                                                                                                                                                          |
+| CODE          | `skills/code-style.md` when code changes, `flavors/<chosen>/principles.md`, `competencies/delivery.md`, the domain skills the task touches                                                                                                       |
+| TEST          | the Form items of `code-style.md`; `review.md` for the fresh-context review of an `[M]` or `[L]` change, one touching auth, data or money, or one its author is unsure of                                                                        |
+| END           | `commands/sdg-end.md`, `versioning.md`, the writing skills it needs, `tasks.md`, `learned.md`, `troubleshoot.md`                                                                                                                                 |
 
 ### What it costs
 

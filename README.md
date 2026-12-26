@@ -89,11 +89,11 @@ Run npx spec-driven-guide here, then read AGENTS.md and follow it.
 
 Then say what you want, **in your own words**. The agent says how it read you, and stops before changing your code. [Ways to ask](docs/concepts/SPEC-DRIVEN-GUIDE.md#starting-a-cycle)
 
-An `AGENTS.md` of your own stays, and the guide goes to `AGENTS.sdg.md`. No agent reads it until you add the line the installer prints.
+An `AGENTS.md` of your own stays, and the guide goes to `AGENTS.sdg.md`. No agent reads it without the line the installer prints.
 
 **You need** a current **Node.js LTS** and an agent that reads `AGENTS.md`, such as Claude Code or Codex.
 
-[Install options](docs/reference/CHEATSHEET.md#quick-setup) and [confirmed agents](docs/reference/HARNESSES.md)
+[Install options](docs/reference/CHEATSHEET.md#quick-setup), [confirmed agents](docs/reference/HARNESSES.md) and [models](docs/reference/HARNESSES.md#which-model-to-start-with)
 
 <details>
 <summary><strong>Try only the method, with a plugin</strong></summary>
@@ -120,7 +120,7 @@ claude plugin update spec-driven-guide@spec-driven-guide
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-building.webp" alt="Cadija, in a dark suit and sunglasses, types on a glowing keyboard" width="220">
 </p>
 
-In a new project, **Cadija** comes in and steals the scene! Your "secret" agent shows the plan and waits for your yes. In Claude Code, [the guide comes before the memory of the app](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails).
+In a new project, **Cadija** makes an entrance and runs the process! Your "secret" agent shows the plan and waits for your yes. In Claude Code, [the guide comes before the memory of the app](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails).
 
 Say "turn Cadija off" anytime. [More on her](docs/reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
@@ -192,8 +192,7 @@ At session start, a **patch** or **minor** out for 7 days applies alone, and you
 - [Spec-Driven Guide](docs/concepts/SPEC-DRIVEN-GUIDE.md): each phase and its rules
 - [Migration guides](docs/guides/)
 - [Changelog](CHANGELOG.md), [its archive](docs/CHANGELOG-archive.md) and the [Roadmap](docs/ROADMAP.md)
-- [Why the guide goes this way](docs/reference/EVIDENCE.md): each direction and the test behind it
-- Evaluations: [reviewer](docs/reference/REVIEWER-EVAL.md), [audit](docs/reference/AUDIT-EVAL.md) and [canon](docs/reference/CANON-EVAL.md)
+- Evaluations: [what they decided](docs/reference/EVIDENCE.md), [reviewer](docs/reference/REVIEWER-EVAL.md), [audit](docs/reference/AUDIT-EVAL.md) and [canon](docs/reference/CANON-EVAL.md)
 - Research: [anti-slop survey](docs/research/ANTI-SLOP-SURVEY.md) and [credits](docs/reference/REFERENCES.md)
 
 </details>
