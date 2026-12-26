@@ -22,7 +22,7 @@
  * `--shell` lets the agent run the commands that write a file, such as `sed`.
  *
  * It spends tokens on every run, so no hook and no CI job calls it. A run asks
- * `claude` to stop at RUN_BUDGET_USD, and a round starts no run that could pass
+ * `claude` to stop at RUN_BUDGET_USD, or at the budget of its scenario, and a round starts no run that could pass
  * `--max-cost`. It refuses to start unless `claude` is logged in to a subscription.
  *
  * The agent runs commands on this machine with nobody watching, so its reach is

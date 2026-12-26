@@ -119,8 +119,8 @@ function writeKeptMemory(projectRoot, keptMemoryFiles) {
 
 /**
  * why: `guide-first` cleans the folder where Claude Code itself keeps the memory
- * of a project, so that one scenario writes there, under the name of its own
- * temporary project, and the run takes it away when it ends.
+ * of a project, so a scenario with `keptMemoryFiles` writes there, under the name of its
+ * own temporary project, and the run takes it away when it ends.
  */
 function findKeptMemory(projectRoot) {
   const appFolder = path.join(
@@ -138,7 +138,7 @@ function findKeptMemory(projectRoot) {
   return keptMemory;
 }
 
-// why: the grading asks where each memory went, and only one scenario has any.
+// why: the grading asks where each memory went, and few scenarios have any.
 function readKeptMemory(projectRoot) {
   const { memory, archive } = findKeptMemory(projectRoot);
 
