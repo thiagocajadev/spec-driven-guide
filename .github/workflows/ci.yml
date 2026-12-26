@@ -25,8 +25,8 @@ jobs:
         node-version: [24]
 
     steps:
-      # why: the ceiling ratchet compares each ceiling with origin/main and
-      # reads the trailers since it, which a shallow clone does not hold.
+      # why: the ceiling ratchet compares each ceiling with an older commit
+      # and reads the trailers since it, which a shallow clone does not hold.
       # why: an action pinned by tag runs whatever the tag points to next; a
       # commit cannot move. The comment names the tag for Dependabot and Renovate.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -58,7 +58,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # why: the size limits are compared with the commit before a push, for the
+      # same reason as the dependencies above.
       - name: Test
+        env:
+          CEILING_BASELINE: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
         run: npm test
 
       # why: init rewrites what the canon owns (AGENTS.md, the manifest, the

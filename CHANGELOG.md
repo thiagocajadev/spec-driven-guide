@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `update` said "Updated" when it could not write the manifest.
   - `check-citations` found no backlog in a project below the root of its repository, and stopped with an error on a cited file that was deleted and not staged.
   - `recall-backlog` found no `Dockerfile` and no path with an accent.
+  - The CI of this repository compared each size limit of the guide with itself on a push.
   - `capture-ui` took the page of an error, such as a 404, for the screen, and wrote one image over another when two addresses gave the same name.
 - **The commands do what they say.**
   - `npx spec-driven-guide --yes update` installed the guide in a folder called `update`. A command written after an option is now read as a command, and nothing is installed in a folder that does not exist.

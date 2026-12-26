@@ -11,6 +11,7 @@ import { GitFixture } from "../../../../tests/support/git-fixture.mjs";
 const {
   GUARDED_CEILINGS,
   judgeRatchet,
+  readBaselineRef,
   hasBaseline,
   BASELINE_REF,
   readCommittedFiles,
@@ -54,16 +55,16 @@ async function makeRepository({ raisedTo, message }) {
   return directory;
 }
 
-function judgeRepository(directory, ceilings) {
+function judgeRepository(directory, ceilings, baselineRef = BASELINE_REF) {
   const files = [...new Set(ceilings.map((ceiling) => ceiling.file))];
   const headTexts = readCommittedFiles(directory, files);
-  const baselineTexts = readCommittedFiles(directory, files, BASELINE_REF);
+  const baselineTexts = readCommittedFiles(directory, files, baselineRef);
 
   const gaps = judgeRatchet({
     ceilings,
     readHeadText: (file) => headTexts.get(file),
     readBaselineText: (file) => baselineTexts.get(file),
-    approved: readApprovedCeilings(directory),
+    approved: readApprovedCeilings(directory, baselineRef),
   });
 
   return gaps;
@@ -86,6 +87,38 @@ describe("Ceiling ratchet against origin/main", { concurrency: true }, () => {
     fileSystem.rmSync(directory, { recursive: true, force: true });
 
     assert.equal(actualGapCount, expectedGapCount);
+  });
+
+  it("refuses on a push the raise that origin/main already holds", async () => {
+    const directory = await makeRepository({
+      raisedTo: 120,
+      message: "feat: grow the sample",
+    });
+
+    await runGit(directory, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
+
+    const pushBaseline = readBaselineRef({ CEILING_BASELINE: "HEAD~1" });
+    const expectedGapCounts = { onOwnCommit: 0, onCommitBefore: 1 };
+    const actualGapCounts = {
+      onOwnCommit: judgeRepository(directory, SAMPLE_CEILINGS).length,
+      onCommitBefore: judgeRepository(directory, SAMPLE_CEILINGS, pushBaseline)
+        .length,
+    };
+
+    fileSystem.rmSync(directory, { recursive: true, force: true });
+
+    assert.deepEqual(actualGapCounts, expectedGapCounts);
+  });
+
+  it("reads origin/main where the CI names no other commit", () => {
+    const expectedRefs = [BASELINE_REF, BASELINE_REF, "abc123"];
+    const actualRefs = [
+      {},
+      { CEILING_BASELINE: "" },
+      { CEILING_BASELINE: "abc123" },
+    ].map(readBaselineRef);
+
+    assert.deepEqual(actualRefs, expectedRefs);
   });
 
   it("accepts a raise committed with the trailer", async () => {
@@ -168,14 +201,23 @@ describe("Ceiling ratchet against origin/main", { concurrency: true }, () => {
     assert.deepEqual(actualBaselines, expectedBaselines);
   });
 
-  it("holds every ceiling of this repository to origin/main", (context) => {
-    if (!hasBaseline(REPOSITORY_ROOT)) {
+  // why: a commit the CI names and git cannot find throws in the reading below,
+  // since a skip there would be the silent pass this baseline exists to end.
+  it("holds every ceiling of this repository to its baseline", (context) => {
+    const baselineRef = readBaselineRef(process.env);
+    const isDefaultRef = baselineRef === BASELINE_REF;
+
+    if (isDefaultRef && !hasBaseline(REPOSITORY_ROOT)) {
       context.skip("no origin/main ref: the ratchet has no baseline here");
       return;
     }
 
     const expectedGaps = [];
-    const actualGaps = judgeRepository(REPOSITORY_ROOT, GUARDED_CEILINGS);
+    const actualGaps = judgeRepository(
+      REPOSITORY_ROOT,
+      GUARDED_CEILINGS,
+      baselineRef,
+    );
 
     assert.deepEqual(actualGaps, expectedGaps);
   });

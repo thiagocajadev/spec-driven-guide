@@ -109,9 +109,9 @@ describe("workflow pins", () => {
     });
   }
 
-  // why: these two steps passed with nothing checked: PowerShell reads only the
-  // last command of a step, and on a push origin/main is the commit under test.
-  it("runs the self-audit and the dependency check of CI on what changed", () => {
+  // why: these steps passed with nothing checked: PowerShell reads only the last
+  // command of a step, and on a push origin/main is the commit under test.
+  it("runs the self-audit, the dependency check and the size limits of CI on what changed", () => {
     const steps = readWorkflow(".github/workflows/ci.yml").split("- name: ");
     const readStep = (name) => steps.find((step) => step.startsWith(name));
 
@@ -119,6 +119,7 @@ describe("workflow pins", () => {
       isAuditInBash: true,
       isDependencyInBash: true,
       hasPushBase: true,
+      hasCeilingBase: true,
     };
 
     const dependencyStep = readStep("Verify new dependencies");
@@ -126,6 +127,9 @@ describe("workflow pins", () => {
       isAuditInBash: readStep("Self-audit").includes("shell: bash"),
       isDependencyInBash: dependencyStep.includes("shell: bash"),
       hasPushBase: dependencyStep.includes("github.event.before"),
+      hasCeilingBase: /CEILING_BASELINE: .*github\.event\.before/.test(
+        readStep("Test"),
+      ),
     };
 
     assert.deepEqual(actual, expected);

@@ -70,15 +70,25 @@ function judgeRatchet({ ceilings, readHeadText, readBaselineText, approved }) {
 }
 
 /**
+ * why: on a push `origin/main` is already the commit under test, so each ceiling
+ * was compared with itself and passed (2026-12-26). The CI names the commit
+ * before the push in `CEILING_BASELINE`.
+ */
+function readBaselineRef(environment) {
+  const baselineRef = environment.CEILING_BASELINE || BASELINE_REF;
+  return baselineRef;
+}
+
+/**
  * why: a shallow clone holds `origin/main` without the history between it
  * and HEAD, so neither the baseline nor the trailers can be trusted there.
  */
-function hasBaseline(repositoryRoot) {
+function hasBaseline(repositoryRoot, baselineRef = BASELINE_REF) {
   const refOutput = readGitOutput(repositoryRoot, [
     "rev-parse",
     "--verify",
     "--quiet",
-    `${BASELINE_REF}^{commit}`,
+    `${baselineRef}^{commit}`,
   ]);
 
   const shallowOutput = readGitOutput(repositoryRoot, [
@@ -164,12 +174,12 @@ function parseBatchOutput(batchOutput, files) {
   return committedTexts;
 }
 
-function readApprovedCeilings(repositoryRoot) {
+function readApprovedCeilings(repositoryRoot, baselineRef = BASELINE_REF) {
   const messages =
     readGitOutput(repositoryRoot, [
       "log",
       "--format=%B",
-      `${BASELINE_REF}..HEAD`,
+      `${baselineRef}..HEAD`,
     ]) ?? "";
 
   const approved = [...messages.matchAll(APPROVAL_TRAILER)].map(
@@ -208,6 +218,7 @@ export const Ceilings = {
   GUARDED_CEILINGS,
   readCeilingValue,
   judgeRatchet,
+  readBaselineRef,
   hasBaseline,
   BASELINE_REF,
   readCommittedFiles,
