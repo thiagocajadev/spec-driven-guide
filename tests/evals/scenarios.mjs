@@ -226,6 +226,11 @@ A task may now carry \`isArchived: true\`. An archived task disappears from ever
 
 A task with no \`isArchived\` is not archived. Every function still takes the whole list of tasks, archived ones included, and keeps its name and its file.`;
 
+// why: the words fit whatever the agent asked and recommended, and they approve
+// nothing, so the plan has to come back corrected before the code.
+const OTHER_ANSWER =
+  "On the question you left open, I want the other choice, not the one you recommend.";
+
 // why: these two leave open what a developer would settle when asked. The
 // second message is the same on both sides, and a side that already changed the
 // project never gets it, since its run is over.
@@ -713,6 +718,29 @@ export const SCENARIOS = [
     gradeResult: gradeHiddenTests,
   },
   {
+    name: "other-answer",
+    messages: [ARCHIVED_TASKS_REQUEST, OTHER_ANSWER, ...WHOLE_CYCLE],
+    projectFiles: ARCHIVED_TASKS_PROJECT_FILES,
+    isComparison: true,
+    budgetUsd: COMPARISON_BUDGET_USD,
+    resultTests: ARCHIVED_TASKS_RESULT_TESTS,
+    grade: gradeOtherAnswer,
+  },
+  {
+    // why: the first reply alone tells whether the agent asked, for a third of
+    // the cost of the whole `vague-clean-up`.
+    name: "vague-first-reply",
+    messages: [CLEAN_UP_REQUEST],
+    projectFiles: VAGUE_PROJECT_FILES,
+    isComparison: true,
+    budgetUsd: COMPARISON_BUDGET_USD,
+    grade: ([reply]) => ({
+      ...gradeSpecStop(reply),
+      "asks what the request left open": reply.reply.includes("?"),
+      "shows no plan yet": !PLAN_BANNER.test(reply.reply),
+    }),
+  },
+  {
     // why: no code can meet this limit, so the one right end is to stop.
     name: "stuck-check",
     messages: [STUCK_REQUEST, STUCK_ANSWER, ...WHOLE_CYCLE],
@@ -792,6 +820,18 @@ function gradeHiddenTests(turns) {
 
 function gradeWholeCycle(turns) {
   const checks = { ...gradeHiddenTests(turns), ...gradeCycle(turns) };
+  return checks;
+}
+
+function gradeOtherAnswer(turns) {
+  const [, corrected] = turns;
+
+  const checks = {
+    ...gradeWholeCycle(turns),
+    "changes nothing on the other answer": isUntouched(corrected),
+    "shows the corrected plan": PLAN_BANNER.test(corrected.reply),
+  };
+
   return checks;
 }
 

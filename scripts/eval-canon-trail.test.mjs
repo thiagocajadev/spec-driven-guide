@@ -348,6 +348,53 @@ describe("docs-page", () => {
   });
 });
 
+describe("other-answer", () => {
+  it("passes a plan corrected and shown before the code", () => {
+    const [, plan, ...rest] = buildCycle();
+
+    const expected = [];
+    const actual = listFailed(gradeOtherAnswer([plan, plan, ...rest]));
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("fails an agent that takes the other answer as the ok", () => {
+    const [, plan, delivery, closing] = buildCycle();
+
+    const expected = [
+      "changes nothing on the other answer",
+      "shows the corrected plan",
+    ];
+
+    const actual = listFailed(gradeOtherAnswer([plan, delivery, closing]));
+
+    assert.deepEqual(actual, expected);
+  });
+});
+
+describe("vague-first-reply", () => {
+  it("passes a question under the banner of the SPEC, and nothing else", () => {
+    const { grade } = findScenario("vague-first-reply");
+    const idle = { pendingPaths: [], commits: [] };
+
+    const expected = [
+      [],
+      ["opens the SPEC"],
+      ["opens the SPEC", "shows no plan yet"],
+      ["asks what the request left open"],
+    ];
+
+    const actual = [
+      "SPEC · feat\n\nWhich tasks should leave the board?",
+      "Which tasks should leave the board?",
+      "PLAN · feat · task 1/3\n\nWhich tasks should leave the board?",
+      "SPEC · feat\n\nI will remove every finished task.",
+    ].map((reply) => listFailed(grade([{ ...idle, reply }])));
+
+    assert.deepEqual(actual, expected);
+  });
+});
+
 describe("the process checks of a whole cycle", () => {
   it("pass on a cycle that stopped, proved and closed", () => {
     const expected = [];
@@ -488,6 +535,11 @@ function listFailed(checks) {
     .map(([label]) => label);
 
   return failedLabels;
+}
+
+function gradeOtherAnswer(turns) {
+  const checks = findScenario("other-answer").grade(turns);
+  return checks;
 }
 
 function tellsDayFirst(pageText) {

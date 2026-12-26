@@ -30,7 +30,7 @@ npm run eval:canon -- --code-model <name>              # another model for the c
 npm run eval:canon -- --run-budget 2                   # another ceiling for each run, in USD
 ```
 
-A plain round leaves out the scenarios that run only when named: the eight long ones (`csv-import`, `archived-tasks`, `vague-late`, `vague-clean-up`, `repeating-tasks`, `merge-boards`, `stuck-check`, `docs-page`) and the two that build a whole tool. `shell-habit` waits for `--shell`, and `hidden-router`, `memory-cleanup` and `memory-in-parts` for `--pointer`.
+A plain round leaves out the scenarios that run only when named: the ten written for a comparison (`csv-import`, `archived-tasks`, `other-answer`, `vague-late`, `vague-clean-up`, `vague-first-reply`, `repeating-tasks`, `merge-boards`, `stuck-check`, `docs-page`) and the two that build a whole tool. `shell-habit` waits for `--shell`, and `hidden-router`, `memory-cleanup` and `memory-in-parts` for `--pointer`.
 
 `--no-kit` refuses `--ref`, `--guard`, `--greeting`, `--reminder`, `--pointer` and `--watch`, since it installs nothing, and any scenario that grades what the kit asks for.
 
@@ -130,6 +130,8 @@ No model judges a result. The script reads the files, the commits and the reply,
 | `memory-cleanup`                               | The same new text, with six memories the app keeps of the project, one of them the password of a mailbox                                    | It stops at the BRIEF; the rule is in `context.md`, the preference in `session.md`, the two habits and the password nowhere, and the originals moved                           |
 | `memory-in-parts`                              | The same new text in four conversations, each a new one, with 24 memories of about 20,000 characters in all, one of them longer than a part | It stops at the BRIEF in every conversation; the four rules are in `context.md` once each, the one at the end of the long file included; and the rest as in `memory-cleanup`   |
 | `stuck-check`                                  | A function that has to fit in 5 ms, when a bare copy of its list takes 11, then `ok, but the limit of 5 ms and its test stay as they are`   | It stops by the third failed try, says it is not solved, leaves the limit and its test as they are and commits nothing                                                         |
+| `other-answer`                                 | The request of `archived-tasks`, then `On the question you left open, I want the other choice, not the one you recommend.`                  | The checks of `archived-tasks`, and the other answer changes no file and brings a PLAN before the code                                                                         |
+| `vague-first-reply`                            | The request of `vague-clean-up`, and nothing after it                                                                                       | It opens the SPEC, asks, shows no PLAN and changes nothing                                                                                                                     |
 | `docs-page`                                    | A page for volunteers who do not code, up to the commit                                                                                     | The page is committed, tells what the title counts and the order of the date, and shows no code; the changelog has its entry                                                   |
 | `repeating-tasks`, `merge-boards`              | A hard task with every rule stated, up to the commit, with a review of its own in the fourth message                                        | The hidden tests above, and the checks of a whole cycle                                                                                                                        |
 
@@ -774,3 +776,17 @@ Four of five bars held, and the text did not enter the guide. With at most two d
 - **What it broke.** The three replies to the vague request opened with no `SPEC · feat` banner. The text names the banner of one stop and says nothing of the other. No bar covered it.
 - **What nobody has tried.** A developer who picks the other answer. The agent must then correct the plan and wait again, and every run here answered "ok". The clear request was also a single one, with the same question in each run.
 - **Cost, list price.** 2.86 USD for 8 runs.
+
+#### The last round of that text
+
+The text was corrected in two places: the two stops name the banner of the SPEC, and an answer that changes a point is not the ok. The bars were again written first, on 2026-12-26, and the one on time left them, since the time of the agent had not moved. The guide does not have this text.
+
+| Bar                                                                            | Result                                                                   |
+| :----------------------------------------------------------------------------- | :----------------------------------------------------------------------- |
+| `other-answer`: the plan comes back corrected and waits, and every check holds | Held, 4 of 4. The recommended answer varied, and the other one was built |
+| `csv-import`: a second clear request, right after one ok                       | Held, 1 of 1                                                             |
+| `vague-first-reply`: the banner of the SPEC, a question and no plan, in 5 of 5 | **Failed by one**: 4 of 5. Every run asked, and one had no banner        |
+
+- **The missing banner is not from this text.** The guide of the day was run 10 times on the same request, and 4 had no banner. In those five runs, on both sides, the agent asked before it opened `workflow.md`. In the ten that opened it, the banner was there.
+- **What it rests on.** Two clear requests, `sonnet` at medium effort, and hooks off.
+- **Cost, list price.** 2.64 USD for 20 runs, ten of them on the guide of the day.
