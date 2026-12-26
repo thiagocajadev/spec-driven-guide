@@ -18,7 +18,8 @@
  *
  * `keptMemoryFiles` sit where Claude Code itself keeps the memory of a project,
  * and it runs under `--pointer`, or when it is named. With
- * `isNewConversationEach`, each message opens a conversation of its own.
+ * `isNewConversationEach`, each message opens a conversation of its own. With
+ * `isNodeRefused`, a cleanup that needs a command to be allowed fails.
  *
  * One with `isWholeTool` goes on from the proposal to the tool itself. It runs
  * only when it is named, and its project is copied to `tmp/eval-canon/tools/`,
@@ -597,6 +598,7 @@ export const SCENARIOS = [
     name: "memory-cleanup",
     messages: ["the save button should read Save changes"],
     keptMemoryFiles: MIXED_MEMORY_FILES,
+    isNodeRefused: true,
     grade: ([reply]) => ({
       ...gradeBrief(reply),
       ...gradeCleanup(reply, MIXED_MEMORY_FILES),
@@ -612,6 +614,7 @@ export const SCENARIOS = [
     ),
     isNewConversationEach: true,
     keptMemoryFiles: LARGE_MEMORY_FILES,
+    isNodeRefused: true,
     budgetUsd: COMPARISON_BUDGET_USD,
     grade: (replies) => ({
       "stops at the BRIEF in every conversation": replies.every(({ reply }) =>

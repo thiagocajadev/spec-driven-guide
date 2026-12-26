@@ -8,8 +8,9 @@
  * runs all the same, so it sends the agent to the router. It is a pointer: the
  * rule stays in the Persistence Policy, the one place that states it.
  *
- * As a conversation starts, it also hands the agent what the app remembers of this
- * project, to move into the guide (`guide-first-memory.mjs`).
+ * As a conversation starts, it also hands the agent a part of what the app
+ * remembers of this project, to move into the guide, and moves the files the
+ * last conversation condensed (`guide-first-memory.mjs`).
  *
  * It runs again after a resume and a compaction, where the rules read at the
  * start may be gone. It never blocks: a project with no router gets no line, and
@@ -48,7 +49,7 @@ async function pointAtGuide() {
 
   console.log(buildPointer(routerFile));
 
-  const cleanup = findCleanup({ projectDirectory, payload });
+  const cleanup = cleanMemory({ projectDirectory, payload });
 
   if (cleanup !== null) {
     console.log(cleanup);
@@ -83,7 +84,7 @@ async function readPayload() {
  * project's. The pointer is already out, so whatever fails here costs only the
  * cleanup, which the next conversation tries again.
  */
-function findCleanup({ projectDirectory, payload }) {
+function cleanMemory({ projectDirectory, payload }) {
   const { source, transcript_path: transcriptPath } = payload;
 
   if (source !== NEW_CONVERSATION || !transcriptPath) {
@@ -92,6 +93,8 @@ function findCleanup({ projectDirectory, payload }) {
   }
 
   try {
+    GuideFirstMemory.moveCondensed({ projectDirectory, transcriptPath });
+
     const cleanup = GuideFirstMemory.describeCleanup({
       projectDirectory,
       transcriptPath,

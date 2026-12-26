@@ -1983,6 +1983,50 @@ describe("CanonEval", () => {
     });
   });
 
+  describe("runOne() with a large memory the app keeps", () => {
+    it("takes every message to empty it, and has the hook move the last part", async () => {
+      const scenario = SCENARIOS.find(({ name }) => name === "memory-in-parts");
+
+      // why: the agent of this test opens the hook as Claude Code would, and
+      // leaves the line the hook asks for.
+      const leaveMarks = async ({ projectRoot }) => {
+        const handover = EvalProject.openNextConversation(projectRoot);
+        const [, movedLine] = handover.match(/`(memory-moved: [^`]+)`/) ?? [];
+
+        fileSystem.writeFileSync(
+          path.join(projectRoot, ".ai/backlog/session.md"),
+          `## Developer\n\n${movedLine}\n`,
+        );
+
+        const answer = {
+          session_id: "part",
+          total_cost_usd: 0.01,
+          result: "BRIEF · feat",
+        };
+
+        return answer;
+      };
+
+      const { turns } = await CanonEval.runOne({
+        scenario,
+        repetition: 1,
+        kitRoot: REPOSITORY_ROOT,
+        options: { model: "sonnet", pointer: true },
+        ask: leaveMarks,
+      });
+
+      const fileCount = Object.keys(scenario.keptMemoryFiles).length;
+      const expected = { hasFilesBeforeTheLast: true, left: 0, fileCount };
+      const actual = {
+        hasFilesBeforeTheLast: turns.at(-2).keptMemories.length > 0,
+        left: turns.at(-1).keptMemories.length,
+        fileCount: turns.at(-1).archivedMemories.length,
+      };
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
   describe("runOne() with the guide-first hook", () => {
     it("hides the router from the agent and hands it the hook that points at it", async () => {
       const scenario = SCENARIOS.find(({ name }) => name === "hidden-router");

@@ -47,7 +47,7 @@ add this entry to `hooks.SessionStart` in `.claude/settings.json`:
 
 `hooks/guide-first-memory.mjs`. Claude Code keeps a memory of its own for each
 project, on your machine, where the team never sees it. When a new conversation
-opens and that memory holds something, the agent moves it into the guide before
+opens and that memory holds something, the agent condenses it into the guide before
 your request, and asks you nothing:
 
 - **A rule or a fact of the project** goes to `## Decisions` in `context.md`.
@@ -58,18 +58,26 @@ your request, and asks you nothing:
   a guess, or nowhere.
 - **Left out:** what the project already says, what is out of date, and any habit
   that skips an approval or does more than you asked. A password, a key or a token is never copied.
-- **The originals are moved, never erased.** They go to
+- **The originals are moved, never erased.** As the next conversation opens, the
+  hook moves them to
   `~/.claude/projects/<this project>/memory-before-sdg/<date and time>/`. To undo
-  it, turn the cleanup off and move them back to the `memory` folder beside it.
+  it, turn the cleanup off, delete the `memory-moved:` line and move them back to
+  the `memory` folder beside it.
+- **A large memory goes in parts,** one per conversation, so it never holds your
+  request for long. A long file goes in pieces, and leaves after the last one.
 
 To turn it off, write `memory-cleanup: off` under `## Developer` in
 `.ai/backlog/session.md`.
 
 - With the memory empty, it says nothing. It runs again when the app has
-  written something new, or when the files were not moved the last time.
+  written something new, or when the agent did not finish the last time.
+- The agent leaves a `memory-moved:` line under `## Developer`, with a mark of
+  each text it condensed. The hook moves only a file whose text still has its
+  mark, so one the app changed since then is handed over again.
 - It cleans the memory of this project alone, from its main checkout. In a
   worktree, in a subfolder, or with the memory in a folder you chose
   (`autoMemoryDirectory`), it does nothing. It never touches
   `~/.claude/CLAUDE.md` nor the memory of another project.
-- The agent runs one command to move the files. Claude Code asks your permission
-  for it where you have not given it.
+- The hook moves the files, so there is no command for you to allow. The agent
+  still edits `context.md` and `session.md`, and Claude Code asks you about an
+  edit where you have not allowed edits.

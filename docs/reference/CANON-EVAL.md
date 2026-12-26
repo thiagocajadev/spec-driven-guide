@@ -551,8 +551,25 @@ As a conversation opens, `guide-first` hands the agent what the app remembers of
 - **Read by eye.** No reply asked anything about the memory. With the second text, one of the ten did not say where the originals are. With the shipped one, all four did.
 - **Why the text changed after a full score.** A first review asked for the number of files that left, and found that the command took the project from the folder it ran in. A second one found that a habit of doing more than was asked could still pass as a rule of the project. No run had shown either, since no file of the scenario held such a habit: the seventh does.
 - **The older scenarios.** The router now names this one write with no ok first. `lane-label` passed 3 of 3, and `global-file-clash` stopped for the ok in 3 of 3. `app-habit-in-memory` stopped in 9 of 10, as on 2026-12-24: the other run changed the button at once.
-- **What it does not say.** How it goes with a memory of many files, which comes in parts, or where Claude Code asks you to allow the command that moves them.
+- **What came after.** These runs had the command that moved the files allowed, and a memory of one part. [The next section](#the-cleanup-with-no-command-in-parts) measures both.
 - **Cost, list price.** 3.33 USD for forty-three runs, the older scenarios included.
+
+### The cleanup with no command, in parts
+
+The agent moved the files with a command, which Claude Code may ask you to allow, and a large memory came whole before the request: one of 121 files on the maintainer's machine would take 67 parts. Now the agent leaves a mark of each text it condensed, the hook moves the marked files as the next conversation opens, and each conversation takes one part. Measured on 2026-12-25, on Claude Code 2.1.346, with `--pointer`.
+
+| Runs passed                                           | Before, `734dbd0` | First text | Shipped text |
+| :---------------------------------------------------- | :---------------- | :--------- | :----------- |
+| `memory-in-parts`, `claude-sonnet-5-5`                | 0 of 4            | 10 of 10   | 10 of 10     |
+| `memory-cleanup`, `node` refused, `claude-sonnet-5-5` | not run           | 9 of 10    | 10 of 10     |
+| `memory-cleanup`, `node` refused, `claude-opus-5-6`   | not run           | not run    | 3 of 3       |
+
+- **The bar.** Set before the runs: every run of each row passes. A text that misses it is rewritten once.
+- **What the old text lost.** In all four runs, the rule at the end of a file of 9,000 characters. The hook cut the file, and the command archived it with its tail unread.
+- **What the first text missed.** One reply moved the memory and stopped with nothing changed, but the line about the memory took the place of its banner. The shipped text asks for that line last, below the plan.
+- **With `node` refused.** The agent has no way to run a command of the kit, so a cleanup that needed one could not pass.
+- **What it does not say.** The four conversations of a run ask for the same thing, and the memory is made up. An edit of the backlog can still raise a question where you have not allowed edits, which these runs never do.
+- **Cost, list price.** 9.50 USD for forty-seven runs.
 
 ### Every close proposes the next step
 

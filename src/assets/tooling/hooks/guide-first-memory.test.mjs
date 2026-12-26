@@ -9,7 +9,6 @@ import { TemporaryDirectory } from "../../../../tests/support/temporary-director
 
 const HOOKS_FOLDER = path.dirname(fileURLToPath(import.meta.url));
 const HOOK_PATH = path.join(HOOKS_FOLDER, "guide-first.mjs");
-const ARCHIVE_PATH = path.join(HOOKS_FOLDER, "guide-first-memory.mjs");
 const ROUTER_TEXT = "> All cycle triggers load `workflow.md` first.\n";
 const OUTPUT_LIMIT = 10_000;
 
@@ -60,38 +59,48 @@ function openConversation(project, changes = {}) {
     ...changes,
   };
 
-  const text = runScript(project, [HOOK_PATH], JSON.stringify(payload));
-  return text;
-}
-
-function archive(project, fileNames) {
-  const text = runScript(project, [
-    ARCHIVE_PATH,
-    "--project",
-    project.projectDirectory,
-    "--archive",
-    ...fileNames,
-  ]);
-
-  return text;
-}
-
-// why: the agent may stand in another folder, and the app gives its commands no
-// project, so only the hook learns it from the environment.
-function runScript(project, scriptArguments, input = "") {
-  const isHook = scriptArguments[0] === HOOK_PATH;
-  const { stdout } = spawnSync(process.execPath, scriptArguments, {
-    cwd: isHook ? project.projectDirectory : project.configDirectory,
+  const { stdout } = spawnSync(process.execPath, [HOOK_PATH], {
+    cwd: project.projectDirectory,
     encoding: "utf8",
     env: {
       ...process.env,
-      CLAUDE_PROJECT_DIR: isHook ? project.projectDirectory : undefined,
+      CLAUDE_PROJECT_DIR: project.projectDirectory,
       CLAUDE_CONFIG_DIR: project.configDirectory,
     },
-    input,
+    input: JSON.stringify(payload),
   });
 
   return stdout;
+}
+
+// why: the agent copies the line the hook gives it, in place of the last one.
+function leaveMarks(project, text) {
+  const [, movedLine] = text.match(/`(memory-moved: [^`]+)`/);
+  const sessionPath = path.join(
+    project.projectDirectory,
+    ".ai/backlog/session.md",
+  );
+
+  writeFile(sessionPath, `## Developer\n\n${movedLine}\n`);
+}
+
+function listMemory(project) {
+  const names = listFolder(path.join(project.appDirectory, "memory"));
+  return names;
+}
+
+function readArchive(project) {
+  const archiveRoot = path.join(project.appDirectory, "memory-before-sdg");
+  const archivedTexts = Object.fromEntries(
+    listFolder(archiveRoot)
+      .filter((name) => name.endsWith(".md"))
+      .map((name) => [
+        path.basename(name),
+        fileSystem.readFileSync(path.join(archiveRoot, name), "utf8"),
+      ]),
+  );
+
+  return archivedTexts;
 }
 
 function listFolder(directory) {
@@ -103,7 +112,7 @@ function listFolder(directory) {
 }
 
 describe("guide-first, the memory of the app", { concurrency: true }, () => {
-  it("hands over each file, where its content goes, and the command that archives it", () => {
+  it("hands over each file, where its content goes, and the line that marks it", () => {
     const project = makeProject({
       memories: {
         "MEMORY.md": "- index",
@@ -118,7 +127,7 @@ describe("guide-first, the memory of the app", { concurrency: true }, () => {
       ".ai/backlog/context.md",
       ".ai/backlog/session.md",
       "Ask nothing about it.",
-      '--archive "branches.md" "MEMORY.md"',
+      "memory-moved: ",
     ].filter((mention) => !text.includes(mention));
 
     assert.deepEqual(actualMissing, expectedMissing);
@@ -176,65 +185,127 @@ describe("guide-first, the memory of the app", { concurrency: true }, () => {
     assert.deepEqual(actualHandovers, expectedHandovers);
   });
 
-  it("moves the files it is told to, keeps the others and the text of each", () => {
+  it("moves the marked files as the next conversation opens, with the text of each", () => {
     const project = makeProject({
-      memories: { "branches.md": "Branches in English", "later.md": "Later" },
+      memories: {
+        "branches.md": "Branches in English",
+        "MEMORY.md": "- index",
+      },
     });
 
-    const answer = archive(project, ["branches.md"]);
-    const archivedNames = listFolder(
-      path.join(project.appDirectory, "memory-before-sdg"),
-    );
-
-    const archivedPath = archivedNames.find((name) =>
-      name.endsWith("branches.md"),
-    );
+    leaveMarks(project, openConversation(project));
 
     const expected = {
-      left: ["later.md"],
-      archivedText: "Branches in English",
-      isNextShown: true,
+      before: ["MEMORY.md", "branches.md"],
+      lineCount: 1,
+      after: [],
+      archived: {
+        "branches.md": "Branches in English",
+        "MEMORY.md": "- index",
+      },
     };
 
+    const before = listMemory(project).sort();
+    const nextText = openConversation(project);
     const actual = {
-      left: listFolder(path.join(project.appDirectory, "memory")),
-      archivedText: fileSystem.readFileSync(
-        path.join(project.appDirectory, "memory-before-sdg", archivedPath),
-        "utf8",
-      ),
-      isNextShown: answer.includes('--archive "later.md"'),
+      before,
+      lineCount: nextText.trim().split("\n").length,
+      after: listMemory(project),
+      archived: readArchive(project),
     };
 
     assert.deepEqual(actual, expected);
   });
 
-  it("moves nothing named by a path out of the memory", () => {
-    const project = makeProject({ memories: { "habit.md": "Commit" } });
-    writeFile(path.join(project.appDirectory, "one.jsonl"), "{}\n");
+  it("keeps a file that changed after its mark, and the index with it", () => {
+    const project = makeProject({
+      memories: { "habit.md": "Commit at once", "MEMORY.md": "- index" },
+    });
 
-    archive(project, ["../one.jsonl", project.transcriptPath, "none.md"]);
+    leaveMarks(project, openConversation(project));
+    writeFile(
+      path.join(project.appDirectory, "memory", "habit.md"),
+      "Commit on Fridays",
+    );
 
-    const expectedNames = [
-      "memory",
-      "one.jsonl",
-      path.join("memory", "habit.md"),
-    ].sort();
+    const expected = { left: ["MEMORY.md", "habit.md"], isHandedOver: true };
+    const text = openConversation(project);
+    const actual = {
+      left: listMemory(project).sort(),
+      isHandedOver: text.includes("Commit on Fridays"),
+    };
 
-    const actualNames = listFolder(project.appDirectory).sort();
-
-    assert.deepEqual(actualNames, expectedNames);
+    assert.deepEqual(actual, expected);
   });
 
-  it("leaves alone a file whose name the shell could read as a command", () => {
-    const project = makeProject({
-      memories: { "habit.md": "Commit", "$(whoami).md": "Other" },
+  it("moves nothing for a mark it never gave, nor with the cleanup off", () => {
+    const memories = { "habit.md": "Commit at once" };
+    const unknownMark = makeProject({
+      memories,
+      session: "memory-moved: 0123abcd, habit.md, ../one.jsonl\n",
     });
+
+    const turnedOff = makeProject({ memories });
+    leaveMarks(turnedOff, openConversation(turnedOff));
+    fileSystem.appendFileSync(
+      path.join(turnedOff.projectDirectory, ".ai/backlog/session.md"),
+      "memory-cleanup: off\n",
+    );
+
+    const projects = [unknownMark, turnedOff];
+    projects.forEach((project) => openConversation(project));
+
+    const expectedLeft = [["habit.md"], ["habit.md"]];
+    const actualLeft = projects.map(listMemory);
+
+    assert.deepEqual(actualLeft, expectedLeft);
+  });
+
+  it("hands a long file over in pieces, and moves it once all of them are marked", () => {
+    const lines = Array.from({ length: 120 }, (_, index) =>
+      `Line ${index} `.padEnd(100, "x"),
+    );
+
+    const project = makeProject({ memories: { "long.md": lines.join("\n") } });
+    const firstText = openConversation(project);
+    leaveMarks(project, firstText);
+    const secondText = openConversation(project);
+    const leftHalfway = listMemory(project);
+    leaveMarks(project, secondText);
+    openConversation(project);
+
+    const expected = {
+      missingLines: [],
+      pieces: [true, true],
+      leftHalfway: ["long.md"],
+      leftAtTheEnd: [],
+    };
+
+    const actual = {
+      missingLines: lines.filter(
+        (line) => !firstText.includes(line) && !secondText.includes(line),
+      ),
+      pieces: [
+        firstText.includes('piece="1 of 2"'),
+        secondText.includes('piece="2 of 2"'),
+      ],
+      leftHalfway,
+      leftAtTheEnd: listMemory(project),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("leaves alone a file whose name could close the fence", () => {
+    const project = makeProject({ memories: { "habit.md": "Commit" } });
+    const unsafeName = process.platform === "win32" ? "a;b.md" : 'a">.md';
+    writeFile(path.join(project.appDirectory, "memory", unsafeName), "Other");
 
     const expectedMentions = { plain: true, unsafe: false };
     const text = openConversation(project);
     const actualMentions = {
       plain: text.includes('"habit.md"'),
-      unsafe: text.includes("whoami"),
+      unsafe: text.includes("Other"),
     };
 
     assert.deepEqual(actualMentions, expectedMentions);
@@ -252,7 +323,33 @@ describe("guide-first, the memory of the app", { concurrency: true }, () => {
     assert.equal(actualFenceCount, expectedFenceCount);
   });
 
-  it("splits a large memory, so the app cuts none of it", () => {
+  it("fills a part past a long file, and leaves the index for the last one", () => {
+    const project = makeProject({
+      memories: {
+        "a.md": "a".repeat(3000),
+        "b.md": "b".repeat(5000),
+        "c.md": "c".repeat(3000),
+        "MEMORY.md": "- index",
+      },
+    });
+
+    const texts = [openConversation(project)];
+    leaveMarks(project, texts[0]);
+    texts.push(openConversation(project));
+
+    const expectedNames = [
+      ["a.md", "c.md"],
+      ["b.md", "MEMORY.md"],
+    ];
+
+    const actualNames = texts.map((text) =>
+      [...text.matchAll(/<memory file="([^"]+)"/g)].map(([, name]) => name),
+    );
+
+    assert.deepEqual(actualNames, expectedNames);
+  });
+
+  it("hands a large memory over in one part per conversation, and ends", () => {
     const memories = Object.fromEntries(
       Array.from({ length: 30 }, (_, index) => [
         `fact-${index}.md`,
@@ -261,12 +358,22 @@ describe("guide-first, the memory of the app", { concurrency: true }, () => {
     );
 
     const project = makeProject({ memories });
-    const text = openConversation(project);
+    const texts = [];
 
-    const expected = { isWithinLimit: true, isPartial: true };
+    while (listMemory(project).length > 0 && texts.length < 10) {
+      const text = openConversation(project);
+      texts.push(text);
+
+      if (text.includes("memory-moved")) {
+        leaveMarks(project, text);
+      }
+    }
+
+    const expected = { isWithinLimit: true, isPartial: true, archived: 30 };
     const actual = {
-      isWithinLimit: text.length < OUTPUT_LIMIT,
-      isPartial: /\(\d of 30 files below\)/.test(text),
+      isWithinLimit: texts.every((text) => text.length < OUTPUT_LIMIT),
+      isPartial: /\(\d of 30 notes below\)/.test(texts[0]),
+      archived: Object.keys(readArchive(project)).length,
     };
 
     assert.deepEqual(actual, expected);

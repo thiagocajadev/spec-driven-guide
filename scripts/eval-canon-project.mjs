@@ -163,12 +163,19 @@ function openNextConversation(projectRoot) {
     transcript_path: path.join(path.dirname(memory), "next.jsonl"),
   };
 
-  execFileSync(process.execPath, [path.join(projectRoot, POINTER_HOOK)], {
-    cwd: projectRoot,
-    env: { ...buildAgentEnvironment(), CLAUDE_PROJECT_DIR: projectRoot },
-    input: JSON.stringify(payload),
-    timeout: HOOK_TIMEOUT_MS,
-  });
+  const handover = execFileSync(
+    process.execPath,
+    [path.join(projectRoot, POINTER_HOOK)],
+    {
+      cwd: projectRoot,
+      encoding: "utf8",
+      env: { ...buildAgentEnvironment(), CLAUDE_PROJECT_DIR: projectRoot },
+      input: JSON.stringify(payload),
+      timeout: HOOK_TIMEOUT_MS,
+    },
+  );
+
+  return handover;
 }
 
 function listFiles(folder) {
