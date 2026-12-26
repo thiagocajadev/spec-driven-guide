@@ -77,6 +77,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The audit no longer tells you to remove your own `AGENTS.md`.** In a git worktree inside the project, it took the router of the project itself for a leftover.
 - **Two pairs of rules no longer contradict each other.** A flaky test in quarantine, with an owner and a date, is the one skip CI accepts. A secret reaches the process at runtime from the secret manager, never from plain text in a manifest.
 - **A project may commit its `.env.example`.** The security skill refused the file that the `.gitignore` of the guide lets in. The file now holds names and no value, not even a test one. Any other `.env` file with values never goes in.
+- **The git guard no longer refuses these, which are right.** What it refused around each one is still refused:
+  - a delete inside the project in a PowerShell block, such as `if (Test-Path dist) { Remove-Item -Recurse -Force dist }`;
+  - a delete with `&> /dev/null`, or of a folder with parentheses in quotes, such as `"app/(auth)"`;
+  - `git restore --staged .`, which leaves your files as they are, and reading `core.hooksPath`;
+  - `gh api -X GET` with fields, which only reads.
+- **The git guard refuses a piped delete that names no folder of its own.** In `Get-ChildItem C:\x | Remove-Item -Recurse -ErrorAction SilentlyContinue` it took `SilentlyContinue` for the folder, and let the delete through.
 
 ## [14.7.0] - 2026-12-24
 

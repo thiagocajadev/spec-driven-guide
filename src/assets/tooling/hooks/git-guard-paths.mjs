@@ -9,7 +9,10 @@ import path from "node:path";
 const BRACES = /[{}]/g;
 // why: a variable, a substitution, a cmd `%VAR%` or `!VAR!`, a PowerShell
 // splat or a `~user` is read only by the shell that runs the line.
-const UNRESOLVABLE_PATH = /[$`()]|%[^%\s]+%|![^!\s]+!|^@|^~[^\\/]/;
+const UNRESOLVABLE_PATH = /[$`]|%[^%\s]+%|![^!\s]+!|^@|^~[^\\/]/;
+// why: a parenthesis runs a command, unless quotes make it part of the name, as
+// in `"app/(auth)"`.
+const PARENTHESIS = /[()]/;
 const HOME_PREFIX = /^~(?=$|[\\/])/;
 const WINDOWS_DRIVE = /^[A-Za-z]:/;
 const MSYS_DRIVE = /^\/([A-Za-z])(?=\/|$)/;
@@ -36,7 +39,12 @@ const IS_WINDOWS = process.platform === "win32";
  * (`-Path:` bound differently), so none reads as outside.
  */
 function areTargetsInside(deletion, directory, guard) {
-  const targetGuard = { ...guard, isStarDotted: deletion.isStarDotted };
+  const targetGuard = {
+    ...guard,
+    isStarDotted: deletion.isStarDotted,
+    areParenthesesQuoted: deletion.areParenthesesQuoted,
+  };
+
   const isEveryTargetInside =
     deletion.targets.length > 0 &&
     deletion.targets.every((target) =>
@@ -133,6 +141,7 @@ function resolveLiteralPath(literal, directory, guard) {
   const isUnresolvable =
     literal === "" ||
     UNRESOLVABLE_PATH.test(literal) ||
+    (!guard.areParenthesesQuoted && PARENTHESIS.test(literal)) ||
     (!IS_WINDOWS && WINDOWS_DRIVE.test(literal));
 
   if (isUnresolvable) {

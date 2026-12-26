@@ -363,8 +363,9 @@ function findParsedRefusal({
     return gitRefusal;
   }
 
-  const blockedRule = toolRules.find((rule) =>
-    rule.pattern.test(argumentsText),
+  const blockedRule = toolRules.find(
+    (rule) =>
+      rule.pattern.test(argumentsText) && !rule.isReadOnly?.(argumentsText),
   );
 
   if (blockedRule) {

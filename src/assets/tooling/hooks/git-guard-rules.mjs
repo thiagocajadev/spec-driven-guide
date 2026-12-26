@@ -4,8 +4,10 @@
  */
 
 import { GuardVocabulary } from "./git-guard-vocabulary.mjs";
+import { GuardReadOnly } from "./git-guard-read-only.mjs";
 
 const { GIT, PACKAGE_MANAGER, GITHUB_CLI } = GuardVocabulary;
+const { isFieldRead, isIndexRestore, isHooksPathRead } = GuardReadOnly;
 
 const ALWAYS = "always";
 const AI_DRIVEN_RUN = "AI-Driven run";
@@ -28,7 +30,8 @@ const REWIND_TARGET = String.raw`(?:\S*[~^]\d*|[0-9a-f]{7,40}|ORIG_HEAD|\S*@\{\d
  * Each row names its tool, when it applies, and two tests: `pattern` on the
  * parsed arguments (for git, after its global options; `optionsPattern` on
  * those options), and `mention` on the text after the tool's name, for the
- * forms the guard cannot parse and for an inline alias's body.
+ * forms the guard cannot parse and for an inline alias's body. `isReadOnly`
+ * lets through a form `pattern` finds that writes nothing.
  */
 const BLOCKED_COMMANDS = [
   {
@@ -81,6 +84,7 @@ const BLOCKED_COMMANDS = [
       String.raw`\b(?:checkout|restore)\b(?=.*${WHOLE_TREE_PATHSPEC})`,
       "s",
     ),
+    isReadOnly: isIndexRestore,
     reason:
       "A checkout or restore of the whole tree discards every uncommitted change, with no undo. Restore the files you changed by name, or ask the developer first.",
   },
@@ -114,6 +118,7 @@ const BLOCKED_COMMANDS = [
       "is",
     ),
     optionsPattern: /\bcore\.hookspath\b/i,
+    isReadOnly: isHooksPathRead,
     mention: new RegExp(
       String.raw`\bcommit\b.*(?:${LONG_NO_VERIFY}|${SHORT_FLAG("n")})|\bcore\.hookspath\b`,
       "is",
@@ -204,8 +209,9 @@ const BLOCKED_COMMANDS = [
       /(?:^|\s)api(?=\s)(?=.*(?:\s(?:-X(?:=|\s*)|--method(?:=|\s+))(?!["']?GET\b)["']?\w|\s-[fF](?:\s|=|$)|\s--(?:field|raw-field|input)(?:=|\s|$)))/is,
     mention:
       /\bapi\b.*(?:\s-X|--method|\s-[fF]\b|--field|--raw-field|--input)/is,
+    isReadOnly: isFieldRead,
     reason:
-      "A gh api call that writes acts on the remote, which belongs to the developer in every mode (ai-driven.md, Obstacle or impediment). Read with gh api's default GET.",
+      "A gh api call that writes acts on the remote, which belongs to the developer in every mode (ai-driven.md, Obstacle or impediment). Read with gh api's default GET, or name -X GET when the call has fields.",
   },
 ];
 

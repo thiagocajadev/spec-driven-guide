@@ -39,6 +39,26 @@ const CMD_SWITCH = /\/[A-Za-z]/g;
 // why: PowerShell binds a value with a colon (`-Path:..`); a boolean such as
 // `-Recurse:$true` names no target.
 const BOUND_PARAMETER = /^-[A-Za-z][\w-]*:(.+)$/s;
+// why: the word after one of these is its value, and a pipe may bring the targets:
+// `... | Remove-Item -Recurse -ErrorAction SilentlyContinue` names none itself.
+const VALUE_PARAMETERS = [
+  "erroraction",
+  "errorvariable",
+  "warningaction",
+  "warningvariable",
+  "informationaction",
+  "informationvariable",
+  "progressaction",
+  "outvariable",
+  "outbuffer",
+  "pipelinevariable",
+  "filter",
+  "include",
+  "exclude",
+  "stream",
+  "credential",
+];
+const VALUE_PARAMETER_ALIAS = /^-(?:ea|ev|wa|wv|infa|proga|ov|ob|pv)$/i;
 const BOOLEAN_VALUE = /^\$(?:true|false)$/i;
 
 // why: a wrapper that runs a delete in another folder (`env -C /`,
@@ -46,8 +66,13 @@ const BOOLEAN_VALUE = /^\$(?:true|false)$/i;
 const DIRECTORY_OPTION =
   /(?:^|\s)(?:-C|-D|--chdir|--cwd|--directory|--working-directory)(?:[=\s]|$)/;
 const QUOTES = /["']/g;
-const REDIRECTION = /^(?:\d*|\*)[<>]/;
-const REDIRECTION_OPERATOR = /^(?:\d*|\*)[<>]+&?$/;
+const REDIRECTION = /^(?:\d*|\*|&)[<>]/;
+const REDIRECTION_OPERATOR = /^(?:\d*|\*|&)[<>]+&?$/;
+// why: the brace that closes a PowerShell block stands after the last target.
+// Only the brace goes: bash would delete what comes after it.
+const CLOSING_BRACE = "}";
+const PARENTHESIS = /[()]/;
+const QUOTED_TOKEN = /^(?:"[^"]*"|'[^']*')$/;
 const CMD_OPTION = /^\/[A-Za-z]$/;
 const POWERSHELL_DELETE_EXECUTABLES = new Set(["remove-item", "ri"]);
 const FORCE_PARAMETER = "-force";
@@ -151,9 +176,13 @@ function findDeletionRefusal(deletion, directory, guard) {
  */
 function readDeletion(executable, argumentsText) {
   const isCmdStyle = CMD_DELETE_EXECUTABLES.has(executable);
-  const tokens = (argumentsText.match(ARGUMENT_TOKEN) ?? []).flatMap((token) =>
-    isCmdStyle && CMD_SWITCHES.test(token) ? token.match(CMD_SWITCH) : [token],
-  );
+  const tokens = (argumentsText.match(ARGUMENT_TOKEN) ?? [])
+    .filter((token) => token !== CLOSING_BRACE)
+    .flatMap((token) =>
+      isCmdStyle && CMD_SWITCHES.test(token)
+        ? token.match(CMD_SWITCH)
+        : [token],
+    );
 
   const endIndex = tokens.indexOf("--");
   const optionTokens = endIndex === -1 ? tokens : tokens.slice(0, endIndex);
@@ -166,12 +195,18 @@ function readDeletion(executable, argumentsText) {
     REDIRECTION.test(token) ||
     (isCmdStyle && CMD_OPTION.test(token));
 
-  const isRedirectedFile = (index) =>
-    REDIRECTION_OPERATOR.test(optionTokens[index - 1] ?? "");
+  const isValueOfOption = (index) => {
+    const previousToken = optionTokens[index - 1] ?? "";
+    const isValue =
+      REDIRECTION_OPERATOR.test(previousToken) ||
+      isValueParameter(previousToken);
+
+    return isValue;
+  };
 
   const targetTokens = [
     ...optionTokens.filter(
-      (token, index) => !isOption(token) && !isRedirectedFile(index),
+      (token, index) => !isOption(token) && !isValueOfOption(index),
     ),
     ...boundValues,
     ...(endIndex === -1 ? [] : tokens.slice(endIndex + 1)),
@@ -184,6 +219,9 @@ function readDeletion(executable, argumentsText) {
     isStarDotted:
       POWERSHELL_DELETE_EXECUTABLES.has(executable) ||
       optionTokens.some(isForceParameter),
+    areParenthesesQuoted: tokens
+      .filter((token) => PARENTHESIS.test(token))
+      .every((token) => QUOTED_TOKEN.test(token)),
     targets: targetTokens
       .flatMap((token) => token.split(","))
       .map((target) => target.replace(QUOTES, ""))
@@ -209,6 +247,18 @@ function isRecursiveFlag(token, isCmdStyle) {
     isLongRecursive || isShortCluster || isRecurseParameter || isCmdRecursive;
 
   return isRecursive;
+}
+
+// why: PowerShell takes any prefix of a name; two letters are left to `rm`.
+function isValueParameter(token) {
+  const name = token.slice(1).toLowerCase();
+  const isNamed =
+    token.startsWith("-") &&
+    name.length > 2 &&
+    VALUE_PARAMETERS.some((parameter) => parameter.startsWith(name));
+
+  const isValueTaken = isNamed || VALUE_PARAMETER_ALIAS.test(token);
+  return isValueTaken;
 }
 
 function isForceParameter(token) {

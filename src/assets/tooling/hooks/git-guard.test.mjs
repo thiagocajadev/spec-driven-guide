@@ -754,6 +754,126 @@ describe("git-guard, the forms the audit of 2026-12-25 got past", () => {
   });
 });
 
+describe("git-guard, the right work the audit of 2026-12-25 found refused", () => {
+  it("allows a read, an unstage and a delete inside the project", () => {
+    const inputCommands = [
+      "gh api -X GET search/issues -f q=x",
+      "gh api search/issues -f q='a b' --method=GET",
+      "git restore --staged .",
+      "git restore -S -q -- .",
+      "git restore . --staged",
+      "gh api -X GET 'repos/{owner}/{repo}/issues' -f state=open --jq '.[].title' > out.json",
+      "gh api --paginate repos/{owner}/{repo}/issues -X GET -F per_page=100 2>&1",
+      'gh api -X GET search/issues -f "q=$QUERY is:open"',
+      "Remove-Item -Recurse -Force dist -ErrorAction SilentlyContinue",
+      "git config core.hooksPath",
+      "git config --local core.hooksPath 2>/dev/null",
+      "git config get --show-origin core.hooksPath",
+      "if (Test-Path dist) { Remove-Item -Recurse -Force dist }",
+      "rm -rf dist &> /dev/null",
+      "rm -rf dist &>>build.log",
+      'rm -rf "app/(auth)"',
+      "Remove-Item -Recurse 'app/(auth)', dist",
+    ];
+
+    const expectedRefused = [];
+    const actualRefused = inputCommands.filter((command) =>
+      isShellRefused(command),
+    );
+
+    assert.deepEqual(actualRefused, expectedRefused);
+  });
+
+  it("still refuses a gh api call that writes, whatever its text says", () => {
+    const inputCommands = [
+      "gh api repos/a/b -f title=x",
+      "gh api -X GET -X POST repos/a/b",
+      "gh api -X GET repos/a/b --input body.json",
+      'gh api repos/a/b -f body="use -X GET here"',
+      String.raw`gh api repos/a/b -f body="a \" -X GET \""`,
+      'gh api repos/a/b -f body="a `" -X GET `""',
+      String.raw`gh api repos/a/b -f a=\" " -X GET " \"`,
+      "gh api repos/a/b -f title=x # -X GET",
+      "gh api repos/a/b --raw-field --method=GET",
+      "gh api repos/a/b -f title=x --raw-field  --method=GET",
+      "gh api repos/a/b -f title=x -t  --method=GET",
+      "gh api -X GET repos/a/b -f title=x -iXPOST",
+      "gh api -X GET repos/a/b -f title=x -X $METHOD",
+      'gh api -X GET repos/a/b -f title=x "--method=POST"',
+      'gh api -X GET repos/a/b -f title=x "$EXTRA"',
+      "gh api repos/a/b -f title=x <# -X GET #>",
+      "gh api repos/a/b -f title=x,-XGET",
+      "gh api repos/a/b -f title=x\u00A0-X\u00A0GET",
+      "gh api repos/a/b -f title=x\n-X GET",
+      'gh api -X GET repos/a/b -f "title=x$@"',
+      'gh api -X GET repos/a/b -f "title=x${extra[@]}"',
+      "gh api repos/a/b -f title=\u201Cx -X GET \u201D",
+      String.raw`gh api repos/a/b -f body=$'a\' -X GET \''`,
+    ];
+
+    const expectedAllowed = [];
+    const actualAllowed = inputCommands.filter(
+      (command) => !isShellRefused(command),
+    );
+
+    assert.deepEqual(actualAllowed, expectedAllowed);
+  });
+
+  it("still refuses a restore that reaches the files and a write of the hooks path", () => {
+    const inputCommands = [
+      "git restore .",
+      "git restore --staged --worktree .",
+      "git restore -SW .",
+      'git restore --staged "-W" .',
+      "git restore --staged $OPTIONS .",
+      "git restore -- --staged .",
+      "git restore . # --staged",
+      "git restore --staged . ('--worktree')",
+      "git restore --staged . a,'-W'",
+      "git restore --staged . @options",
+      "git checkout --staged .",
+      "git config core.hooksPath x",
+      "git config core.hooksPath > log.txt x",
+      "git config --unset core.hooksPath",
+      "git config unset core.hooksPath",
+      "git config set core.hooksPath x",
+    ];
+
+    const expectedAllowed = [];
+    const actualAllowed = inputCommands.filter(
+      (command) => !isShellRefused(command),
+    );
+
+    assert.deepEqual(actualAllowed, expectedAllowed);
+  });
+
+  it("still refuses a delete in a block or in quotes that leaves the project", () => {
+    const inputCommands = [
+      "if (Test-Path .git) { Remove-Item -Recurse -Force .git }",
+      "if (Test-Path x) { Remove-Item -Recurse -Force ../x }",
+      "if (Test-Path x) { cd ..; Remove-Item -Recurse -Force x }",
+      "rm -rf }",
+      "rm -rf dist } /",
+      "find . -name x -exec rm -rf {} +",
+      "rm -rf .. &> /dev/null",
+      "Get-ChildItem C:\\x | ForEach-Object { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue }",
+      "Get-ChildItem C:\\x | Remove-Item -Recurse -Force -EA 0",
+      "Get-ChildItem C:\\x | Remove-Item -Recurse -Include *.log",
+      'rm -rf "../(auth)"',
+      'rm -rf "app/$(name)"',
+      "Remove-Item -Recurse (Get-Location)",
+      "Remove-Item -Recurse 'app/(auth)', (Get-Location)",
+    ];
+
+    const expectedAllowed = [];
+    const actualAllowed = inputCommands.filter(
+      (command) => !isShellRefused(command),
+    );
+
+    assert.deepEqual(actualAllowed, expectedAllowed);
+  });
+});
+
 describe("git-guard.readScriptNames", () => {
   it("reads the script a package manager runs, options before it included", () => {
     const inputCalls = [
@@ -1315,6 +1435,7 @@ describe("git-guard.isRecursiveFlag and readDeletion", () => {
     const expectedDeletion = {
       isRecursive: true,
       isStarDotted: false,
+      areParenthesesQuoted: true,
       targets: ["dist", "-odd", "build"],
     };
 

@@ -77,7 +77,7 @@ function findReadingRefusal(gitMatch, gitRules, guard) {
 
   const blockedRule = gitRules.find(
     (rule) =>
-      (rule.pattern.test(subcommand) ||
+      ((rule.pattern.test(subcommand) && !rule.isReadOnly?.(subcommand)) ||
         Boolean(rule.optionsPattern?.test(options)) ||
         rule.mention.test(aliasBodies)) &&
       !isRunAllowed(rule),
