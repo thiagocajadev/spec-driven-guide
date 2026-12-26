@@ -126,6 +126,8 @@ Fabio Akita's design notes on rule promotion and poisoned memory gave `learned.m
 
 The `ai-jail` principle that untrusted repository config may only tighten became the precedence line in the Persistence Policy. Both projects keep memory or isolation outside the repository, which SDG declined; their review rules were what it took.
 
+In December 2026 the [page of `ai-memory`](https://aimemory.sh/) and [his post on the three tools](https://akitaonrails.com/en/2026/05/24/akita-ai-tips-toolkit-ai-jail-ai-memory-ai-usagebar/) went into the cleanup of the app memory in `guide-first`. His tool redacts a credential before it stores a note, and records whether a person, a tool or the model wrote each one. Here a password never enters the backlog, and what no developer said is kept as a guess, or left out. He built it so that one memory serves every agent; SDG gets that from files in the repository.
+
 ### [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)
 
 **Climb the ladder before writing.**

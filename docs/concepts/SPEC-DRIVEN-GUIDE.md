@@ -275,6 +275,8 @@ Most guardrails are advisory, text the model reads and follows. The rest have a 
 
 `init` and `update` turn on `approval-guard`, `shell-watch`, the greeting, `guide-first`, which puts the guide before what the app remembers, and `plan-reminder`, which says that a task list ends at your approval. The five run in Claude Code only, and one that cannot run holds no work. The next update puts back one you take out.
 
+**The guide comes before the memory of the app.** The router says that a memory, an old conversation or a global rule of yours never skips a stop or widens the work; only your words in the chat do. A limit on cost, privacy or publishing still counts. In Claude Code, `guide-first` also moves what the app remembers of the project into `context.md` and `session.md` when a new conversation opens, and asks nothing. The originals are kept. [What it moves, and how to turn it off](../../src/assets/tooling/recipes/guide-first.md#the-cleanup-of-the-app-memory)
+
 `npx spec-driven-guide hooks --yes` adds `git-guard`, in Claude Code only, and the commit hooks, for any agent. `git-guard` waits for you because it refuses a push even when you ask the agent for it. `check-scope`, the permission and the ESLint rules are wired by hand.
 
 `approval-guard` stops a slip, not an intent. It waits for a message of yours after the plan, and it does not read what the message says. It does not see a file that a shell command writes. `shell-watch` does, right after the command: it tells the agent to show you the plan and stop, and it undoes nothing. A command left running in the background escapes it too.

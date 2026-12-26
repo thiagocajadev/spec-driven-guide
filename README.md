@@ -120,9 +120,9 @@ claude plugin update spec-driven-guide@spec-driven-guide
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-building.webp" alt="Cadija, in a dark suit and sunglasses, types on a glowing keyboard" width="220">
 </p>
 
-In a new project, **Cadija** takes over as your "secret" agent. She shows the plan and waits for your yes before she touches the code.
+In a new project, **Cadija** comes in and steals the scene! Your "secret" agent shows the plan and waits for your yes. In Claude Code, [the guide comes before the memory of the app](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails).
 
-Say "turn Cadija off" at any time. [More on her](docs/reference/CHEATSHEET.md#instruction-triggers-ai-agent)
+Say "turn Cadija off" anytime. [More on her](docs/reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
 <details>
 <summary><strong>See her solve what you did not ask</strong></summary>

@@ -89,7 +89,7 @@ Rode npx spec-driven-guide aqui, depois leia o AGENTS.md e siga.
 
 Depois diga o que você quer, **com as suas palavras**. Ela conta como entendeu e para antes de mudar o código. [Formas de pedir](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#como-abrir-um-ciclo)
 
-Se você já tem um `AGENTS.md`, ele fica como está, e o guia vai para `AGENTS.sdg.md`. Nenhum agente o lê até você incluir a linha que o instalador mostra.
+Um `AGENTS.md` seu fica como está, e o guia vai para `AGENTS.sdg.md`. Nenhum agente o lê até você incluir a linha que o instalador mostra.
 
 **Você precisa** do **Node.js LTS** atual e de um agente que leia `AGENTS.md`, como Claude Code ou Codex.
 
@@ -120,7 +120,7 @@ claude plugin update spec-driven-guide@spec-driven-guide
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-building.webp" alt="Cadija, de terno escuro e óculos de sol, digita em um teclado luminoso" width="220">
 </p>
 
-Em um projeto novo, a **Cadija** assume como agente "secreta". Ela mostra o plano e espera o seu sim antes de mexer no código.
+Em um projeto novo, a **Cadija** entra e rouba a cena! Sua agente "secreta" mostra o plano e espera o seu sim. No Claude Code, [o guia vem antes da memória do app](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails).
 
 Diga "desliga a Cadija" quando quiser. [Mais sobre ela](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
@@ -137,7 +137,7 @@ Cadija   END     um commit, só com os arquivos que ela citou
 
 [Como foi medido](reference/CANON-EVAL.md#the-agent-solves-now-what-it-can)
 
-O disfarce é só no chat: código, commits e documentação não levam o nome dela. Se você perguntar quem ela é, ela conta que é uma IA e qual é o modelo.
+O disfarce é só no chat: código, commits e documentação não levam o nome dela. Pergunte quem ela é, e ela conta que é uma IA e qual é o modelo.
 
 </details>
 
