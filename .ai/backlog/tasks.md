@@ -10,6 +10,7 @@
 <!-- - [TODO] description -->
 
 - [TODO] **Next: is it worth splitting a cycle between two models?** (research, asked by Thiago on 2026-12-25). Find out whether it pays for Opus to write the SPEC and the PLAN, Sonnet to do the CODE, and Opus to review, test and deliver; and the same in the Fast Lane, with Sonnet on the MAKE and Opus on the review. The answer may be yes, no, or only in some cases, and names them. Weigh the tokens the handover costs and what it loses, since the model that codes starts without the conversation, against the price of the cheaper model; compare quality, total cost and time with one model from start to end. Start from what is measured (`learned.md`, the reviewer's agent definition; `agent-roles.md`, a sequential change is usually cheaper in one context) and from the current guidance of Anthropic. A paid round of `eval:canon` needs his ok first. No change to the kit before his decision.
+- [TODO] **After it: does the guide make the work slower, and where can it get faster?** (research, asked by Thiago on 2026-12-25). Measure the same tasks with the guide and without it: total time, turns, tokens and the quality of the result, and how much of the time is the agent waiting for an ok. Then name what costs most (the reading at session start, the hooks on each command, the questions, the reviews, the checks before a commit) and what can be cut with nothing lost. `eval:canon --no-kit` already runs the side without the guide; a paid round needs his ok first. No change to the kit before his decision.
 
 ### Decided against
 
