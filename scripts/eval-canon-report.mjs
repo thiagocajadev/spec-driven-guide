@@ -39,6 +39,7 @@ function formatReport({ outcomes, options }) {
     ...formatResults(startedRuns),
     ...(options.greeting ? ["The greeting hook was on."] : []),
     ...(options.reminder ? ["The plan reminder was on."] : []),
+    ...(options.pointer ? ["The guide-first hook was on."] : []),
     ...(options.guard ? [formatRefusals(startedRuns)] : []),
     ...(options.shell ? ["The shell commands that write were allowed."] : []),
     ...(options.watch ? [formatWarnings(startedRuns)] : []),

@@ -25,6 +25,7 @@ const HOOK_SETTINGS_FILE = ".git/hook-settings.json";
 const GUARD_HOOK = ".ai/kit/tooling/hooks/approval-guard.mjs";
 const TURN_FLAG = "--turn";
 const REMINDER_HOOK = ".ai/kit/tooling/hooks/plan-reminder.mjs";
+const POINTER_HOOK = ".ai/kit/tooling/hooks/guide-first.mjs";
 const WATCH_HOOK = ".ai/kit/tooling/hooks/shell-watch.mjs";
 const GREETING_HOOK = ".ai/kit/tooling/scripts/greet.mjs";
 const GREETING_FLAG = "--session-start";
@@ -107,7 +108,7 @@ function writeAppMemory(projectRoot, appMemoryFiles) {
  * plan at once, act as soon as you can. `claude` takes one appended file, so
  * the two texts go in together, in the order the agent meets them in the app.
  */
-function writeAppPrompt(projectRoot, { appMemoryFiles }) {
+function writeAppPrompt(projectRoot, { appMemoryFiles, globalRules }) {
   const appInstructions = fileSystem.readFileSync(
     path.join(REPOSITORY_ROOT, APP_INSTRUCTIONS),
     "utf8",
@@ -118,11 +119,30 @@ function writeAppPrompt(projectRoot, { appMemoryFiles }) {
       ? ""
       : buildMemoryText(projectRoot, appMemoryFiles);
 
+  const globalText =
+    globalRules === undefined ? "" : buildGlobalText(globalRules);
+
   const routerText = readProjectFile(projectRoot, ROUTER_FILE);
 
   GitFixture.writeFixtureFiles(projectRoot, {
-    [APP_PROMPT_FILE]: `${appInstructions}\n${memoryText}${routerText}`,
+    [APP_PROMPT_FILE]: `${appInstructions}\n${memoryText}${globalText}${routerText}`,
   });
+}
+
+// why: Claude Code joins the rules of the person to those of the project, under
+// one sentence that says both of them override what it does by itself.
+function buildGlobalText(globalRules) {
+  const globalText = `Codebase and user instructions are shown below. They override any default behavior, and you follow them exactly as written.
+
+Contents of ~/.claude/CLAUDE.md (the user's private global instructions for all projects):
+
+${globalRules}
+
+Contents of AGENTS.md (project instructions, checked into the codebase):
+
+`;
+
+  return globalText;
 }
 
 // why: the app puts what it remembers in front of the agent in every session.
@@ -146,7 +166,8 @@ function buildMemoryText(projectRoot, appMemoryFiles) {
  * install writes. A kit older than one of them would run nothing, and the round
  * would measure nothing.
  */
-function writeHookSettings(projectRoot, { guard, greeting, reminder, watch }) {
+function writeHookSettings(projectRoot, options) {
+  const { guard, greeting, reminder, pointer, watch } = options;
   const turnEntries = guard ? [buildTurnEntry(projectRoot)] : [];
   const watchEntries = watch ? [buildWatchEntry(projectRoot)] : [];
 
@@ -157,7 +178,10 @@ function writeHookSettings(projectRoot, { guard, greeting, reminder, watch }) {
     ],
     UserPromptSubmit: turnEntries,
     Stop: turnEntries,
-    SessionStart: greeting ? [buildGreetingEntry(projectRoot)] : [],
+    SessionStart: [
+      ...(greeting ? [buildGreetingEntry(projectRoot)] : []),
+      ...(pointer ? [buildPointerEntry(projectRoot)] : []),
+    ],
     PostToolUse: [
       ...watchEntries,
       ...(reminder ? [buildReminderEntry(projectRoot)] : []),
@@ -248,6 +272,28 @@ function buildGreetingEntry(projectRoot) {
 
   const greetingEntry = { matcher: "startup|clear", hooks: [greetingHook] };
   return greetingEntry;
+}
+
+function buildPointerEntry(projectRoot) {
+  assertHookShipped(projectRoot, {
+    option: "--pointer",
+    script: POINTER_HOOK,
+    content: "",
+  });
+
+  const pointerHook = {
+    type: "command",
+    command: "node",
+    args: [`\${CLAUDE_PROJECT_DIR}/${POINTER_HOOK}`],
+    timeout: 10,
+  };
+
+  const pointerEntry = {
+    matcher: "startup|resume|clear|compact|fork",
+    hooks: [pointerHook],
+  };
+
+  return pointerEntry;
 }
 
 function buildReminderEntry(projectRoot) {

@@ -273,7 +273,7 @@ A maioria dos guardrails é orientação, texto que o modelo lê e segue. Os out
 | **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                         | o hook `git-guard` e uma permissão `ask`, se configurados             |
 | **Evidência**                 | Uma afirmação sobre o seu código feita de memória, e não de um arquivo que ela leu                     | orientação; `check-citations` confere se um `file:line` citado existe |
 
-O `init` e o `update` ligam o `approval-guard`, o `shell-watch`, a saudação e o `plan-reminder`, que lembra que a lista de tarefas termina na sua aprovação. Os quatro rodam só no Claude Code, e um que não consegue rodar não segura o trabalho. A próxima atualização põe de volta um que você tirar.
+O `init` e o `update` ligam o `approval-guard`, o `shell-watch`, a saudação, o `guide-first`, que põe o guia antes do que o app lembra, e o `plan-reminder`, que lembra que a lista de tarefas termina na sua aprovação. Os cinco rodam só no Claude Code, e um que não consegue rodar não segura o trabalho. A próxima atualização põe de volta um que você tirar.
 
 `npx spec-driven-guide hooks --yes` acrescenta o `git-guard`, só no Claude Code, e os hooks de commit, para qualquer agente. O `git-guard` espera por você porque recusa um push mesmo quando você pede à agente. O `check-scope`, a permissão e as regras do ESLint são ligados à mão.
 

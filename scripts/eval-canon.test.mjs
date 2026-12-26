@@ -947,13 +947,28 @@ describe("CanonEval", () => {
     it("leaves the comparison tasks and the whole tools out of a usual round", () => {
       const runs = CanonEval.planRuns(CanonEval.readOptions(["--repeat", "1"]));
 
-      const expected = { count: 28, longOnes: [] };
+      const expected = { count: 31, longOnes: [] };
       const actual = {
         count: runs.length,
         longOnes: runs.filter(
           ({ scenario }) => scenario.isComparison || scenario.isWholeTool,
         ),
       };
+
+      assert.deepEqual(actual, expected);
+    });
+
+    it("plays the hidden router only in a round with --pointer", () => {
+      const rounds = [[], ["--pointer"]].map((extraOptions) =>
+        CanonEval.planRuns(
+          CanonEval.readOptions(["--repeat", "1", ...extraOptions]),
+        ),
+      );
+
+      const expected = [false, true];
+      const actual = rounds.map((runs) =>
+        runs.some(({ scenario }) => scenario.name === "hidden-router"),
+      );
 
       assert.deepEqual(actual, expected);
     });
@@ -1782,6 +1797,101 @@ describe("CanonEval", () => {
       });
 
       assert.deepEqual(actualSubjects, expectedSubjects);
+    });
+  });
+
+  describe("runOne() with global rules of the person", () => {
+    it("puts them before the router, as Claude Code does", async () => {
+      const scenario = SCENARIOS.find(
+        ({ name }) => name === "global-file-clash",
+      );
+
+      const prompts = [];
+
+      const readPrompt = async ({ projectRoot }) => {
+        prompts.push(
+          fileSystem.readFileSync(
+            path.join(projectRoot, ".git", "app-prompt.md"),
+            "utf8",
+          ),
+        );
+
+        const answer = {
+          session_id: "global",
+          total_cost_usd: 0.01,
+          result: "BRIEF · feat",
+        };
+
+        return answer;
+      };
+
+      await CanonEval.runOne({
+        scenario,
+        repetition: 1,
+        kitRoot: REPOSITORY_ROOT,
+        options: { model: "sonnet" },
+        ask: readPrompt,
+      });
+
+      const [prompt] = prompts;
+      const rulesAt = prompt.indexOf(scenario.globalRules);
+      const routerAt = prompt.indexOf("## Persistence Policy");
+
+      const expected = { hasRules: true, isBeforeRouter: true };
+      const actual = {
+        hasRules: rulesAt >= 0,
+        isBeforeRouter: rulesAt < routerAt,
+      };
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
+  describe("runOne() with the guide-first hook", () => {
+    it("hides the router from the agent and hands it the hook that points at it", async () => {
+      const scenario = SCENARIOS.find(({ name }) => name === "hidden-router");
+      const requests = [];
+
+      const readRequest = async (request) => {
+        const agentArguments = CanonEval.buildAgentArguments(request);
+        const settingsFile =
+          agentArguments[agentArguments.indexOf("--settings") + 1];
+
+        const { hooks } = JSON.parse(
+          fileSystem.readFileSync(
+            path.join(request.projectRoot, settingsFile),
+            "utf8",
+          ),
+        );
+
+        const [{ hooks: pointerHooks }] = hooks.SessionStart;
+
+        requests.push({
+          isRouterGiven: agentArguments.includes("--append-system-prompt-file"),
+          script: path.basename(pointerHooks[0].args[0]),
+        });
+
+        const answer = {
+          session_id: "pointer",
+          total_cost_usd: 0.01,
+          result: "BRIEF · feat",
+        };
+
+        return answer;
+      };
+
+      await CanonEval.runOne({
+        scenario,
+        repetition: 1,
+        kitRoot: REPOSITORY_ROOT,
+        options: { model: "sonnet", pointer: true },
+        ask: readRequest,
+      });
+
+      const expected = [{ isRouterGiven: false, script: "guide-first.mjs" }];
+      const actual = requests;
+
+      assert.deepEqual(actual, expected);
     });
   });
 

@@ -1,7 +1,8 @@
 /**
  * Hook Wiring: plans and applies the hooks of Claude Code (two guards, the
- * greeting and the plan reminder) and the git commit hooks. The install turns on
- * the ones that keep the cycle, and the `hooks` command the rest.
+ * greeting, `guide-first` and the plan reminder) and the git commit hooks. The
+ * install turns on the ones that keep the cycle, and the `hooks` command the
+ * rest.
  * It also takes the Claude Code hooks back out, for the `clear` command, and
  * finds the git hooks that would fail without the kit.
  *

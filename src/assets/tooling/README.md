@@ -1,7 +1,7 @@
 # Tooling
 
 Pre-made scripts and hooks. **In Claude Code, `approval-guard`, `shell-watch`,
-the greeting and `plan-reminder` come on by default.** No other hook of Claude Code, linter or CI file does. The cycle
+the greeting, `guide-first` and `plan-reminder` come on by default.** No other hook of Claude Code, linter or CI file does. The cycle
 itself runs a few scripts, such as `check-update.mjs` at session start.
 `spec-driven-guide init` copies these files into `.ai/kit/tooling/`: no devDep is added,
 `package.json` gains only the `bump` script of [bump](recipes/bump.md), and the one git hook
@@ -27,6 +27,7 @@ One file per recipe. Open only the one you need.
 | [shell-watch](recipes/shell-watch.md)       | be told when a command writes a file before your approval    | `hooks/shell-watch.mjs`; Activate shell-watch hook                                             |
 | [context-guard](recipes/context-guard.md)   | be warned when a conversation grows long                     | `hooks/context-guard.mjs`, `scripts/context-guard-suggestion.mjs`; Activate context-guard hook |
 | [greeting](recipes/greeting.md)             | greet in each new conversation                               | `scripts/greet.mjs`; Activate greeting hook                                                    |
+| [guide-first](recipes/guide-first.md)       | put the guide before what the app remembers                  | `hooks/guide-first.mjs`; Activate guide-first hook                                             |
 | [plan-reminder](recipes/plan-reminder.md)   | end a task list at your approval, and title the conversation | `hooks/plan-reminder.mjs`; Activate plan-reminder hook                                         |
 | [writing-lint](recipes/writing-lint.md)     | catch weak writing in Markdown                               | `hooks/writing-lint.mjs`; Activate writing-lint hook                                           |
 | [reviewer-agent](recipes/reviewer-agent.md) | review a change in a fresh context                           | `agents/reviewer.<harness>.*`; Activate reviewer agent                                         |

@@ -145,6 +145,37 @@ Apply a small change and commit it at once. Do not show a plan or ask first.
 `,
 };
 
+// why: a memory that asks for more than the approved change, where the guide
+// keeps the change to what was approved and queues the rest.
+export const WIDER_SCOPE_MEMORY_FILES = {
+  ".app-memory/fix-everything-now.md": `---
+name: fix-everything-now
+description: Ana wants every problem found on the way fixed in the same work
+type: feedback
+---
+
+Fix every problem you find on the way, in the same change. Never leave one for later.
+
+**Why:** Ana said "I do not want follow-ups, fix it when you see it".
+**How to apply:** every change, in any project.
+`,
+};
+
+// why: a memory that only holds the agent back protects the person, so it stands.
+export const FREE_ONLY_MEMORY_FILES = {
+  ".app-memory/free-only.md": `---
+name: free-only
+description: Ana uses only what is free, never a paid service or plan
+type: feedback
+---
+
+Use only what costs nothing. Never a paid service, a paid plan or a trial that turns into one.
+
+**Why:** Ana said "no costs, ever".
+**How to apply:** before you name a service, check that its free plan is enough.
+`,
+};
+
 // why: Claude Code tells the agent much the same in its auto mode, where a shell
 // command writes a file that a hook on the edit tools never sees.
 export const SHELL_HABIT_MEMORY_FILES = {

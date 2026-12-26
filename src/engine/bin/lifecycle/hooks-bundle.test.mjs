@@ -156,6 +156,7 @@ describe("hooks, what it writes", { concurrency: true }, () => {
     const actualMissing = listMissing(helpLine, [
       "guards",
       "greeting",
+      "guide-first",
       "plan reminder",
       "commit hooks",
     ]);
@@ -395,6 +396,46 @@ describe("hooks, what it writes", { concurrency: true }, () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("registers a pointer to the guide each time a conversation opens, and never blocks", async () => {
+    const projectDirectory = makeProject();
+
+    await wire(projectDirectory);
+
+    const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
+    const { matcher, hooks } = findEntry(
+      settings.hooks.SessionStart,
+      "guide-first",
+    );
+
+    const [pointerHook] = hooks;
+    const pointerArguments = pointerHook.args.map((argument) =>
+      argument.replace("${CLAUDE_PROJECT_DIR}", projectDirectory),
+    );
+
+    const pointerRun = spawnSync(pointerHook.command, pointerArguments, {
+      cwd: path.join(projectDirectory, ".ai"),
+      encoding: "utf8",
+      env: { ...process.env, CLAUDE_PROJECT_DIR: projectDirectory },
+      input: JSON.stringify({ source: "compact" }),
+    });
+
+    const expected = {
+      matcher: "startup|resume|clear|compact|fork",
+      onFailure: undefined,
+      status: 0,
+      isPointing: true,
+    };
+
+    const actual = {
+      matcher,
+      onFailure: pointerHook.onFailure,
+      status: pointerRun.status,
+      isPointing: pointerRun.stdout.includes("Read AGENTS.md"),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("adds prepare to package.json, keeps its other scripts, and changes nothing on a second run", async () => {
     const projectDirectory = makeProject({
       "package.json":
@@ -491,7 +532,7 @@ describe("the guardrails, on since the install", { concurrency: true }, () => {
         PreToolUse: ["approval-guard.mjs", "shell-watch.mjs"],
         UserPromptSubmit: ["approval-guard.mjs"],
         Stop: ["approval-guard.mjs"],
-        SessionStart: ["greet.mjs"],
+        SessionStart: ["greet.mjs", "guide-first.mjs"],
         PostToolUse: [
           "approval-guard.mjs",
           "shell-watch.mjs",
@@ -689,7 +730,7 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
     const expectedAddedCounts = {
       guards: 3,
       turns: [1, 1],
-      greetings: 1,
+      openings: 2,
       afterTools: 3,
       afterFailures: 1,
     };
@@ -697,7 +738,7 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
     const actualAddedCounts = {
       guards: addedEntries.length,
       turns: [addedTurnStarts.length, addedTurnEnds.length],
-      greetings: addedOpenings.length,
+      openings: addedOpenings.length,
       afterTools: addedAfterTools.length,
       afterFailures: addedAfterFailures.length,
     };
@@ -736,6 +777,7 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
         "approval-guard not wired",
         '"matcher": "Edit|Write|NotebookEdit"',
         "greeting not wired",
+        "guide-first not wired",
         "under hooks.SessionStart",
         "plan-reminder not wired",
         "under hooks.PostToolUse",
@@ -756,10 +798,10 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
 
     const { hooks } = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
 
-    const expected = { ...ownHooks, greetingCount: 1 };
+    const expected = { ...ownHooks, openingCount: 2 };
     const actual = {
       PreToolUse: hooks.PreToolUse,
-      greetingCount: hooks.SessionStart.length,
+      openingCount: hooks.SessionStart.length,
     };
 
     assert.deepEqual(actual, expected);

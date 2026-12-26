@@ -19,6 +19,7 @@ function readOptions(commandArguments) {
       guard: { type: "boolean", default: false },
       greeting: { type: "boolean", default: false },
       reminder: { type: "boolean", default: false },
+      pointer: { type: "boolean", default: false },
       watch: { type: "boolean", default: false },
       shell: { type: "boolean", default: false },
       "no-kit": { type: "boolean", default: false },
@@ -34,6 +35,7 @@ function readOptions(commandArguments) {
     guard: values.guard,
     greeting: values.greeting,
     reminder: values.reminder,
+    pointer: values.pointer,
     watch: values.watch,
     shell: values.shell,
     noKit: values["no-kit"],
@@ -69,11 +71,11 @@ function assertOptions({ only, repeat, maxCostUsd, ...kitOptions }) {
  * never read the kit, so only a scenario that grades the result can compare.
  */
 function assertNoKitOptions({ only, ref, ...hookOptions }) {
-  const { guard, greeting, reminder, watch } = hookOptions;
+  const { guard, greeting, reminder, pointer, watch } = hookOptions;
 
-  if (ref !== "" || guard || greeting || reminder || watch) {
+  if (ref !== "" || guard || greeting || reminder || pointer || watch) {
     throw new Error(
-      "--no-kit installs nothing, so --ref, --guard, --greeting, --reminder and --watch do not go with it.",
+      "--no-kit installs nothing, so --ref, --guard, --greeting, --reminder, --pointer and --watch do not go with it.",
     );
   }
 

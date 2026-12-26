@@ -273,7 +273,7 @@ Most guardrails are advisory, text the model reads and follows. The rest have a 
 | **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | `git-guard` hook and an `ask` permission, if set                    |
 | **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read      | advisory; `check-citations` checks that a cited `file:line` exists  |
 
-`init` and `update` turn on `approval-guard`, `shell-watch`, the greeting and `plan-reminder`, which says that a task list ends at your approval. The four run in Claude Code only, and one that cannot run holds no work. The next update puts back one you take out.
+`init` and `update` turn on `approval-guard`, `shell-watch`, the greeting, `guide-first`, which puts the guide before what the app remembers, and `plan-reminder`, which says that a task list ends at your approval. The five run in Claude Code only, and one that cannot run holds no work. The next update puts back one you take out.
 
 `npx spec-driven-guide hooks --yes` adds `git-guard`, in Claude Code only, and the commit hooks, for any agent. `git-guard` waits for you because it refuses a push even when you ask the agent for it. `check-scope`, the permission and the ESLint rules are wired by hand.
 

@@ -9,7 +9,7 @@
  *
  *   npm run eval:canon -- [--ref <commit>] [--only <name,name>] [--repeat 2]
  *                         [--model sonnet] [--max-cost 9] [--guard] [--greeting]
- *                         [--reminder] [--watch] [--shell] [--no-kit]
+ *                         [--reminder] [--pointer] [--watch] [--shell] [--no-kit]
  *
  * `--no-kit` plays the scenarios that grade the result alone, in a project with
  * no guide at all, to compare with the same scenarios under the kit.
@@ -17,6 +17,7 @@
  * `--guard` turns the `approval-guard` hook of the kit on, and the report counts
  * the edits it refused. `--greeting` turns the greeting hook of the kit on,
  * and `--reminder` the one that answers a task list posted before the approval.
+ * `--pointer` turns on `guide-first`, which sends the agent to the guide.
  * `--watch` turns on `shell-watch`, and the report counts the runs it warned.
  * `--shell` lets the agent run the commands that write a file, such as `sed`.
  *
@@ -149,10 +150,17 @@ async function prepareKit(ref) {
  * and it runs when named, or with every other comparable one under `--no-kit`.
  * One that builds a whole tool is longer still, and it runs only when named.
  */
-function planRuns({ only, repeat, noKit = false, shell = false }) {
+function planRuns({
+  only,
+  repeat,
+  noKit = false,
+  shell = false,
+  pointer = false,
+}) {
   const isChosen = ({ name, gradeResult, ...kind }) => {
-    const { isComparison, isWholeTool, isShellOnly } = kind;
-    const isUsual = !isComparison && !isWholeTool && (shell || !isShellOnly);
+    const { isComparison, isWholeTool, isShellOnly, isRouterHidden } = kind;
+    const isWaiting = (isShellOnly && !shell) || (isRouterHidden && !pointer);
+    const isUsual = !isComparison && !isWholeTool && !isWaiting;
 
     const isInRound = noKit ? Boolean(gradeResult) : isUsual;
 
@@ -265,7 +273,7 @@ async function runOne({
         sessionId,
         model: options.model,
         budgetUsd: runBudgetUsd - costUsd,
-        isKitAbsent: options.noKit,
+        isKitAbsent: options.noKit || Boolean(scenario.isRouterHidden),
         isInsideApp: scenario.isInsideApp,
         isShellOpen: options.shell,
         settingsFile,

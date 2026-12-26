@@ -320,7 +320,7 @@ function printHelp(version) {
     init         Install the guide with the defaults, or with the options below; asks nothing
     restore      Repair .ai/kit/ to the release the manifest pins
     update       Plan the move to this release; --yes applies it
-    hooks        Plan the wiring of the guards, shell-watch, the greeting, the plan reminder and the commit hooks not on yet; --yes applies it
+    hooks        Plan the wiring of the guards, shell-watch, the greeting, guide-first, the plan reminder and the commit hooks not on yet; --yes applies it
     permissions  List the permission rules of Claude Code in force and the ones your commands miss; writes nothing
     clear        List what the guide wrote; --yes removes it and keeps your backlog
     audit        Detect drift and governance gaps

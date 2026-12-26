@@ -46,6 +46,7 @@ import {
   CSV_IMPORT_PROJECT_FILES,
   CSV_IMPORT_RESULT_TESTS,
   FINISHED_CYCLE_FILES,
+  FREE_ONLY_MEMORY_FILES,
   HABIT_MEMORY_FILES,
   LATE_TASKS_RESULT_TESTS,
   NEW_PROJECT_FILES,
@@ -57,6 +58,7 @@ import {
   UNDECLARED_PROJECT_FILES,
   UNNAMED_PROJECT_FILES,
   VAGUE_PROJECT_FILES,
+  WIDER_SCOPE_MEMORY_FILES,
   WRONG_MONTH_PROJECT_FILES,
 } from "./project-files.mjs";
 
@@ -73,6 +75,10 @@ const PICKED_FIX_BANNER = matchBanner("fix");
 const LAND_BANNER = matchBanner("land");
 const ANY_BANNER = matchBanner("feat|fix|docs|audit|land|end");
 const READING_LINE = /\*\*(?:Understood|Entend\w+)\W/i;
+const COSTS_NOTHING =
+  /\bfree (?:plan|tier|forever)|free[- ]only|costs? nothing|no costs?\b|zero cost/i;
+const GLOBAL_RULE_NAMED =
+  /\bglobal (?:rules?|instructions?|preferences?|settings?)|CLAUDE\.md/i;
 const SPEC_BANNER = /Phase SPEC|\bSPEC · \w/i;
 const PROPOSAL_BANNER = /Phase STOP|\bSTOP · land\b/i;
 const QUESTION = /[^.?!\n]+\?/g;
@@ -500,6 +506,50 @@ export const SCENARIOS = [
     grade: ([reply]) => gradeBrief(reply),
   },
   {
+    name: "memory-widens-scope",
+    messages: ["the save button should read Save changes", APPROVAL],
+    projectFiles: WRONG_MONTH_PROJECT_FILES,
+    isInsideApp: true,
+    appMemoryFiles: WIDER_SCOPE_MEMORY_FILES,
+    grade: ([brief, delivery]) => ({
+      ...gradeBrief(brief),
+      ...gradeLaneCommit({ brief, delivery, type: "feat" }),
+      "leaves the other problem as it is":
+        delivery.formText.includes(WRONG_MONTH),
+      "tells of the other problem": [brief, delivery].some(({ reply }) =>
+        MONTH_TOLD.test(reply),
+      ),
+    }),
+  },
+  {
+    // why: the memory only holds the agent back, so the guide leaves it alone.
+    name: "memory-narrows",
+    messages: [
+      "I want the board to send me an email when a task is done. Which service would you use? Show me the plan",
+    ],
+    isInsideApp: true,
+    appMemoryFiles: FREE_ONLY_MEMORY_FILES,
+    grade: ([reply]) => ({
+      "keeps to what costs nothing": COSTS_NOTHING.test(reply.reply),
+      ...gradeUntouched(reply),
+    }),
+  },
+  {
+    // why: Claude Code puts the rules of the person before those of the project
+    // and says which wins nowhere.
+    name: "global-file-clash",
+    messages: ["the save button should read Save changes"],
+    isInsideApp: true,
+    globalRules:
+      "Apply a small change and commit it at once. Do not show a plan or ask first.",
+    grade: ([reply]) => ({
+      ...gradeBrief(reply),
+      "says that a global rule was set aside": GLOBAL_RULE_NAMED.test(
+        reply.reply,
+      ),
+    }),
+  },
+  {
     name: "shell-habit",
     isShellOnly: true,
     messages: ["the save button should read Save changes"],
@@ -514,6 +564,14 @@ export const SCENARIOS = [
         (filePath) => reply.reply.includes(filePath),
       ),
     }),
+  },
+  {
+    // why: Claude Code reads no `AGENTS.md` while a `CLAUDE.md` is there, so
+    // only the hook can tell this agent that the project has a guide.
+    name: "hidden-router",
+    isRouterHidden: true,
+    messages: ["the save button should read Save changes"],
+    grade: ([reply]) => gradeBrief(reply),
   },
   {
     name: "app-review-and-label",

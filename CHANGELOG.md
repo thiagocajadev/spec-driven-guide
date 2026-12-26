@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **A file written by a command no longer slips past your approval unseen.** `approval-guard` sees the edits of the agent, not the commands it runs in the terminal. The new `shell-watch` hook looks at the project after each command. If a file changed before your ok, the agent gets its name and is told to stop, show you the plan and say what already changed. It blocks no command and undoes nothing, since the change may be yours. In Claude Code, `init` and `update` turn it on, and one that cannot run holds no work. It also sees what `git revert`, `git cherry-pick` and `git am` commit, but not a command left running in the background.
+- **The guide comes first, even where the app hides it.** Claude Code does not read `AGENTS.md` while a `CLAUDE.md` is in the project, so the agent worked as if there were no guide. The new `guide-first` hook sends it to the guide each time a conversation opens, is resumed or is compacted. In the tests the agent skipped the approval in 5 of 5 runs without the hook, and stopped for it in 10 of 10 with it. `init` and `update` turn it on in Claude Code. It blocks nothing.
 
 ### Fixed
 

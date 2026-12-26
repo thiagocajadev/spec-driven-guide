@@ -1,7 +1,8 @@
 /**
  * Agent Hook Wiring: the hooks of Claude Code and the entry each one gains in
  * the settings file. The install turns on the ones that keep the cycle:
- * `approval-guard`, `shell-watch`, the greeting and the plan reminder.
+ * `approval-guard`, `shell-watch`, the greeting, `guide-first` and the plan
+ * reminder.
  * `git-guard` refuses a push the developer asked for, so it waits for the
  * `hooks` command.
  */
@@ -28,7 +29,7 @@ const KIT_GUARDS_FOLDER = `${KIT_FOLDER}tooling/hooks`;
 const GUARD_EVENT = "PreToolUse";
 const TURN_START_EVENT = "UserPromptSubmit";
 const TURN_END_EVENT = "Stop";
-const GREETING_EVENT = "SessionStart";
+const CONVERSATION_EVENT = "SessionStart";
 const AFTER_TOOL_EVENT = "PostToolUse";
 const FAILED_TOOL_EVENT = "PostToolUseFailure";
 const APPROVAL_GUARD_SCRIPT = `${KIT_GUARDS_FOLDER}/approval-guard.mjs`;
@@ -82,12 +83,20 @@ const AGENT_HOOKS = [
   })),
   {
     name: "greeting",
-    event: GREETING_EVENT,
+    event: CONVERSATION_EVENT,
     isDefault: true,
     script: `${KIT_SCRIPTS_FOLDER}greet.mjs`,
     // why: a project may have a greeting script of its own.
     signature: "tooling/scripts/greet.mjs",
     entry: buildGreetingEntry(),
+  },
+  {
+    name: "guide-first",
+    event: CONVERSATION_EVENT,
+    isDefault: true,
+    script: `${KIT_GUARDS_FOLDER}/guide-first.mjs`,
+    signature: "guide-first.mjs",
+    entry: buildGuideFirstEntry(),
   },
   {
     name: "plan-reminder",
@@ -196,6 +205,27 @@ function buildGreetingEntry() {
   };
 
   return greetingEntry;
+}
+
+/**
+ * why: a compaction can drop the rules read at the start, and a resume can find
+ * them changed, so this one runs each time a conversation opens. With no
+ * `onFailure`, a pointer that cannot run holds nothing.
+ */
+function buildGuideFirstEntry() {
+  const guideFirstEntry = {
+    matcher: "startup|resume|clear|compact|fork",
+    hooks: [
+      {
+        type: "command",
+        command: "node",
+        args: [`\${CLAUDE_PROJECT_DIR}/${KIT_GUARDS_FOLDER}/guide-first.mjs`],
+        timeout: 10,
+      },
+    ],
+  };
+
+  return guideFirstEntry;
 }
 
 /**

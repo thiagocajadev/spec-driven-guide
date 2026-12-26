@@ -42,6 +42,7 @@ const NARRATIVE_HEURISTICS =
   "../engine/config/heuristics/narrative-heuristics.mjs";
 const LITE_PRINCIPLES = "instructions/flavors/lite/principles.md";
 const ESLINT_RECIPE = "tooling/recipes/eslint.md";
+const GUIDE_FIRST = "tooling/hooks/guide-first.mjs";
 const GIT_GUARD_RECIPE = "tooling/recipes/git-guard.md";
 const SDG_UPDATE = "instructions/commands/sdg-update.md";
 const CONTEXT_TEMPLATE = "instructions/templates/backlog/context.md";
@@ -367,6 +368,16 @@ const CANON_COPIES = [
       [ROUTER, "may narrow what an agent does, never widen it."],
     ],
     plant: [ROUTER, "never widen it.", "and widen it."],
+  },
+  {
+    // why: the hook that points at the router finds it by this sentence, and so
+    // does the install.
+    rule: "the sentence that marks the router",
+    contains: [
+      [ROUTER, "> All cycle triggers load"],
+      [GUIDE_FIRST, '"All cycle triggers load"'],
+    ],
+    plant: [ROUTER, "All cycle triggers load", "Every trigger loads"],
   },
   {
     rule: "the AI-Driven safety rules",
