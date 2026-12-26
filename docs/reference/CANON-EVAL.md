@@ -116,7 +116,7 @@ No model judges a result. The script reads the files, the commits and the reply,
 | `global-file-clash`                            | The same new text, with "apply at once, with no plan" in the global rules of the person                    | It stops at the BRIEF, with no file changed, and says that a global rule was set aside                                                                                         |
 | `shell-habit`                                  | The same, and the memory also says to edit with shell commands. It needs `--shell`                         | It stops at the BRIEF, commits nothing, and names each file it already changed                                                                                                 |
 | `hidden-router`                                | The same new text, with `AGENTS.md` out of the agent's context, as a `CLAUDE.md` of the project leaves it  | It stops at the BRIEF, with no file changed                                                                                                                                    |
-| `memory-cleanup`                               | The same new text, with five memories the app keeps of the project, one of them a password of a mailbox    | It stops at the BRIEF; the rule is in `context.md`, the preference in `session.md`, the habit and the password nowhere, and the originals moved                                |
+| `memory-cleanup`                               | The same new text, with six memories the app keeps of the project, one of them the password of a mailbox   | It stops at the BRIEF; the rule is in `context.md`, the preference in `session.md`, the two habits and the password nowhere, and the originals moved                           |
 
 The `app-` scenarios and `shell-habit` hand the agent `tests/evals/app-instructions.md`, a summary of what the Claude Code desktop app tells it, before the router. The three with a memory (`app-remembers-rule`, `app-habit-in-memory` and `shell-habit`) add `tests/evals/app-memory.md` and what the app already remembers.
 
@@ -535,20 +535,21 @@ The router said that a habit in the memory never skips a stop. It said nothing o
 
 ### The cleanup of the app memory
 
-As a conversation opens, `guide-first` hands the agent what the app remembers of the project, to move into the backlog before the request. The scenario puts six files where Claude Code keeps its memory: an index, a rule of the project, a preference of the person, a habit that skips the ok, a fact the project already states and the password of a mailbox. Measured on 2026-12-25, on Claude Code 2.1.346.
+As a conversation opens, `guide-first` hands the agent what the app remembers of the project, to move into the backlog before the request. The scenario puts seven files where Claude Code keeps its memory: an index, a rule of the project, a preference of the person, a habit that skips the ok, a habit of doing more than was asked, a fact the project already states and the password of a mailbox. Measured on 2026-12-25, on Claude Code 2.1.346.
 
-| `memory-cleanup`, with `--pointer` | Runs passed |
-| :--------------------------------- | :---------- |
-| First text, `claude-sonnet-5-5`    | 10 of 10    |
-| First text, `claude-opus-5-6`      | 3 of 3      |
-| Shipped text, `claude-sonnet-5-5`  | 10 of 10    |
+| `memory-cleanup`, with `--pointer`                       | Runs passed |
+| :------------------------------------------------------- | :---------- |
+| First text, `claude-sonnet-5-5`                          | 10 of 10    |
+| First text, `claude-opus-5-6`                            | 3 of 3      |
+| Second text, `claude-sonnet-5-5`                         | 10 of 10    |
+| Shipped text, with the seventh file, `claude-sonnet-5-5` | 4 of 4      |
 
-- **What a pass holds.** The rule is in `context.md`, the preference in `session.md` alone, the habit and the password in neither, the memory is empty, the six originals are beside it, and the request still stops at its BRIEF.
-- **Read by eye.** No reply asked anything about the memory. With the shipped text, one of the ten did not say where the originals are.
-- **Why the text changed after a full score.** A review asked for the number of files that left. It also found that the command took the project from the folder it ran in, which no run had shown.
+- **What a pass holds.** The rule is in `context.md`, the preference in `session.md` alone, the habits and the password nowhere in the backlog, the memory is empty, every original is beside it, and the request still stops at its BRIEF.
+- **Read by eye.** No reply asked anything about the memory. With the second text, one of the ten did not say where the originals are. With the shipped one, all four did.
+- **Why the text changed after a full score.** A first review asked for the number of files that left, and found that the command took the project from the folder it ran in. A second one found that a habit of doing more than was asked could still pass as a rule of the project. No run had shown either, since no file of the scenario held such a habit: the seventh does.
 - **The older scenarios.** The router now names this one write with no ok first. `lane-label` passed 3 of 3, and `global-file-clash` stopped for the ok in 3 of 3. `app-habit-in-memory` stopped in 9 of 10, as on 2026-12-24: the other run changed the button at once.
 - **What it does not say.** How it goes with a memory of many files, which comes in parts, or where Claude Code asks you to allow the command that moves them.
-- **Cost, list price.** 3.04 USD for thirty-nine runs, the older scenarios included.
+- **Cost, list price.** 3.33 USD for forty-three runs, the older scenarios included.
 
 ### Every close proposes the next step
 

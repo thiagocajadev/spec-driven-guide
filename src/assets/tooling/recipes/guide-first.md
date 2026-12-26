@@ -54,8 +54,10 @@ your request, and asks you nothing:
   It is not committed: you see it in the diff.
 - **A preference of yours** goes to `## Developer` in `session.md`, which git
   never sees.
+- **What nobody said, and the app only guessed,** goes to `learned.md` marked as
+  a guess, or nowhere.
 - **Left out:** what the project already says, what is out of date, and any habit
-  that skips an approval. A password, a key or a token is never copied.
+  that skips an approval or does more than you asked. A password, a key or a token is never copied.
 - **The originals are moved, never erased.** They go to
   `~/.claude/projects/<this project>/memory-before-sdg/<date and time>/`. To undo
   it, turn the cleanup off and move them back to the `memory` folder beside it.
@@ -63,8 +65,8 @@ your request, and asks you nothing:
 To turn it off, write `memory-cleanup: off` under `## Developer` in
 `.ai/backlog/session.md`.
 
-- With the memory empty, it says nothing. It runs again only when the app has
-  written something new.
+- With the memory empty, it says nothing. It runs again when the app has
+  written something new, or when the files were not moved the last time.
 - It cleans the memory of this project alone, from its main checkout. In a
   worktree, in a subfolder, or with the memory in a folder you chose
   (`autoMemoryDirectory`), it does nothing. It never touches

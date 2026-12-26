@@ -17,7 +17,7 @@ Ask the agent: "update spec-driven-guide to v14". A major waits for a message th
 npx spec-driven-guide@14 update
 ```
 
-The update also turns on five hooks in Claude Code, in `.claude/settings.json`: `approval-guard`, `shell-watch`, the greeting, `guide-first` and `plan-reminder`. The rest of that file stays. [What the hooks do, and what takes them out](../reference/CHEATSHEET.md).
+The update also turns on five hooks in Claude Code, in `.claude/settings.json`: `approval-guard`, `shell-watch`, the greeting, `guide-first` and `plan-reminder`. The rest of that file stays. `guide-first` also moves what the app remembers of the project into the backlog: [how to turn that off](../../src/assets/tooling/recipes/guide-first.md#the-cleanup-of-the-app-memory). [What the hooks do, and what takes them out](../reference/CHEATSHEET.md).
 
 ## Switch the plugin
 

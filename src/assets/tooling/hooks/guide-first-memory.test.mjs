@@ -118,7 +118,7 @@ describe("guide-first, the memory of the app", { concurrency: true }, () => {
       ".ai/backlog/context.md",
       ".ai/backlog/session.md",
       "Ask nothing about it.",
-      '--archive "MEMORY.md" "branches.md"',
+      '--archive "branches.md" "MEMORY.md"',
     ].filter((mention) => !text.includes(mention));
 
     assert.deepEqual(actualMissing, expectedMissing);

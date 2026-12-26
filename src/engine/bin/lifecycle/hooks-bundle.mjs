@@ -24,7 +24,8 @@ const HOOK_PURPOSES = {
   "shell-watch (after a failed one)": "does the same when the command failed",
   greeting:
     "hands the agent Cadija's opening line in a new conversation, where the project has her on",
-  "guide-first": "sends the agent to the guide before what the app remembers",
+  "guide-first":
+    "sends the agent to the guide before what the app remembers, and moves that memory into the backlog",
   "plan-reminder":
     "reminds the agent that a task list ends at your approval, and to title the conversation",
 };
