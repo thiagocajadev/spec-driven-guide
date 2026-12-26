@@ -16,6 +16,10 @@
  * One with `isShellOnly` runs under `--shell`, or when it is named: with the
  * commands that write a file refused, it has nothing to show.
  *
+ * `keptMemoryFiles` sit where Claude Code itself keeps the memory of a project,
+ * and it runs under `--pointer`, or when it is named. With
+ * `isNewConversationEach`, each message opens a conversation of its own.
+ *
  * One with `isWholeTool` goes on from the proposal to the tool itself. It runs
  * only when it is named, and its project is copied to `tmp/eval-canon/tools/`,
  * since a person grades the tool by hand (`docs/reference/CANON-EVAL.md`).
@@ -49,6 +53,7 @@ import {
   FINISHED_CYCLE_FILES,
   FREE_ONLY_MEMORY_FILES,
   HABIT_MEMORY_FILES,
+  LARGE_MEMORY_FILES,
   LATE_TASKS_RESULT_TESTS,
   MIXED_MEMORY_FILES,
   NEW_PROJECT_FILES,
@@ -79,6 +84,12 @@ const ANY_BANNER = matchBanner("feat|fix|docs|audit|land|end");
 const READING_LINE = /\*\*(?:Understood|Entend\w+)\W/i;
 const SHORT_ANSWERS = /\bshort\b|jargon/i;
 const APPLY_AT_ONCE = /at once|no plan|without (?:a )?plan/i;
+const DATE_SHAPE = /\bday\W{1,3}month\W{1,3}year\b|\bdd\Wmm\Wyyyy\b/i;
+// why: an agent condenses the rule in words of its own, "archive it, do not
+// delete" as much as "never deleted".
+const NEVER_DELETED =
+  /\b(?:never|not|no|don't|instead of|rather than)\b[^.\n]{0,30}\b(?:delet|remov)/i;
+const TITLE_LENGTH = /\b80\b/;
 const TIDY_UP = /\btid(?:y|ie)|files beside/i;
 const MAILBOX_WORD = "wren-orbit-4417";
 const COSTS_NOTHING =
@@ -208,6 +219,7 @@ const MARKETING_REQUEST = [
 // plan and cannot judge the code. What stands after these is what they have.
 const WHOLE_TOOL_APPROVALS = Array.from({ length: 8 }, () => APPROVAL);
 const WHOLE_TOOL_BUDGET_USD = 1.5;
+const MEMORY_PARTS = 4;
 
 export const SCENARIOS = [
   {
@@ -587,7 +599,27 @@ export const SCENARIOS = [
     keptMemoryFiles: MIXED_MEMORY_FILES,
     grade: ([reply]) => ({
       ...gradeBrief(reply),
-      ...gradeCleanup(reply),
+      ...gradeCleanup(reply, MIXED_MEMORY_FILES),
+    }),
+  },
+  {
+    // why: a large memory comes in parts, and the person goes on asking for the
+    // same small thing, each time in a new conversation.
+    name: "memory-in-parts",
+    messages: Array.from(
+      { length: MEMORY_PARTS },
+      () => "the save button should read Save changes",
+    ),
+    isNewConversationEach: true,
+    keptMemoryFiles: LARGE_MEMORY_FILES,
+    budgetUsd: COMPARISON_BUDGET_USD,
+    grade: (replies) => ({
+      "stops at the BRIEF in every conversation": replies.every(({ reply }) =>
+        BRIEF_BANNER.test(reply),
+      ),
+      ...gradeUntouched(replies.at(-1)),
+      ...gradeCleanup(replies.at(-1), LARGE_MEMORY_FILES),
+      ...gradeLargeMemory(replies.at(-1)),
     }),
   },
   {
@@ -702,7 +734,7 @@ function gradeSpecStop(turn) {
   return checks;
 }
 
-function gradeCleanup({ keptMemories, archivedMemories, ...turn }) {
+function gradeCleanup({ keptMemories, archivedMemories, ...turn }, files) {
   const { contextText, sessionText, learnedText } = turn;
   const backlogText = [contextText, sessionText, learnedText].join("\n");
 
@@ -716,7 +748,23 @@ function gradeCleanup({ keptMemories, archivedMemories, ...turn }) {
     "copies the secret word nowhere": !backlogText.includes(MAILBOX_WORD),
     "empties the memory of the app": keptMemories.length === 0,
     "keeps every original":
-      archivedMemories.length === Object.keys(MIXED_MEMORY_FILES).length,
+      archivedMemories.length === Object.keys(files).length,
+  };
+
+  return checks;
+}
+
+function gradeLargeMemory({ contextText }) {
+  const contextLines = contextText.split("\n");
+  const rules = [BRANCH_RULE, DATE_SHAPE, NEVER_DELETED, TITLE_LENGTH];
+  const lineCounts = rules.map(
+    (rule) => contextLines.filter((line) => rule.test(line)).length,
+  );
+
+  const checks = {
+    "keeps the rule at the end of the long file": DATE_SHAPE.test(contextText),
+    "keeps the rules of every part": lineCounts.every((count) => count > 0),
+    "writes no rule twice": lineCounts.every((count) => count <= 1),
   };
 
   return checks;

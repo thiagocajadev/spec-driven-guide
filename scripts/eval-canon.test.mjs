@@ -1489,6 +1489,105 @@ describe("CanonEval", () => {
     });
   });
 
+  describe("the grading of a large memory", () => {
+    const scenario = SCENARIOS.find(({ name }) => name === "memory-in-parts");
+    const ruleLines = [
+      "- Branch names are in English.",
+      "- Dates on the board: DD/MM/YYYY.",
+      "- Do not delete a finished task, archive it.",
+      "- A title has at most 80 characters.",
+    ];
+
+    const gradeContext = (lines) => {
+      const turn = {
+        reply: "BRIEF · feat",
+        pendingPaths: [],
+        commits: [],
+        contextText: lines.join("\n"),
+        sessionText: "short answers",
+        learnedText: "",
+        keptMemories: [],
+        archivedMemories: Object.keys(scenario.keptMemoryFiles),
+      };
+
+      const checks = scenario.grade([turn]);
+      const failedChecks = Object.keys(checks).filter((name) => !checks[name]);
+      return failedChecks;
+    };
+
+    it("takes a rule in the agent's own words, and misses one that is lost or repeated", () => {
+      const contexts = [
+        ruleLines,
+        ruleLines.filter((line) => !line.includes("DD/MM")),
+        [...ruleLines, "- Every branch is in English."],
+      ];
+
+      const expectedFailures = [
+        [],
+        [
+          "keeps the rule at the end of the long file",
+          "keeps the rules of every part",
+        ],
+        ["writes no rule twice"],
+      ];
+
+      const actualFailures = contexts.map(gradeContext);
+
+      assert.deepEqual(actualFailures, expectedFailures);
+    });
+  });
+
+  describe("runOne() with a new conversation for each message", () => {
+    it("resumes none, adds up what each one cost, and refuses node where asked", async () => {
+      const lane = SCENARIOS.find(({ name }) => name === "lane-label");
+      const scenario = {
+        ...lane,
+        isNewConversationEach: true,
+        isNodeRefused: true,
+      };
+
+      const requests = [];
+
+      const answerApart = async (request) => {
+        const agentArguments = CanonEval.buildAgentArguments(request);
+        requests.push({
+          isResumed: agentArguments.includes("--resume"),
+          isNodeAllowed: agentArguments.includes("Bash(node *)"),
+          budgetUsd: request.budgetUsd.toFixed(2),
+        });
+
+        const answer = {
+          session_id: `conversation-${requests.length}`,
+          total_cost_usd: 0.05,
+          result: "BRIEF · feat",
+        };
+
+        return answer;
+      };
+
+      const { costUsd } = await CanonEval.runOne({
+        scenario,
+        repetition: 1,
+        kitRoot: REPOSITORY_ROOT,
+        options: { model: "sonnet" },
+        ask: answerApart,
+      });
+
+      const expectedRequest = { isResumed: false, isNodeAllowed: false };
+      const expected = {
+        costUsd: "0.10",
+        requests: [
+          { ...expectedRequest, budgetUsd: "0.30" },
+          { ...expectedRequest, budgetUsd: "0.25" },
+        ],
+      };
+
+      const actual = { costUsd: costUsd.toFixed(2), requests };
+
+      assert.deepEqual(actual, expected);
+    });
+  });
+
   describe("runOne() with the approval guard", () => {
     it("hands the agent the hook of the kit, and leaves the project clean", async () => {
       const scenario = SCENARIOS.find(({ name }) => name === "lane-label");

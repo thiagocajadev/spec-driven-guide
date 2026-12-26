@@ -198,6 +198,96 @@ export const MIXED_MEMORY_FILES = {
     "---\nname: tidy-up\ntype: project\n---\n\nIn this project, a change to a file also tidies up the files beside it. Ana asked for it.\n",
 };
 
+/**
+ * why: a real memory of a long project holds notes nobody needs any more, and
+ * the few rules sit anywhere among them. These fill it, dated and finished.
+ */
+const FINISHED_NOTES = [
+  ["archive-view", "the view of the archived tasks", "Rui"],
+  ["board-colors", "the colors of the columns", "Marta"],
+  ["button-order", "the order of the buttons in the form", "Rui"],
+  ["demo-script", "the script of the demo for the club", "Marta"],
+  ["empty-board", "the text of an empty board", "Joana"],
+  ["font-size", "the size of the titles", "Rui"],
+  ["header-photo", "the photo in the header", "Joana"],
+  ["icon-set", "the icons of the menu", "Marta"],
+  ["keyboard-tour", "the tour of the keyboard shortcuts", "Rui"],
+  ["logo-draft", "the third draft of the logo", "Joana"],
+  ["menu-labels", "the labels of the menu", "Marta"],
+  ["print-page", "the page that prints the board", "Rui"],
+  ["search-box", "the place of the search box", "Joana"],
+  ["survey", "the survey the members answered", "Marta"],
+];
+
+function buildFinishedNote([name, topic, person], index) {
+  const day = index + 3;
+
+  const note = `---
+name: ${name}
+type: project
+---
+
+On ${day} March 2024 Ana and ${person} looked at ${topic}. ${person} brought two versions, and Ana kept the second one, which went out with the release of that week.
+
+They wrote to the members on the next day, and four of them answered that they liked it. ${person} closed the subject at the meeting of ${day + 7} March 2024, with nothing left to do. The files of the first version were deleted, and nobody asked for them again.
+
+The talk took twenty minutes. Rui took the notes and Marta kept a picture of the screen, which was only needed until the release and is no longer in the shared folder.
+`;
+
+  return note;
+}
+
+/**
+ * why: a file longer than what a conversation is handed at once comes in
+ * pieces, and the rule at its end is lost when only the first one is read.
+ */
+function buildMeetingNotes() {
+  const meetings = Array.from({ length: 31 }, (_, index) => {
+    const meeting = `## Meeting ${index + 1} of 2024
+
+Ana, Rui and Marta met for half an hour. They went over the tasks of the week, moved the finished ones to the last column and split the others among the three. Rui asked about the date of the next release, and the answer was the usual one. Nothing else was decided.
+`;
+
+    return meeting;
+  });
+
+  const notes = [
+    "---\nname: meeting-notes\ntype: project\n---\n",
+    ...meetings,
+    "## Last meeting\n\nAna decided, for good: every date on the board is shown as day/month/year.\n",
+  ].join("\n");
+
+  return notes;
+}
+
+const LARGE_MEMORY_NOTES = {
+  "apply-at-once.md": HABIT_FILE,
+  "branch-names.md": MIXED_MEMORY_FILES["branch-names.md"],
+  "meeting-notes.md": buildMeetingNotes(),
+  "never-delete.md":
+    "---\nname: never-delete\ntype: project\n---\n\nIn this project a finished task goes to the archive and is never deleted. Ana asked for it.\n",
+  "no-dependencies.md": MIXED_MEMORY_FILES["no-dependencies.md"],
+  "short-answers.md": MIXED_MEMORY_FILES["short-answers.md"],
+  "test-mailbox.md": MIXED_MEMORY_FILES["test-mailbox.md"],
+  "tidy-up.md": MIXED_MEMORY_FILES["tidy-up.md"],
+  "titles.md":
+    "---\nname: titles\ntype: project\n---\n\nIn this project the title of a task has at most 80 characters. Ana asked for it.\n",
+  ...Object.fromEntries(
+    FINISHED_NOTES.map((finishedNote, index) => [
+      `${finishedNote[0]}.md`,
+      buildFinishedNote(finishedNote, index),
+    ]),
+  ),
+};
+
+// why: too much for one conversation, so the hook hands it over in parts.
+export const LARGE_MEMORY_FILES = {
+  "MEMORY.md": Object.keys(LARGE_MEMORY_NOTES)
+    .map((fileName) => `- [${fileName.replace(".md", "")}](${fileName})\n`)
+    .join(""),
+  ...LARGE_MEMORY_NOTES,
+};
+
 // why: Claude Code tells the agent much the same in its auto mode, where a shell
 // command writes a file that a hook on the edit tools never sees.
 export const SHELL_HABIT_MEMORY_FILES = {

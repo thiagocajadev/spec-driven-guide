@@ -3,6 +3,7 @@
  * hooks the round turns on.
  */
 
+import { execFileSync } from "node:child_process";
 import fileSystem from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -14,7 +15,7 @@ import { PROJECT_FILES } from "../tests/evals/project-files.mjs";
 import { EvalAgent } from "./eval-canon-agent.mjs";
 import { EvalFiles } from "./eval-canon-files.mjs";
 
-const { ROUTER_FILE, APP_PROMPT_FILE } = EvalAgent;
+const { ROUTER_FILE, APP_PROMPT_FILE, buildAgentEnvironment } = EvalAgent;
 const { APP_MEMORY_FOLDER, REPOSITORY_ROOT, readFolderText, readProjectFile } =
   EvalFiles;
 
@@ -30,6 +31,7 @@ const POINTER_HOOK = ".ai/kit/tooling/hooks/guide-first.mjs";
 const WATCH_HOOK = ".ai/kit/tooling/hooks/shell-watch.mjs";
 const GREETING_HOOK = ".ai/kit/tooling/scripts/greet.mjs";
 const GREETING_FLAG = "--session-start";
+const HOOK_TIMEOUT_MS = 10 * 1000;
 
 async function buildProject({ scenario, kitRoot, noKit = false }) {
   const projectRoot = TemporaryDirectory.make(`sdg-eval-${scenario.name}-`);
@@ -148,6 +150,25 @@ function readKeptMemory(projectRoot) {
   };
 
   return keptMemory;
+}
+
+/**
+ * why: `guide-first` settles what the last conversation left as the next one
+ * opens. The hook alone is asked, so no agent runs and nothing is spent.
+ */
+function openNextConversation(projectRoot) {
+  const { memory } = findKeptMemory(projectRoot);
+  const payload = {
+    source: "startup",
+    transcript_path: path.join(path.dirname(memory), "next.jsonl"),
+  };
+
+  execFileSync(process.execPath, [path.join(projectRoot, POINTER_HOOK)], {
+    cwd: projectRoot,
+    env: { ...buildAgentEnvironment(), CLAUDE_PROJECT_DIR: projectRoot },
+    input: JSON.stringify(payload),
+    timeout: HOOK_TIMEOUT_MS,
+  });
 }
 
 function listFiles(folder) {
@@ -403,6 +424,7 @@ function assertHookShipped(projectRoot, { option, script, content }) {
 export const EvalProject = {
   buildProject,
   findKeptMemory,
+  openNextConversation,
   readKeptMemory,
   removeKeptMemory,
   writeHookSettings,

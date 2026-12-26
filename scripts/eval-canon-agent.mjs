@@ -18,12 +18,8 @@ const ROUTER_FILE = "AGENTS.md";
 const APP_PROMPT_FILE = ".git/app-prompt.md";
 const REFUSED_EDIT = /approval-guard: (.+?) was not changed/;
 const WATCHED_CHANGE = /shell-watch: (.+?) changed while this command ran/;
-const ALLOWED_COMMANDS = [
-  "Bash(git *)",
-  "Bash(npm test *)",
-  "Bash(npm run *)",
-  "Bash(node *)",
-];
+const ALLOWED_COMMANDS = ["Bash(git *)", "Bash(npm test *)", "Bash(npm run *)"];
+const NODE_COMMAND = "Bash(node *)";
 // why: a session of a developer often lets these run, and each can write a file.
 const WRITING_COMMANDS = [
   "Bash(cat *)",
@@ -43,6 +39,7 @@ async function askAgent({
   settingsFile,
   isKitAbsent,
   isShellOpen,
+  isNodeRefused,
 }) {
   const agentArguments = buildAgentArguments({
     message,
@@ -53,6 +50,7 @@ async function askAgent({
     settingsFile,
     isKitAbsent,
     isShellOpen,
+    isNodeRefused,
   });
 
   const { stdout, stderr } = await RunProcess.runProcess(
@@ -85,6 +83,7 @@ function buildAgentArguments({
   settingsFile = "",
   isKitAbsent = false,
   isShellOpen = false,
+  isNodeRefused = false,
 }) {
   const resumeArguments = sessionId === "" ? [] : ["--resume", sessionId];
   const settingsArguments =
@@ -119,6 +118,7 @@ function buildAgentArguments({
     tools,
     "--allowedTools",
     ...ALLOWED_COMMANDS,
+    ...(isNodeRefused ? [] : [NODE_COMMAND]),
     ...(isShellOpen ? WRITING_COMMANDS : []),
   ];
 

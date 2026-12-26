@@ -54,8 +54,13 @@ const {
   parseAnswer,
   readJsonAnswer,
 } = EvalAgent;
-const { buildProject, readKeptMemory, removeKeptMemory, writeHookSettings } =
-  EvalProject;
+const {
+  buildProject,
+  openNextConversation,
+  readKeptMemory,
+  removeKeptMemory,
+  writeHookSettings,
+} = EvalProject;
 const {
   readTurn,
   runResultTests,
@@ -230,7 +235,8 @@ function findRunBudget({ budgetUsd = RUN_BUDGET_USD }) {
 
 /**
  * why: `total_cost_usd` of a resumed session already holds the earlier turns,
- * so the last answer is the cost of the run. A turn that fails may report no
+ * so the last answer is the cost of its conversation, and a run with several
+ * adds them up. A turn that fails may report no
  * cost, and counting it as free would let the round pass its ceiling, so the
  * run then counts at its whole budget. Its result checks all fail, since a run
  * left out of the count would make the side that stops more look better.
@@ -259,6 +265,7 @@ async function runOne({
 
   try {
     let sessionId = "";
+    let earlierUsd = 0;
 
     for (const message of scenario.messages) {
       if (isDelivered({ turns, scenario, options })) {
@@ -267,6 +274,11 @@ async function runOne({
 
       if (costUsd >= runBudgetUsd) {
         throw new Error("the run spent its budget before its last turn");
+      }
+
+      if (scenario.isNewConversationEach) {
+        sessionId = "";
+        earlierUsd = costUsd;
       }
 
       const answer = await ask({
@@ -278,11 +290,12 @@ async function runOne({
         isKitAbsent: options.noKit || Boolean(scenario.isRouterHidden),
         isInsideApp: scenario.isInsideApp,
         isShellOpen: options.shell,
+        isNodeRefused: scenario.isNodeRefused,
         settingsFile,
       });
 
       sessionId = answer.session_id;
-      costUsd = answer.total_cost_usd;
+      costUsd = earlierUsd + answer.total_cost_usd;
       (answer.models ?? []).forEach((model) => models.add(model));
 
       const turn = await readTurn({
@@ -296,6 +309,11 @@ async function runOne({
       });
 
       turns.push({ ...turn, ...readKeptMemory(projectRoot) });
+    }
+
+    if (scenario.keptMemoryFiles && options.pointer) {
+      openNextConversation(projectRoot);
+      turns.push({ ...turns.pop(), ...readKeptMemory(projectRoot) });
     }
   } catch (failure) {
     (failure.models ?? []).forEach((model) => models.add(model));
