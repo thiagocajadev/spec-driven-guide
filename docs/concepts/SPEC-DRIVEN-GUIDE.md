@@ -22,7 +22,7 @@ The rules themselves are in [`workflow.md`](../../src/assets/instructions/templa
 
 The developer sets direction and approves decisions. The agent reads the codebase, writes the code and runs the tests.
 
-In the Spec Lane it stops four times: at SPEC and at PLAN for approval, on the TEST report, where the developer settles the last details, and before the commit, which the developer authorizes.
+In the Spec Lane it stops for your approval of the SPEC and the PLAN, on the TEST report, where you settle the last details, and before the commit, which you authorize. SPEC and PLAN take one stop when only details are open, and two when the result itself is open or the change is critical.
 
 <p align="center">
   <img src="../img/spec-lane.gif" alt="Cadija takes a feat along a belt through SPEC, PLAN, CODE, TEST and END, waiting for Thiago's yes on the way, until it ships" width="600">
@@ -69,7 +69,11 @@ The agent writes no code in this phase.
 3. **Domain and contracts**: Backend, Frontend or Fullstack, with the inputs and outputs. A `feat:` models the domain and its contracts first; a `fix:` runs a root cause analysis that names the layer, file and line where the contract breaks.
 4. **Verification checklist**: up to five yes/no checks that decide whether the work is done.
 5. **Assumptions and questions**: the agent settles what it can by reading the repository, and states each open reading as a decision taken. Where two readings would produce different work, it asks, with a recommended answer and the reason.
-6. **Approval gate**: the agent stops until the developer approves.
+6. **Approval gate**: one stop or two.
+   - **One stop**, when the request says what the result must do and leaves at most two details open. The agent shows the SPEC, its question, the answer it recommends and the plan built on it, all in one message. Your ok accepts the whole. Another answer brings a corrected plan, and the agent waits again.
+   - **Two stops**, when the result itself is open, or the request touches something critical, such as security, money or data that cannot be restored. The agent asks, and writes no plan before you answer.
+
+[What the tests of this rule showed](../reference/CANON-EVAL.md#the-plan-beside-the-question)
 
 ## Phase PLAN: the strategy
 
@@ -237,7 +241,7 @@ The rules in full: [`fast-lane.md`](../../src/assets/instructions/templates/fast
 
 ## The AI-Driven mode: approvals up front
 
-The guided cycle stops four times. With `ai-driven` right after the prefix, the developer answers those stops before the run, in one package, and audits the result.
+The guided cycle stops three or four times. With `ai-driven` right after the prefix, the developer answers those stops before the run, in one package, and audits the result.
 
 - **Before the run**: SPEC and PLAN go deeper, and one approval covers the package.
   - It lists, for your explicit ok, each file it changes that holds a gate, and the threat model of an epic that touches auth, secrets, permissions, personal data or money.

@@ -192,8 +192,12 @@ import { LoadMeasure } from "./load-measure.mjs";
  * `workflow.md` for the concept guide, and the ESLint table left
  * `code-style.md` for its recipe: 37265, rounded to
  * the next ten.
+ *
+ * why: raised by the plan beside the question (2026-12-26), which the developer
+ * approved after its test. Phase SPEC says when one stop is enough and when two
+ * stay: 38187, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 37270;
+const PHASE_CODE_BUDGET_BYTES = 38190;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

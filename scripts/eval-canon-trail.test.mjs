@@ -180,14 +180,14 @@ describe("the options of the agent", () => {
       "high",
     ]);
 
-    const asked = [];
+    const actual = [];
     await CanonEval.runOne({
       scenario: { ...findScenario("merge-boards"), resultTests: {} },
       repetition: 1,
       kitRoot: process.cwd(),
       options: { ...options, noKit: true },
       ask: async ({ model, effort }) => {
-        asked.push([model, effort]);
+        actual.push([model, effort]);
         return { session_id: "idle", total_cost_usd: 0, result: "" };
       },
     });
@@ -200,7 +200,7 @@ describe("the options of the agent", () => {
       ["planner", "high"],
     ];
 
-    assert.deepEqual(asked, expected);
+    assert.deepEqual(actual, expected);
   });
 
   it("passes the effort on to claude, and nothing when none was asked", () => {

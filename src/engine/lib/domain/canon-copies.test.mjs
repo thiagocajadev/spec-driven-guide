@@ -324,16 +324,31 @@ const CANON_COPIES = [
   },
   {
     rule: "the stop at the end of each gated phase",
+    // why: the SPEC may join the stop of the PLAN (2026-12-26), so what holds the
+    // developer's word is pinned in each of its two ways, and so is what an
+    // answer that is not an ok brings.
+    contains: [
+      [WORKFLOW, "Its Approval Gate is the only stop before the code."],
+      [
+        WORKFLOW,
+        "An answer that changes a point is not the ok: correct the plan, show it and stop again.",
+      ],
+      [
+        WORKFLOW,
+        "when the request touches something critical (security, money, data that cannot be restored). Stop here with the questions",
+      ],
+      [WORKFLOW, "write no plan before the answer"],
+    ],
     lastItem: [
-      [WORKFLOW, "PhaseSPEC", "**Approval Gate**: Stop."],
+      [WORKFLOW, "PhaseSPEC", "**Approval Gate**: one stop or two."],
       [WORKFLOW, "PhasePLAN", "**Approval Gate**: Stop."],
       [WORKFLOW, "PhaseTEST", "**Review Gate**: Stop."],
       [WORKFLOW, "PhaseEND", "**Session Gate**: Stop"],
     ],
     plant: [
       WORKFLOW,
-      "6. **Approval Gate**: Stop.",
-      "6. **Approval Gate**: Optional.",
+      "8. **Approval Gate**: Stop.",
+      "8. **Approval Gate**: Optional.",
     ],
   },
   {

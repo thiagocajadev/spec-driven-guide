@@ -260,11 +260,11 @@ tasks.md was read. Other items in the queue, titles only:
 
   it("recalls a proposal already decided against, and counts it as no waiting item", () => {
     const actualOutput = recall(QUEUE, "src/board.mjs");
-    const isDecisionShown = actualOutput.includes("**A dark theme**");
-    const isListedOnce = actualOutput.split("**A dark theme**").length === 2;
+    const expectedMentionCount = 1;
+    const actualMentionCount =
+      actualOutput.split("**A dark theme**").length - 1;
 
-    assert.ok(isDecisionShown);
-    assert.ok(isListedOnce);
+    assert.equal(actualMentionCount, expectedMentionCount);
   });
 
   it("says that the queue is empty, so nobody opens it to see", () => {
@@ -295,13 +295,13 @@ tasks.md was read. Other items in the queue, titles only:
       queries: ["src/a.mjs"],
     });
 
-    const isWithinCap =
-      Buffer.byteLength(output, "utf8") <= OUTPUT_BUDGET_BYTES;
+    const expected = { isWithinCap: true, isRestCounted: true };
+    const actual = {
+      isWithinCap: Buffer.byteLength(output, "utf8") <= OUTPUT_BUDGET_BYTES,
+      isRestCounted: output.endsWith("and 25 more\n"),
+    };
 
-    const isRestCounted = output.endsWith("and 25 more\n");
-
-    assert.ok(isWithinCap);
-    assert.ok(isRestCounted);
+    assert.deepEqual(actual, expected);
   });
 });
 

@@ -22,7 +22,7 @@ As regras em si estão em [`workflow.md`](../../src/assets/instructions/template
 
 O desenvolvedor dá a direção e aprova as decisões. A agente lê o código, escreve as mudanças e roda os testes.
 
-Na Spec Lane ela para quatro vezes: na SPEC e no PLAN, para aprovação; no relatório do TEST, em que o desenvolvedor acerta os últimos detalhes; e antes do commit, que o desenvolvedor autoriza.
+Na Spec Lane ela espera você aprovar a SPEC e o PLAN, acertar os últimos detalhes no relatório do TEST e autorizar o commit. SPEC e PLAN tomam uma parada quando só faltam detalhes, e duas quando o próprio resultado está em aberto ou a mudança é crítica.
 
 <p align="center">
   <img src="../img/spec-lane.gif" alt="Cadija leva um feat por uma esteira que passa por SPEC, PLAN, CODE, TEST e END, e espera o sim do Thiago no caminho, até a entrega" width="600">
@@ -32,7 +32,7 @@ Na Spec Lane ela para quatro vezes: na SPEC e no PLAN, para aprovação; no rela
 
 **A especificação cresce com a demanda. Os pontos de parada, não.** Um erro de digitação ganha três linhas de SPEC; um domínio novo ganha um contrato, seus estados e seus modos de falha. Uma mudança de rotina responde às aprovações numa parada só, na [Fast Lane](#a-fast-lane-uma-parada-para-mudanças-de-rotina).
 
-**SPEC e PLAN pesam mais.** Sem as duas, a agente preenche as lacunas com a leitura dela, e você só encontra essa leitura na revisão, com o código pronto. Vista numa das duas paradas, uma leitura errada se corrige editando um parágrafo.
+**SPEC e PLAN pesam mais.** Sem as duas, a agente preenche as lacunas com a leitura dela, e você só encontra essa leitura na revisão, com o código pronto. Vista antes do código, uma leitura errada se corrige editando um parágrafo.
 
 Os mesmos dois passos servem fora do código, num processo de negócio ou num plano de produção.
 
@@ -69,7 +69,11 @@ A agente não escreve código nesta fase.
 3. **Domínio e contratos**: Backend, Frontend ou Fullstack, com as entradas e as saídas. Um `feat:` modela primeiro o domínio e os contratos; um `fix:` faz uma análise de causa raiz que nomeia a camada, o arquivo e a linha em que o contrato quebra.
 4. **Checklist de verificação**: até cinco perguntas de sim ou não que decidem se o trabalho terminou.
 5. **Suposições e perguntas**: a agente resolve o que puder lendo o repositório, e declara cada leitura aberta como uma decisão tomada. Quando duas leituras dariam trabalhos diferentes, ela pergunta, com a resposta recomendada e o motivo.
-6. **Parada para aprovação**: a agente para até o desenvolvedor aprovar.
+6. **Parada para aprovação**: uma parada ou duas.
+   - **Uma parada**, quando o pedido diz o que o resultado deve fazer e deixa no máximo dois detalhes em aberto. A agente mostra a SPEC, a pergunta, a resposta que recomenda e o plano montado sobre ela, tudo numa mensagem. O seu ok aceita o conjunto. Outra resposta traz um plano corrigido, e ela espera de novo.
+   - **Duas paradas**, quando o próprio resultado está em aberto, ou o pedido mexe em algo crítico, como segurança, dinheiro ou dados que não dá para recuperar. A agente pergunta, e não escreve plano antes da sua resposta.
+
+[O que os testes desta regra mostraram](../reference/CANON-EVAL.md#the-plan-beside-the-question), em inglês
 
 ## Fase PLAN: a estratégia
 
@@ -237,7 +241,7 @@ As regras completas: [`fast-lane.md`](../../src/assets/instructions/templates/fa
 
 ## O modo AI-Driven: aprovações no começo
 
-O ciclo guiado para quatro vezes. Com `ai-driven` logo depois do prefixo, o desenvolvedor responde a essas paradas antes da execução, num pacote só, e confere o resultado.
+O ciclo guiado para três ou quatro vezes. Com `ai-driven` logo depois do prefixo, o desenvolvedor responde a essas paradas antes da execução, num pacote só, e confere o resultado.
 
 - **Antes da execução**: SPEC e PLAN vão mais fundo, e uma aprovação cobre o pacote.
   - Ele lista, para o seu ok explícito, cada arquivo que ele muda e que segura um gate, e o modelo de ameaças de um épico que mexe em autenticação, segredos, permissões, dados pessoais ou dinheiro.

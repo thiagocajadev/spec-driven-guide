@@ -246,11 +246,11 @@ If the command created `.githooks/`, also run `git config --unset core.hooksPath
 
 A `feat:`, `fix:` or `docs:` request takes one of two lanes. The AI-Driven mode moves the approvals to the start. The [concept guide](../concepts/SPEC-DRIVEN-GUIDE.md) explains each phase.
 
-| Path               | What takes it                                                         | Steps                                                               | Where it stops for you                             |
-| :----------------- | :-------------------------------------------------------------------- | :------------------------------------------------------------------ | :------------------------------------------------- |
-| **Spec Lane**      | A new feature, anything critical, and what does not fit the Fast Lane | SPEC, PLAN, CODE, TEST, END                                         | At SPEC, at PLAN, after TEST and before the commit |
-| **Fast Lane**      | A routine change, up to 8 files and about 200 lines                   | BRIEF, the one stop, then MAKE and END                              | At the BRIEF                                       |
-| **AI-Driven mode** | Any prefix followed by `ai-driven`                                    | One package of SPEC and PLAN, then CODE, TEST and END for each epic | At the package, and at the final report            |
+| Path               | What takes it                                                         | Steps                                                               | Where it stops for you                                                                     |
+| :----------------- | :-------------------------------------------------------------------- | :------------------------------------------------------------------ | :----------------------------------------------------------------------------------------- |
+| **Spec Lane**      | A new feature, anything critical, and what does not fit the Fast Lane | SPEC, PLAN, CODE, TEST, END                                         | At SPEC and PLAN, in one stop when only details are open, after TEST and before the commit |
+| **Fast Lane**      | A routine change, up to 8 files and about 200 lines                   | BRIEF, the one stop, then MAKE and END                              | At the BRIEF                                                                               |
+| **AI-Driven mode** | Any prefix followed by `ai-driven`                                    | One package of SPEC and PLAN, then CODE, TEST and END for each epic | At the package, and at the final report                                                    |
 
 The rules in full: [`workflow.md`](../../src/assets/instructions/templates/workflow.md), [`fast-lane.md`](../../src/assets/instructions/templates/fast-lane.md) and [`ai-driven.md`](../../src/assets/instructions/templates/ai-driven.md). How the reviewer that reads larger changes was tested: [Reviewer evaluation](REVIEWER-EVAL.md).
 

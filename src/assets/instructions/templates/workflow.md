@@ -54,7 +54,9 @@ A new request routes through `AGENTS.md`, with a prefix or without. Inside an ac
 3. **Domain & Contracts**: Backend/Frontend/Fullstack. Inputs and outputs.
 4. **Verification Checklist**: Up to 5 yes/no checkpoints.
 5. **Assumptions and questions**: run `node .ai/kit/tooling/scripts/recall-backlog.mjs <paths>` on the files in play; read its output, not `learned.md`, `troubleshoot.md` or `tasks.md`. Settle every fact the repository can answer by reading it, then state each reading the request left open as a decision taken. `none` is a valid answer; an unstated assumption is not. Where two readings would produce materially different work, ask instead of assuming: numbered questions, decisions only, each with the answer you recommend and why, so the developer can settle them in one line.
-6. **Approval Gate**: Stop. Wait for approval.
+6. **Approval Gate**: one stop or two.
+   - **One stop**, when the request says what the result must do and at most two points are left open, each one a detail that changes part of the plan. Do not stop here, whatever the route says. Take the answer you recommend for each point, run Phase PLAN on it, and show the SPEC, the points with your answers and the PLAN in one message, under the banner of the PLAN. Its Approval Gate is the only stop before the code. The last line says that the ok accepts your answers and the plan, and that another answer brings a corrected plan first. An answer that changes a point is not the ok: correct the plan, show it and stop again.
+   - **Two stops**, when what is open is the result itself, so another answer would be another feature, or when the request touches something critical (security, money, data that cannot be restored). Stop here with the questions, under the banner of the SPEC, and write no plan before the answer.
 
 </rule>
 

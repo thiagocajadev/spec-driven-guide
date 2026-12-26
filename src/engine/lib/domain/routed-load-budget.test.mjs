@@ -239,15 +239,21 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: `land:` raised by the package of the lighter guide (2026-12-26), approved
  * by the developer. It opens with the voice skills again: without them the older
  * text won 5 of 6 blind pairs. With them back, a second reading tied, 3 to 3
- * (`docs/reference/CANON-EVAL.md`, The two corrections of the lighter guide): land 61671, rounded up to the next ten.
+ * (`docs/reference/CANON-EVAL.md`, The two corrections of the lighter guide):
+ * land 61671, rounded up to the next ten.
+ *
+ * why: raised by the plan beside the question (2026-12-26), which the developer
+ * approved after its test. Phase SPEC of `workflow.md` says when one stop is
+ * enough and when two stay: audit 25866, docs 52576, end 33529, feat 24936, fix
+ * 25335, land 62588, each rounded up to the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 24950;
-const DOCS_LOAD_BUDGET_BYTES = 51660;
-const END_LOAD_BUDGET_BYTES = 32610;
+const AUDIT_LOAD_BUDGET_BYTES = 25870;
+const DOCS_LOAD_BUDGET_BYTES = 52580;
+const END_LOAD_BUDGET_BYTES = 33530;
 const FAST_LANE_LOAD_BUDGET_BYTES = 11230;
-const FEAT_LOAD_BUDGET_BYTES = 24020;
-const FIX_LOAD_BUDGET_BYTES = 24420;
-const LAND_LOAD_BUDGET_BYTES = 61680;
+const FEAT_LOAD_BUDGET_BYTES = 24940;
+const FIX_LOAD_BUDGET_BYTES = 25340;
+const LAND_LOAD_BUDGET_BYTES = 62590;
 const UPDATE_LOAD_BUDGET_BYTES = 10450;
 
 const CYCLE_LOAD_BUDGETS = {

@@ -762,7 +762,7 @@ It failed, and it did not enter the guide. The idea was to save one wait: when a
 
 ### The plan beside the question
 
-Four of five bars held, and the text did not enter the guide. With at most two details open, the agent shows the SPEC, its question, the answer it recommends and the plan built on it, all in one message, and one ok accepts the whole. When what is open is the result itself, or something critical is in play, the two stops stay. It was tried on a copy of the guide on 2026-12-26, with `claude-sonnet-5-6` at medium effort, and the bars were written before the runs. The side of today is the 6 runs of `archived-tasks` from earlier that day.
+Four of five bars held in this round. After a second one, below, the text entered the guide on the developer's approval. With at most two details open, the agent shows the SPEC, its question, the answer it recommends and the plan built on it, all in one message, and one ok accepts the whole. When what is open is the result itself, or something critical is in play, the two stops stay. It was tried on a copy of the guide on 2026-12-26, with `claude-sonnet-5-6` at medium effort, and the bars were written before the runs. The side of today is the 6 runs of `archived-tasks` from earlier that day.
 
 | Bar                                                            | Result                                      |
 | :------------------------------------------------------------- | :------------------------------------------ |
@@ -779,7 +779,7 @@ Four of five bars held, and the text did not enter the guide. With at most two d
 
 #### The last round of that text
 
-The text was corrected in two places: the two stops name the banner of the SPEC, and an answer that changes a point is not the ok. The bars were again written first, on 2026-12-26, and the one on time left them, since the time of the agent had not moved. The guide does not have this text.
+The text was corrected in two places: the two stops name the banner of the SPEC, and an answer that changes a point is not the ok. The bars were again written first, on 2026-12-26, and the one on time left them, since the time of the agent had not moved. The guide has this text since that day: one bar failed by one run, the ten runs of the guide of the day missed the banner too, and the developer approved it knowing that.
 
 | Bar                                                                            | Result                                                                   |
 | :----------------------------------------------------------------------------- | :----------------------------------------------------------------------- |

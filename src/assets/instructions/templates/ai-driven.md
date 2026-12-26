@@ -1,6 +1,6 @@
 # AI-Driven mode: approve up front, audit at the end
 
-In the guided mode the developer stops the agent four times per cycle. The AI-Driven mode moves every approval to the front. The developer approves one detailed package of SPEC and PLAN for one or more epics, the agent runs CODE, TEST and END for each epic without stopping, and the developer audits the whole run in one final report. Each gate keeps its reason; the developer answers it before the run instead of during it. Security comes first: work that touches a sensitive area still stops.
+In the guided mode the agent stops for the developer three or four times per cycle. The AI-Driven mode moves every approval to the front. The developer approves one detailed package of SPEC and PLAN for one or more epics, the agent runs CODE, TEST and END for each epic without stopping, and the developer audits the whole run in one final report. Each gate keeps its reason; the developer answers it before the run instead of during it. Security comes first: work that touches a sensitive area still stops.
 
 Load this file when a developer message activates the mode, or when `## Mode` in `session.md` holds it. Everything `workflow.md` says still applies unless a rule below replaces it.
 
