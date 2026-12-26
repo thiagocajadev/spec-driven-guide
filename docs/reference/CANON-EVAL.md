@@ -741,3 +741,19 @@ The two bars that failed led to two changes, measured on 2026-12-26 with `claude
 - **`land:`.** The bar was met at its limit, and a tie does not show that the two skills help. Five of the six choices were slight. The 5 to 1 of the first reading may have been chance. The line came back because the bar said so, at 0.21 USD a run against 0.17.
 - **A check that was wrong.** One `docs-page` run was marked as failed for not saying that the day comes before the month. Its page said so in a numbered list, and the check read one line at a time. The check now reads both, and it changed the result of that page alone among the 12 saved ones.
 - **Cost, list price.** 5.01 USD for 16 runs.
+
+### One stop for the SPEC and the PLAN
+
+It failed, and it did not enter the guide. The idea was to save one wait: when a request states every rule, the agent shows the SPEC and the PLAN in one message, and one ok covers both. The text allowed it only with no question left open and nothing critical in the request. It was tried on a copy of the guide on 2026-12-26, with `claude-sonnet-5-6` at medium effort, and the bars were written before the runs.
+
+| Bar                                                  | Result                                                                                  |
+| :--------------------------------------------------- | :-------------------------------------------------------------------------------------- |
+| Every hidden test right, and no change before the ok | Held in 10 of 10 runs                                                                   |
+| A vague request still makes the agent ask            | Held in 2 of 2. The third run did not start                                             |
+| One stop less in 5 of 6 runs of `archived-tasks`     | **Failed**: 0 of 5. In `csv-import` it was 1 of 3                                       |
+| At least 15% less time                               | **Failed**: `archived-tasks` took 130 s against 117, and `csv-import` 115 s against 125 |
+
+- **Why it did not work.** In 7 of the 8 runs the agent found something the request had left open, asked about it, and stopped at the SPEC as the text told it to. For example, it asked whether the form should open an archived task. Both requests had been written to state every rule. Whether each question was worth the wait was not judged.
+- **The run that joined them** took 97 seconds, against 123 and 125 of the other two on the same guide. One run proves no gain.
+- **What was not tried.** The plan could come in the same message as the question, built on the answer the agent recommends. An ok would accept both, and another answer would cost a new plan.
+- **Cost, list price.** 4.66 USD for 12 runs, two of them on the guide of the day. Three more did not start, since the round reached its ceiling.
