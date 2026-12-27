@@ -4,12 +4,20 @@
 
 ## Failure Records (RCA)
 
+- **2026-12-27 The guide refused a push the developer had authorized**:
+  - **Issue**: In another project the developer told the agent to push. `git-guard` refused, and the agent answered that it could not push "not even with authorization" and handed the command back.
+  - **Root Cause**: The guard had rules with no way to open them, and six texts of the guide said that the push was the developer's to run. It also lived in the settings of one app, so the same project had no such lock in Codex.
+  - **Fix**: What waits is in `.ai/backlog/guardrails.md`, for any agent, and the developer's ok opens the action, once or for good. The hooks of Claude Code left, and one optional hook reads that file.
+  - **Gotcha**: Codex on Windows runs a hook through `cmd`, which leaves `$(…)` as text, and PowerShell turns the exit code 2 into 1: that hook failed in silence. It starts by a git alias and answers in JSON.
+  - **Pinned by**: `src/assets/tooling/guardrails/guardrails.test.mjs`, "always lets an action through once the developer's ok is on record"; `src/engine/lib/domain/no-harness-coupling.test.mjs`; `src/engine/bin/lifecycle/guardrail-switch.test.mjs`; `src/engine/lib/domain/canon-copies.test.mjs`.
+  - **Files**: `src/assets/instructions/templates/backlog/guardrails.md`, `src/assets/tooling/guardrails/guardrails.mjs`, `src/engine/lib/domain/hook-unwiring.mjs`
+
 - **2026-12-26 Seventeen checks refused right work**:
   - **Issue**: The git guard, the dependency check, the commit hooks, two lint rules and the audit each refused a form that breaks nothing, such as `git restore --staged .` or a merge that is no fast-forward.
   - **Root Cause**: Each check was tested on what it must refuse, and seldom on the right work beside it. Most read a text by its first look: a word with no end (`// Act` in `// Active`), lines in place of statements, `\n\n` in a CRLF file, a `}` as the name of a folder.
   - **Fix**: Each one reads the form it refused, and its test holds two lists: what passes now and the neighbour that stays refused.
   - **Gotcha**: To loosen a guard opens a way around it. `-X GET` makes a `gh api` call a read, but not inside the text of a field, after a `#` or right after an option that takes a value. The first version read the options with regular expressions, and the review got round it in five ways. `git-guard-read-only.mjs` reads word by word, and a word it cannot read for certain keeps the refusal. Compare the new guard with the old one on random commands and read every answer that changed.
-  - **Pinned by**: `src/assets/tooling/hooks/git-guard.test.mjs`, "allows a read, an unstage and a delete inside the project"; the other cases sit in the test beside each check.
+  - **Pinned by**: no test of its own: v15 took `git-guard` out, and `guardrails.test.mjs` covers the hook that replaced it.
   - **Files**: `src/assets/tooling/hooks/git-guard-read-only.mjs`, `src/assets/tooling/hooks/git-guard-deletes.mjs`, `src/assets/tooling/husky/commit-msg`, `src/assets/tooling/eslint-rules/semantic-spacing.mjs`, `src/engine/bin/audit/audit-bundle-backlog.mjs`
 
 - **2026-12-24 A page delivered by `land:` opened and never calculated**:
@@ -113,7 +121,7 @@
   - **Root Cause**: Windows, and macOS by default, compare file names without case, so `claude.md` is `CLAUDE.md` to the harness. `gemini.md` would collide with `GEMINI.md` the same way, and the kit installs `tooling/` into every project.
   - **Gotcha**: A file named after a harness is a context file on a case-insensitive filesystem, whatever it was meant to be.
   - **Fix**: RESOLVED before release. Every adapter is named `reviewer.<harness>.*`.
-  - **Pinned by**: `src/assets/tooling/agents/reviewer-agents.test.mjs`, "names no adapter after a file a harness loads as instructions".
+  - **Pinned by**: no test of its own: v15 replaced the adapters by one `reviewer.md`, whose name no harness loads as instructions.
   - **Files**: `src/assets/tooling/agents/`
 
 - **2026-11-18 `writing-lint` silent on Windows**:
@@ -121,7 +129,7 @@
   - **Root Cause**: `isScopedPath` tested the raw `file_path` against scope patterns written for `/`, and Claude Code on Windows sends backslashes. Only `isLexiconPath` normalized, and it split on `path.sep`, which is `/` on Linux.
   - **Gotcha**: `path.sep` normalizes only for the platform the code runs on. A path that crosses platforms, such as a hook payload or a test fixture, needs the backslash replaced directly.
   - **Fix**: RESOLVED in v11.1.2. `isScopedPath` normalizes once and feeds the result to the basename, lexicon and scope checks.
-  - **Pinned by**: `src/assets/tooling/hooks/writing-lint.test.mjs`, "accepts an absolute Windows path, which Claude Code sends with backslashes", with three sibling backslash cases under `writing-lint.isScopedPath`.
+  - **Pinned by**: no test of its own: v15 made `writing-lint` a script that takes the paths as arguments, so no app sends it one.
   - **Files**: `src/assets/tooling/hooks/writing-lint.mjs`
 
 - **2026-04-09 npm publish missing files**:
@@ -138,7 +146,7 @@
     1. **Protocol**: Failed to follow Step 150 of the SDG constitution (Explicit Push Approval).
     2. **Parity**: Over-specified the PT-BR README by including internal tooling files that are not part of the standard CLI installation.
   - **Fix**: RESOLVED. Reverted PT-BR README to match EN mirror; logged the breach to enforce stricter Command/Control loops.
-  - **Pinned by**: `src/assets/tooling/hooks/git-guard.test.mjs`, "refuses git push in every form the harness may send" (v11.1.0), where the hook recipe is installed.
+  - **Pinned by**: no test of its own: v15 took `git-guard` out. The push waits for the ok by text, and by the guardrails hook where it is on.
   - **Files**: `src/assets/tooling/hooks/git-guard.mjs`, `docs/README.pt-BR.md`
 
 - **2026-04-10 Changelog Version Mismatch**:
