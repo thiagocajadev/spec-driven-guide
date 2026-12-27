@@ -48,12 +48,12 @@ const TURN_START_EVENT = "UserPromptSubmit";
 const TURN_END_EVENT = "Stop";
 const TOOL_ANSWER_EVENT = "PostToolUse";
 // why: the message that starts the turn may be the ok itself, so the rule of a
-// plan that waits says what to do in both cases.
+// cycle that waits says what to do in both cases. `land:` waits with no plan.
 const CYCLE_RULES = {
   [SessionMode.CYCLE_STATES.unplanned]:
     "No plan is approved yet: change nothing, in the repository or outside it, and ask for an ok only at the gate, with the SPEC or the plan in view.",
   [SessionMode.CYCLE_STATES.pending]:
-    "Its plan waits for the developer's ok. If this message gives it, move the task to the approved phase and go on. If not, change nothing, in the repository or outside it.",
+    "Its approval is still to come. If this message gives it, move the task to the approved phase and go on. If not, change nothing, in the repository or outside it.",
   [SessionMode.CYCLE_STATES.approved]:
     "Keep to the approved plan: a change it does not name, in the repository or outside it, goes to the developer first.",
 };

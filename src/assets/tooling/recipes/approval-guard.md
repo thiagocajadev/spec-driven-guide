@@ -20,8 +20,9 @@ open, and tells the agent to show the BRIEF or the SPEC and stop for the ok.
   the answer opens a plan on record, one of the plan mode, or the ok a refusal
   asked for.
 - **A SPEC on record opens nothing**: a cycle is recorded from its SPEC, before
-  there is a plan. While the record says so, nothing opens an edit: not the next message, not a
-  reply under the banner of the SPEC, not an ok by button.
+  there is a plan. That record counts as no plan: the next message, a reply under the banner of
+  the SPEC and an ok by button open nothing. What opens the edits is a plan
+  shown and answered, or the ok a refusal asked for, as with no record.
 - **It says the phase as a turn starts**: while a cycle is on record, each
   message of yours brings the agent one line with the phase the record holds and
   the rule of that phase. Before the ok, nothing changes, in the repository or

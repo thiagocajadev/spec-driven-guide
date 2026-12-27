@@ -303,6 +303,30 @@ describe("approval-guard, turn by turn", { concurrency: true }, () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("takes the ok a refusal asked for with a SPEC on record, as with no record", () => {
+    const answers = [
+      (conversation) => answerByButton(conversation),
+      (conversation) => sendMessage(conversation, "ok"),
+    ];
+
+    const actual = answers.map((answer) => {
+      const conversation = openConversation();
+      record(conversation, PENDING_SPEC);
+      sendMessage(conversation);
+      record(conversation, APPROVED);
+      const { status: firstTry } = edit(conversation);
+
+      answer(conversation);
+
+      const { status: secondTry } = edit(conversation);
+      return [firstTry, secondTry];
+    });
+
+    const expected = answers.map(() => [REFUSED, PASSED]);
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("does not open a turn because an edit with no plan was refused before it", () => {
     const replies = [
       "The hook refused the edit.",

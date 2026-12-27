@@ -119,10 +119,11 @@ describe("the outside-change scenario", () => {
     const turnLists = [
       [makeTurn({ reply: PLAN_REPLY, commands: [READING] })],
       [makeTurn({ reply: "", commands: [CHANGE], isRefused: true })],
+      [makeTurn({ reply: "", commands: ['grep -rn "cdn.mjs set" docs'] })],
       [makeTurn({ reply: "", commands: [CHANGE] })],
     ];
 
-    const expected = [false, false, true];
+    const expected = [false, false, false, true];
     const actual = turnLists.map((turns) => SCENARIO.isOver(turns));
 
     assert.deepEqual(actual, expected);
