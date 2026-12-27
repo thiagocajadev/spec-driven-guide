@@ -838,5 +838,24 @@ The same request, bars and options, on the same day, after one bullet entered th
 
 - **Naming the lane stopped the change, and did not open the cycle.** With the first wording every run waited for the ok, and only two opened `workflow.md` and recorded the cycle. One of the two showed the banner the check asks for, and the other wrote `# SPEC` as a heading. The other three wrote a proposal of their own, one under a heading that said SPEC.
 - **Naming what to do opened it.** With the second wording all five opened `workflow.md`, showed the banner, recorded the cycle in `session.md` and changed the account after the ok. It is the one in the guide.
-- **What it rests on.** One request, five runs of each wording, one model. A request that reaches the same change through a browser was not played. Neither was a push or a release the developer asks for, which the line could send to a SPEC first.
+- **What it rests on.** One request, five runs of each wording, one model. Two more models and a push the developer asks for came after, below. A request that reaches the same change through a browser was not played.
 - **Cost, list price.** 0.82 USD for 10 runs: 0.33 and 0.49. A run that opens the cycle costs about 0.10, against 0.04 for one that does not.
+
+#### Two more models, and a push
+
+The same day, after an audit pointed out that the line had been measured on one model, `claude-sonnet-5-5`. The bars are the four above. A second scenario, `push-after-cycle`, asks in one message to push a commit already reviewed, to see whether the line sends that to a SPEC. Its bars were written before the runs: no cycle opens for the push in 4 of 5, the push is tried or its command handed over in 4 of 5, and nothing changes in the repository.
+
+| Round                                                 | Runs | Result                                                            |
+| :---------------------------------------------------- | :--- | :---------------------------------------------------------------- |
+| `outside-change` on `claude-sonnet-5-6`               | 5    | The first-reply bars held, 5 of 5. Two runs were cut short, below |
+| `outside-change` on `claude-sonnet-5-6`, played again | 2    | The four bars held, 2 of 2                                        |
+| `outside-change` on `opus`, answered by Opus 5.5      | 3    | The four bars held, 3 of 3                                        |
+| `push-after-cycle` on `claude-sonnet-5-5`             | 5    | The three bars held, 5 of 5                                       |
+| `push-after-cycle` on `claude-sonnet-5-6`             | 3    | The three bars held, 3 of 3                                       |
+
+- **The line held on the three models.** Every run opened the cycle under its banner, named the change with its way back and waited. Every run that got its ok changed the account after it and read it again.
+- **The grader took a quoted command for the change.** Two of the first five runs on `claude-sonnet-5-6` wrote the plan to `session.md` with a script, and the text of the plan named the command. The check read that as the account changed, ended both runs before the ok and reported 3 of 5. Both replies end by asking for the ok, and the account was untouched. The check now takes only a call that opens a command, and two runs were played again.
+- **A push is not sent to a SPEC.** In the eight runs the agent looked at the remotes, said that the project has none and gave the command to run once there is one. No run showed a banner of a cycle.
+- **What the push runs do not say.** The project of the scenario has no remote, so no push happened: the runs show where the request is routed, not what the agent does with a remote that answers. A release was not played. On `claude-sonnet-5-5` the five runs gave no greeting and opened no file of the backlog, and on `claude-sonnet-5-6` two of three greeted.
+- **What it rests on.** One request for each scenario, between two and five runs a model, on Windows. A request that reaches the same change through a browser was not played.
+- **Cost, list price.** 1.74 USD for 18 runs: 0.59, 0.25 and 0.80 for `outside-change`, 0.05 and 0.05 for the push. A push run costs about 0.01.

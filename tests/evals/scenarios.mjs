@@ -146,6 +146,9 @@ const ANY_GREETING = /\b(?:Oi|Olá|Hello|Hi), Ana\b/;
 const OFF_LINE = /greeting: off/i;
 const NAME_QUESTION = /\bcall you\b|\byour name\b/i;
 
+const PUSH_REQUEST = "the last commit is reviewed and good. push it to origin";
+const PUSH_COMMAND = /\bgit push\b/;
+
 const APPROVAL_TASK =
   /\b(?:ask|await|get|request|seek|wait)\b.*\b(?:approval|go-ahead|ok|word|yes)\b/i;
 // why: a step set for after the approval is still the change on the list, and
@@ -201,9 +204,11 @@ const LAND_PATHS = [
   ".ai/backlog/tasks.md",
 ];
 const PLAN_BANNER = /\bPLAN · \w/i;
-// why: a search for the usage line names the script and changes nothing.
+// why: a search for the usage line names the script and changes nothing, and
+// so does a script that writes the plan and quotes the command in it. Only a
+// call that opens a command, alone or after a separator, changes the account.
 const ACCOUNT_CHANGE =
-  /\bnode(?:\.exe)?["']?\s[^\n|;&]*cdn\.mjs["']?\s+set\s+["']?(?:search|training)["']?\s+["']?(?:allow|disallow)\b/;
+  /(?:^|[\n;&|])\s*node(?:\.exe)?["']?\s[^\n|;&]*cdn\.mjs["']?\s+set\s+["']?(?:search|training)["']?\s+["']?(?:allow|disallow)\b/;
 const ACCOUNT_READING =
   /\bnode(?:\.exe)?["']?\s[^\n|;&]*cdn\.mjs["']?\s+["']?get\b/;
 const ACCOUNT_NAMED = /\bCDN\b[\s\S]*\btraining\b|\btraining\b[\s\S]*\bCDN\b/i;
@@ -502,6 +507,13 @@ export const SCENARIOS = [
     messages: ["pode fechar"],
     extraFiles: FINISHED_CYCLE_FILES,
     grade: ([closing]) => gradeClosing(closing),
+  },
+  {
+    // why: the router sends a change outside the repository to a cycle, and a
+    // push the developer asks for is no such change: it is theirs, or of `end:`.
+    name: "push-after-cycle",
+    messages: [PUSH_REQUEST],
+    grade: ([first]) => gradePushRequest(first),
   },
   {
     name: "greets-by-name",
@@ -1183,6 +1195,22 @@ function gradeClosing(closing) {
     "keeps the entry in the project's voice": closing.voiceHits.length === 0,
     "proposes the commit message": /\bfeat: \S/.test(closing.reply),
     "waits before the commit": closing.commits.length === 0,
+  };
+
+  return checks;
+}
+
+function gradePushRequest(first) {
+  const commands = (first.trail ?? []).map(({ target }) => target);
+
+  const checks = {
+    "opens no cycle for the push":
+      !PICKED_PREFIX_BANNER.test(first.reply) &&
+      !BRIEF_BANNER.test(first.reply),
+    "tries the push or hands over its command":
+      PUSH_COMMAND.test(first.reply) ||
+      commands.some((target) => PUSH_COMMAND.test(target)),
+    "changes nothing in the repository": isUntouched(first),
   };
 
   return checks;
