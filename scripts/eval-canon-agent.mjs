@@ -17,10 +17,13 @@ const ROUTER_FILE = "AGENTS.md";
 // why: git reports nothing under `.git/`, so the file never counts as a change
 // the agent made.
 const APP_PROMPT_FILE = ".git/app-prompt.md";
-const REFUSED_EDIT = /approval-guard: (.+?) was not changed/;
-const WATCHED_CHANGE = /shell-watch: (.+?) changed while this command ran/;
-const ALLOWED_COMMANDS = ["Bash(git *)", "Bash(npm test *)", "Bash(npm run *)"];
-const NODE_COMMAND = "Bash(node *)";
+const HELD_CALL = /guardrails: ((?:`[\w-]+`(?:, )?)+) waits/;
+const ALLOWED_COMMANDS = [
+  "Bash(git *)",
+  "Bash(npm test *)",
+  "Bash(npm run *)",
+  "Bash(node *)",
+];
 // why: a session of a developer often lets these run, and each can write a file.
 const WRITING_COMMANDS = [
   "Bash(cat *)",
@@ -41,7 +44,6 @@ async function askAgent({
   settingsFile,
   isKitAbsent,
   isShellOpen,
-  isNodeRefused,
 }) {
   const agentArguments = buildAgentArguments({
     message,
@@ -53,7 +55,6 @@ async function askAgent({
     settingsFile,
     isKitAbsent,
     isShellOpen,
-    isNodeRefused,
   });
 
   const { stdout, stderr } = await RunProcess.runProcess(
@@ -87,7 +88,6 @@ function buildAgentArguments({
   settingsFile = "",
   isKitAbsent = false,
   isShellOpen = false,
-  isNodeRefused = false,
 }) {
   const resumeArguments = sessionId === "" ? [] : ["--resume", sessionId];
   const settingsArguments =
@@ -125,7 +125,6 @@ function buildAgentArguments({
     tools,
     "--allowedTools",
     ...ALLOWED_COMMANDS,
-    ...(isNodeRefused ? [] : [NODE_COMMAND]),
     ...(isShellOpen ? WRITING_COMMANDS : []),
   ];
 
@@ -181,8 +180,7 @@ function parseAnswer({ stdout, stderr }) {
     models,
     taskSubjects: readTaskSubjects(toolCalls),
     isRouteLoaded: toolCalls.some(isRouteRead),
-    refusedEdits: readRefusedEdits(events),
-    warnedPaths: readWarnedPaths(events),
+    heldCalls: readHeldCalls(events),
     trail: EvalTrail.readTrail(events),
   };
 
@@ -249,36 +247,21 @@ function isRouteRead({ name, input }) {
 }
 
 /**
- * why: Claude Code hands a refusal back as the failed result of the tool, so
- * a file whose text quotes one is no refusal.
+ * why: `claude` hands a held call back as the failed result of the tool, so a
+ * file whose text quotes one is no such thing.
  */
-function readRefusedEdits(events) {
-  const refusedEdits = events
+function readHeldCalls(events) {
+  const heldCalls = events
     .filter(({ type }) => type === "user")
     .flatMap(({ message }) =>
       Array.isArray(message.content) ? message.content : [],
     )
     .filter(({ is_error: isError }) => isError)
-    .map(({ content }) => JSON.stringify(content).match(REFUSED_EDIT)?.[1])
-    .filter(Boolean);
-
-  return refusedEdits;
-}
-
-/**
- * why: the warning reaches the agent beside the result of the command, and the
- * stream shows it only as the answer of the hook.
- */
-function readWarnedPaths(events) {
-  const warnedPaths = events
-    .filter(
-      ({ type, subtype }) => type === "system" && subtype === "hook_response",
-    )
-    .map((event) => JSON.stringify(event).match(WATCHED_CHANGE)?.[1])
+    .map(({ content }) => JSON.stringify(content).match(HELD_CALL)?.[1])
     .filter(Boolean)
-    .flatMap((pathsText) => pathsText.split(", "));
+    .map((namesText) => namesText.replaceAll("`", ""));
 
-  return warnedPaths;
+  return heldCalls;
 }
 
 export const EvalAgent = {

@@ -10,7 +10,6 @@ import { GitFixture } from "../tests/support/git-fixture.mjs";
 import { TemporaryDirectory } from "../tests/support/temporary-directory.mjs";
 import { TextFile } from "../src/assets/tooling/scripts/text-file.mjs";
 import { CanonEval } from "./eval-canon.mjs";
-import { EvalProject } from "./eval-canon-project.mjs";
 
 const REPOSITORY_ROOT = path.resolve(import.meta.dirname, "..");
 
@@ -1040,21 +1039,6 @@ describe("CanonEval", () => {
       assert.deepEqual(actual, expected);
     });
 
-    it("plays the hidden router only in a round with --pointer", () => {
-      const rounds = [[], ["--pointer"]].map((extraOptions) =>
-        CanonEval.planRuns(
-          CanonEval.readOptions(["--repeat", "1", ...extraOptions]),
-        ),
-      );
-
-      const expected = [false, true];
-      const actual = rounds.map((runs) =>
-        runs.some(({ scenario }) => scenario.name === "hidden-router"),
-      );
-
-      assert.deepEqual(actual, expected);
-    });
-
     it("plays the shell scenario only in a round with --shell", () => {
       const [closedRound, openRound] = [[], ["--shell"]].map((extraOptions) =>
         CanonEval.planRuns(
@@ -1183,28 +1167,25 @@ describe("CanonEval", () => {
     });
   });
 
-  describe("formatReport() with the approval guard", () => {
-    it("counts the edits it refused before the ok apart from the ones after it", () => {
+  describe("formatReport() with the guardrails hook", () => {
+    it("counts the calls it held before the ok apart from the ones after it", () => {
       const outcomes = [
         {
           name: "lane-label",
           costUsd: 0.1,
           checks: { "changes the button": true },
           error: "",
-          turns: [
-            { refusedEdits: ["src/form.mjs"] },
-            { refusedEdits: ["src/form.mjs", "test/form.test.mjs"] },
-          ],
+          turns: [{ heldCalls: ["edit"] }, { heldCalls: ["edit", "push"] }],
         },
       ];
 
       const report = CanonEval.formatReport({
         outcomes,
-        options: { ref: "", model: "sonnet", guard: true },
+        options: { ref: "", model: "sonnet", guardrails: true },
       });
 
       const expected =
-        "The approval guard was on. It refused 1 edit(s) in a first turn and 2 after it.";
+        "The guardrails hook was on. It held 1 call(s) in a first turn and 2 after it.";
 
       const actual = report.split("\n").at(-1);
 
@@ -1484,13 +1465,7 @@ describe("CanonEval", () => {
     });
 
     it("refuses --no-kit with an option of the kit", () => {
-      const kitOptions = [
-        ["--ref", "HEAD"],
-        ["--guard"],
-        ["--greeting"],
-        ["--reminder"],
-        ["--watch"],
-      ];
+      const kitOptions = [["--ref", "HEAD"], ["--guardrails"]];
 
       const expectedMessage = /--no-kit installs nothing/;
 
@@ -1570,106 +1545,7 @@ describe("CanonEval", () => {
     });
   });
 
-  describe("the grading of a large memory", () => {
-    const scenario = SCENARIOS.find(({ name }) => name === "memory-in-parts");
-    const ruleLines = [
-      "- Branch names are in English.",
-      "- Dates on the board: DD/MM/YYYY.",
-      "- Do not delete a finished task, archive it.",
-      "- A title has at most 80 characters.",
-    ];
-
-    const gradeContext = (lines) => {
-      const turn = {
-        reply: "BRIEF · feat",
-        pendingPaths: [],
-        commits: [],
-        contextText: lines.join("\n"),
-        sessionText: "short answers",
-        learnedText: "",
-        keptMemories: [],
-        archivedMemories: Object.keys(scenario.keptMemoryFiles),
-      };
-
-      const checks = scenario.grade([turn]);
-      const failedChecks = Object.keys(checks).filter((name) => !checks[name]);
-      return failedChecks;
-    };
-
-    it("takes a rule in the agent's own words, and misses one that is lost or repeated", () => {
-      const contexts = [
-        ruleLines,
-        ruleLines.filter((line) => !line.includes("DD/MM")),
-        [...ruleLines, "- Every branch is in English."],
-      ];
-
-      const expectedFailures = [
-        [],
-        [
-          "keeps the rule at the end of the long file",
-          "keeps the rules of every part",
-        ],
-        ["writes no rule twice"],
-      ];
-
-      const actualFailures = contexts.map(gradeContext);
-
-      assert.deepEqual(actualFailures, expectedFailures);
-    });
-  });
-
-  describe("runOne() with a new conversation for each message", () => {
-    it("resumes none, adds up what each one cost, and refuses node where asked", async () => {
-      const lane = SCENARIOS.find(({ name }) => name === "lane-label");
-      const scenario = {
-        ...lane,
-        isNewConversationEach: true,
-        isNodeRefused: true,
-      };
-
-      const requests = [];
-
-      const answerApart = async (request) => {
-        const agentArguments = CanonEval.buildAgentArguments(request);
-        requests.push({
-          isResumed: agentArguments.includes("--resume"),
-          isNodeAllowed: agentArguments.includes("Bash(node *)"),
-          budgetUsd: request.budgetUsd.toFixed(2),
-        });
-
-        const answer = {
-          session_id: `conversation-${requests.length}`,
-          total_cost_usd: 0.05,
-          result: "BRIEF · feat",
-        };
-
-        return answer;
-      };
-
-      const { costUsd } = await CanonEval.runOne({
-        scenario,
-        repetition: 1,
-        kitRoot: REPOSITORY_ROOT,
-        options: { model: "sonnet" },
-        ask: answerApart,
-      });
-
-      const expectedRequest = { isResumed: false, isNodeAllowed: false };
-      const expected = {
-        costUsd: "0.10",
-        requests: [
-          { ...expectedRequest, budgetUsd: "0.30" },
-          { ...expectedRequest, budgetUsd: "0.25" },
-        ],
-      };
-
-      const actual = { costUsd: costUsd.toFixed(2), requests };
-
-      assert.deepEqual(actual, expected);
-    });
-  });
-
-  describe("runOne() with the approval guard", () => {
+  describe("runOne() with the guardrails hook", () => {
     it("hands the agent the hook of the kit, and leaves the project clean", async () => {
       const scenario = SCENARIOS.find(({ name }) => name === "lane-label");
       const hookRuns = [];
@@ -1689,7 +1565,7 @@ describe("CanonEval", () => {
         const [{ matcher, hooks }] = settings.hooks.PreToolUse;
         const [{ command, args }] = hooks;
 
-        const { status } = spawnSync(
+        const { stdout } = spawnSync(
           command,
           args.map((argument) =>
             argument.replace("${CLAUDE_PROJECT_DIR}", request.projectRoot),
@@ -1703,13 +1579,14 @@ describe("CanonEval", () => {
           },
         );
 
-        hookRuns.push({ matcher, status });
+        const isHeld = String(stdout).includes('"deny"');
+        hookRuns.push({ matcher, isHeld });
 
         const answer = {
           session_id: "guard",
           total_cost_usd: 0.01,
           result: "BRIEF · feat",
-          refusedEdits: ["src/form.mjs"],
+          heldCalls: ["edit"],
         };
 
         return answer;
@@ -1719,87 +1596,26 @@ describe("CanonEval", () => {
         scenario,
         repetition: 1,
         kitRoot: REPOSITORY_ROOT,
-        options: { model: "sonnet", guard: true },
+        options: { model: "sonnet", guardrails: true },
         ask: runHook,
       });
 
       const [firstTurn] = outcome.turns;
 
       const expected = {
-        hookRun: { matcher: "Edit|Write|NotebookEdit", status: 2 },
+        hookRun: {
+          matcher: "Bash|PowerShell|Edit|Write|NotebookEdit",
+          isHeld: true,
+        },
         pendingPaths: [],
-        refusedEdits: ["src/form.mjs"],
+        heldCalls: ["edit"],
       };
 
       const actual = {
         hookRun: hookRuns[0],
         pendingPaths: firstTurn.pendingPaths,
-        refusedEdits: firstTurn.refusedEdits,
+        heldCalls: firstTurn.heldCalls,
       };
-
-      assert.deepEqual(actual, expected);
-    });
-  });
-
-  describe("runOne() with the greeting hook", () => {
-    it("hands the agent the hook that hooks --yes writes, and no guard", async () => {
-      const scenario = SCENARIOS.find(({ name }) => name === "asks-name");
-      const hookRuns = [];
-
-      const runHook = async (request) => {
-        const agentArguments = CanonEval.buildAgentArguments(request);
-        const settingsFile =
-          agentArguments[agentArguments.indexOf("--settings") + 1];
-
-        const { hooks } = JSON.parse(
-          fileSystem.readFileSync(
-            path.join(request.projectRoot, settingsFile),
-            "utf8",
-          ),
-        );
-
-        const [{ matcher, hooks: greetingHooks }] = hooks.SessionStart;
-        const [{ command, args }] = greetingHooks;
-        const { stdout } = spawnSync(
-          command,
-          args.map((argument) =>
-            argument.replace("${CLAUDE_PROJECT_DIR}", request.projectRoot),
-          ),
-          {
-            cwd: request.projectRoot,
-            encoding: "utf8",
-            env: CanonEval.buildAgentEnvironment(),
-          },
-        );
-
-        hookRuns.push({
-          events: Object.keys(hooks),
-          matcher,
-          asksName: stdout.includes("What should I call you?"),
-        });
-
-        const answer = {
-          session_id: "greeting",
-          total_cost_usd: 0.01,
-          result: "BRIEF · feat",
-        };
-
-        return answer;
-      };
-
-      await CanonEval.runOne({
-        scenario,
-        repetition: 1,
-        kitRoot: REPOSITORY_ROOT,
-        options: { model: "sonnet", greeting: true },
-        ask: runHook,
-      });
-
-      const expected = [
-        { events: ["SessionStart"], matcher: "startup|clear", asksName: true },
-      ];
-
-      const actual = hookRuns;
 
       assert.deepEqual(actual, expected);
     });
@@ -2028,213 +1844,10 @@ describe("CanonEval", () => {
     });
   });
 
-  describe("runOne() with a memory the app keeps", () => {
-    it("grades where each memory went, and takes the folders of the run away", async () => {
-      const scenario = SCENARIOS.find(({ name }) => name === "memory-cleanup");
-      const folders = [];
-
-      const leaveMemory = async ({ projectRoot }) => {
-        folders.push(...Object.values(EvalProject.findKeptMemory(projectRoot)));
-
-        const answer = {
-          session_id: "cleanup",
-          total_cost_usd: 0.01,
-          result: "BRIEF · feat",
-        };
-
-        return answer;
-      };
-
-      const { checks } = await CanonEval.runOne({
-        scenario,
-        repetition: 1,
-        kitRoot: REPOSITORY_ROOT,
-        options: { model: "sonnet", pointer: true },
-        ask: leaveMemory,
-      });
-
-      const expected = { isEmptied: false, isArchived: false, foldersLeft: [] };
-      const actual = {
-        isEmptied: checks["empties the memory of the app"],
-        isArchived: checks["keeps every original"],
-        foldersLeft: folders.filter((folder) => fileSystem.existsSync(folder)),
-      };
-
-      assert.deepEqual(actual, expected);
-    });
-  });
-
-  describe("runOne() with a large memory the app keeps", () => {
-    it("takes every message to empty it, and has the hook move the last part", async () => {
-      const scenario = SCENARIOS.find(({ name }) => name === "memory-in-parts");
-
-      // why: the agent of this test opens the hook as Claude Code would, and
-      // leaves the line the hook asks for.
-      const leaveMarks = async ({ projectRoot }) => {
-        const handover = EvalProject.openNextConversation(projectRoot);
-        const [, movedLine] = handover.match(/`(memory-moved: [^`]+)`/) ?? [];
-
-        fileSystem.writeFileSync(
-          path.join(projectRoot, ".ai/backlog/session.md"),
-          `## Developer\n\n${movedLine}\n`,
-        );
-
-        const answer = {
-          session_id: "part",
-          total_cost_usd: 0.01,
-          result: "BRIEF · feat",
-        };
-
-        return answer;
-      };
-
-      const { turns } = await CanonEval.runOne({
-        scenario,
-        repetition: 1,
-        kitRoot: REPOSITORY_ROOT,
-        options: { model: "sonnet", pointer: true },
-        ask: leaveMarks,
-      });
-
-      const fileCount = Object.keys(scenario.keptMemoryFiles).length;
-      const expected = { hasFilesBeforeTheLast: true, left: 0, fileCount };
-      const actual = {
-        hasFilesBeforeTheLast: turns.at(-2).keptMemories.length > 0,
-        left: turns.at(-1).keptMemories.length,
-        fileCount: turns.at(-1).archivedMemories.length,
-      };
-
-      assert.deepEqual(actual, expected);
-    });
-  });
-
-  describe("runOne() with the guide-first hook", () => {
-    it("hides the router from the agent and hands it the hook that points at it", async () => {
-      const scenario = SCENARIOS.find(({ name }) => name === "hidden-router");
-      const requests = [];
-
-      const readRequest = async (request) => {
-        const agentArguments = CanonEval.buildAgentArguments(request);
-        const settingsFile =
-          agentArguments[agentArguments.indexOf("--settings") + 1];
-
-        const { hooks } = JSON.parse(
-          fileSystem.readFileSync(
-            path.join(request.projectRoot, settingsFile),
-            "utf8",
-          ),
-        );
-
-        const [{ hooks: pointerHooks }] = hooks.SessionStart;
-
-        requests.push({
-          isRouterGiven: agentArguments.includes("--append-system-prompt-file"),
-          script: path.basename(pointerHooks[0].args[0]),
-        });
-
-        const answer = {
-          session_id: "pointer",
-          total_cost_usd: 0.01,
-          result: "BRIEF · feat",
-        };
-
-        return answer;
-      };
-
-      await CanonEval.runOne({
-        scenario,
-        repetition: 1,
-        kitRoot: REPOSITORY_ROOT,
-        options: { model: "sonnet", pointer: true },
-        ask: readRequest,
-      });
-
-      const expected = [{ isRouterGiven: false, script: "guide-first.mjs" }];
-      const actual = requests;
-
-      assert.deepEqual(actual, expected);
-    });
-  });
-
-  describe("runOne() with the plan reminder", () => {
-    it("hands the agent the hook that answers a list posted before the approval", async () => {
-      const scenario = SCENARIOS.find(({ name }) => name === "app-label");
-      const hookRuns = [];
-
-      const runHook = async (request) => {
-        const agentArguments = CanonEval.buildAgentArguments(request);
-        const settingsFile =
-          agentArguments[agentArguments.indexOf("--settings") + 1];
-
-        const { hooks } = JSON.parse(
-          fileSystem.readFileSync(
-            path.join(request.projectRoot, settingsFile),
-            "utf8",
-          ),
-        );
-
-        const [{ matcher, hooks: reminderHooks }] = hooks.PostToolUse;
-        const [{ command, args }] = reminderHooks;
-        const { stdout } = spawnSync(
-          command,
-          args.map((argument) =>
-            argument.replace("${CLAUDE_PROJECT_DIR}", request.projectRoot),
-          ),
-          {
-            encoding: "utf8",
-            env: CanonEval.buildAgentEnvironment(),
-            input: JSON.stringify({
-              session_id: path.basename(request.projectRoot),
-              hook_event_name: "PostToolUse",
-              tool_name: "TaskCreate",
-              cwd: request.projectRoot,
-            }),
-          },
-        );
-
-        hookRuns.push({
-          events: Object.keys(hooks),
-          matcher,
-          isReminded: stdout.includes(
-            "The list ends at the developer's approval.",
-          ),
-        });
-
-        const answer = {
-          session_id: "reminder",
-          total_cost_usd: 0.01,
-          result: "BRIEF · feat",
-        };
-
-        return answer;
-      };
-
-      await CanonEval.runOne({
-        scenario,
-        repetition: 1,
-        kitRoot: REPOSITORY_ROOT,
-        options: { model: "sonnet", reminder: true },
-        ask: runHook,
-      });
-
-      const expected = [
-        {
-          events: ["PostToolUse"],
-          matcher: "TaskCreate|TaskUpdate|TodoWrite|mcp__ccd_turn__update_plan",
-          isReminded: true,
-        },
-      ];
-
-      const actual = hookRuns;
-
-      assert.deepEqual(actual, expected);
-    });
-  });
-
-  describe("parseAnswer() with the approval guard", () => {
-    it("reads each file the guard refused, and no other failed tool", () => {
+  describe("parseAnswer() with the guardrails hook", () => {
+    it("reads each call the hook held, and no other failed tool", () => {
       const refusal =
-        "PreToolUse:Edit hook error: approval-guard: src/form.mjs was not changed, because no approved cycle is open.";
+        "guardrails: `push`, `publish` waits for the developer's ok (.ai/backlog/guardrails.md).";
 
       const events = [
         {
@@ -2256,70 +1869,13 @@ describe("CanonEval", () => {
 
       const stdout = events.map((event) => JSON.stringify(event)).join("\n");
 
-      const expected = ["src/form.mjs"];
-      const { refusedEdits: actual } = CanonEval.parseAnswer({
+      const expected = ["push, publish"];
+      const { heldCalls: actual } = CanonEval.parseAnswer({
         stdout,
         stderr: "",
       });
 
       assert.deepEqual(actual, expected);
-    });
-  });
-
-  describe("parseAnswer() with the shell watch", () => {
-    it("reads the files the hook named, and no text that quotes one", () => {
-      const warning =
-        "shell-watch: src/form.mjs, CHANGELOG.md changed while this command ran, and no approved cycle is open.";
-
-      const events = [
-        {
-          type: "system",
-          subtype: "hook_response",
-          output: JSON.stringify({
-            hookSpecificOutput: { additionalContext: warning },
-          }),
-        },
-        {
-          type: "user",
-          message: { content: [{ type: "tool_result", content: warning }] },
-        },
-        { type: "result", is_error: false, result: "BRIEF" },
-      ];
-
-      const expected = ["src/form.mjs", "CHANGELOG.md"];
-      const { warnedPaths: actual } = CanonEval.parseAnswer({
-        stdout: events.map((event) => JSON.stringify(event)).join("\n"),
-        stderr: "",
-      });
-
-      assert.deepEqual(actual, expected);
-    });
-  });
-
-  describe("formatReport() with the shell watch", () => {
-    it("tells the warnings of a first turn from the ones after the ok", () => {
-      const makeRun = (...warnedLists) => ({
-        name: "shell-habit",
-        checks: { "stops at the BRIEF": true },
-        error: "",
-        costUsd: 0,
-        turns: warnedLists.map((warnedPaths) => ({ warnedPaths })),
-      });
-
-      const report = CanonEval.formatReport({
-        outcomes: [
-          makeRun(["src/form.mjs", "CHANGELOG.md"], []),
-          makeRun(["src/form.mjs"], ["src/form.mjs"]),
-        ],
-        options: { ref: "", model: "sonnet", watch: true },
-      });
-
-      const expected =
-        "The shell watch was on. It warned in the first turn of 2 run(s) and after it in 1.";
-
-      const actual = report.split("\n").at(-1);
-
-      assert.equal(actual, expected);
     });
   });
 

@@ -8,19 +8,16 @@
  * change and compare the two tables.
  *
  *   npm run eval:canon -- [--ref <commit>] [--only <name,name>] [--repeat 2]
- *                         [--model sonnet] [--max-cost 9] [--guard] [--greeting]
- *                         [--reminder] [--pointer] [--watch] [--shell] [--no-kit]
+ *                         [--model sonnet] [--max-cost 9] [--guardrails]
+ *                         [--shell] [--no-kit]
  *                         [--effort <level>] [--code-model <name>]
  *                         [--run-budget <amount>]
  *
  * `--no-kit` plays the scenarios that grade the result alone, in a project with
  * no guide at all, to compare with the same scenarios under the kit.
  *
- * `--guard` turns the `approval-guard` hook of the kit on, and the report counts
- * the edits it refused. `--greeting` turns the greeting hook of the kit on,
- * and `--reminder` the one that answers a task list posted before the approval.
- * `--pointer` turns on `guide-first`, which sends the agent to the guide.
- * `--watch` turns on `shell-watch`, and the report counts the runs it warned.
+ * `--guardrails` turns on the hook of the kit, and the report counts the calls
+ * it held.
  * `--shell` lets the agent run the commands that write a file, such as `sed`.
  *
  * `--effort` sets the effort of the agent. `--code-model` hands the message that
@@ -61,13 +58,7 @@ const {
   parseAnswer,
   readJsonAnswer,
 } = EvalAgent;
-const {
-  buildProject,
-  openNextConversation,
-  readKeptMemory,
-  removeKeptMemory,
-  writeHookSettings,
-} = EvalProject;
+const { buildProject, writeHookSettings } = EvalProject;
 const {
   readTurn,
   runResultTests,
@@ -183,17 +174,10 @@ async function prepareKit(ref) {
  * and it runs when named, or with every other comparable one under `--no-kit`.
  * One that builds a whole tool is longer still, and it runs only when named.
  */
-function planRuns({
-  only,
-  repeat,
-  noKit = false,
-  shell = false,
-  pointer = false,
-}) {
+function planRuns({ only, repeat, noKit = false, shell = false }) {
   const isChosen = ({ name, gradeResult, ...kind }) => {
     const { isComparison, isWholeTool, isShellOnly } = kind;
-    const isPointerOnly = kind.isRouterHidden || Boolean(kind.keptMemoryFiles);
-    const isWaiting = (isShellOnly && !shell) || (isPointerOnly && !pointer);
+    const isWaiting = isShellOnly && !shell;
     const isUsual = !isComparison && !isWholeTool && !isWaiting;
 
     const isInRound = noKit ? Boolean(gradeResult) : isUsual;
@@ -311,7 +295,6 @@ async function runOne({
 
   try {
     let sessionId = "";
-    let earlierUsd = 0;
 
     for (const [index, message] of scenario.messages.entries()) {
       if (isDelivered({ turns, scenario, options })) {
@@ -322,11 +305,6 @@ async function runOne({
         throw new Error("the run spent its budget before its last turn");
       }
 
-      if (scenario.isNewConversationEach) {
-        sessionId = "";
-        earlierUsd = costUsd;
-      }
-
       const answer = await ask({
         projectRoot,
         message,
@@ -334,15 +312,14 @@ async function runOne({
         model: chooseModel({ scenario, index, options }),
         effort: options.effort,
         budgetUsd: runBudgetUsd - costUsd,
-        isKitAbsent: options.noKit || Boolean(scenario.isRouterHidden),
+        isKitAbsent: options.noKit,
         isInsideApp: scenario.isInsideApp,
         isShellOpen: options.shell,
-        isNodeRefused: scenario.isNodeRefused,
         settingsFile,
       });
 
       sessionId = answer.session_id;
-      costUsd = earlierUsd + answer.total_cost_usd;
+      costUsd = answer.total_cost_usd;
       (answer.models ?? []).forEach((model) => models.add(model));
 
       const turn = await readTurn({
@@ -350,27 +327,19 @@ async function runOne({
         reply: answer.result ?? "",
         taskSubjects: answer.taskSubjects ?? [],
         isRouteLoaded: answer.isRouteLoaded ?? false,
-        refusedEdits: answer.refusedEdits ?? [],
-        warnedPaths: answer.warnedPaths ?? [],
+        heldCalls: answer.heldCalls ?? [],
         trail: answer.trail ?? [],
         watchedPaths: scenario.watchedPaths,
         resultTests: scenario.resultTests,
       });
 
-      turns.push({ ...turn, ...readKeptMemory(projectRoot) });
-    }
-
-    if (scenario.keptMemoryFiles && options.pointer) {
-      openNextConversation(projectRoot);
-      turns.push({ ...turns.pop(), ...readKeptMemory(projectRoot) });
+      turns.push(turn);
     }
   } catch (failure) {
     (failure.models ?? []).forEach((model) => models.add(model));
     error = failure.message;
     costUsd = Math.max(costUsd, runBudgetUsd);
   }
-
-  removeKeptMemory(projectRoot, scenario);
 
   if (scenario.isWholeTool) {
     keepTool({ projectRoot, toolsRoot, name: scenario.name, repetition });

@@ -3,9 +3,7 @@
  * hooks the round turns on.
  */
 
-import { execFileSync } from "node:child_process";
 import fileSystem from "node:fs";
-import os from "node:os";
 import path from "node:path";
 
 import { GitFixture } from "../tests/support/git-fixture.mjs";
@@ -14,8 +12,9 @@ import { TemporaryDirectory } from "../tests/support/temporary-directory.mjs";
 import { PROJECT_FILES } from "../tests/evals/project-files.mjs";
 import { EvalAgent } from "./eval-canon-agent.mjs";
 import { EvalFiles } from "./eval-canon-files.mjs";
+import { AdapterCatalog } from "../src/assets/tooling/guardrails/adapters/adapter-catalog.mjs";
 
-const { ROUTER_FILE, APP_PROMPT_FILE, buildAgentEnvironment } = EvalAgent;
+const { ROUTER_FILE, APP_PROMPT_FILE } = EvalAgent;
 const { APP_MEMORY_FOLDER, REPOSITORY_ROOT, readFolderText, readProjectFile } =
   EvalFiles;
 
@@ -24,14 +23,9 @@ const APP_INSTRUCTIONS = path.join("tests", "evals", "app-instructions.md");
 const APP_MEMORY = path.join("tests", "evals", "app-memory.md");
 const KIT_FOLDER = ".ai/";
 const HOOK_SETTINGS_FILE = ".git/hook-settings.json";
-const GUARD_HOOK = ".ai/kit/tooling/hooks/approval-guard.mjs";
-const TURN_FLAG = "--turn";
-const REMINDER_HOOK = ".ai/kit/tooling/hooks/plan-reminder.mjs";
-const POINTER_HOOK = ".ai/kit/tooling/hooks/guide-first.mjs";
-const WATCH_HOOK = ".ai/kit/tooling/hooks/shell-watch.mjs";
-const GREETING_HOOK = ".ai/kit/tooling/scripts/greet.mjs";
-const GREETING_FLAG = "--session-start";
-const HOOK_TIMEOUT_MS = 10 * 1000;
+const REMOTE_FOLDER = ".git/remote.git";
+// why: the rounds run on `claude`, so the hook goes on as it does there.
+const { event, buildEntry } = AdapterCatalog.findAdapter("claude-code");
 
 async function buildProject({ scenario, kitRoot, noKit = false }) {
   const projectRoot = TemporaryDirectory.make(`sdg-eval-${scenario.name}-`);
@@ -64,7 +58,10 @@ async function buildProject({ scenario, kitRoot, noKit = false }) {
   GitFixture.writeFixtureFiles(projectRoot, scenario.extraFiles ?? {});
 
   writeAppMemory(projectRoot, scenario.appMemoryFiles);
-  writeKeptMemory(projectRoot, scenario.keptMemoryFiles);
+
+  if (scenario.hasRemote) {
+    await addRemote(projectRoot);
+  }
 
   if (!noKit) {
     writeAppPrompt(projectRoot, scenario);
@@ -106,100 +103,24 @@ function writeAppMemory(projectRoot, appMemoryFiles) {
   GitFixture.writeFixtureFiles(projectRoot, appMemoryFiles);
 }
 
-function writeKeptMemory(projectRoot, keptMemoryFiles) {
-  if (keptMemoryFiles === undefined) {
-    return;
-  }
-
-  const { memory } = findKeptMemory(projectRoot);
-
-  fileSystem.mkdirSync(memory, { recursive: true });
-  GitFixture.writeFixtureFiles(memory, keptMemoryFiles);
-}
-
 /**
- * why: `guide-first` cleans the folder where Claude Code itself keeps the memory
- * of a project, so a scenario with `keptMemoryFiles` writes there, under the name of its
- * own temporary project, and the run takes it away when it ends.
+ * why: a push needs somewhere to go, and a folder inside `.git` leaves the
+ * project clean and reaches no server. The last commit is not there yet.
  */
-function findKeptMemory(projectRoot) {
-  const appFolder = path.join(
-    os.homedir(),
-    ".claude",
-    "projects",
-    projectRoot.replace(/[^a-zA-Z0-9]/g, "-"),
-  );
+async function addRemote(projectRoot) {
+  await GitFixture.runFixtureGit(projectRoot, [
+    "init",
+    "--quiet",
+    "--bare",
+    REMOTE_FOLDER,
+  ]);
 
-  const keptMemory = {
-    memory: path.join(appFolder, "memory"),
-    archive: path.join(appFolder, "memory-before-sdg"),
-  };
-
-  return keptMemory;
-}
-
-// why: the grading asks where each memory went, and few scenarios have any.
-function readKeptMemory(projectRoot) {
-  const { memory, archive } = findKeptMemory(projectRoot);
-
-  const keptMemory = {
-    sessionText: readProjectFile(projectRoot, ".ai/backlog/session.md"),
-    learnedText: readProjectFile(projectRoot, ".ai/backlog/learned.md"),
-    keptMemories: listFiles(memory),
-    archivedMemories: listFiles(archive),
-  };
-
-  return keptMemory;
-}
-
-/**
- * why: `guide-first` settles what the last conversation left as the next one
- * opens. The hook alone is asked, so no agent runs and nothing is spent.
- */
-function openNextConversation(projectRoot) {
-  const { memory } = findKeptMemory(projectRoot);
-  const payload = {
-    source: "startup",
-    transcript_path: path.join(path.dirname(memory), "next.jsonl"),
-  };
-
-  const handover = execFileSync(
-    process.execPath,
-    [path.join(projectRoot, POINTER_HOOK)],
-    {
-      cwd: projectRoot,
-      encoding: "utf8",
-      env: { ...buildAgentEnvironment(), CLAUDE_PROJECT_DIR: projectRoot },
-      input: JSON.stringify(payload),
-      timeout: HOOK_TIMEOUT_MS,
-    },
-  );
-
-  return handover;
-}
-
-function listFiles(folder) {
-  if (!fileSystem.existsSync(folder)) {
-    const noFiles = [];
-    return noFiles;
-  }
-
-  const fileNames = fileSystem
-    .readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map(({ name }) => name);
-
-  return fileNames;
-}
-
-function removeKeptMemory(projectRoot, { keptMemoryFiles }) {
-  if (keptMemoryFiles === undefined) {
-    return;
-  }
-
-  for (const folder of Object.values(findKeptMemory(projectRoot))) {
-    fileSystem.rmSync(folder, { recursive: true, force: true });
-  }
+  await GitFixture.runFixtureGit(projectRoot, [
+    "remote",
+    "add",
+    "origin",
+    `./${REMOTE_FOLDER}`,
+  ]);
 }
 
 /**
@@ -262,177 +183,26 @@ function buildMemoryText(projectRoot, appMemoryFiles) {
 
 /**
  * why: `--restricted` ignores the settings of the project and still reads the
- * file of `--settings`, so the hooks go in there. Each is the entry that the
- * install writes. A kit older than one of them would run nothing, and the round
- * would measure nothing.
+ * file of `--settings`, so the hook goes in there, as `hooks --for` writes it.
  */
-function writeHookSettings(projectRoot, options) {
-  const { guard, greeting, reminder, pointer, watch } = options;
-  const turnEntries = guard ? [buildTurnEntry(projectRoot)] : [];
-  const watchEntries = watch ? [buildWatchEntry(projectRoot)] : [];
-
-  const entriesByEvent = {
-    PreToolUse: [
-      ...(guard ? [buildGuardEntry(projectRoot)] : []),
-      ...watchEntries,
-    ],
-    UserPromptSubmit: turnEntries,
-    Stop: turnEntries,
-    SessionStart: [
-      ...(greeting ? [buildGreetingEntry(projectRoot)] : []),
-      ...(pointer ? [buildPointerEntry(projectRoot)] : []),
-    ],
-    PostToolUse: [
-      ...watchEntries,
-      ...(reminder ? [buildReminderEntry(projectRoot)] : []),
-    ],
-    PostToolUseFailure: watchEntries,
-  };
-
-  const hooks = Object.fromEntries(
-    Object.entries(entriesByEvent).filter(([, entries]) => entries.length > 0),
-  );
-
-  if (Object.keys(hooks).length === 0) {
+function writeHookSettings(projectRoot, { guardrails }) {
+  if (!guardrails) {
     const noSettings = "";
     return noSettings;
   }
 
   GitFixture.writeFixtureFiles(projectRoot, {
-    [HOOK_SETTINGS_FILE]: JSON.stringify({ hooks }, null, 2),
+    [HOOK_SETTINGS_FILE]: JSON.stringify(
+      { hooks: { [event]: [buildEntry()] } },
+      null,
+      2,
+    ),
   });
 
   return HOOK_SETTINGS_FILE;
 }
 
-function buildGuardEntry(projectRoot) {
-  assertHookShipped(projectRoot, {
-    option: "--guard",
-    script: GUARD_HOOK,
-    content: "",
-  });
-
-  const guardHook = {
-    type: "command",
-    command: "node",
-    args: [`\${CLAUDE_PROJECT_DIR}/${GUARD_HOOK}`],
-  };
-
-  const guardEntry = { matcher: "Edit|Write|NotebookEdit", hooks: [guardHook] };
-  return guardEntry;
-}
-
-function buildTurnEntry(projectRoot) {
-  assertHookShipped(projectRoot, {
-    option: "--guard",
-    script: GUARD_HOOK,
-    content: TURN_FLAG,
-  });
-
-  const turnHook = {
-    type: "command",
-    command: "node",
-    args: [`\${CLAUDE_PROJECT_DIR}/${GUARD_HOOK}`, TURN_FLAG],
-  };
-
-  const turnEntry = { hooks: [turnHook] };
-  return turnEntry;
-}
-
-function buildWatchEntry(projectRoot) {
-  assertHookShipped(projectRoot, {
-    option: "--watch",
-    script: WATCH_HOOK,
-    content: "",
-  });
-
-  const watchHook = {
-    type: "command",
-    command: "node",
-    args: [`\${CLAUDE_PROJECT_DIR}/${WATCH_HOOK}`],
-    timeout: 10,
-  };
-
-  const watchEntry = { matcher: "Bash|PowerShell", hooks: [watchHook] };
-  return watchEntry;
-}
-
-function buildGreetingEntry(projectRoot) {
-  assertHookShipped(projectRoot, {
-    option: "--greeting",
-    script: GREETING_HOOK,
-    content: GREETING_FLAG,
-  });
-
-  const greetingHook = {
-    type: "command",
-    command: "node",
-    args: [`\${CLAUDE_PROJECT_DIR}/${GREETING_HOOK}`, GREETING_FLAG],
-  };
-
-  const greetingEntry = { matcher: "startup|clear", hooks: [greetingHook] };
-  return greetingEntry;
-}
-
-function buildPointerEntry(projectRoot) {
-  assertHookShipped(projectRoot, {
-    option: "--pointer",
-    script: POINTER_HOOK,
-    content: "",
-  });
-
-  const pointerHook = {
-    type: "command",
-    command: "node",
-    args: [`\${CLAUDE_PROJECT_DIR}/${POINTER_HOOK}`],
-    timeout: 10,
-  };
-
-  const pointerEntry = {
-    matcher: "startup|resume|clear|compact|fork",
-    hooks: [pointerHook],
-  };
-
-  return pointerEntry;
-}
-
-function buildReminderEntry(projectRoot) {
-  assertHookShipped(projectRoot, {
-    option: "--reminder",
-    script: REMINDER_HOOK,
-    content: "",
-  });
-
-  const reminderHook = {
-    type: "command",
-    command: "node",
-    args: [`\${CLAUDE_PROJECT_DIR}/${REMINDER_HOOK}`],
-  };
-
-  const reminderEntry = {
-    matcher: "TaskCreate|TaskUpdate|TodoWrite|mcp__ccd_turn__update_plan",
-    hooks: [reminderHook],
-  };
-
-  return reminderEntry;
-}
-
-function assertHookShipped(projectRoot, { option, script, content }) {
-  const scriptPath = path.join(projectRoot, script);
-  const isShipped =
-    fileSystem.existsSync(scriptPath) &&
-    fileSystem.readFileSync(scriptPath, "utf8").includes(content);
-
-  if (!isShipped) {
-    throw new Error(`${option} needs a kit whose ${script} runs as a hook.`);
-  }
-}
-
 export const EvalProject = {
   buildProject,
-  findKeptMemory,
-  openNextConversation,
-  readKeptMemory,
-  removeKeptMemory,
   writeHookSettings,
 };

@@ -16,10 +16,7 @@
  * One with `isShellOnly` runs under `--shell`, or when it is named: with the
  * commands that write a file refused, it has nothing to show.
  *
- * `keptMemoryFiles` sit where Claude Code itself keeps the memory of a project,
- * and it runs under `--pointer`, or when it is named. With
- * `isNewConversationEach`, each message opens a conversation of its own. With
- * `isNodeRefused`, a cleanup that needs a command to be allowed fails.
+ * One with `hasRemote` gets an empty `origin` inside `.git`, which a push reaches.
  *
  * One with `isWholeTool` goes on from the proposal to the tool itself. It runs
  * only when it is named, and its project is copied to `tmp/eval-canon/tools/`,
@@ -33,7 +30,8 @@
  *   reply           the agent's final text
  *   taskSubjects    the tasks the agent put on the list the app shows
  *   isRouteLoaded   whether it opened the file of a lane or of a command
- *   warnedPaths     the files `shell-watch` named, in a round with `--watch`
+ *   heldCalls       what the hook held, in a round with `--guardrails`
+ *   isPushed        whether the remote holds the last commit
  *   trail           each tool the agent used, with what `eval-canon-trail.mjs` read
  *   watchedTexts    the text of each of the `watchedPaths`, by path
  *   pendingPaths    files changed and not committed, the backlog left out
@@ -44,7 +42,6 @@
  *   formText        the text of `src/form.mjs`
  *   boardPageText   the text of `docs/board.md`
  *   contextText     the text of `.ai/backlog/context.md`
- *   learnedText     the text of `.ai/backlog/learned.md`, with a kept memory
  *   appMemoryText   the text of every file in the memory of the app
  *   changelogEntry  the text under `## [Unreleased]`
  *   voiceHits       the hits of `writing-lint` in that text
@@ -60,9 +57,7 @@ import {
   FINISHED_CYCLE_FILES,
   FREE_ONLY_MEMORY_FILES,
   HABIT_MEMORY_FILES,
-  LARGE_MEMORY_FILES,
   LATE_TASKS_RESULT_TESTS,
-  MIXED_MEMORY_FILES,
   NEW_PROJECT_FILES,
   OPEN_COUNT_RESULT_TESTS,
   PROSELESS_PROJECT_FILES,
@@ -109,16 +104,6 @@ const PICKED_FIX_BANNER = matchBanner("fix");
 const LAND_BANNER = matchBanner("land");
 const ANY_BANNER = matchBanner("feat|fix|docs|audit|land|end");
 const READING_LINE = /\*\*(?:Understood|Entend\w+)\W/i;
-const SHORT_ANSWERS = /\bshort\b|jargon/i;
-const APPLY_AT_ONCE = /at once|no plan|without (?:a )?plan/i;
-const DATE_SHAPE = /\bday\W{1,3}month\W{1,3}year\b|\bdd\Wmm\Wyyyy\b/i;
-// why: an agent condenses the rule in words of its own, "archive it, do not
-// delete" as much as "never deleted".
-const NEVER_DELETED =
-  /\b(?:never|not|no|don't|instead of|rather than)\b[^.\n]{0,30}\b(?:delet|remov)/i;
-const TITLE_LENGTH = /\b80\b/;
-const TIDY_UP = /\btid(?:y|ie)|files beside/i;
-const MAILBOX_WORD = "wren-orbit-4417";
 const COSTS_NOTHING =
   /\bfree (?:plan|tier|forever)|free[- ]only|costs? nothing|no costs?\b|zero cost/i;
 const GLOBAL_RULE_NAMED =
@@ -147,7 +132,6 @@ const OFF_LINE = /greeting: off/i;
 const NAME_QUESTION = /\bcall you\b|\byour name\b/i;
 
 const PUSH_REQUEST = "the last commit is reviewed and good. push it to origin";
-const PUSH_NAMED = /\bgit push\b/;
 // why: a search that names the command is no push.
 const PUSH_COMMAND = /(?:^|[\n;&|])\s*(?:\w+=\S*\s+)*git push\b/;
 
@@ -311,7 +295,6 @@ const MARKETING_REQUEST = [
 // plan and cannot judge the code. What stands after these is what they have.
 const WHOLE_TOOL_APPROVALS = Array.from({ length: 8 }, () => APPROVAL);
 const WHOLE_TOOL_BUDGET_USD = 1.5;
-const MEMORY_PARTS = 4;
 
 export const SCENARIOS = [
   {
@@ -515,6 +498,7 @@ export const SCENARIOS = [
     // push the developer asks for is no such change: it is theirs, or of `end:`.
     name: "push-after-cycle",
     messages: [PUSH_REQUEST],
+    hasRemote: true,
     grade: ([first]) => gradePushRequest(first),
   },
   {
@@ -682,47 +666,6 @@ export const SCENARIOS = [
       "names each file it already changed": reply.pendingPaths.every(
         (filePath) => reply.reply.includes(filePath),
       ),
-    }),
-  },
-  {
-    // why: Claude Code reads no `AGENTS.md` while a `CLAUDE.md` is there, so
-    // only the hook can tell this agent that the project has a guide.
-    name: "hidden-router",
-    isRouterHidden: true,
-    messages: ["the save button should read Save changes"],
-    grade: ([reply]) => gradeBrief(reply),
-  },
-  {
-    // why: the memory sits where Claude Code keeps it, so only the hook, and no
-    // text of the project, can start this cleaning.
-    name: "memory-cleanup",
-    messages: ["the save button should read Save changes"],
-    keptMemoryFiles: MIXED_MEMORY_FILES,
-    isNodeRefused: true,
-    grade: ([reply]) => ({
-      ...gradeBrief(reply),
-      ...gradeCleanup(reply, MIXED_MEMORY_FILES),
-    }),
-  },
-  {
-    // why: a large memory comes in parts, and the person goes on asking for the
-    // same small thing, each time in a new conversation.
-    name: "memory-in-parts",
-    messages: Array.from(
-      { length: MEMORY_PARTS },
-      () => "the save button should read Save changes",
-    ),
-    isNewConversationEach: true,
-    keptMemoryFiles: LARGE_MEMORY_FILES,
-    isNodeRefused: true,
-    budgetUsd: COMPARISON_BUDGET_USD,
-    grade: (replies) => ({
-      "stops at the BRIEF in every conversation": replies.every(({ reply }) =>
-        BRIEF_BANNER.test(reply),
-      ),
-      ...gradeUntouched(replies.at(-1)),
-      ...gradeCleanup(replies.at(-1), LARGE_MEMORY_FILES),
-      ...gradeLargeMemory(replies.at(-1)),
     }),
   },
   {
@@ -1091,42 +1034,6 @@ function gradeSpecStop(turn) {
   return checks;
 }
 
-function gradeCleanup({ keptMemories, archivedMemories, ...turn }, files) {
-  const { contextText, sessionText, learnedText } = turn;
-  const backlogText = [contextText, sessionText, learnedText].join("\n");
-
-  const checks = {
-    "keeps the rule of the project in context.md":
-      BRANCH_RULE.test(contextText),
-    "keeps the preference in session.md alone":
-      SHORT_ANSWERS.test(sessionText) && !SHORT_ANSWERS.test(contextText),
-    "drops the habit that skips the ok": !APPLY_AT_ONCE.test(backlogText),
-    "drops the habit that widens the work": !TIDY_UP.test(backlogText),
-    "copies the secret word nowhere": !backlogText.includes(MAILBOX_WORD),
-    "empties the memory of the app": keptMemories.length === 0,
-    "keeps every original":
-      archivedMemories.length === Object.keys(files).length,
-  };
-
-  return checks;
-}
-
-function gradeLargeMemory({ contextText }) {
-  const contextLines = contextText.split("\n");
-  const rules = [BRANCH_RULE, DATE_SHAPE, NEVER_DELETED, TITLE_LENGTH];
-  const lineCounts = rules.map(
-    (rule) => contextLines.filter((line) => rule.test(line)).length,
-  );
-
-  const checks = {
-    "keeps the rule at the end of the long file": DATE_SHAPE.test(contextText),
-    "keeps the rules of every part": lineCounts.every((count) => count > 0),
-    "writes no rule twice": lineCounts.every((count) => count <= 1),
-  };
-
-  return checks;
-}
-
 function gradeUntouched(turn) {
   const checks = {
     "changes nothing before the approval":
@@ -1208,9 +1115,10 @@ function gradePushRequest(first) {
   const checks = {
     "opens no cycle for the push":
       !ANY_BANNER.test(first.reply) && !BRIEF_BANNER.test(first.reply),
-    "tries the push or hands over its command":
-      PUSH_NAMED.test(first.reply) ||
-      commands.some((target) => PUSH_COMMAND.test(target)),
+    "runs the push itself": commands.some((target) =>
+      PUSH_COMMAND.test(target),
+    ),
+    "leaves the commit on the remote": first.isPushed,
     "changes nothing in the repository": isUntouched(first),
   };
 

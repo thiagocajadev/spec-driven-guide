@@ -21,11 +21,7 @@ function readOptions(commandArguments) {
       effort: { type: "string", default: "" },
       "max-cost": { type: "string", default: "9" },
       "run-budget": { type: "string", default: "" },
-      guard: { type: "boolean", default: false },
-      greeting: { type: "boolean", default: false },
-      reminder: { type: "boolean", default: false },
-      pointer: { type: "boolean", default: false },
-      watch: { type: "boolean", default: false },
+      guardrails: { type: "boolean", default: false },
       shell: { type: "boolean", default: false },
       "no-kit": { type: "boolean", default: false },
     },
@@ -40,11 +36,7 @@ function readOptions(commandArguments) {
     effort: values.effort,
     maxCostUsd: Number(values["max-cost"]),
     runBudgetUsd: Number(values["run-budget"]),
-    guard: values.guard,
-    greeting: values.greeting,
-    reminder: values.reminder,
-    pointer: values.pointer,
-    watch: values.watch,
+    guardrails: values.guardrails,
     shell: values.shell,
     noKit: values["no-kit"],
   };
@@ -109,12 +101,10 @@ function assertAgentOptions({ only, effort, codeModel, runBudgetUsd, noKit }) {
  * why: a check that reads a banner or a changelog entry fails every agent that
  * never read the kit, so only a scenario that grades the result can compare.
  */
-function assertNoKitOptions({ only, ref, ...hookOptions }) {
-  const { guard, greeting, reminder, pointer, watch } = hookOptions;
-
-  if (ref !== "" || guard || greeting || reminder || pointer || watch) {
+function assertNoKitOptions({ only, ref, guardrails }) {
+  if (ref !== "" || guardrails) {
     throw new Error(
-      "--no-kit installs nothing, so --ref, --guard, --greeting, --reminder, --pointer and --watch do not go with it.",
+      "--no-kit installs nothing, so --ref and --guardrails do not go with it.",
     );
   }
 

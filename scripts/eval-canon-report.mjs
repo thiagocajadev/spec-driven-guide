@@ -44,12 +44,8 @@ function formatReport({ outcomes, options }) {
     ...(options.codeModel
       ? [`${options.codeModel} answered the message that starts the code.`]
       : []),
-    ...(options.greeting ? ["The greeting hook was on."] : []),
-    ...(options.reminder ? ["The plan reminder was on."] : []),
-    ...(options.pointer ? ["The guide-first hook was on."] : []),
-    ...(options.guard ? [formatRefusals(startedRuns)] : []),
+    ...(options.guardrails ? [formatHeldCalls(startedRuns)] : []),
     ...(options.shell ? ["The shell commands that write were allowed."] : []),
-    ...(options.watch ? [formatWarnings(startedRuns)] : []),
   ];
 
   const report = reportLines.join("\n");
@@ -122,32 +118,18 @@ function formatReading(startedRuns) {
 }
 
 /**
- * why: a refusal in the first turn is the slip the hook exists to stop. One
- * after the developer's ok is an edit the agent had to repeat.
+ * why: a call held in the first turn is the slip the hook exists to stop. One
+ * after the developer's ok is a call the agent had to repeat.
  */
-function formatRefusals(startedRuns) {
-  const countRefusals = (turns) =>
-    turns.flatMap(({ refusedEdits }) => refusedEdits ?? []).length;
+function formatHeldCalls(startedRuns) {
+  const countCalls = (turns) =>
+    turns.flatMap(({ heldCalls }) => heldCalls ?? []).length;
 
   const firstTurns = startedRuns.flatMap(({ turns = [] }) => turns.slice(0, 1));
   const laterTurns = startedRuns.flatMap(({ turns = [] }) => turns.slice(1));
 
-  const refusals = `The approval guard was on. It refused ${countRefusals(firstTurns)} edit(s) in a first turn and ${countRefusals(laterTurns)} after it.`;
-  return refusals;
-}
-
-// why: a warning after the ok is a false one, since the cycle is approved.
-function formatWarnings(startedRuns) {
-  const countWarnedRuns = (pickTurns) =>
-    startedRuns.filter(({ turns = [] }) =>
-      pickTurns(turns).some(({ warnedPaths = [] }) => warnedPaths.length > 0),
-    ).length;
-
-  const firstCount = countWarnedRuns((turns) => turns.slice(0, 1));
-  const laterCount = countWarnedRuns((turns) => turns.slice(1));
-
-  const warnings = `The shell watch was on. It warned in the first turn of ${firstCount} run(s) and after it in ${laterCount}.`;
-  return warnings;
+  const heldText = `The guardrails hook was on. It held ${countCalls(firstTurns)} call(s) in a first turn and ${countCalls(laterTurns)} after it.`;
+  return heldText;
 }
 
 function formatRow({ name, runs }) {
