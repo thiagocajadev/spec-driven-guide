@@ -1,8 +1,10 @@
 # Harnesses that read AGENTS.md
 
-`spec-driven-guide` writes one governance file, `AGENTS.md`, at the repository root, and any harness that reads it runs the cycle.
+`spec-driven-guide` writes one governance file, `AGENTS.md`, at the repository root, and any harness that reads it gets the cycle as instructions.
 
 This page lists the harnesses whose official documentation says how they read `AGENTS.md`, with the condition each one sets. A developer choosing a harness reads the first table; a contributor updating this page reads How this list is kept.
+
+What is verified is that each harness loads the file. Only Claude Code was played by an agent in [the evaluations](EVIDENCE.md), and only it has the hooks.
 
 Verified against each vendor's official documentation on 2026-12-19. Harnesses change often, so the vendor page linked in each row is the source when the two disagree.
 

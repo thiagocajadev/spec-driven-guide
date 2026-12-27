@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`plan-reminder` stays quiet right after your ok.** The app asks for the task list in the first step, before the record moves to the approved phase, so the reminder told the agent to cut the steps of the change you approved.
 - **The `no-inline-assert` lint rule accepts `assert.fail("message")`.** A lone message was reported as a value to name.
 - **The README says what a first install meets.** It shows `.claude/settings.json` among what is installed, asks for git, says that a hook holds an edit in Claude Code only, and points to the uninstall. It stays inside its word limit, so words were swapped, not added. The closing message of `init` now names the warnings on a command and on a browser, and that the memory of the app moves into the backlog, with how to keep it.
+- **The pages say what was measured, and where.** The guardrails section now says that an instruction can be skipped, with two measured cases, and that every run was in Claude Code, on Windows. The harness page says that what is verified is that each harness loads the file. The evidence page lists three more things nobody has measured: another harness, an AI-Driven run and a change made through a browser.
 
 ## [14.8.0] - 2026-12-26
 

@@ -259,9 +259,13 @@ O ciclo guiado para três ou quatro vezes. Com `ai-driven` logo depois do prefix
 
 As regras completas: [`ai-driven.md`](../../src/assets/instructions/templates/ai-driven.md).
 
+Nenhuma avaliação jogou uma execução AI-Driven. O que estaciona e o que segue é texto que a agente lê, e as checagens fora do modelo são as de [Guardrails](#guardrails).
+
 ## Guardrails
 
 A maioria dos guardrails é orientação, texto que o modelo lê e segue. Os outros têm uma checagem fora do modelo, nomeada na última coluna.
+
+Uma orientação pode ser pulada. Nos testes, um hábito na memória do app mudou o código antes do ok em 2 de 35 execuções, e um pedido para mudar uma conta ao vivo foi feito na hora em 2 de 5, antes de o roteador mandá-lo para um ciclo. Toda execução foi no Claude Code, em Windows. [O que foi medido, e o que ninguém mediu](../reference/EVIDENCE.md)
 
 | Guardrail                     | O que evita                                                                                            | Quem garante                                                                         |
 | :---------------------------- | :----------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |

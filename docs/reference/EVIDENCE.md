@@ -43,4 +43,7 @@ Most tests hold from two to ten runs a side. They show a rule that works or brea
 - Which model or effort helps on a task that `sonnet` at medium gets wrong.
 - A large project, or a conversation of hours.
 - The desktop app itself, macOS and Linux. The runs use the command line, on Windows.
+- A harness other than Claude Code. [The harness page](HARNESSES.md) confirms that each one loads `AGENTS.md`, and no agent was played on it.
+- An AI-Driven run, from the package to the report.
+- A change made through a browser. `browser-watch` has its tests, and no agent has played it.
 - The third failure in a row. The rule held in 16 of 16 runs, and only one of them got to a third failure.

@@ -190,7 +190,7 @@ At every session start the agent runs `node .ai/kit/tooling/scripts/check-update
 <details>
 <summary><strong>When a conversation grows too long</strong></summary>
 
-The work stays in the same conversation. The agent saves where it stopped in `session.md`, the app compacts the conversation, and the agent reads that back and goes on. A new conversation is for another subject, or for when you want one.
+The work stays in the same conversation. The agent saves where it stopped in `session.md`, the app compacts the conversation, and the agent reads that back and goes on. A new conversation is for another subject, or for when you want one. No evaluation has played a conversation that long.
 
 In Claude Code, it offers a hook that reminds it to save in time, `context-guard`. Say no, and it does not ask you again. `SDG_CONTEXT_LIMIT` changes the limit, in tokens. [The recipe](../../src/assets/tooling/recipes/context-guard.md#activate-context-guard-hook)
 
