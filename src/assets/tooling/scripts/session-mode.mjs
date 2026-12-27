@@ -48,9 +48,12 @@ const UNAPPROVED_PHASES = new Set([
 const LABELED_PHASE = /\bphase\b\W*:\W*(\w+)/i;
 const CYCLE_STATES = {
   none: "none",
+  unplanned: "unplanned",
   pending: "pending",
   approved: "approved",
 };
+// why: a cycle is on record from its SPEC, before there is a plan to answer.
+const PLANLESS_PHASE = "SPEC";
 const BARE_PHASE = /\[IN_PROGRESS\]\W*(?:[Pp]hase\W*)?([A-Z]+)\b/;
 
 function isAiDrivenRun(startDirectory) {
@@ -92,19 +95,31 @@ function isCycleApproved(startDirectory) {
 
 /**
  * why: a plan on record and not approved yet is what a developer's message
- * answers, and `approval-guard` has to tell it from no plan at all.
+ * answers, and `approval-guard` has to tell it from no plan at all. A cycle with
+ * only its SPEC on record has none yet, so it reads apart from both.
  */
 function readCycleState(startDirectory) {
-  if (isCycleApproved(startDirectory)) {
-    const approved = CYCLE_STATES.approved;
-    return approved;
-  }
+  const sessionText = readSessionText(startDirectory);
 
-  const cycleState = isTaskInProgress(startDirectory)
-    ? CYCLE_STATES.pending
-    : CYCLE_STATES.none;
+  const cycleState =
+    sessionText === null
+      ? CYCLE_STATES.none
+      : readCycleStateInText(sessionText);
 
   return cycleState;
+}
+
+/**
+ * why: the turn reminder of `approval-guard` names the phase the record holds.
+ * A task with no phase named, and no task at all, give none.
+ */
+function readActivePhase(startDirectory) {
+  const sessionText = readSessionText(startDirectory);
+  const activeTasks = sessionText === null ? [] : readActiveTasks(sessionText);
+  const [firstTask = ""] = activeTasks;
+
+  const activePhase = readPhase(firstTask);
+  return activePhase;
 }
 
 /**
@@ -282,6 +297,27 @@ function isApprovedInText(sessionText) {
   return isApproved;
 }
 
+function readCycleStateInText(sessionText) {
+  const activePhases = readActiveTasks(sessionText).map((line) =>
+    readPhase(line),
+  );
+
+  if (activePhases.length === 0) {
+    const noCycle = CYCLE_STATES.none;
+    return noCycle;
+  }
+
+  if (activePhases.some((phase) => !UNAPPROVED_PHASES.has(phase))) {
+    const approved = CYCLE_STATES.approved;
+    return approved;
+  }
+
+  const hasPlan = activePhases.some((phase) => phase !== PLANLESS_PHASE);
+
+  const cycleState = hasPlan ? CYCLE_STATES.pending : CYCLE_STATES.unplanned;
+  return cycleState;
+}
+
 function readPhase(taskLine) {
   const phaseMatch =
     taskLine.match(LABELED_PHASE) ?? taskLine.match(BARE_PHASE);
@@ -324,9 +360,11 @@ export const SessionMode = {
   isTaskInProgress,
   isCycleApproved,
   readCycleState,
+  readActivePhase,
   hasModeLine,
   findSessionFolder,
   isRunInText,
   isTaskInText,
   isApprovedInText,
+  readCycleStateInText,
 };

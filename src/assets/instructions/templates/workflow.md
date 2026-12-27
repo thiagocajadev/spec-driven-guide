@@ -39,9 +39,17 @@ It reads its state from `.ai/backlog/session.md`, not from the conversation, whi
 
 A stop ends with one line, in plain words and in the developer's language, that says what happens next and what to reply: _"Reply ok and I write the plan, or tell me what to change."_ No prefix and no phase name is needed to go on. Where the app shows that question itself, with buttons, the message ends without it, and what the ok covers is said above.
 
+An ok is asked at an Approval Gate, with the SPEC or the plan in view. What the research finds goes into them, never into a question of its own that asks to change something now.
+
+## Outside the Repository
+
+A change outside the repository is a change of the cycle: a setting in a dashboard, a DNS record, a form sent, a message posted. The PLAN names it as a task and says how to undo it, or that nothing does. It runs in CODE, after the ok, and TEST verifies it.
+
+Reading there is research, free at any phase. No commit undoes such a change, so it never takes the fast lane, and one that cannot be undone is critical: two stops.
+
 ## Mid-cycle Messages
 
-A new request routes through `AGENTS.md`, with a prefix or without. Inside an active cycle, a message is Q&A (answer+resume), adjustment (update plan+continue), pivot (re-spec), or out-of-scope (defer). Never interpret it as a new cycle while one is active.
+A new request routes through `AGENTS.md`, with a prefix or without. Inside an active cycle, a message is Q&A (answer+resume), adjustment (update plan+continue), pivot (re-spec), or out-of-scope (defer). Never interpret it as a new cycle while one is active. When the developer calls the cycle off, clear its line under `## Active` and say so.
 
 ---
 
@@ -49,7 +57,7 @@ A new request routes through `AGENTS.md`, with a prefix or without. Inside an ac
 
 <rule name="PhaseSPEC">
 
-1. **Intent Classification**: Identify cycle type, and title the conversation as `AGENTS.md` says.
+1. **Intent Classification**: Identify cycle type, and title the conversation as `AGENTS.md` says. Before the first reply, record the cycle: one `- [IN_PROGRESS] <type>: <request>. phase: SPEC` line under `## Active` of `session.md`.
 2. **Goal**: One sentence saying what will be built and why.
 3. **Domain & Contracts**: Backend/Frontend/Fullstack. Inputs and outputs.
 4. **Verification Checklist**: Up to 5 yes/no checkpoints.
@@ -69,7 +77,7 @@ A new request routes through `AGENTS.md`, with a prefix or without. Inside an ac
 3. **Effort Tagging**: `[S]` small, `[M]` medium, `[L]` large (must split).
 4. **Sub-task Split**: Every `[L]` → numbered steps (1.1, 1.2...).
 5. **Waves** (broad requests only): when one cycle takes several items or domains, group the tasks into waves by the files they share, so each file is edited once instead of once per item. Waves run in dependency order, each is lettered with its tasks numbered inside it (A1, A2, B1...), and each ends with the `test` command green, which keeps a break inside the wave that caused it. A cycle with one item has no waves; the plan is a plain list.
-6. **Session Sync**: Write the objective to `## Now` and the task list to `## Active` in `.ai/backlog/session.md`, first task `[IN_PROGRESS]` with `phase: PLAN`. After the ok, and before any edit, it becomes `phase: CODE`. The plan is this developer's working state, so it never enters the versioned `tasks.md`.
+6. **Session Sync**: Write the objective to `## Now` and the task list to `## Active` in `.ai/backlog/session.md`, in place of the line of the SPEC, first task `[IN_PROGRESS]` with `phase: PLAN`. After the ok, and before any edit, it becomes `phase: CODE`. The plan is this developer's working state, so it never enters the versioned `tasks.md`.
 7. **Impact Map**: Write `.ai/backlog/impact-map.md`. `## Changed` lists the files the tasks will touch; trace their imports for `## Blast Radius`, then `## Tests at Risk` and `## Safe`.
 8. **Approval Gate**: Stop. Wait for approval.
 

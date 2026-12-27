@@ -19,6 +19,13 @@ open, and tells the agent to show the BRIEF or the SPEC and stop for the ok.
 - **An ok by button counts**: an app that asks with buttons sends no message, so
   the answer opens a plan on record, one of the plan mode, or the ok a refusal
   asked for.
+- **A SPEC on record opens nothing**: a cycle is recorded from its SPEC, before
+  there is a plan. While the record says so, nothing opens an edit: not the next message, not a
+  reply under the banner of the SPEC, not an ok by button.
+- **It says the phase as a turn starts**: while a cycle is on record, each
+  message of yours brings the agent one line with the phase the record holds and
+  the rule of that phase. Before the ok, nothing changes, in the repository or
+  outside it. After it, the plan is kept. With no cycle on record it prints nothing.
 - **What stays free**: `.ai/backlog/`, where the agent records the task, and any
   file outside the project. A project without `.ai/backlog/` is left alone.
 - **What it does not stop**: it knows that a message came, not what it says, and

@@ -3,8 +3,9 @@
  * started, so an approval the agent records opens no edit in the same turn.
  *
  * A turn starts when a message reaches the agent, and the harness says so, not
- * the agent. The state says whether that message found a cycle with no plan, a
- * plan waiting for the developer, or an approved one. A message nobody typed,
+ * the agent. The state says whether that message found no plan, which a cycle
+ * with only its SPEC on record still is, a plan waiting for the developer, or
+ * an approved one. A message nobody typed,
  * such as the report of a background task, starts a turn too: the harness
  * marks no difference.
  *
@@ -39,7 +40,10 @@ const STATE_DIRECTORY = path.join(
 const UNSAFE_FILE_CHARACTER = /[^\w-]/g;
 // why: the banner of a plan keeps these words in every language, and opens its
 // line. A sentence that names the SPEC-DRIVEN-GUIDE, or a past plan, is none.
-const PLAN_BANNER = /(?:^[\s>#*`_]*|· (?:Phase )?)(?:BRIEF|SPEC|PLAN)\b(?!-)/m;
+const PLAN_BANNER = /(?:^[\s>#*`_]*|· (?:Phase )?)(?:BRIEF|PLAN)\b(?!-)/m;
+// why: an agent may show the SPEC and the plan under the banner of the SPEC, so
+// that banner counts too, unless the record says the cycle has no plan yet.
+const SPEC_BANNER = /(?:^[\s>#*`_]*|· (?:Phase )?)SPEC\b(?!-)/m;
 // why: this tool shows the plan itself, and is reported only once approved.
 const PLAN_TOOL = "ExitPlanMode";
 
@@ -73,7 +77,7 @@ function answerPlan({ sessionId, projectDirectory, toolName }) {
   }));
 }
 
-function endTurn({ sessionId, lastMessage }) {
+function endTurn({ sessionId, lastMessage, projectDirectory }) {
   const currentTurn = readTurn(sessionId);
 
   if (currentTurn === null) {
@@ -83,8 +87,20 @@ function endTurn({ sessionId, lastMessage }) {
   writeTurn(resolveStatePath(sessionId), {
     ...currentTurn,
     // why: the report of a delivery may name its BRIEF, and it asks for nothing.
-    isPlanShown: !currentTurn.hasEdit && PLAN_BANNER.test(lastMessage ?? ""),
+    isPlanShown:
+      !currentTurn.hasEdit &&
+      showsPlan({ reply: lastMessage ?? "", projectDirectory }),
   });
+}
+
+function showsPlan({ reply, projectDirectory }) {
+  const isPlanless =
+    readCycleState(projectDirectory) === CYCLE_STATES.unplanned;
+
+  const hasPlan =
+    PLAN_BANNER.test(reply) || (!isPlanless && SPEC_BANNER.test(reply));
+
+  return hasPlan;
 }
 
 /**
@@ -102,11 +118,12 @@ function isOpenForEdits(sessionId) {
 
   const { turn, cycleAtStart, isPlanAnswered, refusedTurn } = currentTurn;
 
-  const isOpen =
-    cycleAtStart !== CYCLE_STATES.none ||
-    isPlanAnswered ||
-    refusedTurn === turn - 1;
+  // why: a SPEC on record is a cycle with no plan to answer, so it opens nothing.
+  const didStartWithPlan =
+    cycleAtStart === CYCLE_STATES.pending ||
+    cycleAtStart === CYCLE_STATES.approved;
 
+  const isOpen = didStartWithPlan || isPlanAnswered || refusedTurn === turn - 1;
   return isOpen;
 }
 

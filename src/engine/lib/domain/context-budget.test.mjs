@@ -196,8 +196,13 @@ import { LoadMeasure } from "./load-measure.mjs";
  * why: raised by the plan beside the question (2026-12-26), which the developer
  * approved after its test. Phase SPEC says when one stop is enough and when two
  * stay: 38187, rounded to the next ten.
+ *
+ * why: raised by the outside-change run (2026-12-27), under the standing
+ * approval in `context.md`. `workflow.md` says that a change outside the
+ * repository waits for the plan, that an ok is asked only at a gate and that a
+ * cycle is on record from its SPEC: 39072, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 38190;
+const PHASE_CODE_BUDGET_BYTES = 39080;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

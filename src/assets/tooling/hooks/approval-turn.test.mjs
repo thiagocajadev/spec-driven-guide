@@ -17,10 +17,18 @@ const HOOK_PATH = path.join(
 const PASSED = 0;
 const REFUSED = 2;
 const NO_CYCLE = "";
+const PENDING_SPEC = "- [IN_PROGRESS] feat: the form. phase: SPEC";
 const PENDING_BRIEF = "- [IN_PROGRESS] fast lane: the button. phase: BRIEF";
 const PENDING_PLAN = "- [IN_PROGRESS] phase: PLAN. 1. the form";
 const APPROVED = "- [IN_PROGRESS] fast lane: the button. phase: MAKE";
 const APPROVED_WITH_NO_PHASE = "- [IN_PROGRESS] fast lane: the button";
+const TURN_START = "UserPromptSubmit";
+const NAMED_PHASE = /at phase (\w+)/;
+const RULE_WORDS = {
+  unplanned: "No plan is approved yet",
+  pending: "If this message gives it",
+  approved: "Keep to the approved plan",
+};
 const usedSessions = [];
 
 function openConversation() {
@@ -84,6 +92,21 @@ function answerByButton(conversation, toolName = "AskUserQuestion") {
   );
 
   return outcome;
+}
+
+function readReminder({ stdout }) {
+  const answer = JSON.parse(stdout).hookSpecificOutput;
+  const text = answer.additionalContext;
+
+  const reminder = {
+    event: answer.hookEventName,
+    phase: text.match(NAMED_PHASE)?.[1] ?? null,
+    rule:
+      Object.keys(RULE_WORDS).find((name) => text.includes(RULE_WORDS[name])) ??
+      null,
+  };
+
+  return reminder;
 }
 
 function edit(conversation, filePath = "src/form.mjs") {
@@ -211,6 +234,46 @@ describe("approval-guard, turn by turn", { concurrency: true }, () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("opens no edit for a cycle with only its SPEC on record, by message, banner or button", () => {
+    const answers = [
+      (conversation) => sendMessage(conversation, "the first answer"),
+      (conversation) => {
+        endReply(conversation, "SPEC · feat\n\n1. Which fields?");
+        sendMessage(conversation, "the first answer");
+      },
+      (conversation) => answerByButton(conversation),
+    ];
+
+    const actual = answers.map((answer) => {
+      const conversation = openConversation();
+      sendMessage(conversation);
+      record(conversation, PENDING_SPEC);
+      answer(conversation);
+      record(conversation, APPROVED);
+
+      const { status } = edit(conversation);
+      return status;
+    });
+
+    const expected = answers.map(() => REFUSED);
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("counts a plan shown under its banner while the record still says SPEC", () => {
+    const conversation = openConversation();
+    sendMessage(conversation);
+    record(conversation, PENDING_SPEC);
+    endReply(conversation, "PLAN · feat\n\n1. the form");
+    sendMessage(conversation, "ok");
+    record(conversation, APPROVED);
+
+    const expected = PASSED;
+    const { status: actual } = edit(conversation);
+
+    assert.equal(actual, expected);
+  });
+
   it("takes the approval of the plan mode, whose plan the agent could not record", () => {
     const conversation = openConversation();
     record(conversation, NO_CYCLE);
@@ -328,14 +391,70 @@ describe("approval-guard, turn by turn", { concurrency: true }, () => {
     assert.equal(actual, expected);
   });
 
-  it("notes a turn with no word, and never holds the message", () => {
+  it("brings the phase on record and its rule to the turn that starts in a cycle", () => {
+    const recordedLines = [
+      PENDING_SPEC,
+      PENDING_PLAN,
+      APPROVED,
+      APPROVED_WITH_NO_PHASE,
+    ];
+
+    const outcomes = recordedLines.map((line) => {
+      const conversation = openConversation();
+      record(conversation, line);
+
+      const outcome = sendMessage(conversation);
+      return outcome;
+    });
+
+    const expectedReminders = [
+      { event: TURN_START, phase: "SPEC", rule: "unplanned" },
+      { event: TURN_START, phase: "PLAN", rule: "pending" },
+      { event: TURN_START, phase: "MAKE", rule: "approved" },
+      { event: TURN_START, phase: null, rule: "approved" },
+    ];
+
+    const actualReminders = outcomes.map(readReminder);
+    const expectedExits = outcomes.map(() => [PASSED, ""]);
+    const actualExits = outcomes.map(({ status, stderr }) => [status, stderr]);
+
+    assert.deepEqual(actualReminders, expectedReminders);
+    assert.deepEqual(actualExits, expectedExits);
+  });
+
+  it("prints nothing as a turn ends or a button answers, with a cycle on record", () => {
+    const conversation = openConversation();
+    record(conversation, PENDING_PLAN);
+    sendMessage(conversation);
+
+    const outcomes = [
+      endReply(conversation, "PLAN · feat"),
+      answerByButton(conversation),
+    ];
+
+    const expected = outcomes.map(() => [PASSED, "", ""]);
+    const actual = outcomes.map(({ status, stdout, stderr }) => [
+      status,
+      stdout,
+      stderr,
+    ]);
+
+    assert.deepEqual(actual, expected);
+  });
+
+  it("says nothing to a turn with no cycle to read, and never holds the message", () => {
     const conversation = openConversation();
     const plainDirectory = TemporaryDirectory.make("sdg-approval-plain-");
+    const unreadable = openConversation();
+    fileSystem.mkdirSync(
+      path.join(unreadable.projectDirectory, ".ai", "backlog", "session.md"),
+    );
 
     const outcomes = [
       sendMessage(conversation),
       sendMessage({ ...conversation, projectDirectory: plainDirectory }),
       sendMessage({ ...conversation, sessionId: undefined }),
+      sendMessage(unreadable),
     ];
 
     const expected = outcomes.map(() => [PASSED, "", ""]);

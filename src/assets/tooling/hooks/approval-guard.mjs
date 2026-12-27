@@ -14,6 +14,11 @@
  * plan and the edit.
  * With no such note, the record alone decides.
  *
+ * As a turn starts with a cycle on record, the agent also gets one line: the
+ * phase the record holds and the rule of that phase. The rules read when the
+ * cycle opened are far behind after a long turn, and this puts them next to
+ * the message. It is the only thing the turn events print.
+ *
  * It stops the slip, not the intent. It knows that a message came, not what it
  * says, and it reads the path of a file tool, never a command: what a shell
  * command writes is for `shell-watch.mjs`, which warns after it.
@@ -39,8 +44,19 @@ const { readPhysicalPath } = GuardProject;
 
 const REFUSED_EXIT_CODE = 2;
 const TURN_FLAG = "--turn";
+const TURN_START_EVENT = "UserPromptSubmit";
 const TURN_END_EVENT = "Stop";
 const TOOL_ANSWER_EVENT = "PostToolUse";
+// why: the message that starts the turn may be the ok itself, so the rule of a
+// plan that waits says what to do in both cases.
+const CYCLE_RULES = {
+  [SessionMode.CYCLE_STATES.unplanned]:
+    "No plan is approved yet: change nothing, in the repository or outside it, and ask for an ok only at the gate, with the SPEC or the plan in view.",
+  [SessionMode.CYCLE_STATES.pending]:
+    "Its plan waits for the developer's ok. If this message gives it, move the task to the approved phase and go on. If not, change nothing, in the repository or outside it.",
+  [SessionMode.CYCLE_STATES.approved]:
+    "Keep to the approved plan: a change it does not name, in the repository or outside it, goes to the developer first.",
+};
 const BACKLOG_FOLDER = path.join(".ai", "backlog");
 // why: Git Bash writes `C:\` as `/c/`, and Windows reads that as a folder `c`.
 const MSYS_DRIVE = /^\/([A-Za-z])(?=\/|$)/;
@@ -56,7 +72,8 @@ async function answerEvent() {
 
 /**
  * why: what this event prints reaches the agent, and a failure here would hold
- * the developer's own message, so the note is silent and never fails.
+ * the developer's own message, so the note prints the reminder of an open cycle
+ * alone and never fails.
  */
 async function noteTurn() {
   const payload = await readPayload();
@@ -72,6 +89,7 @@ async function noteTurn() {
       ApprovalTurn.endTurn({
         sessionId: payload.session_id,
         lastMessage: payload.last_assistant_message,
+        projectDirectory,
       });
 
       return;
@@ -91,9 +109,45 @@ async function noteTurn() {
       sessionId: payload.session_id,
       projectDirectory,
     });
+
+    remindOfCycle(projectDirectory);
   } catch {
     return;
   }
+}
+
+function remindOfCycle(projectDirectory) {
+  const reminder = buildCycleReminder({
+    cycleState: SessionMode.readCycleState(projectDirectory),
+    phase: SessionMode.readActivePhase(projectDirectory),
+  });
+
+  if (reminder === null) {
+    return;
+  }
+
+  const hookAnswer = {
+    hookSpecificOutput: {
+      hookEventName: TURN_START_EVENT,
+      additionalContext: reminder,
+    },
+  };
+
+  process.stdout.write(JSON.stringify(hookAnswer));
+}
+
+function buildCycleReminder({ cycleState, phase }) {
+  const cycleRule = CYCLE_RULES[cycleState];
+
+  if (cycleRule === undefined) {
+    const noCycle = null;
+    return noCycle;
+  }
+
+  const phaseNote = phase === "" ? "" : ` at phase ${phase}`;
+
+  const reminder = `A cycle is open on record${phaseNote} (turn reminder of the guide). Open your reply with its banner. ${cycleRule}`;
+  return reminder;
 }
 
 async function guardEdit() {

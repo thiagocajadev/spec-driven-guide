@@ -166,7 +166,7 @@ Any agent can continue from this directory where the last one stopped.
 - **`tasks.md`**: work not yet taken, with the reasoning behind each item, and the proposals turned down, so nobody proposes them again.
   - A closed cycle is recorded in `CHANGELOG.md` and git log, because a list every branch adds to at the same line conflicts on every merge. A `## Done` left by an older release can be deleted by hand.
 - **`session.md`**: local, because two developers in two tasks would collide on the one line that matters.
-  - `## Now` holds the objective, and `## Active` the plan, with the task in flight marked `[IN_PROGRESS]` and the phase the banner reads.
+  - `## Now` holds the objective, and `## Active` the cycle from its SPEC and then the plan, with the task in flight marked `[IN_PROGRESS]` and the phase the banner reads.
   - `## Developer` holds the name you gave the agent, when Git has none or you chose another, and `greeting: off` when you turned Cadija off for yourself.
   - `## Mode` records the message that keeps the AI-Driven mode on or the fast lane off, and `## Decision Log` the choices an AI-Driven run took inside its plan.
 - **`learned.md`**: one lesson per entry with its origin, pruned when it stops being true.

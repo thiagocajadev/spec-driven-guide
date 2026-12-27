@@ -63,7 +63,9 @@ reads any other standing answer under `## Mode`, and
 cycle that is open: an `[IN_PROGRESS]` task under `## Active` whose phase is
 past the planning ones. A task that names no phase counts as approved, and a
 missing `session.md` as not. `readCycleState` also tells a plan that waits for
-the developer from no plan at all.
+the developer from no plan at all, and from a cycle with only its SPEC on
+record, which has none yet. `readActivePhase` gives the phase of the task in
+progress, which the turn reminder of `approval-guard` names.
 
 ## `scripts/set-flavor.mjs`
 

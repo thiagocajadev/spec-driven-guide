@@ -246,14 +246,21 @@ import { LoadMeasure } from "./load-measure.mjs";
  * approved after its test. Phase SPEC of `workflow.md` says when one stop is
  * enough and when two stay: audit 25866, docs 52576, end 33529, feat 24936, fix
  * 25335, land 62588, each rounded up to the next ten.
+ *
+ * why: every cycle and the lane raised by the outside-change run (2026-12-27),
+ * under the standing approval in `context.md`. `workflow.md` says that a change
+ * outside the repository waits for the plan, that an ok is asked only at a gate
+ * and that a cycle is on record from its SPEC, and the lane says such a change
+ * never enters: audit 26751, docs 53461, end 34414, feat 25821, fix 26220, land
+ * 63473, the lane 11317, each rounded up to the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 25870;
-const DOCS_LOAD_BUDGET_BYTES = 52580;
-const END_LOAD_BUDGET_BYTES = 33530;
-const FAST_LANE_LOAD_BUDGET_BYTES = 11230;
-const FEAT_LOAD_BUDGET_BYTES = 24940;
-const FIX_LOAD_BUDGET_BYTES = 25340;
-const LAND_LOAD_BUDGET_BYTES = 62590;
+const AUDIT_LOAD_BUDGET_BYTES = 26760;
+const DOCS_LOAD_BUDGET_BYTES = 53470;
+const END_LOAD_BUDGET_BYTES = 34420;
+const FAST_LANE_LOAD_BUDGET_BYTES = 11320;
+const FEAT_LOAD_BUDGET_BYTES = 25830;
+const FIX_LOAD_BUDGET_BYTES = 26220;
+const LAND_LOAD_BUDGET_BYTES = 63480;
 const UPDATE_LOAD_BUDGET_BYTES = 10450;
 
 const CYCLE_LOAD_BUDGETS = {

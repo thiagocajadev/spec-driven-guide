@@ -269,6 +269,7 @@ Most guardrails are advisory, text the model reads and follows. The rest have a 
 | **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                        | advisory                                                            |
 | **Assumptions stated**       | An unstated reading shipped as the request. Where two readings diverge, it asks      | advisory                                                            |
 | **SPEC and PLAN gates**      | Code written before you agreed to the contract                                       | `approval-guard` and `shell-watch` hooks, on in Claude Code         |
+| **Outside the repository**   | A dashboard setting, a DNS record or a form sent before you agreed to the plan       | advisory; `approval-guard` repeats it as each turn starts           |
 | **Form check**               | Code that drifts from the standards reaching review                                  | `audit` Code Style (`.mjs` under src/) and the ESLint rules         |
 | **Scope lock**               | The refactor nobody asked for, riding along with the fix                             | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle |
 | **Blocker surface**          | A workaround invented in silence                                                     | advisory                                                            |
@@ -284,6 +285,8 @@ Most guardrails are advisory, text the model reads and follows. The rest have a 
 `npx spec-driven-guide hooks --yes` adds `git-guard`, in Claude Code only, and the commit hooks, for any agent. `git-guard` waits for you because it refuses a push even when you ask the agent for it. `check-scope`, the permission and the ESLint rules are wired by hand.
 
 `approval-guard` stops a slip, not an intent. It waits for a message of yours after the plan, and it does not read what the message says. It does not see a file that a shell command writes. `shell-watch` does, right after the command: it tells the agent to show you the plan and stop, and it undoes nothing. A command left running in the background escapes it too.
+
+As each turn starts in an open cycle, `approval-guard` also tells the agent the phase on record and the rule of that phase: nothing changes before your ok, in the repository or outside it.
 
 The recipes for the rest are listed in [`tooling/README.md`](../../src/assets/tooling/README.md), installed as `.ai/kit/tooling/README.md`.
 

@@ -59,7 +59,7 @@ A `feat:`, `fix:` or `docs:` request enters when all four hold. In doubt, it tak
 
 - **Routine**: a button, theme, color, copy, spacing, icon, a simple form field, an option, a small bug whose cause the code shows.
 - **Small**: up to 8 files and about 200 changed lines, tests and changelog aside.
-- **Nothing critical**: no security (sign-in, access rights, private values, input validation), performance (a hot path, a query, a loop over user data), stored or personal data, money, new or upgraded dependency, or public contract (API, schema, exported function).
+- **Nothing critical**: no security (sign-in, access rights, private values, input validation), performance (a hot path, a query, a loop over user data), stored or personal data, money, new or upgraded dependency, or public contract (API, schema, exported function). No change outside the repository either (a dashboard, DNS, a console): no commit undoes it.
 - **One reading**: no second reading would build something else.
 
 A file that defines a gate (CI, a lint config, a commit check) enters only when the BRIEF names it and says what it stops checking. A stricter rule in the project's own instructions wins over this lane.

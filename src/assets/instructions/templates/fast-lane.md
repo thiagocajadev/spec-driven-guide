@@ -12,7 +12,7 @@ A `feat:`, `fix:` or `docs:` request enters when all four hold. In doubt, it tak
 
 - **Routine**: a button, theme, color, copy, spacing, icon, a simple form field, a setting, a small bug whose cause the code shows.
 - **Small**: up to 8 files and about 200 changed lines, tests and changelog aside.
-- **Nothing critical**: no security (auth, secrets, permissions, input validation), performance (a hot path, a query, a loop over user data), stored or personal data, money, new or upgraded dependency, or public contract (API, schema, exported function).
+- **Nothing critical**: no security (auth, secrets, permissions, input validation), performance (a hot path, a query, a loop over user data), stored or personal data, money, new or upgraded dependency, or public contract (API, schema, exported function). No change outside the repository either (a dashboard, DNS, a console): no commit undoes it.
 - **One reading**: no second reading would build something else.
 
 A file that defines a gate (a hook, CI, a lint config) enters only when the BRIEF names it and says what it stops checking. `land:` and `audit:` never enter. A stricter rule in `AGENTS.md` or `context.md` wins over this lane.

@@ -207,7 +207,7 @@ What each one prevents, and what enforces it: [Guardrails](../concepts/SPEC-DRIV
 
 The install turns on the first one, plus `shell-watch`, the greeting, `guide-first` and the plan reminder, which refuse nothing. `npx spec-driven-guide hooks --yes` adds the other two:
 
-- **`approval-guard`**, in Claude Code alone, refuses an edit to a project file until a message of yours, or an ok by button, follows the plan. The backlog stays free. It knows that a message came, not what it says, and it does not see a file written by a shell command. `shell-watch` warns the agent of that one, after the command, and undoes nothing.
+- **`approval-guard`**, in Claude Code alone, refuses an edit to a project file until a message of yours, or an ok by button, follows the plan. The backlog stays free. It knows that a message came, not what it says, and it does not see a file written by a shell command. `shell-watch` warns the agent of that one, after the command, and undoes nothing. As each turn starts in an open cycle, `approval-guard` also tells the agent the phase on record and that nothing changes before your ok.
 - **`git-guard`**, in Claude Code alone, refuses the agent's push, merge, publish and release, commands with no undo, a recursive delete outside the project, and a download piped into a shell. To run a refused command, use your own terminal.
 - **The commit hooks**, in git, refuse a credential, a package the registry does not know, a subject with no type, and a cited `file:line` that does not exist.
 
@@ -230,6 +230,7 @@ If the command created `.githooks/`, also run `git config --unset core.hooksPath
 | Mid-cycle classification | `workflow.md`, Mid-cycle Messages                                                           |
 | Assumptions stated       | Phase SPEC, Assumptions                                                                     |
 | SPEC and PLAN gates      | Phase SPEC and Phase PLAN, Approval Gate; `approval-guard` and `shell-watch` in Claude Code |
+| Outside the repository   | `workflow.md`, Outside the Repository; the turn reminder of `approval-guard` in Claude Code |
 | Form check               | Phase TEST, on changed files                                                                |
 | Scope lock               | Phase CODE, Plan Adherence; `check-scope`                                                   |
 | Blocker surface          | Phase CODE, Blocker Surface                                                                 |
