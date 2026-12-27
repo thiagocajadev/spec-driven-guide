@@ -22,20 +22,20 @@ The guide protects who wants help and never locks who wants to go ahead. The age
 
 ## Actions
 
-`ask` waits for your ok. `free` lets the agent go ahead.
+`ask` waits for your ok. `free` lets the agent go ahead, with no stop for that action, even where another text of the guide asks for one.
 
-| Action        | Rule | What it covers                                                                |
-| :------------ | :--- | :---------------------------------------------------------------------------- |
-| `edit`        | ask  | Changing a file before you approved the BRIEF or the plan                     |
-| `push`        | ask  | Sending commits or tags to a remote                                           |
-| `merge`       | ask  | Merging a branch or a pull request. The closing merge of a run is in its plan |
-| `publish`     | ask  | Publishing or unpublishing a package                                          |
-| `release`     | ask  | Creating, changing or deleting a release                                      |
-| `discard`     | ask  | Throwing away uncommitted work, a stash or an unmerged branch                 |
-| `rewrite`     | ask  | Changing commits that exist: rebase, amend                                    |
-| `skip-checks` | ask  | A commit that skips the checks of the project                                 |
-| `delete`      | ask  | Deleting a folder outside the project, or the project itself                  |
-| `outside`     | ask  | Changing something outside the repository: a dashboard, DNS, a form, a post   |
+| Action        | Rule | What it covers                                                                     |
+| :------------ | :--- | :--------------------------------------------------------------------------------- |
+| `edit`        | ask  | Changing a file, and committing it here, before you approved the BRIEF or the plan |
+| `push`        | ask  | Sending commits or tags to a remote                                                |
+| `merge`       | ask  | Merging a branch or a pull request. The closing merge of a run is in its plan      |
+| `publish`     | ask  | Publishing or unpublishing a package                                               |
+| `release`     | ask  | Creating, changing or deleting a release                                           |
+| `discard`     | ask  | Throwing away uncommitted work, a stash or an unmerged branch                      |
+| `rewrite`     | ask  | Changing commits that exist: rebase, amend                                         |
+| `skip-checks` | ask  | A commit that skips the checks of the project                                      |
+| `delete`      | ask  | Deleting a folder outside the project, or the project itself                       |
+| `outside`     | ask  | Changing something outside the repository: a dashboard, DNS, a form, a post        |
 
 ## A reminder outside the model, if you want one
 

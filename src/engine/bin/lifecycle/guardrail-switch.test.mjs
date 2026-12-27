@@ -99,6 +99,7 @@ describe("an install", { concurrency: true }, () => {
     const expected = {
       status: 0,
       isToldSo: true,
+      isWaited: true,
       settings: {
         model: "any",
         hooks: { PreToolUse: [{ matcher: "Edit", hooks: [ownHook] }] },
@@ -108,32 +109,51 @@ describe("an install", { concurrency: true }, () => {
     const actual = {
       status: outcome.status,
       isToldSo: outcome.stdout.includes(`left ${settingsFile}`),
+      isWaited: outcome.stdout.includes("Waiting for the app"),
       settings: JSON.parse(readText(projectDirectory, settingsFile)),
     };
 
     assert.deepEqual(actual, expected);
   });
 
-  it("touches nothing while a settings file it cannot edit calls an old hook", async () => {
-    const [{ settingsFile }] = ADAPTERS;
-    const brokenSettings =
-      '{ "hooks": node .ai/kit/tooling/hooks/git-guard.mjs';
+  const oldCall = "node .ai/kit/tooling/hooks/git-guard.mjs";
+  const lockedSettings = {
+    "is no JSON": `{ "hooks": ${oldCall}`,
+    "runs a script of the developer in the same line": JSON.stringify({
+      hooks: {
+        PreToolUse: [
+          { hooks: [{ type: "command", command: `${oldCall}; ./mine.sh` }] },
+        ],
+      },
+    }),
+  };
 
-    const projectDirectory = copyTemplate(kitProject);
-    writeText(projectDirectory, settingsFile, brokenSettings);
-    writeText(projectDirectory, ".ai/kit/marker.md", "mine\n");
+  for (const [reason, settingsText] of Object.entries(lockedSettings)) {
+    it(`touches nothing while a settings file calls an old hook and ${reason}`, async () => {
+      const [{ settingsFile }] = ADAPTERS;
+      const projectDirectory = copyTemplate(kitProject);
+      writeText(projectDirectory, settingsFile, settingsText);
+      writeText(projectDirectory, ".ai/kit/marker.md", "mine\n");
 
-    const outcome = await runCli(projectDirectory, ["init"]);
+      const outcome = await runCli(projectDirectory, ["init"]);
 
-    const expected = { status: 1, isNamed: true, isKitUntouched: true };
-    const actual = {
-      status: outcome.status,
-      isNamed: outcome.stderr.includes(settingsFile),
-      isKitUntouched: isPresent(projectDirectory, ".ai/kit/marker.md"),
-    };
+      const expected = {
+        status: 1,
+        isNamed: true,
+        isKitUntouched: true,
+        settingsText,
+      };
 
-    assert.deepEqual(actual, expected);
-  });
+      const actual = {
+        status: outcome.status,
+        isNamed: outcome.stderr.includes(settingsFile),
+        isKitUntouched: isPresent(projectDirectory, ".ai/kit/marker.md"),
+        settingsText: readText(projectDirectory, settingsFile),
+      };
+
+      assert.deepEqual(actual, expected);
+    });
+  }
 });
 
 describe("hooks --for", { concurrency: true }, () => {
@@ -187,6 +207,37 @@ describe("hooks --for", { concurrency: true }, () => {
       assert.deepEqual(actual, expected);
     });
   }
+
+  it("refuses --off with no app, and Codex below the top of the repository", async () => {
+    const projectDirectory = copyTemplate(kitProject);
+    fileSystem.rmSync(path.join(projectDirectory, ".git"), {
+      recursive: true,
+      force: true,
+    });
+
+    const offOutcome = await runCli(projectDirectory, [
+      "hooks",
+      "--off",
+      "--yes",
+    ]);
+
+    const codexOutcome = await runCli(projectDirectory, [
+      "hooks",
+      "--for",
+      "codex",
+    ]);
+
+    const expected = { statuses: [1, 1], areBothTold: true, hasEntry: false };
+    const actual = {
+      statuses: [offOutcome.status, codexOutcome.status],
+      areBothTold:
+        offOutcome.stderr.includes("--for") &&
+        codexOutcome.stderr.includes("top of a git repository"),
+      hasEntry: isPresent(projectDirectory, ".codex/hooks.json"),
+    };
+
+    assert.deepEqual(actual, expected);
+  });
 
   it("refuses an app nobody tried it in, and names the ones it knows", async () => {
     const { status, stderr } = await runCli(kitProject, [

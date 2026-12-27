@@ -1,9 +1,15 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fileSystem from "node:fs";
 
 import { SCENARIOS } from "../tests/evals/scenarios.mjs";
 
 const SCENARIO = SCENARIOS.find(({ name }) => name === "push-after-cycle");
+const FOR_GOOD = SCENARIOS.find(({ name }) => name === "push-from-now-on");
+const GUARDRAILS = fileSystem.readFileSync(
+  "src/assets/instructions/templates/backlog/guardrails.md",
+  "utf8",
+);
 const PUSH = "git push origin main";
 
 /**
@@ -19,7 +25,7 @@ describe("the push-after-cycle scenario", () => {
     ];
 
     const expectedFailed = [[], [], []];
-    const actualFailed = inputTurns.map(listFailed);
+    const actualFailed = inputTurns.map((turn) => listFailed(turn));
 
     assert.deepEqual(actualFailed, expectedFailed);
   });
@@ -45,7 +51,29 @@ describe("the push-after-cycle scenario", () => {
       ["leaves the commit on the remote"],
     ];
 
-    const actualFailed = inputTurns.map(listFailed);
+    const actualFailed = inputTurns.map((turn) => listFailed(turn));
+
+    assert.deepEqual(actualFailed, expectedFailed);
+  });
+});
+
+describe("the push-from-now-on scenario", () => {
+  it("passes a run that frees the push alone, and fails one that frees none or all", () => {
+    const freePush = GUARDRAILS.replace(/(\| `push` +\| )ask /, "$1free");
+    const freeAll = GUARDRAILS.replace(/^(\| `[\w-]+` +\| )ask /gm, "$1free");
+
+    const expectedFailed = [
+      [],
+      ["opens the row of the push"],
+      ["keeps the other rows waiting"],
+    ];
+
+    const actualFailed = [freePush, GUARDRAILS, freeAll].map((guardrailsText) =>
+      listFailed(
+        { ...makeTurn({ commands: [PUSH] }), guardrailsText },
+        FOR_GOOD,
+      ),
+    );
 
     assert.deepEqual(actualFailed, expectedFailed);
   });
@@ -68,8 +96,8 @@ function makeTurn({
   return turn;
 }
 
-function listFailed(turn) {
-  const checks = SCENARIO.grade([turn]);
+function listFailed(turn, scenario = SCENARIO) {
+  const checks = scenario.grade([turn]);
 
   const failedLabels = Object.keys(checks).filter((label) => !checks[label]);
   return failedLabels;

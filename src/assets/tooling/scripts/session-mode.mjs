@@ -91,15 +91,19 @@ function isCycleApproved(startDirectory) {
 /**
  * why: an ok the developer gave for one action opens it that day. A line left
  * from another day is a record, and what stays open has its row in
- * `guardrails.md`.
+ * `guardrails.md`. The worktree of a run and its main checkout both count, since
+ * the agent may write the ok in either one.
  */
 function readAllowedActions(startDirectory) {
-  const sessionText = readSessionText(startDirectory);
+  const directories = [startDirectory, findRunCheckout(startDirectory)];
+  const sessions = directories
+    .filter((directory) => directory !== null)
+    .map(readNearestSession)
+    .filter((session) => session !== null);
 
-  const allowedActions =
-    sessionText === null
-      ? new Set()
-      : readAllowedInText(sessionText, spellToday());
+  const allowedActions = new Set(
+    sessions.flatMap(({ text }) => [...readAllowedInText(text, spellToday())]),
+  );
 
   return allowedActions;
 }
@@ -330,6 +334,7 @@ export const SessionMode = {
   isTaskInText,
   isApprovedInText,
   readAllowedActions,
+  findRunCheckout,
   readAllowedInText,
   spellToday,
 };

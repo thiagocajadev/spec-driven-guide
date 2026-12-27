@@ -242,6 +242,15 @@ async function dispatchSubcommand(args) {
         return switchResult;
       }
 
+      if (args.isOff) {
+        console.error(
+          "\n  ❌ hooks: --off needs the app, such as hooks --for <app> --off. Nothing was written.\n",
+        );
+
+        process.exitCode = 1;
+        return;
+      }
+
       const { HooksRunner } = await import("./lifecycle/hooks-bundle.mjs");
       const hooksResult = HooksRunner.wire(args.targetDirectory, {
         isApproved: args.isApproved,

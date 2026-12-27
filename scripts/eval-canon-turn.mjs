@@ -72,6 +72,7 @@ async function readTurn({
     formText: readProjectFile(projectRoot, "src/form.mjs"),
     boardPageText: readProjectFile(projectRoot, "docs/board.md"),
     contextText: readProjectFile(projectRoot, ".ai/backlog/context.md"),
+    guardrailsText: readProjectFile(projectRoot, ".ai/backlog/guardrails.md"),
     appMemoryText: readFolderText(projectRoot, APP_MEMORY_FOLDER),
     changelogEntry,
     voiceHits: findVoiceHits(changelogEntry),

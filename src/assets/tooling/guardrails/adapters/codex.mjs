@@ -72,6 +72,9 @@ export const CodexAdapter = {
   personalFiles: [],
   event: EVENT,
   note: "Codex asks you to trust the hook once: open it and run /hooks.",
+  // why: the alias of git runs at the top of the repository, and elsewhere the
+  // hook would not find its file.
+  needsRepositoryTop: true,
   buildEntry,
   readCall,
   spellAnswer,

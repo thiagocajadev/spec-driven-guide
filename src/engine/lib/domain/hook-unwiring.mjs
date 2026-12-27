@@ -24,6 +24,11 @@ const {
   writeCheckedJson,
 } = SettingsFile;
 
+// why: an app reads its settings again some seconds after they change, and until
+// then it still calls the old hooks. Measured in an open conversation.
+const RELOAD_WAIT_MS = 5000;
+const CHAIN = /&&|\|\||[;|\n]/;
+const SHELL_FILLER = /^\s*(?:(?:cd|exit|true|test|fi)\b|[:[]\s)/;
 // why: up to v14 the install wired these by itself, and v15 ships none of them.
 const RETIRED_PATHS = [
   `${KIT_FOLDER}tooling/hooks/`,
@@ -110,20 +115,33 @@ function planSettingsUnwiring(projectDirectory, { file, paths }) {
     return unreadablePlan;
   }
 
-  const commands = listKitCommands(settings.hooks ?? {}, paths);
+  const commands = listHooks(settings)
+    .filter((hook) => isKitHook(hook, paths))
+    .map(spellCommand);
 
   if (commands.length === 0) {
     return null;
   }
 
-  const blockedBy = findSettingsBlock(projectDirectory, file);
+  const kitHooks = listHooks(settings).filter((hook) => isKitHook(hook, paths));
+  const isLocking = kitHooks.some(({ onFailure }) => onFailure === "block");
+  const blockedBy =
+    findSettingsBlock(projectDirectory, file) ?? findChain(commands, paths);
 
   const isFileRemoved =
     blockedBy === null &&
     Object.keys(dropKitSettings(settings, paths)).length === 0 &&
     !isLinked(settingsPath);
 
-  const settingsPlan = { file, commands, blockedBy, isFileRemoved, paths };
+  const settingsPlan = {
+    file,
+    commands,
+    blockedBy,
+    isFileRemoved,
+    isLocking,
+    paths,
+  };
+
   return settingsPlan;
 }
 
@@ -152,14 +170,35 @@ function hasReadableHooks(settings) {
   return isReadable;
 }
 
-function listKitCommands(hooks, paths) {
-  const commands = Object.values(hooks)
+function listHooks(settings) {
+  const settingsHooks = Object.values(settings.hooks ?? {})
     .flat()
-    .flatMap(listEntryHooks)
-    .filter((hook) => isKitHook(hook, paths))
-    .map(spellCommand);
+    .flatMap(listEntryHooks);
 
-  return commands;
+  return settingsHooks;
+}
+
+/**
+ * why: one line may run a hook of the kit and then a script of the developer.
+ * To take it out would lose the script, and to leave it would call a file that is
+ * gone, so the developer parts them.
+ */
+function findChain(commands, paths) {
+  const isShared = commands.some((command) => {
+    const parts = command.split(CHAIN).filter((part) => part.trim() !== "");
+
+    const hasOwnPart = parts.some(
+      (part) => !namesPath(part, paths) && !SHELL_FILLER.test(part),
+    );
+
+    return hasOwnPart;
+  });
+
+  const chainReason = isShared
+    ? "runs a command of yours in the same line as a hook of the guide"
+    : null;
+
+  return chainReason;
 }
 
 // why: the file is the developer's, so an entry may have any shape.
@@ -199,6 +238,20 @@ function applyUnwiring(projectDirectory, { file, isFileRemoved, paths }) {
   const originalText = TextFile.read(settingsPath);
   const keptSettings = dropKitSettings(JSON.parse(originalText), paths);
   writeCheckedJson(settingsPath, keptSettings, originalText);
+}
+
+/**
+ * why: an app told to refuse a call whose hook cannot run (`onFailure`) refused
+ * the next command of an open conversation, in the seconds before it read its
+ * settings again. So the kit stays in place until then.
+ */
+function waitForReload(plans) {
+  if (!plans.some(({ isLocking }) => isLocking)) {
+    return;
+  }
+
+  console.log("  Waiting for the app to notice that the old hooks left...");
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, RELOAD_WAIT_MS);
 }
 
 function dropKitSettings({ hooks, ...otherSettings }, paths) {
@@ -258,6 +311,7 @@ function dropKitHooks(entries, paths) {
 export const HookUnwiring = {
   planUnwiring,
   planRetiredRemoval,
+  waitForReload,
   planGuardrailRemoval,
   applyUnwiring,
 };

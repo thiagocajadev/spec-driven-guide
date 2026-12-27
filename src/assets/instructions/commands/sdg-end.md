@@ -22,7 +22,7 @@ On `manual`, and only when the developer asks. On `derived`, CI releases: say so
 2. Run the `bump` command from `context.md` with `auto` as its type (absent: `npm run bump auto`). It takes the strongest commit type since the last tag, whatever their number, so you judge nothing. Pass a level instead only when the developer names one.
 3. Propose `<type>: release v<version> - <description>`, with the strongest type of the batch, staging only the version files and `CHANGELOG.md`. Stop until the developer approves that message.
 4. Commit, and tag it as `versioning.md`, `VersionControl`, says.
-5. Push the branch with its tag, then publish, when the developer's request covers them ("release it", "push and publish") or `.ai/backlog/guardrails.md` marks them `free`. Otherwise ask once, naming both. Then run them: `versioning.md`, `VersionControl`, says how.
+5. Push the branch with its tag, then publish, each when the developer's words name it ("push and publish") or `.ai/backlog/guardrails.md` marks it `free`. "Release it" names neither: ask once, naming both. Then run them: `versioning.md`, `VersionControl`, says how.
 
 ## Changelog voice
 

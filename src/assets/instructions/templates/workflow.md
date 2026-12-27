@@ -21,9 +21,9 @@ three-line SPEC that carries its commit subject, so one approval answers the sto
 the stop before commit. When a SPEC or a PLAN opened here turns out to fit, say so and offer the
 lane; a routine piece of a larger request can leave for a lane of its own.
 
-What never scales down is the approval before CODE, the approval before commit, and the verification
-checklist. A small change nobody approved is still unapproved work, and a change too small to
-verify is too small to have been worth making.
+What never scales down is the approval before CODE and before the commit, unless `edit` is `free` in
+`.ai/backlog/guardrails.md`, and the verification checklist. A small change nobody approved is still
+unapproved work.
 
 ## Phase Banner
 
@@ -101,7 +101,7 @@ A new request routes through `AGENTS.md`, with a prefix or without. Inside an ac
 2. **Regression Check**: For `fix:`, the bug is gone and nothing else broke. Run the `test` command declared in `context.md`.
 3. **Audit Gate**: Modified code vs **Form** section of `WorkChecklist` (`code-style.md`).
 4. **Lint Fix**: Run the `lint` command declared in `context.md`, fix what's possible.
-5. **Circuit Breaker**: Fail → Phase CODE → re-TEST. An ordinary obstacle (a failing test, a wrong path, a missing import) is diagnosed and fixed. A deliberate blocker (a denied permission, a refused check, a gate, a decision the SPEC left open) is a stop: ask, because getting around it undoes the reason it exists. Max 3 attempts; the 3rd failure stops with a Failure Report. So do 3 identical errors, or 3 turns without progress.
+5. **Circuit Breaker**: Fail → Phase CODE → re-TEST. An ordinary obstacle (a failing test, a wrong path, a missing import) is diagnosed and fixed. A deliberate blocker (a denied permission, a gate, a decision the SPEC left open) is a stop: ask. The guardrails hook is none: do what it says. Max 3 attempts; the 3rd failure stops with a Failure Report. So do 3 identical errors, or 3 turns without progress.
 6. **Report**: Result per checklist item with its evidence (the command run and what it printed, or the screenshot) + lint + audit status, grouped by wave when the plan has waves. An item with no evidence is reported as not verified, never as passed.
 7. **Review Gate**: Stop. For an [M] or [L] change, or one touching auth, data or money, a fresh-context review on two axes, fidelity to the SPEC and code quality, runs first (`review.md`, Fresh-Context Review). The developer reviews the result and settles the last details. END runs only on `end:` or an explicit go-ahead.
 

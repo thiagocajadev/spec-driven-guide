@@ -55,6 +55,16 @@ describe("listCommandActions", () => {
       "rm -rf .": ["delete"],
       "Remove-Item -Recurse -Force '../other'": ["delete"],
       "git push && npm publish": ["push", "publish"],
+      "sudo git push": ["push"],
+      "if npm test; then git push; fi": ["push"],
+      "gh -R owner/name pr merge 1": ["merge"],
+      "pnpm --filter web publish": ["publish"],
+      "npx changeset publish": ["publish"],
+      "poetry publish": ["publish"],
+      "git branch --delete --force old": ["discard"],
+      "git restore --staged --worktree .": ["discard"],
+      "rm -rf *": ["delete"],
+      "cd .. && rm -rf other": ["delete"],
     };
 
     const actualActions = Object.fromEntries(
@@ -81,6 +91,12 @@ describe("listCommandActions", () => {
       "git merge-base main HEAD",
       "git restore src/app.js",
       "git restore --staged .",
+      "git restore -S .",
+      "rm -rf dist > /dev/null 2>&1",
+      "rm -rf dist # clears /old",
+      "cd packages/a && rm -rf ../dist",
+      "cd packages/a && rm -rf *",
+      "npm run publish-docs",
       "git clean -nd",
       "git checkout -b push-button",
       "grep -rn 'git push' docs",
@@ -281,6 +297,55 @@ describe("guardrails hook", () => {
     ];
 
     const expectedStatuses = ["deny", "deny", "deny", "silent"];
+
+    assert.deepEqual(actualStatuses, expectedStatuses);
+  });
+
+  it("reads an ok and a free row from either checkout of a run", () => {
+    const worktree = path.join(projectRoot, "run");
+    const gitDirectory = path.join(projectRoot, ".git", "worktrees", "run");
+    const worktreeBacklog = path.join(worktree, ".ai", "backlog");
+    const pushCall = { ...shellCall("git push"), cwd: worktree };
+    const readStatus = () => callHook("codex", pushCall).status;
+
+    fileSystem.mkdirSync(gitDirectory, { recursive: true });
+    fileSystem.mkdirSync(worktreeBacklog, { recursive: true });
+    fileSystem.writeFileSync(
+      path.join(worktree, ".git"),
+      `gitdir: ${gitDirectory}\n`,
+    );
+
+    fileSystem.writeFileSync(
+      path.join(gitDirectory, "HEAD"),
+      "ref: refs/heads/ai-driven/run\n",
+    );
+
+    fileSystem.writeFileSync(path.join(gitDirectory, "commondir"), "../..\n");
+    writeSession({});
+    const waitingStatus = readStatus();
+
+    const okLine = `## Allowed\n\n- push: ${TODAY}, "push it"\n`;
+    const worktreeSession = path.join(worktreeBacklog, "session.md");
+    fileSystem.writeFileSync(worktreeSession, okLine);
+    const worktreeStatus = readStatus();
+
+    fileSystem.rmSync(worktreeSession);
+    writeSession({ allowed: [`- push: ${TODAY}, "push it"`] });
+    const mainStatus = readStatus();
+
+    writeSession({});
+    const freeRow = "| `push` | free | any |\n";
+    writeBacklog("guardrails.md", freeRow);
+    const freeStatus = readStatus();
+
+    const actualStatuses = [
+      waitingStatus,
+      worktreeStatus,
+      mainStatus,
+      freeStatus,
+    ];
+
+    const expectedStatuses = ["deny", "silent", "silent", "silent"];
 
     assert.deepEqual(actualStatuses, expectedStatuses);
   });

@@ -96,6 +96,11 @@ function printReports() {
 }
 
 function checkUnreleased() {
+  if (!fileSystem.existsSync(CHANGELOG_FILE)) {
+    const missingNote = describeMissingFile(CHANGELOG_FILE);
+    return missingNote;
+  }
+
   const [, waitingSection = ""] = TextFile.read(CHANGELOG_FILE).split(/^## /m);
 
   const report = composeReport(waitingSection, CHANGELOG_FILE);
@@ -103,8 +108,19 @@ function checkUnreleased() {
 }
 
 function checkFile(filePath) {
+  if (!fileSystem.existsSync(filePath)) {
+    const missingNote = describeMissingFile(filePath);
+    return missingNote;
+  }
+
   const report = composeReport(TextFile.read(filePath), filePath);
   return report;
+}
+
+// why: this check reports and never fails a commit, so a missing file is a line.
+function describeMissingFile(filePath) {
+  const missingNote = `writing-lint: ${filePath} is not there, so nothing was checked.`;
+  return missingNote;
 }
 
 function composeReport(content, filePath) {

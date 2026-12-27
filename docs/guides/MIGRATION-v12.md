@@ -50,7 +50,7 @@ A project with the `AGENTS.sdg.md` sidecar adds that file instead of `AGENTS.md`
 
 4. Tell the rest of the team. After pulling the update commit, each developer runs `git clean -fd .ai/kit`, or `restore` at the pinned version.
 
-   A clone that held a v11 kit keeps files the v12 tree does not carry, and they are no longer ignored, so `git status` lists them and the audit fails Kit Sync. The agent's `git-guard` refuses `git clean -f`, so it is the developer's command.
+   A clone that held a v11 kit keeps files the v12 tree does not carry, and they are no longer ignored, so `git status` lists them and the audit fails Kit Sync. `git clean -f` waits for your ok, since it has no undo.
 
    A branch cut before the update commit loses the kit on checkout: rebase it onto the update commit, or merge that commit in, before it is pushed.
 
@@ -59,7 +59,7 @@ A project with the `AGENTS.sdg.md` sidecar adds that file instead of `AGENTS.md`
 
    On GitHub, `cp .ai/kit/tooling/github-actions/kit-audit.yml .github/workflows/kit-audit.yml` installs it.
 
-7. Optional, on GitHub: name an owner for `.ai/kit/` and `.ai/.sdg-manifest.json` in `.github/CODEOWNERS`. The recipe "Activate git-guard hook" has a starting point, in the same README, or in the `git-guard` recipe where the kit has that folder.
+7. Optional, on GitHub: name an owner for `.ai/kit/` and `.ai/.sdg-manifest.json` in `.github/CODEOWNERS`.
 
 ## Keeping the kit out of git
 

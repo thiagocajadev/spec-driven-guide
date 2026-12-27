@@ -21,7 +21,8 @@ const { bootstrapIfDirect, getDirectories } = FsUtils;
 const { findManagedRootFiles } = InstructionAssembler;
 const { hasForeignKit } = InstallTarget;
 const { planLegacyMove } = KitEmission;
-const { planUnwiring, applyUnwiring, findKitBoundHooks } = HookWiring;
+const { planUnwiring, applyUnwiring, waitForReload, findKitBoundHooks } =
+  HookWiring;
 
 const GUIDE_DIRECTORY = ".ai";
 const BACKLOG_PATH = `${GUIDE_DIRECTORY}/backlog`;
@@ -72,6 +73,8 @@ function orchestrateCleanup(
     const refusal = refuseCleanup(unwrittenSettings);
     return refusal;
   }
+
+  waitForReload(plan.unwirings);
 
   const failures = removeAll(targetDirectory, plan);
   const cleanupOutcome = reportCleanup(plan, failures);

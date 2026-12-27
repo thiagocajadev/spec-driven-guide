@@ -11,6 +11,8 @@ or an edit, it reads that table and answers when the action still waits.
   silent. No rule in it refuses an action you allowed.
 - **It tells the agent what to do**: record the ok you gave and run the same call
   again, or ask you once. It never tells the agent to hand you the command.
+- **A line under `## Allowed` opens its action for the day.** The hook cannot tell
+  the first push from the second. The agent still asks for what you did not name.
 - **It reminds and does not police.** The agent writes the ok down, so a wrong one
   stays on the page for you to see.
 - **It reads commands and edits.** A click in a browser, and a script that pushes
@@ -30,7 +32,8 @@ npx spec-driven-guide hooks --for codex --off
 
 - **One entry** goes into the settings file of that app, inside the project. The
   rest of the file stays as it was.
-- **Codex** asks you to trust a hook once: open it and run `/hooks`.
+- **Codex** asks you to trust a hook once: open it and run `/hooks`. There the guide
+  has to be at the top of a git repository, and the command says so where it is not.
 - **Another app** joins once an agent of it ran the hook. Its adapter, in
   `guardrails/adapters/`, says where the entry goes and how the call reads.
 - **Before `clear`**: nothing to do, since `clear` takes the entry out.

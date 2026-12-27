@@ -24,7 +24,7 @@ const { prepareProjectStructure, injectRulesets } = RulesetInjector;
 const { clearKit, migrateLegacyTree } = KitEmission;
 const { loadManifest, findManifestProblem } = ManifestUtils;
 const { writeLineEndings } = LineEndings;
-const { planRetiredRemoval, applyUnwiring } = HookWiring;
+const { planRetiredRemoval, applyUnwiring, waitForReload } = HookWiring;
 const {
   buildMasterInstructions,
   writeAgentConfig,
@@ -151,6 +151,7 @@ function printVersionDivergence(pinnedVersion, targetDirectory) {
 function writeInstall(targetDirectory, selections) {
   const retiredHooks = planRetiredRemoval(targetDirectory);
   retiredHooks.forEach((plan) => applyUnwiring(targetDirectory, plan));
+  waitForReload(retiredHooks);
 
   const migrationReport = migrateLegacyTree(targetDirectory);
   const removedFiles = clearKit(targetDirectory);

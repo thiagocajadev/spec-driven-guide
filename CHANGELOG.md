@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- **BREAKING CHANGE: the hooks of Claude Code.** `git-guard`, which refused a push you had asked for, leaves with `approval-guard`, `shell-watch`, `browser-watch`, `guide-first`, `plan-reminder`, `context-guard` and the greeting hook. An update takes their entries out of the settings before it replaces the kit, and keeps yours. The install writes in no folder of an app. Without a hook, a habit in the memory of the app skipped the ok in 2 of 35 test runs, and in none of 52 with one on.
+- **BREAKING CHANGE: the hooks of Claude Code.** `git-guard`, which refused a push you had asked for, leaves with `approval-guard`, `shell-watch`, `browser-watch`, `guide-first`, `plan-reminder`, `context-guard` and the greeting hook. An update takes their entries out of the settings before it replaces the kit, and keeps yours. The install writes in no folder of an app. Without a hook, a habit in the memory of the app skipped the ok in 2 of 35 test runs, and in none of 52 with `guide-first` on.
 - **BREAKING CHANGE: `npx spec-driven-guide permissions` and the reviewer adapters.** The permissions of an app are between you and the app. The reviewer is now one text for any harness that defines subagents in a file.
 
 ### Fixed

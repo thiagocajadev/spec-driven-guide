@@ -24,7 +24,8 @@ function readCall({ cwd, tool_input: toolInput }) {
   const file = toolInput?.file_path ?? toolInput?.notebook_path;
 
   const call = {
-    directory: process.env.CLAUDE_PROJECT_DIR ?? cwd,
+    directory: cwd,
+    appDirectory: process.env.CLAUDE_PROJECT_DIR,
     command: toolInput?.command,
     files: typeof file === "string" ? [file] : [],
   };

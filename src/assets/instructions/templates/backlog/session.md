@@ -21,7 +21,7 @@
 
 ## Allowed
 
-<!-- - <action>: <YYYY-MM-DD>, "<the developer's words>". An ok they gave for an action of guardrails.md, valid that day. What they open for good goes in guardrails.md. Cleared with the Session Reset. -->
+<!-- - <action>: <YYYY-MM-DD>, "<the developer's words>". An ok they gave for an action of guardrails.md, for that request, valid that day. What they open for good goes in guardrails.md. A line of another day can go. -->
 
 ## Active
 

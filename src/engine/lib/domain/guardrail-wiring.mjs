@@ -40,7 +40,10 @@ function turnOnGuardrail(projectDirectory, adapter) {
   return addedOutcome;
 }
 
-function findProblem(projectDirectory, { settingsFile, event }) {
+function findProblem(
+  projectDirectory,
+  { label, settingsFile, event, needsRepositoryTop = false },
+) {
   if (!fileSystem.existsSync(path.join(projectDirectory, HOOK_SCRIPT))) {
     const missingKit = "the guide is not installed here";
     return missingKit;
@@ -49,6 +52,15 @@ function findProblem(projectDirectory, { settingsFile, event }) {
   if (!isInsideProject(projectDirectory, settingsFile)) {
     const outsideFile = `${settingsFile} leads outside the project`;
     return outsideFile;
+  }
+
+  const isRepositoryTop = fileSystem.existsSync(
+    path.join(projectDirectory, ".git"),
+  );
+
+  if (needsRepositoryTop && !isRepositoryTop) {
+    const misplacedGuide = `in ${label} the hook starts only where the guide is at the top of a git repository`;
+    return misplacedGuide;
   }
 
   const settingsPath = path.join(projectDirectory, settingsFile);

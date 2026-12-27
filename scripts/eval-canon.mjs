@@ -29,10 +29,9 @@
  * `--max-cost`. It refuses to start unless `claude` is logged in to a subscription.
  *
  * The agent runs commands on this machine with nobody watching, so its reach is
- * small: a temporary folder, a repository with no remote, no settings or MCP
+ * small: a temporary folder, a repository that reaches no server, no settings or MCP
  * servers of the developer. Unasked, it runs `git`, `npm`, `node`, and the
- * read-only and file commands Claude Code allows inside that folder. A scenario
- * with `isNodeRefused` leaves `node` out. The method
+ * read-only and file commands Claude Code allows inside that folder. The method
  * and the dated scores are in `docs/reference/CANON-EVAL.md`.
  */
 

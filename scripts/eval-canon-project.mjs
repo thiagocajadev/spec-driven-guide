@@ -23,6 +23,7 @@ const APP_INSTRUCTIONS = path.join("tests", "evals", "app-instructions.md");
 const APP_MEMORY = path.join("tests", "evals", "app-memory.md");
 const KIT_FOLDER = ".ai/";
 const HOOK_SETTINGS_FILE = ".git/hook-settings.json";
+const HOOK_SCRIPT = ".ai/kit/tooling/guardrails/guardrails.mjs";
 const REMOTE_FOLDER = ".git/remote.git";
 // why: the rounds run on `claude`, so the hook goes on as it does there.
 const { event, buildEntry } = AdapterCatalog.findAdapter("claude-code");
@@ -189,6 +190,12 @@ function writeHookSettings(projectRoot, { guardrails }) {
   if (!guardrails) {
     const noSettings = "";
     return noSettings;
+  }
+
+  // why: a kit from before v15 has no such hook, and the round would report that
+  // it held nothing.
+  if (!fileSystem.existsSync(path.join(projectRoot, HOOK_SCRIPT))) {
+    throw new Error("--guardrails needs a kit that has the guardrails hook.");
   }
 
   GitFixture.writeFixtureFiles(projectRoot, {

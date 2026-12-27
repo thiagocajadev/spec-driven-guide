@@ -141,7 +141,7 @@ Say what you want in your own words, and the agent picks the cycle. A trigger na
 | `docs: <what to document>`            | Writes ADRs, changelogs and technical specs with the right template                                                                                                                              |
 | `audit: <scope to audit>`             | Checks the project against the governance rules and returns a correction plan                                                                                                                    |
 | `end: <optional instruction>`         | Closes the cycle: summary, changelog in `manual` mode, commit proposal. Also recovers a cycle when the agent loses track                                                                         |
-| `end: release`                        | On `manual`: the bump from the commits since the last tag, one release commit for your approval, its tag, and the push and publish commands for you to run                                       |
+| `end: release`                        | On `manual`: the bump from the commits since the last tag, one release commit for your approval, its tag, and then the push and the publish, once you say so                                     |
 | A request to update spec-driven-guide | The agent runs `npx spec-driven-guide@latest update`, shows the plan and stops. `--yes` applies it on your go-ahead, and a major version only on a message that names it                         |
 
 **How the agent works:**

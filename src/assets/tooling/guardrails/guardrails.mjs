@@ -68,8 +68,8 @@ async function readPayload() {
   }
 }
 
-function listWaitingActions({ directory, command, files }) {
-  const startDirectory = path.resolve(directory ?? process.cwd());
+function listWaitingActions({ directory, appDirectory, command, files }) {
+  const startDirectory = findStart([directory, appDirectory]);
   const projectRoot = findProjectRoot(startDirectory);
 
   if (projectRoot === null) {
@@ -82,7 +82,11 @@ function listWaitingActions({ directory, command, files }) {
 
   const commandActions =
     typeof command === "string"
-      ? listCommandActions(command, { projectRoot, isRunApproved })
+      ? listCommandActions(command, {
+          projectRoot,
+          workingDirectory: path.resolve(directory ?? startDirectory),
+          isRunApproved,
+        })
       : [];
 
   const hasGuardedEdit =
@@ -91,12 +95,45 @@ function listWaitingActions({ directory, command, files }) {
 
   const actions = hasGuardedEdit ? [EDIT, ...commandActions] : commandActions;
   const allowedActions = SessionMode.readAllowedActions(startDirectory);
+  const ruleRoots = listRuleRoots(startDirectory, projectRoot);
 
   const waitingActions = actions.filter(
-    (action) => !isFree(projectRoot, action) && !allowedActions.has(action),
+    (action) =>
+      !allowedActions.has(action) &&
+      !ruleRoots.some((ruleRoot) => isFree(ruleRoot, action)),
   );
 
   return waitingActions;
+}
+
+/**
+ * why: the shell may be in another folder than the conversation, such as the
+ * worktree of a run, and the guide nearest to it answers. Outside any project
+ * with the guide, the folder of the conversation does.
+ */
+function findStart(directories) {
+  const [firstDirectory, ...otherDirectories] = directories
+    .filter((directory) => typeof directory === "string")
+    .map((directory) => path.resolve(directory));
+
+  const start =
+    [firstDirectory, ...otherDirectories].find(
+      (directory) => findProjectRoot(directory) !== null,
+    ) ??
+    firstDirectory ??
+    process.cwd();
+
+  return start;
+}
+
+// why: a run works in a worktree and keeps its records in the main checkout, so
+// a row the agent opened in either one is open.
+function listRuleRoots(startDirectory, projectRoot) {
+  const runCheckout = SessionMode.findRunCheckout(startDirectory);
+  const runRoot = runCheckout === null ? null : findProjectRoot(runCheckout);
+
+  const ruleRoots = runRoot === null ? [projectRoot] : [projectRoot, runRoot];
+  return ruleRoots;
 }
 
 /** The backlog stays open: it is where the agent records the plan and the ok. */
@@ -112,7 +149,11 @@ function isProjectFile(file, { startDirectory, projectRoot }) {
   const isOutside =
     relativePath.split(path.sep)[0] === ".." || path.isAbsolute(relativePath);
 
-  const isRecord = relativePath.startsWith(`${BACKLOG_FOLDER}${path.sep}`);
+  // why: a worktree inside the project has a backlog of its own.
+  const isRecord = `${path.sep}${relativePath}`.includes(
+    `${path.sep}${BACKLOG_FOLDER}${path.sep}`,
+  );
+
   const isGuarded = !isOutside && !isRecord;
   return isGuarded;
 }

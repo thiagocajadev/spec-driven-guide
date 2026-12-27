@@ -23,7 +23,8 @@ const {
   planCommitHooks,
   writeCommitHooks,
 } = CommitHookWiring;
-const { planUnwiring, planRetiredRemoval, applyUnwiring } = HookUnwiring;
+const { planUnwiring, planRetiredRemoval, waitForReload, applyUnwiring } =
+  HookUnwiring;
 const { findKitBoundHooks } = KitBoundHooks;
 
 function planWiring(projectDirectory) {
@@ -73,6 +74,7 @@ export const HookWiring = {
   applyWiring,
   planUnwiring,
   planRetiredRemoval,
+  waitForReload,
   applyUnwiring,
   findKitBoundHooks,
 };
