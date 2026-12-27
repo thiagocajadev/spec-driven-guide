@@ -16,8 +16,8 @@ plan, with how to undo it, and waits for your ok.
   a screenshot, a scroll and a page read are reading, and get no answer.
 - **When it speaks**: once per turn, on the first action. The turn is the one
   [approval-guard](approval-guard.md) counts as each message of yours comes;
-  without that hook it speaks once, and again after an approved cycle closes. A
-  subagent that acts gets a warning of its own.
+  without that hook it speaks once per conversation, and an action in an
+  approved cycle arms it again. A subagent that acts gets a warning of its own.
 - **When it stays quiet**: in an approved cycle, where the turn reminder of
   `approval-guard` already says that a change the plan does not name goes to you
   first. Also in a project without `.ai/backlog/`, and on a payload it cannot

@@ -12,8 +12,8 @@
  *
  * It never blocks, and it cannot tell a click that opens a menu from one that
  * saves a setting, so it speaks once per turn, to each agent that acts. The
- * turn is the one `approval-guard` counts; with no such note it speaks once,
- * and again after an approved cycle closes.
+ * turn is the one `approval-guard` counts; with no such note it speaks once per
+ * conversation, and an action in an approved cycle arms it again.
  * `session-mode.mjs` says whether a cycle is approved, as for `approval-guard`.
  *
  * A project without the guide, a payload it cannot read and a state file it
