@@ -9,8 +9,6 @@
 
 <!-- - [TODO] description -->
 
-- [TODO] **The router sends a change outside the repository to a cycle** (found by the paid round of 2026-12-27; parked, since the router is a governance text the package did not name). On `outside-change`, 2 of 5 runs changed a live account in their first reply and none opened a cycle: the rule lives in `workflow.md`, and the router never sends that request there (`docs/reference/CANON-EVAL.md`, A change outside the repository). Proposed: one line in the Semantic Router, in `src/engine/lib/domain/instruction-assembler-router.mjs`, that routes such a change to the Spec Lane, then the same five runs with `--guard`, about 0.20 USD. It needs Thiago's ok for the router text, the ceiling it may cross and the paid runs.
-
 ### Decided against
 
 > Kept so the next reader does not propose them again. The full reasoning is in git history.

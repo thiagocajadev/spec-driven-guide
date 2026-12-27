@@ -1185,8 +1185,13 @@ describe("InstructionAssembler", () => {
      * why: raised from 6280 by the same run. The cleanup of the app memory writes
      * to `context.md` with no ok first, against the line above it, so the
      * exception sits in that line: 6392, rounded to the next ten.
+     *
+     * why: raised from 6400 by the router line of 2026-12-27, which the
+     * developer approved with its ceiling. Without the line, 2 of 5 runs changed
+     * a live account in their first reply and none opened a cycle; with it, 5 of
+     * 5 opened the cycle and waited: 6604, rounded to the next ten.
      */
-    const TOKEN_BUDGET_BYTES = 6400;
+    const TOKEN_BUDGET_BYTES = 6610;
 
     it(`should stay under ${TOKEN_BUDGET_BYTES} bytes`, () => {
       const actual = buildMasterInstructions(WORST_CASE_INPUT);

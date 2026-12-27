@@ -201,8 +201,12 @@ import { LoadMeasure } from "./load-measure.mjs";
  * approval in `context.md`. `workflow.md` says that a change outside the
  * repository waits for the plan, that an ok is asked only at a gate and that a
  * cycle is on record from its SPEC: 39072, rounded to the next ten.
+ *
+ * why: raised by the router line of 2026-12-27, which the developer approved
+ * with its ceilings. The router sends a change outside the repository to the
+ * Spec Lane, which the paid round showed it needs: 39289, rounded to the next ten.
  */
-const PHASE_CODE_BUDGET_BYTES = 39080;
+const PHASE_CODE_BUDGET_BYTES = 39290;
 
 describe("Phase CODE context budget", () => {
   it(`loads at most ${PHASE_CODE_BUDGET_BYTES} bytes by default`, () => {

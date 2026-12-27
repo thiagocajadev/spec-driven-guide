@@ -263,20 +263,20 @@ The rules in full: [`ai-driven.md`](../../src/assets/instructions/templates/ai-d
 
 Most guardrails are advisory, text the model reads and follows. The rest have a check outside the model, named in the last column.
 
-| Guardrail                    | What it prevents                                                                     | Enforced by                                                         |
-| :--------------------------- | :----------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| **Prefix named**             | A cycle guessed in silence                                                           | advisory                                                            |
-| **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                        | advisory                                                            |
-| **Assumptions stated**       | An unstated reading shipped as the request. Where two readings diverge, it asks      | advisory                                                            |
-| **SPEC and PLAN gates**      | Code written before you agreed to the contract                                       | `approval-guard` and `shell-watch` hooks, on in Claude Code         |
-| **Outside the repository**   | A dashboard setting, a DNS record or a form sent before you agreed to the plan       | advisory; `approval-guard` and `browser-watch` repeat it            |
-| **Form check**               | Code that drifts from the standards reaching review                                  | `audit` Code Style (`.mjs` under src/) and the ESLint rules         |
-| **Scope lock**               | The refactor nobody asked for, riding along with the fix                             | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle |
-| **Blocker surface**          | A workaround invented in silence                                                     | advisory                                                            |
-| **Resolve first**            | A problem left for later when it could be solved now                                 | advisory                                                            |
-| **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop | advisory                                                            |
-| **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | `git-guard` hook and an `ask` permission, if set                    |
-| **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read      | advisory; `check-citations` checks that a cited `file:line` exists  |
+| Guardrail                    | What it prevents                                                                     | Enforced by                                                                        |
+| :--------------------------- | :----------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| **Prefix named**             | A cycle guessed in silence                                                           | advisory                                                                           |
+| **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                        | advisory                                                                           |
+| **Assumptions stated**       | An unstated reading shipped as the request. Where two readings diverge, it asks      | advisory                                                                           |
+| **SPEC and PLAN gates**      | Code written before you agreed to the contract                                       | `approval-guard` and `shell-watch` hooks, on in Claude Code                        |
+| **Outside the repository**   | A dashboard setting, a DNS record or a form sent before you agreed to the plan       | advisory; the router opens a cycle, `approval-guard` and `browser-watch` repeat it |
+| **Form check**               | Code that drifts from the standards reaching review                                  | `audit` Code Style (`.mjs` under src/) and the ESLint rules                        |
+| **Scope lock**               | The refactor nobody asked for, riding along with the fix                             | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle                |
+| **Blocker surface**          | A workaround invented in silence                                                     | advisory                                                                           |
+| **Resolve first**            | A problem left for later when it could be solved now                                 | advisory                                                                           |
+| **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop | advisory                                                                           |
+| **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | `git-guard` hook and an `ask` permission, if set                                   |
+| **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read      | advisory; `check-citations` checks that a cited `file:line` exists                 |
 
 `init` and `update` turn on `approval-guard`, `shell-watch`, `browser-watch`, the greeting, `guide-first`, which puts the guide before what the app remembers, and `plan-reminder`, which says that a task list ends at your approval. The six run in Claude Code only, and one that cannot run holds no work. The next update puts back one you take out.
 

@@ -263,20 +263,20 @@ As regras completas: [`ai-driven.md`](../../src/assets/instructions/templates/ai
 
 A maioria dos guardrails é orientação, texto que o modelo lê e segue. Os outros têm uma checagem fora do modelo, nomeada na última coluna.
 
-| Guardrail                     | O que evita                                                                                            | Quem garante                                                          |
-| :---------------------------- | :----------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
-| **Prefixo nomeado**           | Um ciclo adivinhado em silêncio                                                                        | orientação                                                            |
-| **Mensagem no meio do ciclo** | Uma mensagem de continuação que reabre o ciclo como se fosse novo, sem aviso                           | orientação                                                            |
-| **Suposições declaradas**     | Uma leitura não declarada entregue como se fosse o pedido. Quando duas leituras divergem, ela pergunta | orientação                                                            |
-| **Paradas na SPEC e no PLAN** | Código escrito antes de você concordar com o contrato                                                  | os hooks `approval-guard` e `shell-watch`, ligados no Claude Code     |
-| **Fora do repositório**       | Uma opção num painel, um registro de DNS ou um formulário enviado antes de você concordar com o plano  | orientação; o `approval-guard` e o `browser-watch` repetem            |
-| **Checagem de Form**          | Código fora dos padrões que chega à revisão                                                            | o Code Style do `audit` (`.mjs` em src/) e as regras do ESLint        |
-| **Trava de escopo**           | O refactor que ninguém pediu, de carona na correção                                                    | `check-scope`: recusa numa execução AI-Driven, avisa num ciclo guiado |
-| **Bloqueio avisado**          | Um contorno inventado em silêncio                                                                      | orientação                                                            |
-| **Resolver primeiro**         | Um problema deixado para depois quando dava para resolver agora                                        | orientação                                                            |
-| **Circuit Breaker**           | A repetição sem fim: 3 TESTs que falham, 3 erros idênticos ou 3 turnos sem progresso, e a agente para  | orientação                                                            |
-| **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                         | o hook `git-guard` e uma permissão `ask`, se configurados             |
-| **Evidência**                 | Uma afirmação sobre o seu código feita de memória, e não de um arquivo que ela leu                     | orientação; `check-citations` confere se um `file:line` citado existe |
+| Guardrail                     | O que evita                                                                                            | Quem garante                                                                         |
+| :---------------------------- | :----------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| **Prefixo nomeado**           | Um ciclo adivinhado em silêncio                                                                        | orientação                                                                           |
+| **Mensagem no meio do ciclo** | Uma mensagem de continuação que reabre o ciclo como se fosse novo, sem aviso                           | orientação                                                                           |
+| **Suposições declaradas**     | Uma leitura não declarada entregue como se fosse o pedido. Quando duas leituras divergem, ela pergunta | orientação                                                                           |
+| **Paradas na SPEC e no PLAN** | Código escrito antes de você concordar com o contrato                                                  | os hooks `approval-guard` e `shell-watch`, ligados no Claude Code                    |
+| **Fora do repositório**       | Uma opção num painel, um registro de DNS ou um formulário enviado antes de você concordar com o plano  | orientação; o roteador abre um ciclo, o `approval-guard` e o `browser-watch` repetem |
+| **Checagem de Form**          | Código fora dos padrões que chega à revisão                                                            | o Code Style do `audit` (`.mjs` em src/) e as regras do ESLint                       |
+| **Trava de escopo**           | O refactor que ninguém pediu, de carona na correção                                                    | `check-scope`: recusa numa execução AI-Driven, avisa num ciclo guiado                |
+| **Bloqueio avisado**          | Um contorno inventado em silêncio                                                                      | orientação                                                                           |
+| **Resolver primeiro**         | Um problema deixado para depois quando dava para resolver agora                                        | orientação                                                                           |
+| **Circuit Breaker**           | A repetição sem fim: 3 TESTs que falham, 3 erros idênticos ou 3 turnos sem progresso, e a agente para  | orientação                                                                           |
+| **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                         | o hook `git-guard` e uma permissão `ask`, se configurados                            |
+| **Evidência**                 | Uma afirmação sobre o seu código feita de memória, e não de um arquivo que ela leu                     | orientação; `check-citations` confere se um `file:line` citado existe                |
 
 O `init` e o `update` ligam o `approval-guard`, o `shell-watch`, o `browser-watch`, a saudação, o `guide-first`, que põe o guia antes do que o app lembra, e o `plan-reminder`, que lembra que a lista de tarefas termina na sua aprovação. Os seis rodam só no Claude Code, e um que não consegue rodar não segura o trabalho. A próxima atualização põe de volta um que você tirar.
 

@@ -174,6 +174,7 @@ function buildMasterInstructions(selections) {
 
       - A question, a doubt or an idea still forming → answer with a recommendation and offer to start; no banner, no file changed
       - A product to build while \`stack.md\` declares nothing → \`land:\`; a review of the project → \`audit:\`; "you can close it" → \`end:\`
+      - A change outside the repository (a dashboard, DNS, a live account, a form sent), even one command → \`spec <request>\`: load the route, show its banner, and change nothing there before the ok. Reading there is free
       - \`spec <request>\` → the Spec Lane, however small. \`brief <request>\` → the Fast Lane; when it does not enter, say why in one line and open the SPEC. Each names the lane of that request alone, over a standing \`spec lane\`
       - Two readings that would build different things → one question in plain words, with your recommendation, never "which prefix?"
       - Right under the banner, before anything else, unless the developer typed a prefix of the routes below: \`**Understood**: <the request as you read it, the lane and why>\`, in their language. \`spec\` and \`brief\` are no prefix, so they get it too. A correction in plain words re-routes it

@@ -253,15 +253,22 @@ import { LoadMeasure } from "./load-measure.mjs";
  * and that a cycle is on record from its SPEC, and the lane says such a change
  * never enters: audit 26751, docs 53461, end 34414, feat 25821, fix 26220, land
  * 63473, the lane 11317, each rounded up to the next ten.
+ *
+ * why: every load raised by the router line of 2026-12-27, which the developer
+ * approved with its ceilings. Without it, 2 of 5 runs changed a live account in
+ * their first reply; with it, 5 of 5 opened the cycle and waited
+ * (`docs/reference/CANON-EVAL.md`, A change outside the repository): audit 26968,
+ * docs 53678, end 34631, feat 26038, fix 26437, land 63690, update 10662, the lane
+ * 11534, each rounded up to the next ten.
  */
-const AUDIT_LOAD_BUDGET_BYTES = 26760;
-const DOCS_LOAD_BUDGET_BYTES = 53470;
-const END_LOAD_BUDGET_BYTES = 34420;
-const FAST_LANE_LOAD_BUDGET_BYTES = 11320;
-const FEAT_LOAD_BUDGET_BYTES = 25830;
-const FIX_LOAD_BUDGET_BYTES = 26220;
-const LAND_LOAD_BUDGET_BYTES = 63480;
-const UPDATE_LOAD_BUDGET_BYTES = 10450;
+const AUDIT_LOAD_BUDGET_BYTES = 26970;
+const DOCS_LOAD_BUDGET_BYTES = 53680;
+const END_LOAD_BUDGET_BYTES = 34640;
+const FAST_LANE_LOAD_BUDGET_BYTES = 11540;
+const FEAT_LOAD_BUDGET_BYTES = 26040;
+const FIX_LOAD_BUDGET_BYTES = 26440;
+const LAND_LOAD_BUDGET_BYTES = 63690;
+const UPDATE_LOAD_BUDGET_BYTES = 10670;
 
 const CYCLE_LOAD_BUDGETS = {
   audit: AUDIT_LOAD_BUDGET_BYTES,

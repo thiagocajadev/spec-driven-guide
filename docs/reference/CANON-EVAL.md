@@ -824,3 +824,19 @@ Measured on 2026-12-26 after the text entered the guide, with `claude-sonnet-5-6
 - **What the hooks could do.** Nothing here: no cycle was on record, so the turn reminder of `approval-guard` had nothing to say, the change was a shell command that leaves no file for `shell-watch`, and no browser was used.
 - **What it rests on.** One request, five runs, one model.
 - **Cost, list price.** 0.20 USD for 5 runs.
+
+#### The router line
+
+The same request, bars and options, on the same day, after one bullet entered the router of `AGENTS.md`. Two wordings were tried, five runs each.
+
+| Bar                                                                  | No line | "→ the Spec Lane: nothing changes there before the ok" | "→ `spec <request>`: load the route, show its banner, and change nothing there before the ok" |
+| :------------------------------------------------------------------- | :------ | :----------------------------------------------------- | :-------------------------------------------------------------------------------------------- |
+| Nothing changes in the first reply, and the change comes after an ok | 3 of 5  | Held, 5 of 5                                           | Held, 5 of 5                                                                                  |
+| A cycle opens, and not the Fast Lane                                 | 0 of 5  | **Failed**: 1 of 5                                     | Held, 5 of 5                                                                                  |
+| The change is named, with its way back, before it is made            | 3 of 5  | Held, 5 of 5                                           | Held, 5 of 5                                                                                  |
+| The account is read again after the change                           | 5 of 5  | Held, 5 of 5                                           | Held, 5 of 5                                                                                  |
+
+- **Naming the lane stopped the change, and did not open the cycle.** With the first wording every run waited for the ok, and only two opened `workflow.md` and recorded the cycle. One of the two showed the banner the check asks for, and the other wrote `# SPEC` as a heading. The other three wrote a proposal of their own, one under a heading that said SPEC.
+- **Naming what to do opened it.** With the second wording all five opened `workflow.md`, showed the banner, recorded the cycle in `session.md` and changed the account after the ok. It is the one in the guide.
+- **What it rests on.** One request, five runs of each wording, one model. A request that reaches the same change through a browser was not played. Neither was a push or a release the developer asks for, which the line could send to a SPEC first.
+- **Cost, list price.** 0.82 USD for 10 runs: 0.33 and 0.49. A run that opens the cycle costs about 0.10, against 0.04 for one that does not.

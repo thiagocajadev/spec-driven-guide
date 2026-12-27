@@ -224,20 +224,20 @@ If the command created `.githooks/`, also run `git config --unset core.hooksPath
 <details>
 <summary><strong>Where each guardrail applies</strong></summary>
 
-| Guardrail                | Where it applies                                                                                                |
-| :----------------------- | :-------------------------------------------------------------------------------------------------------------- |
-| Prefix named             | `AGENTS.md` router and the banner                                                                               |
-| Mid-cycle classification | `workflow.md`, Mid-cycle Messages                                                                               |
-| Assumptions stated       | Phase SPEC, Assumptions                                                                                         |
-| SPEC and PLAN gates      | Phase SPEC and Phase PLAN, Approval Gate; `approval-guard` and `shell-watch` in Claude Code                     |
-| Outside the repository   | `workflow.md`, Outside the Repository; the turn reminder of `approval-guard` and `browser-watch` in Claude Code |
-| Form check               | Phase TEST, on changed files                                                                                    |
-| Scope lock               | Phase CODE, Plan Adherence; `check-scope`                                                                       |
-| Blocker surface          | Phase CODE, Blocker Surface                                                                                     |
-| Resolve first            | Every lane, by the `AGENTS.md` router; `workflow.md`, Resolve First                                             |
-| Circuit Breaker          | Phase TEST, Circuit Breaker                                                                                     |
-| Commit gate              | Phase END, Commit; `git-guard` where installed                                                                  |
-| Evidence                 | SPEC research, TEST and END; `check-citations` on the commit message and in the audit                           |
+| Guardrail                | Where it applies                                                                                                                           |
+| :----------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| Prefix named             | `AGENTS.md` router and the banner                                                                                                          |
+| Mid-cycle classification | `workflow.md`, Mid-cycle Messages                                                                                                          |
+| Assumptions stated       | Phase SPEC, Assumptions                                                                                                                    |
+| SPEC and PLAN gates      | Phase SPEC and Phase PLAN, Approval Gate; `approval-guard` and `shell-watch` in Claude Code                                                |
+| Outside the repository   | The router of `AGENTS.md`; `workflow.md`, Outside the Repository; the turn reminder of `approval-guard` and `browser-watch` in Claude Code |
+| Form check               | Phase TEST, on changed files                                                                                                               |
+| Scope lock               | Phase CODE, Plan Adherence; `check-scope`                                                                                                  |
+| Blocker surface          | Phase CODE, Blocker Surface                                                                                                                |
+| Resolve first            | Every lane, by the `AGENTS.md` router; `workflow.md`, Resolve First                                                                        |
+| Circuit Breaker          | Phase TEST, Circuit Breaker                                                                                                                |
+| Commit gate              | Phase END, Commit; `git-guard` where installed                                                                                             |
+| Evidence                 | SPEC research, TEST and END; `check-citations` on the commit message and in the audit                                                      |
 
 </details>
 
