@@ -919,6 +919,33 @@ describe("CanonEval", () => {
     });
   });
 
+  describe("assertRoundStarts()", () => {
+    it("refuses a ceiling under what the first run holds, and a round with no scenario", () => {
+      const lowCeiling = CanonEval.readOptions(["--max-cost", "0.1"]);
+      const enoughCeiling = CanonEval.readOptions(["--max-cost", "2"]);
+      const inputRounds = [
+        { runs: CanonEval.planRuns(lowCeiling), options: lowCeiling },
+        { runs: [], options: enoughCeiling },
+        { runs: CanonEval.planRuns(enoughCeiling), options: enoughCeiling },
+      ];
+
+      const expectedRefusals = [true, true, false];
+      const actualRefusals = inputRounds.map((round) => {
+        try {
+          CanonEval.assertRoundStarts(round);
+
+          const isRefused = false;
+          return isRefused;
+        } catch {
+          const isRefused = true;
+          return isRefused;
+        }
+      });
+
+      assert.deepEqual(actualRefusals, expectedRefusals);
+    });
+  });
+
   describe("runWithinBudget() with a run that breaks", () => {
     it("keeps the runs already paid for and counts the broken one whole", async () => {
       const options = CanonEval.readOptions(["--max-cost", "100"]);

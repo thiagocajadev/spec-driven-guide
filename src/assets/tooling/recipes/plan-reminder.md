@@ -13,6 +13,11 @@ the BRIEF or the SPEC.
 - **When it speaks**: once per conversation, on a call that creates a task or
   posts a list with work left to do. A call that only moves the list along gets
   no answer.
+- **When it stays quiet**: in the turn that answers a plan on record. The app
+  wants the list in the first call, before the record moves to the approved
+  phase, and that list is the one of the change you just approved. It knows how
+  the turn began from the note of [approval-guard](approval-guard.md); with that
+  hook off, the record alone decides and the reminder may come.
 - **When it speaks again**: any task call in an approved cycle arms it for the
   next one. A cycle that ran with no task call does not, nor does a request that
   ended before the approval. What counts as approved is what

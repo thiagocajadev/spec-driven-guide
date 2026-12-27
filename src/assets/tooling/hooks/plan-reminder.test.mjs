@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import fileSystem from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
 
 import { TemporaryDirectory } from "../../../../tests/support/temporary-directory.mjs";
+import { ApprovalTurn } from "./approval-turn.mjs";
 import { PlanReminder } from "./plan-reminder.mjs";
 
 const HOOK_PATH = path.join(
@@ -86,6 +88,31 @@ describe("plan-reminder", { concurrency: true }, () => {
     const actualAnswers = ["", WAITING_CYCLE].map((activeLine) =>
       postLists(makeConversation(makeProject(activeLine)), 3),
     );
+
+    assert.deepEqual(actualAnswers, expectedAnswers);
+  });
+
+  it("stays quiet in the turn that answers a plan on record, and keeps its reminder for later", (testContext) => {
+    const projectDirectory = makeProject(WAITING_CYCLE);
+    const sessionId = randomUUID();
+    const conversation = makeConversation(projectDirectory, {
+      session_id: sessionId,
+    });
+
+    testContext.after(() =>
+      fileSystem.rmSync(ApprovalTurn.resolveStatePath(sessionId), {
+        force: true,
+      }),
+    );
+
+    ApprovalTurn.startTurn({ sessionId, projectDirectory });
+    const afterTheOk = postLists(conversation, 2);
+    recordTask(projectDirectory, "");
+    ApprovalTurn.startTurn({ sessionId, projectDirectory });
+    const nextRequest = postLists(conversation, 2);
+
+    const expectedAnswers = [false, false, true, false];
+    const actualAnswers = [...afterTheOk, ...nextRequest];
 
     assert.deepEqual(actualAnswers, expectedAnswers);
   });

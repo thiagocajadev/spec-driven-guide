@@ -8,6 +8,10 @@
  * while no approved cycle is open: the list ends at the approval, and the
  * conversation gets its title with the BRIEF or the SPEC.
  *
+ * It stays quiet in the turn that answers a plan on record: that list is the one
+ * of the approved change, posted before the record moves. `approval-guard`
+ * keeps how the turn began, and with no note of it the record alone decides.
+ *
  * It speaks once per conversation. Any task call in an approved cycle arms it
  * again, so the next cycle of the same conversation gets its own reminder. A
  * call that only moves a list along, such as the one that completes the last
@@ -27,6 +31,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { SessionMode } from "../scripts/session-mode.mjs";
+import { ApprovalTurn } from "./approval-turn.mjs";
 
 const BACKLOG_FOLDER = path.join(".ai", "backlog");
 // why: on a shared machine the first user would own the folder.
@@ -100,6 +105,7 @@ function isReminderDue({ payload, stateDirectory = STATE_DIRECTORY }) {
       projectDirectory: findProjectDirectory(payload),
       isListPosted: isListPosted(payload),
       statePath: resolveStatePath(stateDirectory, payload.session_id),
+      isAnsweringPlan: ApprovalTurn.isAnsweringPlan(payload.session_id),
     });
 
     return isDue;
@@ -145,7 +151,12 @@ function resolveStatePath(stateDirectory, sessionId) {
   return statePath;
 }
 
-function recordReminder({ projectDirectory, isListPosted, statePath }) {
+function recordReminder({
+  projectDirectory,
+  isListPosted,
+  statePath,
+  isAnsweringPlan,
+}) {
   const hasGuide = fileSystem.existsSync(
     path.join(projectDirectory, BACKLOG_FOLDER),
   );
@@ -160,6 +171,11 @@ function recordReminder({ projectDirectory, isListPosted, statePath }) {
 
     const approvedCycle = false;
     return approvedCycle;
+  }
+
+  if (isAnsweringPlan) {
+    const answeredPlan = false;
+    return answeredPlan;
   }
 
   const isFirstList = isListPosted && markReminded(statePath);

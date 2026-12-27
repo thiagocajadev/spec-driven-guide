@@ -127,6 +127,18 @@ function isOpenForEdits(sessionId) {
   return isOpen;
 }
 
+/**
+ * why: `plan-reminder` asks. A task list posted in the turn that answers a plan
+ * is the list of the approved change, and the app wants it in the first call,
+ * before the record moves.
+ */
+function isAnsweringPlan(sessionId) {
+  const isAnswering =
+    readTurn(sessionId)?.cycleAtStart === CYCLE_STATES.pending;
+
+  return isAnswering;
+}
+
 function markRefusal(sessionId) {
   updateTurn(sessionId, ({ turn }) => ({ refusedTurn: turn }));
 }
@@ -184,6 +196,7 @@ export const ApprovalTurn = {
   answerPlan,
   endTurn,
   isOpenForEdits,
+  isAnsweringPlan,
   markRefusal,
   markEdit,
   resolveStatePath,

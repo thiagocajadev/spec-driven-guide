@@ -5,7 +5,14 @@ const THROW_LIKE_METHODS = new Set([
   "rejects",
   "doesNotReject",
 ]);
-const ONE_VALUE_METHODS = new Set(["ok", "ifError"]);
+// why: the values a method compares come first, and a string after them is
+// its message. `assert.fail` compares none, so its lone string is the message.
+const DEFAULT_VALUE_COUNT = 2;
+const VALUE_COUNTS = new Map([
+  ["ok", 1],
+  ["ifError", 1],
+  ["fail", 0],
+]);
 
 export const noInlineAssert = {
   meta: {
@@ -40,7 +47,9 @@ export const noInlineAssert = {
         }
 
         const methodName = callee.property.name ?? callee.property.value;
-        const minValueArgs = ONE_VALUE_METHODS.has(methodName) ? 1 : 2;
+        const minValueArgs =
+          VALUE_COUNTS.get(methodName) ?? DEFAULT_VALUE_COUNT;
+
         const lastIndex = args.length - 1;
 
         for (let index = 0; index < args.length; index++) {

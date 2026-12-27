@@ -61,6 +61,10 @@ describe("no-inline-assert", () => {
           code: 'assert.equal(actual, expected, "must match");',
           filename: TEST_FILENAME,
         },
+        {
+          code: 'assert.fail("the call should have thrown");',
+          filename: TEST_FILENAME,
+        },
       ],
       invalid: [],
     });

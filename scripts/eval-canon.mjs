@@ -93,15 +93,35 @@ async function run() {
 
 async function evaluateCanon() {
   const options = readOptions(process.argv.slice(2));
+  const runs = planRuns(options);
+  assertRoundStarts({ runs, options });
   await assertSubscriptionLogin();
 
   const kitRoot = await prepareKit(options.ref);
-  const runs = planRuns(options);
 
   const outcomes = await runWithinBudget({ runs, kitRoot, options });
   const report = formatReport({ outcomes, options });
   saveOutcomes({ outcomes, options, report });
   console.log(report);
+}
+
+/**
+ * why: each run holds its whole budget until it reports, so a ceiling under
+ * one budget starts nothing, and the round ended on "0 of 0 runs passed" with
+ * exit 0, which reads as a round that ran.
+ */
+function assertRoundStarts({ runs, options }) {
+  if (runs.length === 0) {
+    throw new Error("No scenario matches --only, so no run would start.");
+  }
+
+  const firstBudgetUsd = findRunBudget(runs[0].scenario, options);
+
+  if (firstBudgetUsd > options.maxCostUsd) {
+    throw new Error(
+      `--max-cost ${options.maxCostUsd} is under the ${firstBudgetUsd} USD the first run holds, so no run would start. Raise --max-cost, or lower what a run holds with --run-budget.`,
+    );
+  }
 }
 
 /**
@@ -461,6 +481,7 @@ export const CanonEval = {
   RUN_BUDGET_USD,
   readOptions,
   planRuns,
+  assertRoundStarts,
   runWithinBudget,
   runOne,
   buildAgentArguments,
