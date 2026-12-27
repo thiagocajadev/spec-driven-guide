@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`git-guard` refuses a commit that skips the hooks behind a quoted `&` or `;`.** `git commit --author="R&D <a@b.org>" -m x --no-verify` passed: only the message was blanked before the command was split, so the flag landed in a piece that no longer named git. Every quoted value that holds a separator is now blanked too.
+
 ## [14.8.0] - 2026-12-26
 
 ### Added

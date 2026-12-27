@@ -37,6 +37,16 @@ const [BASH_MESSAGE, POWERSHELL_MESSAGE] = [BASH_STRING, POWERSHELL_STRING].map(
   buildMessagePattern,
 );
 
+// why: any quoted value may hold a separator, not only a message: an author
+// (`--author="R&D <a@b.org>"`), a config value, a path. Only such a value is
+// blanked, since a rule may read a quoted one (`-X "GET"`), and a word stands
+// in its place, since an empty path would read as the project in a delete.
+const QUOTED_PLACEHOLDER = '"_"';
+const SEPARATOR_CHARACTER = /[;&|\r\n]/;
+const [BASH_QUOTED, POWERSHELL_QUOTED] = [BASH_STRING, POWERSHELL_STRING].map(
+  (doubleQuotedString) => new RegExp(`${doubleQuotedString}|'[^']*'`, "g"),
+);
+
 function buildMessagePattern(doubleQuotedString) {
   const messageValues = [
     String.raw`"\$\(cat\s+<<-?\s*(["']?)(\w+)\2\r?\n.*?\n\s*\3\s*\)"`,
@@ -98,6 +108,17 @@ function blankMessages(commandText, isPowerShell) {
   return blankedText;
 }
 
+function blankSplitValues(commandText, isPowerShell) {
+  const withoutMessages = blankMessages(commandText, isPowerShell);
+  const quotedPattern = isPowerShell ? POWERSHELL_QUOTED : BASH_QUOTED;
+
+  const blankedText = withoutMessages.replace(quotedPattern, (quotedValue) =>
+    SEPARATOR_CHARACTER.test(quotedValue) ? QUOTED_PLACEHOLDER : quotedValue,
+  );
+
+  return blankedText;
+}
+
 /**
  * why: `git reset main` moves the branch, while `git reset src/a.mjs` and
  * `git reset main -- src/a.mjs` only touch the index, so a lone operand that git
@@ -136,4 +157,5 @@ function readResetOperands(subcommand) {
 export const GuardGit = {
   findGitRefusal,
   blankMessages,
+  blankSplitValues,
 };

@@ -38,6 +38,8 @@
  * search tool (`grep`, `rg`, `Select-String`) that no shell evaluates in the
  * same line may mention them. A quoted separator is not parsed, so a message
  * such as `git commit -m "a; git push"` is refused: commit with `-F <file>`.
+ * A flag after a quoted separator is still read: the command is also read with
+ * that value blanked, so `--author="R&D <a@b.org>" --no-verify` is refused.
  *
  * A refusal exits 2 with the reason on stderr, which the harness hands back to
  * the agent. Every other command, and every payload this hook cannot read,
@@ -86,7 +88,7 @@ const {
   isDownloadEvaluated,
   placeSegments,
 } = GuardSegments;
-const { findGitRefusal, blankMessages } = GuardGit;
+const { findGitRefusal, blankMessages, blankSplitValues } = GuardGit;
 const { joinContinuedLines, listScriptCalls, readScriptNames } = GuardScripts;
 
 const BLOCKED_EXIT_CODE = 2;
@@ -222,9 +224,11 @@ function findBlockedCommand(command, guardOptions = {}) {
 }
 
 /**
- * why: a message may hold the line breaks and separators that split a command, and
- * a `--no-verify` after it would land in a piece that no longer names git. So
- * the command is read twice, as written and with its messages blanked.
+ * why: a quoted value may hold the line breaks and separators that split a
+ * command, and a `--no-verify` after it would land in a piece that no longer
+ * names git. So the command is read three times: as written, with its messages
+ * blanked, and with every quoted value that holds a separator blanked. One
+ * refusal is enough.
  */
 function findCommandRefusal(command, guard) {
   const joinedCommand = joinContinuedLines(command, guard.isPowerShell);
@@ -232,6 +236,7 @@ function findCommandRefusal(command, guard) {
     ...new Set([
       joinedCommand,
       blankMessages(joinedCommand, guard.isPowerShell),
+      blankSplitValues(joinedCommand, guard.isPowerShell),
     ]),
   ];
 

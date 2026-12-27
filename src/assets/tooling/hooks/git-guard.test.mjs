@@ -186,6 +186,37 @@ describe("git-guard.findBlockedCommand", () => {
     assert.match(actualRefusal, expectedFragment);
   });
 
+  it("refuses a flag that follows a separator inside any quoted value", () => {
+    const inputCommands = [
+      'git commit --author="R&D <a@b.org>" -m x --no-verify',
+      'git -c user.name="a;b" commit -m x --no-verify',
+      "git commit --author='R&D <a@b.org>' -F message.txt -n",
+      'git commit --author="A || B" -m x; git push',
+    ];
+
+    const expectedRefusals = inputCommands.map(() => true);
+    const actualRefusals = inputCommands.map(
+      (command) => findBlockedCommand(command) !== null,
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("lets through a commit whose quoted values hold a separator and no blocked flag", () => {
+    const inputCommands = [
+      'git commit --author="R&D <a@b.org>" -m "fix: a; b"',
+      'git -c user.name="a;b" commit -F message.txt',
+      'git log --author="R&D" --grep="a | b"',
+    ];
+
+    const expectedRefusals = inputCommands.map(() => false);
+    const actualRefusals = inputCommands.map(
+      (command) => findBlockedCommand(command) !== null,
+    );
+
+    assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
   it("refuses merge, publish, release and the commands with no undo in every mode", () => {
     const inputCommands = [
       "git merge feature",

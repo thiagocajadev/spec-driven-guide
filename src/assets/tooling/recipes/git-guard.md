@@ -54,7 +54,8 @@ costs a retry, a false pass costs a push. A search tool (`grep`, `rg`,
 the same line. Quoted text is blanked before the check, so a message that only names
 `git push` passes, but quotes are not parsed further: a quoted separator, as in
 `git commit -m "a; git push"`, is refused; pass such a message with
-`git commit -F <file>`.
+`git commit -F <file>`. A flag after a quoted separator is still read:
+`git commit --author="R&D <a@b.org>" -m x --no-verify` is refused too.
 
 It is the enforced half of the commit gate in `workflow.md`: the text asks the
 agent to stop before the work leaves its hands, and this hook refuses when the
