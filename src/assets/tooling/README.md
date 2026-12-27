@@ -1,6 +1,6 @@
 # Tooling
 
-Pre-made scripts and hooks. **In Claude Code, `approval-guard`, `shell-watch`,
+Pre-made scripts and hooks. **In Claude Code, `approval-guard`, `shell-watch`, `browser-watch`,
 the greeting, `guide-first` and `plan-reminder` come on by default.** No other hook of Claude Code, linter or CI file does. The cycle
 itself runs a few scripts, such as `check-update.mjs` at session start.
 `spec-driven-guide init` copies these files into `.ai/kit/tooling/`: no devDep is added,
@@ -20,17 +20,18 @@ One file per recipe. Open only the one you need.
 
 ### Hooks and agents
 
-| Open                                        | When you want to                                             | It covers                                                                                      |
-| :------------------------------------------ | :----------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| [git-guard](recipes/git-guard.md)           | refuse a push, a discard or a history rewrite                | `hooks/git-guard.mjs` with its `git-guard-*.mjs` parts; Activate git-guard hook                |
-| [approval-guard](recipes/approval-guard.md) | refuse an edit before your approval                          | `hooks/approval-guard.mjs`; Activate approval-guard hook                                       |
-| [shell-watch](recipes/shell-watch.md)       | be told when a command writes a file before your approval    | `hooks/shell-watch.mjs`; Activate shell-watch hook                                             |
-| [context-guard](recipes/context-guard.md)   | save the checkpoint before a long conversation compacts      | `hooks/context-guard.mjs`, `scripts/context-guard-suggestion.mjs`; Activate context-guard hook |
-| [greeting](recipes/greeting.md)             | greet in each new conversation                               | `scripts/greet.mjs`; Activate greeting hook                                                    |
-| [guide-first](recipes/guide-first.md)       | put the guide before what the app remembers                  | `hooks/guide-first.mjs`; Activate guide-first hook                                             |
-| [plan-reminder](recipes/plan-reminder.md)   | end a task list at your approval, and title the conversation | `hooks/plan-reminder.mjs`; Activate plan-reminder hook                                         |
-| [writing-lint](recipes/writing-lint.md)     | catch weak writing in Markdown                               | `hooks/writing-lint.mjs`; Activate writing-lint hook                                           |
-| [reviewer-agent](recipes/reviewer-agent.md) | review a change in a fresh context                           | `agents/reviewer.<harness>.*`; Activate reviewer agent                                         |
+| Open                                        | When you want to                                              | It covers                                                                                      |
+| :------------------------------------------ | :------------------------------------------------------------ | :--------------------------------------------------------------------------------------------- |
+| [git-guard](recipes/git-guard.md)           | refuse a push, a discard or a history rewrite                 | `hooks/git-guard.mjs` with its `git-guard-*.mjs` parts; Activate git-guard hook                |
+| [approval-guard](recipes/approval-guard.md) | refuse an edit before your approval                           | `hooks/approval-guard.mjs`; Activate approval-guard hook                                       |
+| [shell-watch](recipes/shell-watch.md)       | be told when a command writes a file before your approval     | `hooks/shell-watch.mjs`; Activate shell-watch hook                                             |
+| [browser-watch](recipes/browser-watch.md)   | be told when the agent acts in a browser before your approval | `hooks/browser-watch.mjs`; Activate browser-watch hook                                         |
+| [context-guard](recipes/context-guard.md)   | save the checkpoint before a long conversation compacts       | `hooks/context-guard.mjs`, `scripts/context-guard-suggestion.mjs`; Activate context-guard hook |
+| [greeting](recipes/greeting.md)             | greet in each new conversation                                | `scripts/greet.mjs`; Activate greeting hook                                                    |
+| [guide-first](recipes/guide-first.md)       | put the guide before what the app remembers                   | `hooks/guide-first.mjs`; Activate guide-first hook                                             |
+| [plan-reminder](recipes/plan-reminder.md)   | end a task list at your approval, and title the conversation  | `hooks/plan-reminder.mjs`; Activate plan-reminder hook                                         |
+| [writing-lint](recipes/writing-lint.md)     | catch weak writing in Markdown                                | `hooks/writing-lint.mjs`; Activate writing-lint hook                                           |
+| [reviewer-agent](recipes/reviewer-agent.md) | review a change in a fresh context                            | `agents/reviewer.<harness>.*`; Activate reviewer agent                                         |
 
 ### Commits, releases and CI
 

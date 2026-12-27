@@ -84,6 +84,19 @@
         ]
       },
       {
+        "matcher": "mcp__(.+__)?(Claude_Browser|claude-in-chrome)__(computer|form_input|file_upload|upload_image|javascript_tool|browser_batch)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/src/assets/tooling/hooks/browser-watch.mjs"
+            ],
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "TaskCreate|TaskUpdate|TodoWrite|mcp__ccd_turn__update_plan",
         "hooks": [
           {

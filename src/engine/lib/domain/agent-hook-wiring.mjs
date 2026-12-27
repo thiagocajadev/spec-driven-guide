@@ -1,8 +1,8 @@
 /**
  * Agent Hook Wiring: the hooks of Claude Code and the entry each one gains in
  * the settings file. The install turns on the ones that keep the cycle:
- * `approval-guard`, `shell-watch`, the greeting, `guide-first` and the plan
- * reminder.
+ * `approval-guard`, `shell-watch`, `browser-watch`, the greeting, `guide-first`
+ * and the plan reminder.
  * `git-guard` refuses a push the developer asked for, so it waits for the
  * `hooks` command.
  */
@@ -33,6 +33,8 @@ const CONVERSATION_EVENT = "SessionStart";
 const AFTER_TOOL_EVENT = "PostToolUse";
 const FAILED_TOOL_EVENT = "PostToolUseFailure";
 const APPROVAL_GUARD_SCRIPT = `${KIT_GUARDS_FOLDER}/approval-guard.mjs`;
+const BROWSER_ACTION_MATCHER =
+  "mcp__(.+__)?(Claude_Browser|claude-in-chrome)__(computer|form_input|file_upload|upload_image|javascript_tool|browser_batch)$";
 
 const AGENT_HOOKS = [
   {
@@ -81,6 +83,14 @@ const AGENT_HOOKS = [
     signature: "shell-watch.mjs",
     entry: buildShellWatchEntry(),
   })),
+  {
+    name: "browser-watch",
+    event: AFTER_TOOL_EVENT,
+    isDefault: true,
+    script: `${KIT_GUARDS_FOLDER}/browser-watch.mjs`,
+    signature: "browser-watch.mjs",
+    entry: buildBrowserWatchEntry(),
+  },
   {
     name: "greeting",
     event: CONVERSATION_EVENT,
@@ -176,6 +186,27 @@ function buildShellWatchEntry() {
         type: "command",
         command: "node",
         args: [`\${CLAUDE_PROJECT_DIR}/${KIT_GUARDS_FOLDER}/shell-watch.mjs`],
+        timeout: 10,
+      },
+    ],
+  };
+
+  return watchEntry;
+}
+
+/**
+ * why: the matcher names the calls of a browser that may act, in the built-in
+ * one and in the Chrome extension, so a page read starts no process. It only
+ * advises: with no `onFailure`, one that cannot run costs the warning alone.
+ */
+function buildBrowserWatchEntry() {
+  const watchEntry = {
+    matcher: BROWSER_ACTION_MATCHER,
+    hooks: [
+      {
+        type: "command",
+        command: "node",
+        args: [`\${CLAUDE_PROJECT_DIR}/${KIT_GUARDS_FOLDER}/browser-watch.mjs`],
         timeout: 10,
       },
     ],

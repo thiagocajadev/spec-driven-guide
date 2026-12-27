@@ -269,7 +269,7 @@ Most guardrails are advisory, text the model reads and follows. The rest have a 
 | **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                        | advisory                                                            |
 | **Assumptions stated**       | An unstated reading shipped as the request. Where two readings diverge, it asks      | advisory                                                            |
 | **SPEC and PLAN gates**      | Code written before you agreed to the contract                                       | `approval-guard` and `shell-watch` hooks, on in Claude Code         |
-| **Outside the repository**   | A dashboard setting, a DNS record or a form sent before you agreed to the plan       | advisory; `approval-guard` repeats it as each turn starts           |
+| **Outside the repository**   | A dashboard setting, a DNS record or a form sent before you agreed to the plan       | advisory; `approval-guard` and `browser-watch` repeat it            |
 | **Form check**               | Code that drifts from the standards reaching review                                  | `audit` Code Style (`.mjs` under src/) and the ESLint rules         |
 | **Scope lock**               | The refactor nobody asked for, riding along with the fix                             | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle |
 | **Blocker surface**          | A workaround invented in silence                                                     | advisory                                                            |
@@ -278,13 +278,13 @@ Most guardrails are advisory, text the model reads and follows. The rest have a 
 | **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | `git-guard` hook and an `ask` permission, if set                    |
 | **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read      | advisory; `check-citations` checks that a cited `file:line` exists  |
 
-`init` and `update` turn on `approval-guard`, `shell-watch`, the greeting, `guide-first`, which puts the guide before what the app remembers, and `plan-reminder`, which says that a task list ends at your approval. The five run in Claude Code only, and one that cannot run holds no work. The next update puts back one you take out.
+`init` and `update` turn on `approval-guard`, `shell-watch`, `browser-watch`, the greeting, `guide-first`, which puts the guide before what the app remembers, and `plan-reminder`, which says that a task list ends at your approval. The six run in Claude Code only, and one that cannot run holds no work. The next update puts back one you take out.
 
 **The guide comes before the memory of the app.** The router says that a memory, an old conversation or a global rule of yours never skips a stop or widens the work; only your words in the chat do. A limit on cost, privacy or publishing still counts. In Claude Code, `guide-first` also moves what the app remembers of the project into `context.md` and `session.md` when a new conversation opens, and asks nothing. The originals are kept. [What it moves, and how to turn it off](../../src/assets/tooling/recipes/guide-first.md#the-cleanup-of-the-app-memory)
 
 `npx spec-driven-guide hooks --yes` adds `git-guard`, in Claude Code only, and the commit hooks, for any agent. `git-guard` waits for you because it refuses a push even when you ask the agent for it. `check-scope`, the permission and the ESLint rules are wired by hand.
 
-`approval-guard` stops a slip, not an intent. It waits for a message of yours after the plan, and it does not read what the message says. It does not see a file that a shell command writes. `shell-watch` does, right after the command: it tells the agent to show you the plan and stop, and it undoes nothing. A command left running in the background escapes it too.
+`approval-guard` stops a slip, not an intent. It waits for a message of yours after the plan, and it does not read what the message says. It does not see a file that a shell command writes. `shell-watch` does, right after the command: it tells the agent to show you the plan and stop, and it undoes nothing. A command left running in the background escapes it too. `browser-watch` does the same for the browser: with no approved cycle, the first click, text or form of a turn brings the agent one warning, that reading is free and a change there waits for your ok. It cannot tell a click that opens a menu from one that saves a setting, so it never blocks.
 
 As each turn starts in an open cycle, `approval-guard` also tells the agent the phase on record and the rule of that phase: nothing changes before your ok, in the repository or outside it.
 

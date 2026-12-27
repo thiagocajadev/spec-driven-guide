@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A change outside the repository waits for your ok too.** A setting in a dashboard, a DNS record or a form sent now enters the plan as a task, with how to undo it, and runs only after the approval. Reading there stays free. Such a change never takes the fast lane, and the agent asks for an ok only at a gate, with the plan in view.
 - **The agent is told the phase at each message.** A cycle is on record from its SPEC, and in Claude Code `approval-guard` brings the agent one line as each turn starts: the phase and that nothing changes before your ok. A SPEC on record counts as no plan, so it opens no edit by itself. The tests cover the hook and the text, not yet how an agent behaves with them.
+- **The agent is warned before it changes something in a browser.** In Claude Code, the new `browser-watch` hook comes on with the install. With no approved cycle, the first click, text or form of a turn in the browser tells the agent that reading is free and a change there waits for your ok. It never blocks, and it does not see a browser driven by another server, such as Playwright.
 
 ### Fixed
 

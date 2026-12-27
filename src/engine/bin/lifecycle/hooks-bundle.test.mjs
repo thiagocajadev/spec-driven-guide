@@ -309,6 +309,61 @@ describe("hooks, what it writes", { concurrency: true }, () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("registers a watch on the browser calls that may act, which answers one and never blocks", async () => {
+    const projectDirectory = makeProject();
+
+    await wire(projectDirectory);
+
+    const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
+    const { matcher, hooks } = findEntry(
+      settings.hooks.PostToolUse,
+      "browser-watch",
+    );
+
+    const [watchHook] = hooks;
+    const watchArguments = watchHook.args.map((argument) =>
+      argument.replace("${CLAUDE_PROJECT_DIR}", projectDirectory),
+    );
+
+    const watchRun = spawnSync(watchHook.command, watchArguments, {
+      cwd: path.join(projectDirectory, ".ai"),
+      encoding: "utf8",
+      env: { ...process.env, CLAUDE_PROJECT_DIR: projectDirectory },
+      input: JSON.stringify({
+        session_id: path.basename(projectDirectory),
+        hook_event_name: "PostToolUse",
+        tool_name: "mcp__Claude_Browser__form_input",
+        cwd: projectDirectory,
+      }),
+    });
+
+    const toolNames = [
+      "mcp__Claude_Browser__computer",
+      "mcp__claude-in-chrome__browser_batch",
+      "mcp__remote-devices__Claude_Browser__form_input",
+      "mcp__Claude_Browser__navigate",
+      "mcp__claude-in-chrome__read_page",
+      "mcp__other__computer",
+      "Bash",
+    ];
+
+    const expected = {
+      matched: [true, true, true, false, false, false, false],
+      status: 0,
+      isWarned: true,
+      onFailure: undefined,
+    };
+
+    const actual = {
+      matched: toolNames.map((toolName) => new RegExp(matcher).test(toolName)),
+      status: watchRun.status,
+      isWarned: watchRun.stdout.includes("acts in a browser"),
+      onFailure: watchHook.onFailure,
+    };
+
+    assert.deepEqual(actual, expected);
+  });
+
   it("finds a shell-watch, on since init, that warns of a file a failed command wrote", async () => {
     const projectDirectory = makeProject({ "src/form.mjs": "one\n" });
     const settings = JSON.parse(readText(projectDirectory, SETTINGS_FILE));
@@ -536,6 +591,7 @@ describe("the guardrails, on since the install", { concurrency: true }, () => {
         PostToolUse: [
           "approval-guard.mjs",
           "shell-watch.mjs",
+          "browser-watch.mjs",
           "plan-reminder.mjs",
         ],
         PostToolUseFailure: ["shell-watch.mjs"],
@@ -731,7 +787,7 @@ describe("hooks, what it leaves alone", { concurrency: true }, () => {
       guards: 3,
       turns: [1, 1],
       openings: 2,
-      afterTools: 3,
+      afterTools: 4,
       afterFailures: 1,
     };
 

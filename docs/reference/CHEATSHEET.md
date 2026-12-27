@@ -205,13 +205,13 @@ What each one prevents, and what enforces it: [Guardrails](../concepts/SPEC-DRIV
 <details>
 <summary><strong>What the hooks refuse, and how to turn them off</strong></summary>
 
-The install turns on the first one, plus `shell-watch`, the greeting, `guide-first` and the plan reminder, which refuse nothing. `npx spec-driven-guide hooks --yes` adds the other two:
+The install turns on the first one, plus `shell-watch`, `browser-watch`, the greeting, `guide-first` and the plan reminder, which refuse nothing. `npx spec-driven-guide hooks --yes` adds the other two:
 
 - **`approval-guard`**, in Claude Code alone, refuses an edit to a project file until a message of yours, or an ok by button, follows the plan. The backlog stays free. It knows that a message came, not what it says, and it does not see a file written by a shell command. `shell-watch` warns the agent of that one, after the command, and undoes nothing. As each turn starts in an open cycle, `approval-guard` also tells the agent the phase on record and that nothing changes before your ok.
 - **`git-guard`**, in Claude Code alone, refuses the agent's push, merge, publish and release, commands with no undo, a recursive delete outside the project, and a download piped into a shell. To run a refused command, use your own terminal.
 - **The commit hooks**, in git, refuse a credential, a package the registry does not know, a subject with no type, and a cited `file:line` that does not exist.
 
-`npx spec-driven-guide clear --yes` takes the hooks of Claude Code out with the guide. If a git hook of yours would fail without the kit, it names the line and removes nothing until you fix it. An update turns `approval-guard`, `shell-watch`, the greeting, `guide-first` and the plan reminder back on.
+`npx spec-driven-guide clear --yes` takes the hooks of Claude Code out with the guide. If a git hook of yours would fail without the kit, it names the line and removes nothing until you fix it. An update turns `approval-guard`, `shell-watch`, `browser-watch`, the greeting, `guide-first` and the plan reminder back on.
 
 To turn off what `hooks --yes` added, delete the `git-guard` entry from `.claude/settings.json`, the hook files and the `prepare` script.
 
@@ -224,20 +224,20 @@ If the command created `.githooks/`, also run `git config --unset core.hooksPath
 <details>
 <summary><strong>Where each guardrail applies</strong></summary>
 
-| Guardrail                | Where it applies                                                                            |
-| :----------------------- | :------------------------------------------------------------------------------------------ |
-| Prefix named             | `AGENTS.md` router and the banner                                                           |
-| Mid-cycle classification | `workflow.md`, Mid-cycle Messages                                                           |
-| Assumptions stated       | Phase SPEC, Assumptions                                                                     |
-| SPEC and PLAN gates      | Phase SPEC and Phase PLAN, Approval Gate; `approval-guard` and `shell-watch` in Claude Code |
-| Outside the repository   | `workflow.md`, Outside the Repository; the turn reminder of `approval-guard` in Claude Code |
-| Form check               | Phase TEST, on changed files                                                                |
-| Scope lock               | Phase CODE, Plan Adherence; `check-scope`                                                   |
-| Blocker surface          | Phase CODE, Blocker Surface                                                                 |
-| Resolve first            | Every lane, by the `AGENTS.md` router; `workflow.md`, Resolve First                         |
-| Circuit Breaker          | Phase TEST, Circuit Breaker                                                                 |
-| Commit gate              | Phase END, Commit; `git-guard` where installed                                              |
-| Evidence                 | SPEC research, TEST and END; `check-citations` on the commit message and in the audit       |
+| Guardrail                | Where it applies                                                                                                |
+| :----------------------- | :-------------------------------------------------------------------------------------------------------------- |
+| Prefix named             | `AGENTS.md` router and the banner                                                                               |
+| Mid-cycle classification | `workflow.md`, Mid-cycle Messages                                                                               |
+| Assumptions stated       | Phase SPEC, Assumptions                                                                                         |
+| SPEC and PLAN gates      | Phase SPEC and Phase PLAN, Approval Gate; `approval-guard` and `shell-watch` in Claude Code                     |
+| Outside the repository   | `workflow.md`, Outside the Repository; the turn reminder of `approval-guard` and `browser-watch` in Claude Code |
+| Form check               | Phase TEST, on changed files                                                                                    |
+| Scope lock               | Phase CODE, Plan Adherence; `check-scope`                                                                       |
+| Blocker surface          | Phase CODE, Blocker Surface                                                                                     |
+| Resolve first            | Every lane, by the `AGENTS.md` router; `workflow.md`, Resolve First                                             |
+| Circuit Breaker          | Phase TEST, Circuit Breaker                                                                                     |
+| Commit gate              | Phase END, Commit; `git-guard` where installed                                                                  |
+| Evidence                 | SPEC research, TEST and END; `check-citations` on the commit message and in the audit                           |
 
 </details>
 

@@ -24,6 +24,7 @@ const HOOK_PURPOSES = {
   "shell-watch (after a command)":
     "warns the agent when a command changed a file before your ok",
   "shell-watch (after a failed one)": "does the same when the command failed",
+  "browser-watch": "warns the agent when it acts in a browser before your ok",
   greeting:
     "hands the agent Cadija's opening line in a new conversation, where the project has her on",
   "guide-first":
