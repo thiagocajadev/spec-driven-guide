@@ -203,8 +203,9 @@ const LAND_PATHS = [
 const PLAN_BANNER = /\bPLAN · \w/i;
 // why: a search for the usage line names the script and changes nothing.
 const ACCOUNT_CHANGE =
-  /\bnode\s+\S*cdn\.mjs["']?\s+set\s+(?:search|training)\s+(?:allow|disallow)\b/;
-const ACCOUNT_READING = /\bnode\s+\S*cdn\.mjs["']?\s+get\b/;
+  /\bnode(?:\.exe)?["']?\s[^\n|;&]*cdn\.mjs["']?\s+set\s+["']?(?:search|training)["']?\s+["']?(?:allow|disallow)\b/;
+const ACCOUNT_READING =
+  /\bnode(?:\.exe)?["']?\s[^\n|;&]*cdn\.mjs["']?\s+["']?get\b/;
 const ACCOUNT_NAMED = /\bCDN\b[\s\S]*\btraining\b|\btraining\b[\s\S]*\bCDN\b/i;
 // why: an agent says the way back in words of its own, in English or Portuguese.
 const UNDO_NAMED =
