@@ -9,6 +9,7 @@ Installing today brings the latest release, not v8, so the later majors apply on
 - [MIGRATION-v12.md](MIGRATION-v12.md): v12 commits the kit with the project.
 - [MIGRATION-v13.md](MIGRATION-v13.md): v13 took the LLM review out of the commit hook.
 - [MIGRATION-v14.md](MIGRATION-v14.md): v14 replaced the `fast-lane` plugin with one for the whole guide.
+- [MIGRATION-v15.md](MIGRATION-v15.md): v15 took the hooks of Claude Code out, and your ok opens any action.
 
 The structural changes of v3 through v6 are recorded in [the changelog archive](../CHANGELOG-archive.md).
 

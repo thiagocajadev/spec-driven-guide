@@ -118,14 +118,14 @@ O END só roda com `end:` ou com um sinal verde explícito.
 - **Changelog**: depende de `release` em `context.md`. Em `manual`, uma entrada por tarefa em `## [Unreleased]` no `CHANGELOG.md`, no formato do [Keep a Changelog](https://keepachangelog.com/). Em `derived`, o CI gera o arquivo com os títulos dos commits.
 - **Idioma**: a entrada do changelog e a descrição do commit seguem `language` em `context.md`, ou ficam em inglês sem essa linha.
 - **Backlog em dia**: o item do ciclo sai de `## Backlog` no `tasks.md`. Uma lição que vale guardar vai para `learned.md`, e uma falha com a sua causa, para `troubleshoot.md`.
-- **Commit**: a agente põe no commit só os arquivos que o ciclo mudou, propõe a mensagem e para. Ela só faz push se você pedir, e o hook `git-guard`, onde estiver ligado, recusa.
+- **Commit**: a agente põe no commit só os arquivos que o ciclo mudou, propõe a mensagem e para. O ok do desenvolvedor aprova a mudança e essa mensagem; um push tem o ok dele. Diga "faz o push", e a agente faz.
 - **Limpeza**: depois do commit, `session.md` perde a tarefa ativa, e `impact-map.md` volta ao estado vazio.
 
 **Release.** O desenvolvedor decide quando fechar uma versão. Em `derived`, o CI fecha a versão. Em `manual`, o desenvolvedor envia `end: release`:
 
 1. O bump calcula a versão com os commits feitos desde a última tag.
 2. O desenvolvedor aprova o commit de release, e a agente cria a tag.
-3. O desenvolvedor faz o push e publica, num passo só.
+3. Com o ok do desenvolvedor, a agente faz o push e publica, num passo só.
 
 Para deixar a release com o CI no GitHub, peça à agente para ligar o versionamento `derived`. Ela copia o workflow de release e grava `release: derived`, e você permite que o GitHub Actions abra pull requests, nas configurações do repositório.
 
@@ -231,7 +231,7 @@ Ela combina as cinco fases em três passos, e a especificação, o plano e os te
 - **O que nunca entra**: segurança, performance, dados guardados ou pessoais, dinheiro, uma dependência nova ou atualizada, um contrato público, um pedido com duas leituras, `land:` e `audit:`.
 - **BRIEF, a única parada**: três linhas, a mudança, os arquivos e a verificação com o título do commit. O ok do desenvolvedor aprova a mudança e essa mensagem, nunca um push.
 - **MAKE, o que continua rodando**: uma olhada no aplicativo aberto quando a mudança é visual, o lint, os testes e o gate do projeto, mais os hooks e o `check-scope` onde você os ligou. O PLAN, a revisão de contexto limpo e o corpo longo do commit ficam de fora.
-- **END, a entrega**: uma linha de changelog quando as releases do projeto são `manual`, o commit local e um relatório de três linhas. O push e a release continuam com o desenvolvedor.
+- **END, a entrega**: uma linha de changelog quando as releases do projeto são `manual`, o commit local e um relatório de três linhas. O push e a release esperam o seu ok.
 - **A saída**: a mudança para antes do commit e abre a SPEC completa quando precisa de um arquivo que ninguém nomeou, passa do tamanho, mexe com algo crítico ou falha duas vezes nas checagens.
 - **Desligada**: diga "sempre a spec lane", e vale só para você. Responder `spec` a um BRIEF abre a SPEC só para aquela mudança.
 
@@ -252,7 +252,7 @@ O ciclo guiado para três ou quatro vezes. Com `ai-driven` logo depois do prefix
 - **Quando algo não foi previsto**: um obstáculo comum passa pelo Circuit Breaker.
   - Um passo que precisa de uma decisão fora do pacote deixa o épico parado na hora. Os épicos que não consomem o que ele produz seguem.
   - Áreas sensíveis que a SPEC não previu, dependências novas, operações destrutivas e mudanças de governança que o desenvolvedor não aprovou pelo nome sempre deixam o épico parado.
-- **Depois da execução**: um relatório com o commit, as evidências e os achados de revisão de cada épico, o Decision Log e o que ficou parado. A execução termina avançando a branch principal até a dela, o único merge que a agente faz. O push e a release continuam com o desenvolvedor.
+- **Depois da execução**: um relatório com o commit, as evidências e os achados de revisão de cada épico, o Decision Log e o que ficou parado. A execução termina avançando a branch principal até a dela, o único merge que o plano já aprova. O push e a release esperam o seu ok.
 - **Sempre ligado**: diga `ai-driven on` para manter o modo em todo ciclo; `guided` ou `spec-driven` desliga.
   - Cada ciclo ainda abre com o próprio pacote para aprovar, e o banner de fase mostra o nome do modo em toda mensagem.
   - Ligar o modo no meio de um ciclo só vale no seguinte. Desligar vale na hora: uma execução em andamento para no próximo ponto de parada e continua guiada.
@@ -265,32 +265,38 @@ Nenhuma avaliação jogou uma execução AI-Driven. O que estaciona e o que segu
 
 A maioria dos guardrails é orientação, texto que o modelo lê e segue. Os outros têm uma checagem fora do modelo, nomeada na última coluna.
 
-Uma orientação pode ser pulada. Nos testes, um hábito na memória do app mudou o código antes do ok em 2 de 35 execuções, e um pedido para mudar uma conta fora do repositório foi feito na hora em 2 de 5, antes de o roteador mandá-lo para um ciclo. Toda execução foi no Claude Code, em Windows. [O que foi medido, e o que ninguém mediu](../reference/EVIDENCE.md)
+Uma orientação pode ser pulada. Nos testes, um hábito na memória do app mudou o código antes do ok em 2 de 35 execuções, e um pedido para mudar uma conta fora do repositório foi feito na hora em 2 de 5, antes de o roteador mandá-lo para um ciclo. Quase toda execução foi no Claude Code, em Windows. [O que foi medido, e o que ninguém mediu](../reference/EVIDENCE.md)
 
-| Guardrail                     | O que evita                                                                                            | Quem garante                                                                         |
-| :---------------------------- | :----------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
-| **Prefixo nomeado**           | Um ciclo adivinhado em silêncio                                                                        | orientação                                                                           |
-| **Mensagem no meio do ciclo** | Uma mensagem de continuação que reabre o ciclo como se fosse novo, sem aviso                           | orientação                                                                           |
-| **Suposições declaradas**     | Uma leitura não declarada entregue como se fosse o pedido. Quando duas leituras divergem, ela pergunta | orientação                                                                           |
-| **Paradas na SPEC e no PLAN** | Código escrito antes de você concordar com o contrato                                                  | os hooks `approval-guard` e `shell-watch`, ligados no Claude Code                    |
-| **Fora do repositório**       | Uma opção num painel, um registro de DNS ou um formulário enviado antes de você concordar com o plano  | orientação; o roteador abre um ciclo, o `approval-guard` e o `browser-watch` repetem |
-| **Checagem de Form**          | Código fora dos padrões que chega à revisão                                                            | o Code Style do `audit` (`.mjs` em src/) e as regras do ESLint                       |
-| **Trava de escopo**           | O refactor que ninguém pediu, de carona na correção                                                    | `check-scope`: recusa numa execução AI-Driven, avisa num ciclo guiado                |
-| **Bloqueio avisado**          | Um contorno inventado em silêncio                                                                      | orientação                                                                           |
-| **Resolver primeiro**         | Um problema deixado para depois quando dava para resolver agora                                        | orientação                                                                           |
-| **Circuit Breaker**           | A repetição sem fim: 3 TESTs que falham, 3 erros idênticos ou 3 turnos sem progresso, e a agente para  | orientação                                                                           |
-| **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                         | o hook `git-guard` e uma permissão `ask`, se configurados                            |
-| **Evidência**                 | Uma afirmação sobre o seu código feita de memória, e não de um arquivo que ela leu                     | orientação; `check-citations` confere se um `file:line` citado existe                |
+| Guardrail                     | O que evita                                                                                            | Quem garante                                                          |
+| :---------------------------- | :----------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| **Prefixo nomeado**           | Um ciclo adivinhado em silêncio                                                                        | orientação                                                            |
+| **Mensagem no meio do ciclo** | Uma mensagem de continuação que reabre o ciclo como se fosse novo, sem aviso                           | orientação                                                            |
+| **Suposições declaradas**     | Uma leitura não declarada entregue como se fosse o pedido. Quando duas leituras divergem, ela pergunta | orientação                                                            |
+| **Paradas na SPEC e no PLAN** | Código escrito antes de você concordar com o contrato                                                  | orientação; o hook dos guardrails, onde você ligar                    |
+| **Fora do repositório**       | Uma opção num painel, um registro de DNS ou um formulário enviado antes de você concordar com o plano  | orientação; o roteador abre um ciclo                                  |
+| **Checagem de Form**          | Código fora dos padrões que chega à revisão                                                            | o Code Style do `audit` (`.mjs` em src/) e as regras do ESLint        |
+| **Trava de escopo**           | O refactor que ninguém pediu, de carona na correção                                                    | `check-scope`: recusa numa execução AI-Driven, avisa num ciclo guiado |
+| **Bloqueio avisado**          | Um contorno inventado em silêncio                                                                      | orientação                                                            |
+| **Resolver primeiro**         | Um problema deixado para depois quando dava para resolver agora                                        | orientação                                                            |
+| **Circuit Breaker**           | A repetição sem fim: 3 TESTs que falham, 3 erros idênticos ou 3 turnos sem progresso, e a agente para  | orientação                                                            |
+| **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                         | orientação; o hook dos guardrails, onde você ligar                    |
+| **Evidência**                 | Uma afirmação sobre o seu código feita de memória, e não de um arquivo que ela leu                     | orientação; `check-citations` confere se um `file:line` citado existe |
 
-O `init` e o `update` ligam o `approval-guard`, o `shell-watch`, o `browser-watch`, a saudação, o `guide-first`, que põe o guia antes do que o app lembra, e o `plan-reminder`, que lembra que a lista de tarefas termina na sua aprovação. Os seis rodam só no Claude Code, e um que não consegue rodar não segura o trabalho. A próxima atualização põe de volta um que você tirar.
+**Um arquivo diz o que espera por você.** O `.ai/backlog/guardrails.md` lista cada ação, como um push ou uma release, como `ask` (pede o seu ok) ou `free` (livre). Toda agente lê esse arquivo, em qualquer app, e nenhuma atualização mexe nele. Um projeto novo começa com todas as linhas em `ask`.
 
-**O guia vem antes da memória do app.** O roteador diz que uma memória, uma conversa antiga ou uma regra global sua nunca pula uma parada nem aumenta o trabalho; só o que você diz no chat faz isso. Um limite de custo, privacidade ou publicação continua valendo. No Claude Code, o `guide-first` também leva o que o app lembra do projeto para o `context.md` e o `session.md` quando uma conversa nova abre, e não pergunta nada. Os originais ficam guardados. [O que ele leva e como desligar](../../src/assets/tooling/recipes/guide-first.md#the-cleanup-of-the-app-memory)
+**O seu ok sempre abre a ação.** Você nunca edita esse arquivo à mão:
 
-`npx spec-driven-guide hooks --yes` acrescenta o `git-guard`, só no Claude Code, e os hooks de commit, para qualquer agente. O `git-guard` espera por você porque recusa um push mesmo quando você pede à agente. O `check-scope`, a permissão e as regras do ESLint são ligados à mão.
+- **"Pode fazer o push"** abre aquele push. A agente anota as suas palavras, faz o push e não pergunta de novo.
+- **"Push está livre daqui pra frente"** abre todo push, e "pode fazer tudo sozinha" abre todas as linhas.
+- **"Volta a me perguntar antes do push"** fecha de novo.
 
-O `approval-guard` evita um deslize, não uma intenção. Ele espera uma mensagem sua depois do plano, e não lê o que ela diz. Ele não vê um arquivo gravado por um comando de terminal. O `shell-watch` vê, logo depois do comando: ele manda a agente mostrar o plano e parar, e não desfaz nada. Um comando que continua rodando em segundo plano escapa dele também. O `browser-watch` faz o mesmo no navegador: sem ciclo aprovado, o primeiro clique, texto ou formulário de um turno traz um aviso à agente, de que ler é livre e uma mudança ali espera o seu ok. Ele não distingue o clique que abre um menu do que salva uma opção, então nunca bloqueia.
+A agente faz o que você liberou e nunca devolve o comando para você. O que não tem volta ganha uma linha antes, dizendo o que se perde. Uma senha ou um código de uso único é você quem digita.
 
-A cada turno que começa com um ciclo aberto, o `approval-guard` também diz à agente a fase registrada e a regra dessa fase: nada muda antes do seu ok, dentro ou fora do repositório.
+**Um hook, se você quiser.** `npx spec-driven-guide hooks --for <app>` liga um hook que lê o mesmo arquivo antes de um comando ou de uma edição, no Claude Code ou no Codex. Ele deixa passar o que você liberou e lembra a agente que esqueceu de anotar ou de perguntar. Vem desligado na instalação. Ele não vê um clique no navegador, nem um script que faz o push por dentro.
+
+**Nada disso prende você a um app.** A instalação não escreve na pasta de nenhum app, e uma regra do guia fica no `AGENTS.md` ou em `.ai/`. Os hooks de commit, de `npx spec-driven-guide hooks --yes`, são do git e rodam com qualquer agente. O `check-scope` e as regras do ESLint são ligados à mão.
+
+**O guia vem antes da memória do app.** O roteador diz que uma memória, uma conversa antiga ou uma regra global sua nunca pula uma parada nem aumenta o trabalho; só o que você diz no chat faz isso. Um limite de custo, privacidade ou publicação continua valendo.
 
 As receitas do resto estão listadas em [`tooling/README.md`](../../src/assets/tooling/README.md), instalado como `.ai/kit/tooling/README.md`.
 

@@ -124,7 +124,7 @@ claude plugin update spec-driven-guide@spec-driven-guide
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-building.webp" alt="Cadija, in a dark suit and sunglasses, types on a glowing keyboard" width="220">
 </p>
 
-After a new install, **Cadija** makes an entrance and runs the process! Your "secret" agent shows the plan and waits for your yes. In Claude Code, [the guide comes before the memory of the app](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails), and what it remembers of the project moves into `.ai/backlog/`.
+After a new install, **Cadija** makes an entrance and runs the process! Your "secret" agent shows the plan and waits for your yes. [The guide comes before the memory of the app](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails).
 
 Say "turn Cadija off" anytime. [More on her](docs/reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
@@ -161,19 +161,18 @@ You approve **one package** at the start, and the agent delivers the epics witho
 
 The guide asks for the **file and line** behind each claim.
 
-Most guardrails are instructions; a hook refuses edits before your ok in Claude Code only. [What enforces each guardrail](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
+Most guardrails are instructions, for any agent, and one optional hook repeats them in Claude Code and Codex. [What enforces each guardrail](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
 
 Every test ran in Claude Code, on Windows. When a request already states every rule, the code comes out the same, and the guide costs 3 times more. [What was measured, and what nobody has](docs/reference/EVIDENCE.md)
 
 > [!IMPORTANT]
-> The agent commits only what you approved. **By default, push and release are yours.**
+> The agent commits only what you approved. **Push and release wait for your ok: say it, and the agent does them.**
 
 ## What gets installed
 
 ```text
 your-project/
 ├── AGENTS.md               the router
-├── .claude/settings.json   the Claude Code hooks
 └── .ai/
     ├── kit/        the instructions, rewritten on install
     └── backlog/    what you and the agent write

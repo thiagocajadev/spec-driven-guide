@@ -102,9 +102,9 @@ npx spec-driven-guide update --each <folder>  # One plan for every project right
                                  # skips, with the reason, one it cannot update safely, and commits none
 npx spec-driven-guide@<version> update --auto  # Apply a patch or minor on its own: refuses unless the policy allows it,
                                  # audits before and after, and puts the old kit back if the audit gets worse
-npx spec-driven-guide hooks      # Print the plan to wire git-guard, the commit hooks and any guardrail that is off, and write nothing
-npx spec-driven-guide hooks --yes  # Write it; what the project already has stays
-npx spec-driven-guide permissions  # List the permission rules of Claude Code in force and the ones your commands miss, and write nothing
+npx spec-driven-guide hooks      # Print the plan to wire the commit hooks, list the apps of the guardrails hook, and write nothing
+npx spec-driven-guide hooks --yes  # Wire the commit hooks; what the project already has stays
+npx spec-driven-guide hooks --for <app>  # Turn on the guardrails hook in claude-code or codex; --off takes it out
 npx spec-driven-guide narrative  # Check the code style of this package's own .mjs files
 npx spec-driven-guide clear      # List what the guide wrote and remove nothing
 npx spec-driven-guide clear --yes  # Remove it, and keep .ai/backlog/, which your team wrote
@@ -119,17 +119,9 @@ npx spec-driven-guide clear --yes --with-backlog  # Remove the backlog too; sess
 
 A ❌ is a gap and prints its cause, and a ⏭️ was skipped. A project with no `README.md` or no changelog yet has that check skipped.
 
-**What `permissions` shows**, for Claude Code alone:
-
-- **The rules in force**: from `.claude/settings.json`, `.claude/settings.local.json` and your user settings, with the file each came from. A rule that looks like it holds a credential is hidden.
-- **The ones that are missing**: an exact rule for each `test`, `lint`, `build` and `gate` of `context.md` that has none. A command joined with `&&` gets one for each part. You add them, since a rule widens what an agent may do.
-- **The ones auto mode ignores**: a broad rule, such as `Bash(*)`.
-
-The rules a company enforces are not read. When a settings file does not parse, it says which, suggests nothing and exits 1.
-
 **What `clear` leaves**: every file in `.ai/` the guide did not write, which it names, the git commit hooks, which skip without the kit, `.gitignore`, `.gitattributes`, `.editorconfig` and the bump.
 
-It takes the hooks that call the kit out of `.claude/settings.json` and `.claude/settings.local.json` first, and leaves yours. When it cannot edit one of those files, it says which and removes nothing. A project cleared by an older release, where Claude Code now refuses every command, is fixed by running `clear --yes` again.
+It takes the hooks that call the kit out of the settings files of the apps first, and leaves yours. When it cannot edit one of those files, it says which and removes nothing. A project cleared by an older release, where the app now refuses every command, is fixed by running `clear --yes` again.
 
 ---
 
@@ -167,10 +159,10 @@ Say what you want in your own words, and the agent picks the cycle. A trigger na
 <details>
 <summary><strong>More on the greeting, the language and the title</strong></summary>
 
-- **Greeting**: off is for you alone, in `session.md`. Ask for the whole team, and it leaves `context.md`. It is on in a new project, and off in one installed before the greeting existed. An agent can skip it, so in Claude Code a hook, on since the install, hands it the line in each new conversation.
+- **Greeting**: off is for you alone, in `session.md`. Ask for the whole team, and it leaves `context.md`. It is on in a new project, and off in one installed before the greeting existed. An agent can skip it.
 - **Language**: the agent writes it in `context.md`. Code, commit types and changelog section names stay in English. A new project gets it in the first conversation, and one installed before stays in English until you ask.
 - **Title**: at the first BRIEF or SPEC the agent titles a conversation that has none, [where the harness lets it](HARNESSES.md#who-can-name-a-conversation). A title you wrote stays.
-- **Task list**: in an app that shows one, the list ends at your approval. In Claude Code a hook, on since the install, reminds the agent of it, and of the title. [The recipe](../../src/assets/tooling/recipes/plan-reminder.md)
+- **Task list**: in an app that shows one, the list ends at your approval.
 
 </details>
 
@@ -192,8 +184,6 @@ At every session start the agent runs `node .ai/kit/tooling/scripts/check-update
 
 The work stays in the same conversation. The agent saves where it stopped in `session.md`, the app compacts the conversation, and the agent reads that back and goes on. A new conversation is for another subject, or for when you want one. No evaluation has played a conversation that long.
 
-In Claude Code, it offers a hook that reminds it to save in time, `context-guard`. Say no, and it does not ask you again. `SDG_CONTEXT_LIMIT` changes the limit, in tokens. [The recipe](../../src/assets/tooling/recipes/context-guard.md#activate-context-guard-hook)
-
 </details>
 
 ---
@@ -203,41 +193,49 @@ In Claude Code, it offers a hook that reminds it to save in time, `context-guard
 What each one prevents, and what enforces it: [Guardrails](../concepts/SPEC-DRIVEN-GUIDE.md#guardrails) in the concept guide.
 
 <details>
-<summary><strong>What the hooks refuse, and how to turn them off</strong></summary>
+<summary><strong>What waits for your ok, and how to open it</strong></summary>
 
-The install turns on the first one, plus `shell-watch`, `browser-watch`, the greeting, `guide-first` and the plan reminder, which refuse nothing. `npx spec-driven-guide hooks --yes` adds the other two:
+`.ai/backlog/guardrails.md` lists the actions, each on `ask` or `free`. Say it in the chat, and the agent does the rest:
 
-- **`approval-guard`**, in Claude Code alone, refuses an edit to a project file until a message of yours, or an ok by button, follows the plan. The backlog stays free. It knows that a message came, not what it says, and it does not see a file written by a shell command. `shell-watch` warns the agent of that one, after the command, and undoes nothing. As each turn starts in an open cycle, `approval-guard` also tells the agent the phase on record and that nothing changes before your ok.
-- **`git-guard`**, in Claude Code alone, refuses the agent's push, merge, publish and release, commands with no undo, a recursive delete outside the project, and a download piped into a shell. To run a refused command, use your own terminal.
-- **The commit hooks**, in git, refuse a credential, a package the registry does not know, a subject with no type, and a cited `file:line` that does not exist.
+| You say                             | What happens                          |
+| :---------------------------------- | :------------------------------------ |
+| `push it`                           | The agent notes your words and pushes |
+| `pushes are free from now on`       | The row of the push becomes `free`    |
+| `you can do everything on your own` | Every row becomes `free`              |
+| `ask me before a push again`        | The row goes back to `ask`            |
 
-`npx spec-driven-guide clear --yes` takes the hooks of Claude Code out with the guide. If a git hook of yours would fail without the kit, it names the line and removes nothing until you fix it. An update turns `approval-guard`, `shell-watch`, `browser-watch`, the greeting, `guide-first` and the plan reminder back on.
+Two kinds of hook can check besides the text, and both start off:
 
-To turn off what `hooks --yes` added, delete the `git-guard` entry from `.claude/settings.json`, the hook files and the `prepare` script.
+- **The guardrails hook**, in Claude Code or Codex, reads that file before a command or an edit, and is silent on what you allowed. `npx spec-driven-guide hooks --for <app>` turns it on and `--off` turns it off. [The recipe](../../src/assets/tooling/recipes/guardrails.md)
+- **The commit hooks**, in git, refuse a credential, a package the registry does not know, a subject with no type, and a cited `file:line` that does not exist. `npx spec-driven-guide hooks --yes` wires them.
+
+`npx spec-driven-guide clear --yes` takes the guardrails hook out with the guide. If a git hook of yours would fail without the kit, it names the line and removes nothing until you fix it.
+
+To turn off the commit hooks, delete the hook files and the `prepare` script.
 
 If the command created `.githooks/`, also run `git config --unset core.hooksPath`. With husky or a hooks folder of your own, leave that setting.
 
-[Every refusal](../../src/assets/tooling/recipes/git-guard.md#hooksgit-guardmjs), and [how the wiring works](../../src/assets/tooling/recipes/commit-hooks.md#activate-the-commit-hooks)
+[How the wiring of the commit hooks works](../../src/assets/tooling/recipes/commit-hooks.md#activate-the-commit-hooks)
 
 </details>
 
 <details>
 <summary><strong>Where each guardrail applies</strong></summary>
 
-| Guardrail                | Where it applies                                                                                                                           |
-| :----------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
-| Prefix named             | `AGENTS.md` router and the banner                                                                                                          |
-| Mid-cycle classification | `workflow.md`, Mid-cycle Messages                                                                                                          |
-| Assumptions stated       | Phase SPEC, Assumptions                                                                                                                    |
-| SPEC and PLAN gates      | Phase SPEC and Phase PLAN, Approval Gate; `approval-guard` and `shell-watch` in Claude Code                                                |
-| Outside the repository   | The router of `AGENTS.md`; `workflow.md`, Outside the Repository; the turn reminder of `approval-guard` and `browser-watch` in Claude Code |
-| Form check               | Phase TEST, on changed files                                                                                                               |
-| Scope lock               | Phase CODE, Plan Adherence; `check-scope`                                                                                                  |
-| Blocker surface          | Phase CODE, Blocker Surface                                                                                                                |
-| Resolve first            | Every lane, by the `AGENTS.md` router; `workflow.md`, Resolve First                                                                        |
-| Circuit Breaker          | Phase TEST, Circuit Breaker                                                                                                                |
-| Commit gate              | Phase END, Commit; `git-guard` where installed                                                                                             |
-| Evidence                 | SPEC research, TEST and END; `check-citations` on the commit message and in the audit                                                      |
+| Guardrail                | Where it applies                                                                                       |
+| :----------------------- | :----------------------------------------------------------------------------------------------------- |
+| Prefix named             | `AGENTS.md` router and the banner                                                                      |
+| Mid-cycle classification | `workflow.md`, Mid-cycle Messages                                                                      |
+| Assumptions stated       | Phase SPEC, Assumptions                                                                                |
+| SPEC and PLAN gates      | Phase SPEC and Phase PLAN, Approval Gate; the `edit` row of `guardrails.md`                            |
+| Outside the repository   | The router of `AGENTS.md`; `workflow.md`, Outside the Repository; the `outside` row of `guardrails.md` |
+| Form check               | Phase TEST, on changed files                                                                           |
+| Scope lock               | Phase CODE, Plan Adherence; `check-scope`                                                              |
+| Blocker surface          | Phase CODE, Blocker Surface                                                                            |
+| Resolve first            | Every lane, by the `AGENTS.md` router; `workflow.md`, Resolve First                                    |
+| Circuit Breaker          | Phase TEST, Circuit Breaker                                                                            |
+| Commit gate              | Phase END, Commit; the `push` row of `guardrails.md`                                                   |
+| Evidence                 | SPEC research, TEST and END; `check-citations` on the commit message and in the audit                  |
 
 </details>
 

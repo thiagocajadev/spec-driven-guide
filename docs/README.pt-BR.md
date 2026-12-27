@@ -124,7 +124,7 @@ claude plugin update spec-driven-guide@spec-driven-guide
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-building.webp" alt="Cadija, de terno escuro e óculos de sol, digita em um teclado luminoso" width="220">
 </p>
 
-Em uma instalação nova, a **Cadija** chega chegando e cuida do processo! Sua agente "secreta" mostra o plano e espera seu sim. No Claude Code, [o guia vem antes da memória do app](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails), e o que ela guarda do projeto vai para `.ai/backlog/`.
+Em uma instalação nova, a **Cadija** chega chegando e cuida do processo! Sua agente "secreta" mostra o plano e espera seu sim. [O guia vem antes da memória do app](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails).
 
 Diga "desliga a Cadija" quando quiser. [Mais sobre ela](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
@@ -161,19 +161,18 @@ Você aprova **um pacote** no começo, e a agente entrega os épicos sem parar. 
 
 O guia pede **arquivo e linha** de cada afirmação.
 
-Quase tudo orienta; só no Claude Code um hook recusa edições antes do seu ok. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
+Quase tudo é orientação, para qualquer agente, e um hook opcional repete isso no Claude Code e no Codex. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
 
 Todos os testes rodaram no Claude Code, no Windows. Quando o pedido já diz todas as regras, o código sai igual, e o guia custa 3 vezes mais. [O que foi medido, e o que ninguém mediu](reference/EVIDENCE.md)
 
 > [!IMPORTANT]
-> A agente só faz o commit do que você aprovou. **Por padrão, push e release são seus.**
+> A agente só faz o commit do que você aprovou. **Push e release esperam o seu ok: fale, e a agente faz.**
 
 ## O que é instalado
 
 ```text
 seu-projeto/
 ├── AGENTS.md               o roteador
-├── .claude/settings.json   os hooks, no Claude Code
 └── .ai/
     ├── kit/        as instruções, reescritas na instalação
     └── backlog/    o que você e a agente escrevem

@@ -19,7 +19,6 @@ The project commits everything below, except the two files marked gitignored.
 ```text
 your-project/
 ├── AGENTS.md                    ← The router: session start, cycle prefixes, skill registry
-├── .claude/settings.json        ← The hooks that keep the cycle in Claude Code, beside what the project has there
 ├── .ai/
 │   ├── .sdg-manifest.json       ← The pin: version, selections, one hash per file
 │   ├── kit/                     ← The CLI writes it, and rewrites it on every install
@@ -50,14 +49,15 @@ your-project/
 │   │   │   ├── flavors/         ← principles.md of every flavor; the router names the one chosen
 │   │   │   └── competencies/    ← delivery.md: BFF envelope and UI contract
 │   │   ├── commands/            ← One file per cycle (feat, fix, docs, audit, land, end), and update
-│   │   └── tooling/             ← Hooks, lint rules, release scripts, reviewer agents, samples. No tests. Six Claude Code hooks come on with the install, and `git-guard` waits for `hooks --yes`
+│   │   └── tooling/             ← The guardrails hook, commit hooks, lint rules, scripts, the reviewer, samples. No tests, and nothing on after the install
 │   └── backlog/                 ← The developer and the agent write it, classified by volatility
 │       ├── context.md           ← Project brief: vision, commands, decisions
+│       ├── guardrails.md        ← What waits for the developer's ok, and what is free
 │       ├── stack.md             ← Languages, runtimes and versions, written by land:
 │       ├── learned.md           ← Patterns and research findings worth keeping
 │       ├── troubleshoot.md      ← Failures, their root cause and the test that pins each
 │       ├── tasks.md             ← The team's queue: ## Backlog, Decided against
-│       ├── session.md           ← Where this cycle stopped: ## Now, ## Developer, ## Mode, ## Active, ## Decision Log (gitignored)
+│       ├── session.md           ← Where this cycle stopped: ## Now, ## Developer, ## Mode, ## Allowed, ## Active, ## Decision Log (gitignored)
 │       └── impact-map.md        ← The files the current plan touches; written at Phase PLAN, not by init (gitignored)
 ```
 
@@ -70,7 +70,7 @@ your-project/
 - **On a Node project** whose `package.json` has no `bump`, `release` or `version` script: `scripts/bump.mjs`, a `bump` script and, where `.husky/` exists, an `npm test` line to `.husky/pre-push`, once there is a `test` script to run. `--no-bump` skips all three.
 - **A file saved in an encoding other than UTF-8**, among those the CLI adds to, stays as it is, and the command names it.
 - **Other folders in `.ai/`** are yours. An install rebuilds `.ai/kit/` and touches nothing else there but the backlog files it creates. Updating from a release before v10, it also removes the files that release wrote, and the plan lists them first.
-- **`.claude/settings.json`**: `init` and `update` add the hooks that keep the cycle in Claude Code, and leave the rest of the file. A file with comments, or that is a link out of the project, stays as it is, and the command says so. `clear` takes the hooks out.
+- **The settings file of an app** is never written by the install. `init`, `update` and `clear` take out the hooks an earlier release of the guide put in `.claude/settings.json`, and leave the rest of the file. One with comments, or that is a link out of the project, stays as it is, and the command says so and stops before it changes anything.
 - **Your edits**: an install rewrites the `AGENTS.md` or `AGENTS.sdg.md` and the `scripts/bump.mjs` it created, with no message. Your rules go in `context.md`, and a bump whose opening comment you delete is yours and stays.
 - **A leftover removed**: `init` and `update` take out a `package.json` script that only ran `prune-backlog.mjs`, which left the kit, and name it.
 
@@ -80,9 +80,9 @@ The kit needs nothing: `.ai/kit/` is committed, so the clone has it. If the proj
 
 With no such script, point git at the folder the hooks live in, such as `git config core.hooksPath .githooks`. A project with husky needs none of this.
 
-When `audit` flags a changed kit, `npx spec-driven-guide@<pinned version> restore` puts back every file of the guide, `AGENTS.md` and the hooks among them, at the release `.ai/.sdg-manifest.json` pins.
+When `audit` flags a changed kit, `npx spec-driven-guide@<pinned version> restore` puts back every file of the guide, `AGENTS.md` among them, at the release `.ai/.sdg-manifest.json` pins.
 
-If the kit is missing and your `git-guard` entry has `onFailure`, as `hooks --yes` writes it, Claude Code refuses every shell command of the agent. An `approval-guard` entry of 14.5 or 14.6 has it too, and then refuses every edit. Run that `restore` in your own terminal.
+If the kit is missing and an app refuses every command or edit of the agent, a hook of 14.9 or earlier is still in `.claude/settings.json`. Run that `restore` in your own terminal, then update.
 
 Coming from v11: [MIGRATION-v12.md](../guides/MIGRATION-v12.md).
 
@@ -108,7 +108,7 @@ The other files load with a command:
 
 - **`versioning.md`**, on every Phase END: the commit subject the `commit-msg` hook enforces, the table that derives MAJOR, MINOR or PATCH from the commit type, and the two release modes.
   - On `derived`, CI computes the version and writes `CHANGELOG.md` from the commit subjects. On `manual`, the bump runs locally.
-- **The writing skills**, with `docs:`, and with `end:` when it writes a README, a guide or a migration. `writing-readme.md` joins them when a `docs:` cycle touches a README. `tooling/hooks/writing-lint.mjs` reads the lexicon at runtime.
+- **The writing skills**, with `docs:`, and with `end:` when it writes a README, a guide or a migration. `writing-readme.md` joins them when a `docs:` cycle touches a README. `tooling/scripts/writing-lint.mjs` reads the lexicon at runtime.
 
 ## .ai/kit/instructions/
 
@@ -132,26 +132,26 @@ One file per cycle, loaded when its prefix opens the cycle: `sdg-feat.md`, `sdg-
 
 ## .ai/kit/tooling/
 
-A catalog. `init` and `update` turn on `approval-guard`, `shell-watch`, `browser-watch`, the greeting, `guide-first` and the plan reminder in `.claude/settings.json`, and no linter or CI file. `npx spec-driven-guide hooks --yes` adds `git-guard` and the commit hooks, and the developer activates the rest by hand, following [`tooling/README.md`](../../src/assets/tooling/README.md), which lists one recipe per file under `recipes/`.
+A catalog. The install turns nothing on: no hook, linter or CI file. `npx spec-driven-guide hooks --yes` wires the commit hooks, `hooks --for <app>` turns on the guardrails hook, and the developer activates the rest by hand, following [`tooling/README.md`](../../src/assets/tooling/README.md), which lists one recipe per file under `recipes/`.
 
-| Directory         | What it holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| :---------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `agents/`         | The fresh-context reviewer, defined once per harness, inert until copied                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `hooks/`          | `git-guard.mjs` with its `git-guard-*.mjs` parts, the enforced half of the commit gate and the AI-Driven limits; `approval-guard.mjs`, the enforced half of the approval gates, with `approval-turn.mjs`, which keeps how each turn started; `shell-watch.mjs`, which warns of a file a shell command wrote before the approval; `browser-watch.mjs`, which warns of an action in a browser before it; `context-guard.mjs`, which has the agent save its checkpoint before a long conversation compacts; `guide-first.mjs`, which sends the agent to the guide before what the app remembers, with `guide-first-memory.mjs`, which moves that memory into the backlog; `plan-reminder.mjs`, which says that a task list ends at the approval; the advisory `writing-lint.mjs` with its `term-matcher.mjs` |
-| `husky/`          | `commit-msg` and `pre-commit` hooks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `eslint-rules/`   | The local ESLint rules behind the Form check                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `eslint-config/`  | An ESLint snippet and a `.prettierrc`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `scripts/`        | The checks, the bump and the scripts the cycle runs, listed below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `line-endings/`   | A `.gitattributes` and an `.editorconfig` that agree on LF, which `init` and `update` write into a project that declares no ending of its own                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `gitignore/`      | The managed `.gitignore` block                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `github-actions/` | A release-please workflow, its config and its manifest, for `derived`, and `kit-audit.yml`, which audits the committed kit on each pull request                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `biome/`          | Baseline config for Biome                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Directory         | What it holds                                                                                                                                                                                                                                |
+| :---------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agents/`         | The fresh-context reviewer, one text for any harness, inert until copied                                                                                                                                                                     |
+| `guardrails/`     | `guardrails.mjs`, the one hook, which reads `.ai/backlog/guardrails.md` before a command or an edit, with `guardrail-rules.mjs` and `guardrail-actions.mjs`; `adapters/` holds what each app needs to call it. Off until `hooks --for <app>` |
+| `husky/`          | `commit-msg` and `pre-commit` hooks                                                                                                                                                                                                          |
+| `eslint-rules/`   | The local ESLint rules behind the Form check                                                                                                                                                                                                 |
+| `eslint-config/`  | An ESLint snippet and a `.prettierrc`                                                                                                                                                                                                        |
+| `scripts/`        | The checks, the bump and the scripts the cycle runs, listed below                                                                                                                                                                            |
+| `line-endings/`   | A `.gitattributes` and an `.editorconfig` that agree on LF, which `init` and `update` write into a project that declares no ending of its own                                                                                                |
+| `gitignore/`      | The managed `.gitignore` block                                                                                                                                                                                                               |
+| `github-actions/` | A release-please workflow, its config and its manifest, for `derived`, and `kit-audit.yml`, which audits the committed kit on each pull request                                                                                              |
+| `biome/`          | Baseline config for Biome                                                                                                                                                                                                                    |
 
 <details>
 <summary><strong>The scripts</strong></summary>
 
 - **Checks**: `check-secrets.mjs`, `check-citations.mjs` with `check-citations-files.mjs`, `check-ui.mjs` with its `check-ui-*.mjs` parts, `check-scope.mjs` with `session-mode.mjs`, and `check-dependencies.mjs` with its `check-dependencies-*.mjs` parts, `dependency-registries.mjs` and `dependency-manifests.mjs`, whose readers are one `dependency-manifests-*.mjs` per format.
-- **Session**: `greet.mjs`, `recall-backlog.mjs`, and `check-update.mjs` with `auto-update-policy.mjs` and `context-guard-suggestion.mjs`.
+- **Session**: `greet.mjs`, `recall-backlog.mjs`, and `check-update.mjs` with `auto-update-policy.mjs`.
 - **Others**: `bump.mjs`, `capture-ui.mjs`, `set-flavor.mjs`, and `text-file.mjs`, the one reader of project text files.
 
 </details>
@@ -162,12 +162,14 @@ Any agent can continue from this directory where the last one stopped.
 
 - **`context.md`**: the vision, the project's commands and declarations (`test`, `test one`, `lint`, `build`, `gate`, `release`, `bump`, `eol`, `language`), and decisions with their reasons.
   - `## Partner` says how the agent writes to each person, and its `agent: Cadija` line turns the greeting on. It names nobody.
+- **`guardrails.md`**: each action, such as a push or a release, on `ask` or `free`. Written once by the install; the agent changes a row on the developer's words.
 - **`stack.md`**: a placeholder until `land:` fills it. Edit it directly when versions change.
 - **`tasks.md`**: work not yet taken, with the reasoning behind each item, and the proposals turned down, so nobody proposes them again.
   - A closed cycle is recorded in `CHANGELOG.md` and git log, because a list every branch adds to at the same line conflicts on every merge. A `## Done` left by an older release can be deleted by hand.
 - **`session.md`**: local, because two developers in two tasks would collide on the one line that matters.
   - `## Now` holds the objective, and `## Active` the cycle from its SPEC and then the plan, with the task in flight marked `[IN_PROGRESS]` and the phase the banner reads.
   - `## Developer` holds the name you gave the agent, when Git has none or you chose another, and `greeting: off` when you turned Cadija off for yourself.
+  - `## Allowed` holds each ok for one action, with its date and the developer's words.
   - `## Mode` records the message that keeps the AI-Driven mode on or the fast lane off, and `## Decision Log` the choices an AI-Driven run took inside its plan.
 - **`learned.md`**: one lesson per entry with its origin, pruned when it stops being true.
 - **`troubleshoot.md`**: each failure with the regression test that pins it.

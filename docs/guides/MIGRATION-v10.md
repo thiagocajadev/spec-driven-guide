@@ -2,7 +2,7 @@
 
 > This page describes v10, and its command installs the latest release. Since v12 the kit is committed with the project, so skip the restore steps for clones and CI.
 >
-> Next, follow the guides of [v11](MIGRATION-v11.md), [v12](MIGRATION-v12.md), [v13](MIGRATION-v13.md) and [v14](MIGRATION-v14.md).
+> Next, follow the guides of [v11](MIGRATION-v11.md), [v12](MIGRATION-v12.md), [v13](MIGRATION-v13.md), [v14](MIGRATION-v14.md) and [v15](MIGRATION-v15.md).
 
 `.ai/` used to hold two things that belong to different owners. v10 separates them, and the
 separation is what lets the copy the CLI writes leave version control.

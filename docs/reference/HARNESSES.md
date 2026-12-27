@@ -4,7 +4,7 @@
 
 This page lists the harnesses whose official documentation says how they read `AGENTS.md`, with the condition each one sets. A developer choosing a harness reads the first table; a contributor updating this page reads How this list is kept.
 
-What is verified is that each harness loads the file. Only Claude Code was played by an agent in [the evaluations](EVIDENCE.md), and only it has the hooks.
+What is verified is that each harness loads the file. Only Claude Code was played by an agent in [the evaluations](EVIDENCE.md); Codex ran the guardrails hook in one project.
 
 Verified against each vendor's official documentation on 2026-12-19. Harnesses change often, so the vendor page linked in each row is the source when the two disagree.
 
@@ -96,15 +96,16 @@ OpenRouter works the same way, and documents it [for Claude Code](https://openro
 
 ## What depends on the harness
 
-The cycle itself needs only `AGENTS.md`. These pieces are tied to a harness. In Claude Code, `approval-guard`, `shell-watch`, `browser-watch`, `guide-first`, `plan-reminder` and the greeting come on with the install:
+Nothing the guide installs. The cycle, the rules and what waits for your ok are in `AGENTS.md` and `.ai/`, and the commit hooks belong to git. Two extras, both off until you ask, have a part for each app:
 
-- **`git-guard`, `approval-guard`, `shell-watch`, `browser-watch`, `context-guard`, `guide-first`, `plan-reminder` and `writing-lint`** run in Claude Code alone. `guide-first` sends the agent to the guide even where a `CLAUDE.md` keeps `AGENTS.md` from loading, and has it move what the app remembers of the project into the backlog. The greeting hook also runs in Claude Code alone; elsewhere the agent runs `greet.mjs` itself, and can skip it. The `pre-commit` and `commit-msg` hooks work in every harness, since git runs them.
-- **`npx spec-driven-guide permissions`** reads the settings files of Claude Code. On any other harness it finds no rule.
-- **The fresh-context reviewer** ships an adapter for some of the harnesses that define subagents in a file: [the reviewer recipe](../../src/assets/tooling/recipes/reviewer-agent.md#activate-reviewer-agent) lists them. On any other, run the review in a new session.
+- **The guardrails hook** has an adapter for Claude Code and one for Codex. On any other harness, the agent reads `.ai/backlog/guardrails.md` and nothing checks it from outside. [The recipe](../../src/assets/tooling/recipes/guardrails.md)
+- **The fresh-context reviewer** is one text for any harness that defines subagents in a file. [The reviewer recipe](../../src/assets/tooling/recipes/reviewer-agent.md#activate-reviewer-agent) says how to copy it. On any other, run the review in a new session.
+
+A new harness joins by an adapter of its own, once an agent of it ran the hook. The rules never change with it.
 
 ## Who can name a conversation
 
-The router asks the agent to title an untitled conversation at its first BRIEF or SPEC, as `BRIEF - <up to five words>` or `SPEC - <up to five words>`, and Phase SPEC opens with the same request. In Claude Code, the `plan-reminder` hook asks once more when the agent posts a task list. The rule takes effect only where the harness gives the agent a way to rename, and elsewhere the agent says nothing. Read on 2026-12-19:
+The router asks the agent to title an untitled conversation at its first BRIEF or SPEC, as `BRIEF - <up to five words>` or `SPEC - <up to five words>`, and Phase SPEC opens with the same request. The rule takes effect only where the harness gives the agent a way to rename, and elsewhere the agent says nothing. Read on 2026-12-19:
 
 | Harness                  | Who names the conversation                                                                                       | Official page                                                                                        |
 | :----------------------- | :--------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |

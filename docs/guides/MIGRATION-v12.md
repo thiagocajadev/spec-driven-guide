@@ -59,7 +59,7 @@ A project with the `AGENTS.sdg.md` sidecar adds that file instead of `AGENTS.md`
 
    On GitHub, `cp .ai/kit/tooling/github-actions/kit-audit.yml .github/workflows/kit-audit.yml` installs it.
 
-7. Optional, on GitHub: name an owner for `.ai/kit/` and `.ai/.sdg-manifest.json` in `.github/CODEOWNERS`. The recipe "Activate git-guard hook" has a starting point, in the same README, or in `.ai/kit/tooling/recipes/git-guard.md` where the kit has that folder.
+7. Optional, on GitHub: name an owner for `.ai/kit/` and `.ai/.sdg-manifest.json` in `.github/CODEOWNERS`. The recipe "Activate git-guard hook" has a starting point, in the same README, or in the `git-guard` recipe where the kit has that folder.
 
 ## Keeping the kit out of git
 

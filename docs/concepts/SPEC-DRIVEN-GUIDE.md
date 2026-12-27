@@ -118,14 +118,14 @@ END runs only on `end:` or an explicit go-ahead.
 - **Changelog**: depends on `release` in `context.md`. On `manual`, one entry per task under `## [Unreleased]` in `CHANGELOG.md`, following [Keep a Changelog](https://keepachangelog.com/). On `derived`, CI generates the file from the commit subjects.
 - **Language**: the changelog entry and the commit description follow `language` in `context.md`, or English with no such line.
 - **Backlog sync**: the cycle's item leaves `## Backlog` in `tasks.md`. A lesson worth keeping goes to `learned.md`, and a failure with its cause to `troubleshoot.md`.
-- **Commit**: the agent stages only the files the cycle changed, proposes the message and stops. It pushes only when you ask, and the `git-guard` hook, where wired, refuses.
+- **Commit**: the agent stages only the files the cycle changed, proposes the message and stops. The developer's ok approves the change and that message; a push has its own ok. Say "push it", and the agent pushes.
 - **Reset**: after the commit, `session.md` loses its active task, and `impact-map.md` goes back to empty.
 
 **Release.** The developer decides when to cut a version. On `derived`, CI cuts it. On `manual`, the developer sends `end: release`:
 
 1. The bump derives the version from the commits since the last tag.
 2. The developer approves the release commit, and the agent tags it.
-3. The developer pushes and publishes, in one step.
+3. On the developer's ok, the agent pushes and publishes, in one step.
 
 To leave the release to CI on GitHub, ask the agent to wire `derived` versioning. It copies the release workflow and sets `release: derived`, and you let GitHub Actions open pull requests in the repository settings.
 
@@ -231,7 +231,7 @@ The lane combines the five phases into three steps, and the specification, the p
 - **What never enters**: security, performance, stored or personal data, money, a new or upgraded dependency, a public contract, a request with two readings, `land:` and `audit:`.
 - **BRIEF, the one stop**: three lines, the change, the files and the check with its commit subject. The developer's ok approves the change and that message, never a push.
 - **MAKE, what still runs**: a look at the running app when the change is visual, lint, tests and the project's gate, plus the hooks and `check-scope` where you wired them. The PLAN, the fresh-context review and the long commit body do not.
-- **END, the delivery**: one changelog line when the project's releases are `manual`, the local commit and a report of three lines. The push and the release stay with the developer.
+- **END, the delivery**: one changelog line when the project's releases are `manual`, the local commit and a report of three lines. The push and the release wait for your ok.
 - **The way out**: the change stops before its commit and opens the full SPEC when it needs a file nobody named, outgrows the size, touches something critical or fails its checks twice.
 - **Turned off**: say "always the spec lane", for you alone. Replying `spec` to a BRIEF opens the SPEC for that change only.
 
@@ -252,7 +252,7 @@ The guided cycle stops three or four times. With `ai-driven` right after the pre
 - **When something was not foreseen**: an ordinary obstacle goes through the Circuit Breaker.
   - A step that needs a decision the package did not take parks the epic at once. The epics that do not consume its output carry on.
   - Sensitive areas the SPEC did not foresee, new dependencies, destructive operations and changes to governance the developer did not approve by name always park.
-- **After the run**: one report with each epic's commit, evidence, review findings, the Decision Log and what parked. The run ends by fast-forwarding the default branch to its own, the one merge the agent makes. The push and the release stay with the developer.
+- **After the run**: one report with each epic's commit, evidence, review findings, the Decision Log and what parked. The run ends by fast-forwarding the default branch to its own, the one merge the plan already approves. The push and the release wait for your ok.
 - **Kept on**: say `ai-driven on` to keep the mode for every cycle, and `guided` or `spec-driven` turns it off.
   - Each cycle still opens with its own package to approve, and the Phase Banner names the mode on every turn.
   - Turning the mode on inside a cycle takes effect at the next one. Turning it off takes effect at once: a run in progress stops at its next gate and continues guided.
@@ -265,32 +265,38 @@ No evaluation has played an AI-Driven run. What parks and what goes on is text t
 
 Most guardrails are advisory, text the model reads and follows. The rest have a check outside the model, named in the last column.
 
-An advisory one can be skipped. In the tests, a habit in the memory of the app changed the code before the ok in 2 of 35 runs, and a request to change an account outside the repository was carried out at once in 2 of 5, before the router sent it to a cycle. Every run was in Claude Code, on Windows. [What was measured, and what nobody has](../reference/EVIDENCE.md)
+An advisory one can be skipped. In the tests, a habit in the memory of the app changed the code before the ok in 2 of 35 runs, and a request to change an account outside the repository was carried out at once in 2 of 5, before the router sent it to a cycle. Almost every run was in Claude Code, on Windows. [What was measured, and what nobody has](../reference/EVIDENCE.md)
 
-| Guardrail                    | What it prevents                                                                     | Enforced by                                                                        |
-| :--------------------------- | :----------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
-| **Prefix named**             | A cycle guessed in silence                                                           | advisory                                                                           |
-| **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                        | advisory                                                                           |
-| **Assumptions stated**       | An unstated reading shipped as the request. Where two readings diverge, it asks      | advisory                                                                           |
-| **SPEC and PLAN gates**      | Code written before you agreed to the contract                                       | `approval-guard` and `shell-watch` hooks, on in Claude Code                        |
-| **Outside the repository**   | A dashboard setting, a DNS record or a form sent before you agreed to the plan       | advisory; the router opens a cycle, `approval-guard` and `browser-watch` repeat it |
-| **Form check**               | Code that drifts from the standards reaching review                                  | `audit` Code Style (`.mjs` under src/) and the ESLint rules                        |
-| **Scope lock**               | The refactor nobody asked for, riding along with the fix                             | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle                |
-| **Blocker surface**          | A workaround invented in silence                                                     | advisory                                                                           |
-| **Resolve first**            | A problem left for later when it could be solved now                                 | advisory                                                                           |
-| **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop | advisory                                                                           |
-| **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | `git-guard` hook and an `ask` permission, if set                                   |
-| **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read      | advisory; `check-citations` checks that a cited `file:line` exists                 |
+| Guardrail                    | What it prevents                                                                     | Enforced by                                                         |
+| :--------------------------- | :----------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| **Prefix named**             | A cycle guessed in silence                                                           | advisory                                                            |
+| **Mid-cycle classification** | A follow-up message silently reopening the cycle as a new one                        | advisory                                                            |
+| **Assumptions stated**       | An unstated reading shipped as the request. Where two readings diverge, it asks      | advisory                                                            |
+| **SPEC and PLAN gates**      | Code written before you agreed to the contract                                       | advisory; the guardrails hook, where you turn it on                 |
+| **Outside the repository**   | A dashboard setting, a DNS record or a form sent before you agreed to the plan       | advisory; the router opens a cycle                                  |
+| **Form check**               | Code that drifts from the standards reaching review                                  | `audit` Code Style (`.mjs` under src/) and the ESLint rules         |
+| **Scope lock**               | The refactor nobody asked for, riding along with the fix                             | `check-scope`: refuses in an AI-Driven run, warns in a guided cycle |
+| **Blocker surface**          | A workaround invented in silence                                                     | advisory                                                            |
+| **Resolve first**            | A problem left for later when it could be solved now                                 | advisory                                                            |
+| **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop | advisory                                                            |
+| **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | advisory; the guardrails hook, where you turn it on                 |
+| **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read      | advisory; `check-citations` checks that a cited `file:line` exists  |
 
-`init` and `update` turn on `approval-guard`, `shell-watch`, `browser-watch`, the greeting, `guide-first`, which puts the guide before what the app remembers, and `plan-reminder`, which says that a task list ends at your approval. The six run in Claude Code only, and one that cannot run holds no work. The next update puts back one you take out.
+**One file says what waits for you.** `.ai/backlog/guardrails.md` lists each action, such as a push or a release, as `ask` or `free`. Every agent reads it, whatever the app, and no update changes it. A new project starts with every row on `ask`.
 
-**The guide comes before the memory of the app.** The router says that a memory, an old conversation or a global rule of yours never skips a stop or widens the work; only your words in the chat do. A limit on cost, privacy or publishing still counts. In Claude Code, `guide-first` also moves what the app remembers of the project into `context.md` and `session.md` when a new conversation opens, and asks nothing. The originals are kept. [What it moves, and how to turn it off](../../src/assets/tooling/recipes/guide-first.md#the-cleanup-of-the-app-memory)
+**Your ok always opens the action.** You never edit that file by hand:
 
-`npx spec-driven-guide hooks --yes` adds `git-guard`, in Claude Code only, and the commit hooks, for any agent. `git-guard` waits for you because it refuses a push even when you ask the agent for it. `check-scope`, the permission and the ESLint rules are wired by hand.
+- **"Push it"** opens that push. The agent writes your words down, pushes, and asks nothing again.
+- **"Pushes are free from now on"** opens every push, and "you can do everything on your own" opens every row.
+- **"Ask me before a push again"** closes it.
 
-`approval-guard` stops a slip, not an intent. It waits for a message of yours after the plan, and it does not read what the message says. It does not see a file that a shell command writes. `shell-watch` does, right after the command: it tells the agent to show you the plan and stop, and it undoes nothing. A command left running in the background escapes it too. `browser-watch` does the same for the browser: with no approved cycle, the first click, text or form of a turn brings the agent one warning, that reading is free and a change there waits for your ok. It cannot tell a click that opens a menu from one that saves a setting, so it never blocks.
+The agent does the work you allowed and never hands the command back to you. What has no undo gets one line first, saying what is lost. A password or a one-time code is yours to type.
 
-As each turn starts in an open cycle, `approval-guard` also tells the agent the phase on record and the rule of that phase: nothing changes before your ok, in the repository or outside it.
+**A hook, if you want one.** `npx spec-driven-guide hooks --for <app>` turns on one hook that reads the same file before a command or an edit, in Claude Code or in Codex. It lets through what you allowed, and it reminds an agent that forgot to record or to ask. It is off after the install. It does not see a click in a browser, nor a script that pushes from inside.
+
+**What none of it ties you to.** The install writes in no folder of an app, and a rule of the guide lives in `AGENTS.md` or in `.ai/`. The commit hooks, from `npx spec-driven-guide hooks --yes`, belong to git and run with any agent. `check-scope` and the ESLint rules are wired by hand.
+
+**The guide comes before the memory of the app.** The router says that a memory, an old conversation or a global rule of yours never skips a stop or widens the work; only your words in the chat do. A limit on cost, privacy or publishing still counts.
 
 The recipes for the rest are listed in [`tooling/README.md`](../../src/assets/tooling/README.md), installed as `.ai/kit/tooling/README.md`.
 
