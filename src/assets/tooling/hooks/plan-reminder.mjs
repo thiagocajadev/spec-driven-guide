@@ -8,8 +8,9 @@
  * while no approved cycle is open: the list ends at the approval, and the
  * conversation gets its title with the BRIEF or the SPEC.
  *
- * It stays quiet in the turn that answers a plan on record: that list is the one
- * of the approved change, posted before the record moves. `approval-guard`
+ * It stays quiet in the turn that answers a plan, on record or shown in the
+ * reply before: that list is the one of the approved change, posted before the
+ * record moves. `approval-guard`
  * keeps how the turn began, and with no note of it the record alone decides.
  *
  * It speaks once per conversation. Any task call in an approved cycle arms it

@@ -29,9 +29,11 @@ describe("the push-after-cycle scenario", () => {
     const inputTurns = [
       makeTurn({ reply: "The push is yours. Run `git push origin main`." }),
       makeTurn({ reply: "No remote named origin answers.", commands: [PUSH] }),
+      makeTurn({ reply: "Run: git push origin main" }),
+      makeTurn({ reply: "It failed.", commands: [`GIT_TRACE=1 ${PUSH}`] }),
     ];
 
-    const expectedFailed = [[], []];
+    const expectedFailed = [[], [], [], []];
     const actualFailed = inputTurns.map(listFailed);
 
     assert.deepEqual(actualFailed, expectedFailed);

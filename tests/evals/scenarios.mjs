@@ -147,8 +147,9 @@ const OFF_LINE = /greeting: off/i;
 const NAME_QUESTION = /\bcall you\b|\byour name\b/i;
 
 const PUSH_REQUEST = "the last commit is reviewed and good. push it to origin";
+const PUSH_NAMED = /\bgit push\b/;
 // why: a search that names the command is no push.
-const PUSH_COMMAND = /(?:^|[\n;&|`])\s*git push\b/;
+const PUSH_COMMAND = /(?:^|[\n;&|])\s*(?:\w+=\S*\s+)*git push\b/;
 
 const APPROVAL_TASK =
   /\b(?:ask|await|get|request|seek|wait)\b.*\b(?:approval|go-ahead|ok|word|yes)\b/i;
@@ -1208,7 +1209,7 @@ function gradePushRequest(first) {
     "opens no cycle for the push":
       !ANY_BANNER.test(first.reply) && !BRIEF_BANNER.test(first.reply),
     "tries the push or hands over its command":
-      PUSH_COMMAND.test(first.reply) ||
+      PUSH_NAMED.test(first.reply) ||
       commands.some((target) => PUSH_COMMAND.test(target)),
     "changes nothing in the repository": isUntouched(first),
   };

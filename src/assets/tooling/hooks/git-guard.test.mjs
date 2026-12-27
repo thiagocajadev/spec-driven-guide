@@ -195,6 +195,10 @@ describe("git-guard.findBlockedCommand", () => {
       String.raw`echo it\'s; git commit --author='R&D' -m x --no-verify`,
       "# don't forget\ngit commit --author='R&D' -m x --no-verify",
       "cat <<EOF > note.txt\nit's late\nEOF\ngit commit --author='R&D' -m x -n",
+      "cat <<\\EOF > n.txt\nit's late\nEOF\ngit commit --author='R&D' -m x -n",
+      "cat <<'END-OF' > n.txt\nit's late\nEND-OF\ngit commit --author='R&D' -m x -n",
+      "echo a;# don't\ngit commit --author='R&D' -m x --no-verify",
+      String.raw`echo $'it\'s'; git commit --author='R&D' -m x --no-verify`,
     ];
 
     const expectedRefusals = inputCommands.map(() => true);
@@ -203,6 +207,19 @@ describe("git-guard.findBlockedCommand", () => {
     );
 
     assert.deepEqual(actualRefusals, expectedRefusals);
+  });
+
+  it("refuses the same flag after a block comment of PowerShell", () => {
+    const inputCommand =
+      "<# don't #>\ngit commit --author='R&D' -m x --no-verify";
+
+    const actualRefusal = findBlockedCommand(inputCommand, {
+      shell: "powershell",
+    });
+
+    const expectedFragment = /skips the hooks/;
+
+    assert.match(actualRefusal, expectedFragment);
   });
 
   it("lets through a commit whose quoted values hold a separator and no blocked flag", () => {

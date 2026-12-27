@@ -43,10 +43,17 @@ const [BASH_MESSAGE, POWERSHELL_MESSAGE] = [BASH_STRING, POWERSHELL_STRING].map(
 // `"app/(auth)"`). The body of a heredoc or of a here-string is text, and an
 // apostrophe in it would open a quote that the shell never sees.
 const QUOTED_SEPARATOR = /[;&|\r\n]/;
+// why: a heredoc marker may be quoted or escaped, and hold a dash or a dot.
 const HEREDOC_BODY =
-  /(<<-?\s*(["']?)(\w+)\2[^\n]*)\r?\n[\s\S]*?\n[ \t]*\3(?![\w-])/g;
+  /(<<-?\s*\\?(["']?)([^\s"'<>|;&()]+)\2[^\n]*)\r?\n[\s\S]*?\n[ \t]*\3(?=\s|$)/g;
 const HERE_STRING = /@(["'])\r?\n[\s\S]*?\n\1@/g;
-const COMMENT = "#";
+const LINE_COMMENT = "#";
+const BLOCK_COMMENT = "<#";
+// why: in bash, `$'it\'s'` takes an escape, which a plain single quote does not.
+const ANSI_STRING = "$'";
+const VALUE_MARKS = new Set(['"', "'", ANSI_STRING]);
+// why: a comment opens where a word begins, and a separator begins one too.
+const WORD_START = /[\s;&|(]/;
 
 function buildMessagePattern(doubleQuotedString) {
   const messageValues = [
@@ -113,7 +120,7 @@ function blankMessages(commandText, isPowerShell) {
  * why: a regular expression pairs an apostrophe in `it\'s`, in a comment or in
  * a heredoc with the quote that opens a value, and then blanks the wrong span.
  * So the line is walked once, as the shell reads it: an escape, a quote of each
- * kind and a comment to the end of its line.
+ * kind, and a comment to the end of its line or of its block.
  */
 function calmQuotedSeparators(commandText, isPowerShell) {
   const escapeCharacter = isPowerShell ? "`" : "\\";
@@ -126,7 +133,7 @@ function calmQuotedSeparators(commandText, isPowerShell) {
   let isEscaped = false;
 
   for (const character of bodilessText) {
-    const isInValue = openMark === '"' || openMark === "'";
+    const isInValue = VALUE_MARKS.has(openMark);
     const isCalmed =
       isInValue && !isEscaped && QUOTED_SEPARATOR.test(character);
 
@@ -135,21 +142,52 @@ function calmQuotedSeparators(commandText, isPowerShell) {
 
     if (isEscaped) {
       isEscaped = false;
-    } else if (openMark === COMMENT) {
-      openMark = character === "\n" ? null : COMMENT;
+    } else if (openMark === LINE_COMMENT) {
+      openMark = character === "\n" ? null : LINE_COMMENT;
+    } else if (openMark === BLOCK_COMMENT) {
+      const isClosed = character === ">" && previousCharacter === "#";
+      openMark = isClosed ? null : BLOCK_COMMENT;
     } else if (character === escapeCharacter && openMark !== "'") {
       isEscaped = true;
     } else if (isInValue) {
-      openMark = character === openMark ? null : openMark;
-    } else if (character === '"' || character === "'") {
-      openMark = character;
-    } else if (character === COMMENT && /\s/.test(previousCharacter)) {
-      openMark = COMMENT;
+      openMark = character === openMark.at(-1) ? null : openMark;
+    } else {
+      openMark = readOpenedMark({
+        character,
+        previousCharacter,
+        isPowerShell,
+      });
     }
   }
 
   const calmText = calmCharacters.join("");
   return calmText;
+}
+
+function readOpenedMark({ character, previousCharacter, isPowerShell }) {
+  if (character === '"') {
+    return character;
+  }
+
+  if (character === "'") {
+    const isAnsiString = !isPowerShell && previousCharacter === "$";
+
+    const quoteMark = isAnsiString ? ANSI_STRING : character;
+    return quoteMark;
+  }
+
+  const isBlockComment =
+    isPowerShell && character === LINE_COMMENT && previousCharacter === "<";
+
+  if (isBlockComment) {
+    return BLOCK_COMMENT;
+  }
+
+  const isLineComment =
+    character === LINE_COMMENT && WORD_START.test(previousCharacter);
+
+  const openedMark = isLineComment ? LINE_COMMENT : null;
+  return openedMark;
 }
 
 /**
