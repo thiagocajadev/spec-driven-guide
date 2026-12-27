@@ -27,5 +27,5 @@ parse, fails too. A pull request that moves the pin forward, as an
 update does, to a release from v12 on, is audited with that release, so every
 kit file must match it, and the workflow announces the move. One that moves the
 pin back, or to a release before v12, whose audit compares the kit with its own
-manifest only, fails. The pin change shows in the manifest's diff, which the
-`CODEOWNERS` recipe of [git-guard](git-guard.md) puts in front of an owner.
+manifest only, fails. The pin change shows in the manifest's diff, which a
+`.github/CODEOWNERS` with a line for `/.ai/` puts in front of an owner.

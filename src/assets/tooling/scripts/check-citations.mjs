@@ -9,7 +9,7 @@
  * whose file name ends in an extension a tracked file uses, so `12:30`,
  * `localhost:3000` and an unbackticked name never fire. The path resolves
  * from the project root, or as the one tracked file whose path ends with it
- * (`sdg-end.md:18`, `hooks/git-guard.mjs:100`), then as the one file of the
+ * (`sdg-end.md:18`, `husky/pre-commit:10`), then as the one file of the
  * installed kit under `.ai/kit/`, whether the project commits the kit or keeps
  * it out of git; a project file wins over a kit file of the same name. A file that does
  * not resolve, a name two files end with, and a line past the end each fail,

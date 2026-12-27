@@ -35,15 +35,16 @@ const CHECKLIST_SOUL = "skills/checklist-soul.md";
 const RECALL_COMMAND =
   "run `node .ai/kit/tooling/scripts/recall-backlog.mjs <paths>` on the files";
 const REVIEW = "skills/review.md";
-const REVIEWER_ADAPTER = "tooling/agents/reviewer.claude-code.md";
+const REVIEWER_ADAPTER = "tooling/agents/reviewer.md";
 const VERSIONING = "skills/versioning.md";
 const CODE_STYLE = "skills/code-style.md";
 const NARRATIVE_HEURISTICS =
   "../engine/config/heuristics/narrative-heuristics.mjs";
 const LITE_PRINCIPLES = "instructions/flavors/lite/principles.md";
 const ESLINT_RECIPE = "tooling/recipes/eslint.md";
-const GUIDE_FIRST = "tooling/hooks/guide-first.mjs";
-const GIT_GUARD_RECIPE = "tooling/recipes/git-guard.md";
+const COMMIT_HOOKS_RECIPE = "tooling/recipes/commit-hooks.md";
+const GUARDRAILS = "instructions/templates/backlog/guardrails.md";
+const GUARDRAILS_HOOK = "tooling/guardrails/guardrails.mjs";
 const SDG_UPDATE = "instructions/commands/sdg-update.md";
 const CONTEXT_TEMPLATE = "instructions/templates/backlog/context.md";
 const README = "../../README.md";
@@ -106,7 +107,7 @@ const CANON_COPIES = [
       [WORKFLOW, "Then stop until the developer approves that message."],
       [
         WORKFLOW,
-        "its approved package signs off local commits on its own branch, and never a push",
+        "its approved package signs off local commits on its own branch.",
       ],
       [AGENT_ROLES, COMMIT_EXCEPTION],
       [AGENT_ROLES, "- Every SPEC checklist item passed, each with the output"],
@@ -123,16 +124,16 @@ const CANON_COPIES = [
     contains: [
       [
         FAST_LANE,
-        "That ok approves this change and this commit message, never a push.",
+        "That ok approves this change and this commit message; a push has its own.",
       ],
       [WORKFLOW, "A fast-lane SPEC carries the message its ok approves."],
       [AI_DRIVEN, "A routine change still takes the fast lane"],
       [
         CONCEPT_GUIDE,
-        "The developer's ok approves the change and that message, never a push.",
+        "The developer's ok approves the change and that message; a push has its own ok.",
       ],
     ],
-    plant: [FAST_LANE, "never a push", "and its push"],
+    plant: [FAST_LANE, "a push has its own.", "and its push."],
   },
   {
     rule: "the fast lane's three steps and its size",
@@ -210,7 +211,7 @@ const CANON_COPIES = [
         VERSIONING,
         "**A release is whole: its tag and its publish, in one step.**",
       ],
-      [SDG_END, "Close with the push and publish commands"],
+      [SDG_END, "Push the branch with its tag, then publish"],
       [VERSIONING, "**A MAJOR waits for a batch.**"],
     ],
     plant: [
@@ -377,8 +378,6 @@ const CANON_COPIES = [
     contains: [
       [ROUTER, "Never both. Two copies drift, and only one is in review."],
       [ROUTER, '"Save it to memory" means here too.'],
-      [ROUTER, "The one write there with no ok first is the cleanup"],
-      [ROUTER, "and only of what informs or restricts."],
       [ROUTER, "This file governs how work runs here."],
       [ROUTER, "the developer's global rules and harness habits"],
       [ROUTER, "never skip a stop and never widen the work"],
@@ -394,13 +393,9 @@ const CANON_COPIES = [
     plant: [ROUTER, "never widen it.", "and widen it."],
   },
   {
-    // why: the hook that points at the router finds it by this sentence, and so
-    // does the install.
+    // why: the install finds its own router by this sentence.
     rule: "the sentence that marks the router",
-    contains: [
-      [ROUTER, "> All cycle triggers load"],
-      [GUIDE_FIRST, '"All cycle triggers load"'],
-    ],
+    contains: [[ROUTER, "> All cycle triggers load"]],
     plant: [ROUTER, "All cycle triggers load", "Every trigger loads"],
   },
   {
@@ -411,7 +406,7 @@ const CANON_COPIES = [
         AI_DRIVEN,
         "**A readiness check runs before the approval is requested.**",
       ],
-      [AI_DRIVEN, "It never covers a push."],
+      [AI_DRIVEN, "otherwise it waits for its own ok."],
       [AI_DRIVEN, "**Every checklist item starts as failing.**"],
       [
         AI_DRIVEN,
@@ -419,7 +414,10 @@ const CANON_COPIES = [
       ],
       [AI_DRIVEN, "**The checks run green before each commit**"],
       [AI_DRIVEN, "`ai-driven/<slug>`"],
-      [AI_DRIVEN, "never on the default branch and never pushed"],
+      [
+        AI_DRIVEN,
+        "never on the default branch; only the run's closing merge moves it",
+      ],
       [AI_DRIVEN, "The version bump waits for the developer"],
       [AI_DRIVEN, "The agent tries no alternative"],
       [AI_DRIVEN, "**Always an impediment**, whatever the package says:"],
@@ -449,10 +447,10 @@ const CANON_COPIES = [
       [AI_DRIVEN, "A change that loosens a gate parks even then"],
       [AI_DRIVEN, "a file outside the epic's impact map"],
       [AI_DRIVEN, "a public contract broken"],
-      [AI_DRIVEN, "a deliberate blocker: a denied permission, a hook refusal"],
+      [AI_DRIVEN, "a deliberate blocker: a denied permission, a refused check"],
       [
         AI_DRIVEN,
-        "**Push, publish and release** belong to the developer in every mode, and so does a merge outside a run.",
+        "**Push, publish, release and a merge outside a run** wait for the developer's ok",
       ],
       [AI_DRIVEN, "`git merge --ff-only ai-driven/<slug>`"],
       [
@@ -675,13 +673,31 @@ const CANON_COPIES = [
     plant: [AI_DRIVEN, "approves that raise by name", "approves the run"],
   },
   {
+    // why: an agent once refused a push its developer had authorized, since the
+    // canon said a push was never the agent's. No text may say that again.
+    rule: "the developer's ok, which always opens the action",
+    contains: [
+      [GUARDRAILS, "**Your ok is enough.**"],
+      [GUARDRAILS, "never hands the command back to you"],
+      [GUARDRAILS_HOOK, "do not hand the command to them"],
+      [ROUTER, "you do it, never hand it back"],
+      [AI_DRIVEN, "the agent does them itself and reports them"],
+      [VERSIONING, "Once the developer's ok covers it, the agent runs both"],
+    ],
+    plant: [
+      GUARDRAILS,
+      "never hands the command back",
+      "hands the command back",
+    ],
+  },
+  {
     rule: "the Scope-Map trailer the final report reads",
     contains: [
       [
         AI_DRIVEN,
         "The distinct `Scope-Map` values the run's commits carry, and any run commit that carries none.",
       ],
-      [GIT_GUARD_RECIPE, "adds the `Scope-Map` trailer to each run commit"],
+      [COMMIT_HOOKS_RECIPE, "it adds the `Scope-Map` trailer"],
     ],
     plant: [AI_DRIVEN, ", and any run commit that carries none", ""],
   },
@@ -706,7 +722,10 @@ const CANON_COPIES = [
       [SDG_UPDATE, "the managed block of `.gitignore`"],
       [PROJECT_STRUCTURE, "also writes the managed block of `.gitignore`"],
       [PROJECT_STRUCTURE, "a managed block in `.gitattributes` with LF"],
-      [SDG_UPDATE, "the `CLAUDE.md` pointer earlier releases left"],
+      [
+        SDG_UPDATE,
+        "the `CLAUDE.md` pointer, and the kit's hooks in an app's settings file",
+      ],
       [
         PROJECT_STRUCTURE,
         "A pointer an earlier release left behind is removed",
@@ -866,11 +885,11 @@ describe("the lint command of sdg-end.md", () => {
     const changelogText =
       '# Changelog\n\n## [Unreleased]\n\n- **It\'s a "quoted" entry.**\n  - It leverages a cache.\n\n## [1.0.0]\n\n- A queue \u2014 fast.\n';
 
-    const { stderr } = await runEndLint(changelogText);
+    const { stdout } = await runEndLint(changelogText);
 
     const expected = [true, false];
     const actual = ["Banned jargon", "Banned punctuation"].map((term) =>
-      stderr.includes(term),
+      stdout.includes(term),
     );
 
     assert.deepEqual(actual, expected);
@@ -878,12 +897,11 @@ describe("the lint command of sdg-end.md", () => {
 });
 
 /**
- * why: the hook stays silent on input it cannot parse, and END reads silence
- * as a pass, so the command runs here as the file gives it, over an entry with
- * quotes and line breaks.
+ * why: END reads silence as a pass, so the command runs here as the file gives
+ * it, over an entry with quotes and line breaks.
  */
 async function runEndLint(changelogText) {
-  const [, script] = readCanon(SDG_END).match(/^node -e "(.+)"$/m);
+  const [, command] = readCanon(SDG_END).match(/^node (.+--unreleased)$/m);
   const projectRoot = TemporaryDirectory.make("sdg-end-lint-");
   const kitRoot = path.join(projectRoot, ".ai", "kit");
 
@@ -900,7 +918,7 @@ async function runEndLint(changelogText) {
 
   const outcome = await RunProcess.runChecked(
     process.execPath,
-    ["-e", script],
+    command.split(" "),
     {
       cwd: projectRoot,
     },

@@ -160,7 +160,7 @@ describe("SyncCheckerMirror", () => {
  */
 describe("SyncChecker.checkInstalled", () => {
   const RELEASE_SELECTIONS = { flavor: "lite" };
-  const TAMPERED_KEY = "tooling/hooks/git-guard.mjs";
+  const TAMPERED_KEY = "tooling/guardrails/guardrails.mjs";
 
   it("fails a kit edited together with its manifest hash, naming the file", () => {
     const projectRoot = installKit(PACKAGE_VERSION);
@@ -171,8 +171,8 @@ describe("SyncChecker.checkInstalled", () => {
         ".ai",
         "kit",
         "tooling",
-        "hooks",
-        "git-guard.mjs",
+        "guardrails",
+        "guardrails.mjs",
       );
 
       fileSystem.appendFileSync(tamperedPath, "\nprocess.exit(0);\n");
@@ -295,8 +295,8 @@ describe("SyncChecker.checkInstalled", () => {
         ".ai",
         "kit",
         "tooling",
-        "hooks",
-        "git-guard.mjs",
+        "guardrails",
+        "guardrails.mjs",
       );
 
       fileSystem.appendFileSync(tamperedPath, "\nprocess.exit(0);\n");

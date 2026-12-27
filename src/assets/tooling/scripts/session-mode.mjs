@@ -28,6 +28,9 @@ const LINE_BREAK = /\r?\n/;
 const SECTION_HEADING = /^## (.+?)\s*$/;
 const MODE_LINE = /^ai-driven\b/;
 const ACTIVE_TASK = /\[IN_PROGRESS\]/;
+// why: an ok with none of the developer's words is no ok on record.
+const ALLOWED_LINE =
+  /^\s*-\s*`?([\w-]+)`?\s*:\s*(\d{4}-\d{2}-\d{2})\b.*["“].+["”]/;
 // why: these phases come before the approval, the ones of `land:` included.
 const UNAPPROVED_PHASES = new Set([
   "BRIEF",
@@ -46,14 +49,6 @@ const UNAPPROVED_PHASES = new Set([
 // without it counts only in capitals and right after the marker, so a task that
 // mentions the SPEC, or says "stop the timer", is not read as a phase.
 const LABELED_PHASE = /\bphase\b\W*:\W*(\w+)/i;
-const CYCLE_STATES = {
-  none: "none",
-  unplanned: "unplanned",
-  pending: "pending",
-  approved: "approved",
-};
-// why: a cycle is on record from its SPEC, before there is a plan to answer.
-const PLANLESS_PHASE = "SPEC";
 const BARE_PHASE = /\[IN_PROGRESS\]\W*(?:[Pp]hase\W*)?([A-Z]+)\b/;
 
 function isAiDrivenRun(startDirectory) {
@@ -94,45 +89,19 @@ function isCycleApproved(startDirectory) {
 }
 
 /**
- * why: a plan on record and not approved yet is what a developer's message
- * answers, and `approval-guard` has to tell it from no plan at all. A cycle with
- * only its SPEC on record has none yet, so it reads apart from both.
+ * why: an ok the developer gave for one action opens it that day. A line left
+ * from another day is a record, and what stays open has its row in
+ * `guardrails.md`.
  */
-function readCycleState(startDirectory) {
+function readAllowedActions(startDirectory) {
   const sessionText = readSessionText(startDirectory);
 
-  const cycleState =
+  const allowedActions =
     sessionText === null
-      ? CYCLE_STATES.none
-      : readCycleStateInText(sessionText);
+      ? new Set()
+      : readAllowedInText(sessionText, spellToday());
 
-  return cycleState;
-}
-
-/**
- * why: the turn reminder of `approval-guard` names the phase the record holds.
- * A task with no phase named, and no task at all, give none.
- */
-function readActivePhase(startDirectory) {
-  const sessionText = readSessionText(startDirectory);
-  const activeTasks = sessionText === null ? [] : readActiveTasks(sessionText);
-  const [firstTask = ""] = activeTasks;
-
-  const activePhase = readPhase(firstTask);
-  return activePhase;
-}
-
-/**
- * why: `## Mode` also keeps the standing answers a developer gave once, so the
- * script that would ask again reads them here, under the same reading.
- */
-function hasModeLine(startDirectory, modeLine) {
-  const sessionText = readSessionText(startDirectory);
-
-  const hasLine =
-    sessionText !== null && hasModeLineInText(sessionText, modeLine);
-
-  return hasLine;
+  return allowedActions;
 }
 
 function readSessionText(startDirectory) {
@@ -270,18 +239,13 @@ function findSessionPath(directory) {
  * without writing a session file.
  */
 function isRunInText(sessionText) {
-  const isRun =
-    hasModeLineInText(sessionText, MODE_LINE) && isTaskInText(sessionText);
-
-  return isRun;
-}
-
-function hasModeLineInText(sessionText, modeLine) {
   const sections = readSections(sessionText.replace(HTML_COMMENT, ""));
-  const modeLines = (sections.get("Mode") ?? []).map((line) => line.trim());
+  const isModeOn = (sections.get("Mode") ?? []).some((line) =>
+    MODE_LINE.test(line.trim()),
+  );
 
-  const hasLine = modeLines.some((line) => modeLine.test(line));
-  return hasLine;
+  const isRun = isModeOn && isTaskInText(sessionText);
+  return isRun;
 }
 
 function isTaskInText(sessionText) {
@@ -297,33 +261,36 @@ function isApprovedInText(sessionText) {
   return isApproved;
 }
 
-function readCycleStateInText(sessionText) {
-  const activePhases = readActiveTasks(sessionText).map((line) =>
-    readPhase(line),
-  );
-
-  if (activePhases.length === 0) {
-    const noCycle = CYCLE_STATES.none;
-    return noCycle;
-  }
-
-  if (activePhases.some((phase) => !UNAPPROVED_PHASES.has(phase))) {
-    const approved = CYCLE_STATES.approved;
-    return approved;
-  }
-
-  const hasPlan = activePhases.some((phase) => phase !== PLANLESS_PHASE);
-
-  const cycleState = hasPlan ? CYCLE_STATES.pending : CYCLE_STATES.unplanned;
-  return cycleState;
-}
-
 function readPhase(taskLine) {
   const phaseMatch =
     taskLine.match(LABELED_PHASE) ?? taskLine.match(BARE_PHASE);
 
   const phase = (phaseMatch?.[1] ?? "").toUpperCase();
   return phase;
+}
+
+function readAllowedInText(sessionText, today) {
+  const sections = readSections(sessionText.replace(HTML_COMMENT, ""));
+
+  const actions = (sections.get("Allowed") ?? [])
+    .map((line) => line.match(ALLOWED_LINE))
+    .filter((allowedLine) => allowedLine?.[2] === today)
+    .map(([, action]) => action);
+
+  const allowedActions = new Set(actions);
+  return allowedActions;
+}
+
+// why: the day is the developer's, and an ISO string would give the one in UTC.
+function spellToday() {
+  const now = new Date();
+  const dateParts = [now.getFullYear(), now.getMonth() + 1, now.getDate()];
+
+  const today = dateParts
+    .map((part) => String(part).padStart(2, "0"))
+    .join("-");
+
+  return today;
 }
 
 function readActiveTasks(sessionText) {
@@ -355,16 +322,14 @@ function readSections(text) {
 }
 
 export const SessionMode = {
-  CYCLE_STATES,
   isAiDrivenRun,
   isTaskInProgress,
   isCycleApproved,
-  readCycleState,
-  readActivePhase,
-  hasModeLine,
   findSessionFolder,
   isRunInText,
   isTaskInText,
   isApprovedInText,
-  readCycleStateInText,
+  readAllowedActions,
+  readAllowedInText,
+  spellToday,
 };

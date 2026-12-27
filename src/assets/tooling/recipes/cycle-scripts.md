@@ -55,17 +55,13 @@ because a mode turned on until turned off stays in `## Mode` after the run, and
 the commits after the final report are the developer's. A missing or unreadable
 file reads as no run. The worktree of a run, on its `ai-driven/` branch, reads the
 session of the main checkout, unless it has a task in progress of its own. The impact
-map is always the one beside the session that was read. `git-guard`, `check-scope` and the approval hooks import it. `hasModeLine`
-reads any other standing answer under `## Mode`, and
-`context-guard-suggestion` looks for a refusal there.
+map is always the one beside the session that was read. `check-scope` and the guardrails hook import it. `readAllowedActions`
+reads the oks of the day under `## Allowed`.
 
-`isCycleApproved` tells `approval-guard` whether the developer approved the
+`isCycleApproved` tells the guardrails hook whether the developer approved the
 cycle that is open: an `[IN_PROGRESS]` task under `## Active` whose phase is
 past the planning ones. A task that names no phase counts as approved, and a
-missing `session.md` as not. `readCycleState` also tells a plan that waits for
-the developer from no plan at all, and from a cycle with only its SPEC on
-record, which has none yet. `readActivePhase` gives the phase of the task in
-progress, which the turn reminder of `approval-guard` names.
+missing `session.md` as not.
 
 ## `scripts/set-flavor.mjs`
 

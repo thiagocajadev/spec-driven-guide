@@ -41,13 +41,9 @@ function makeProject({ contextText = CADIJA_ON, sessionText = "" } = {}) {
   return projectRoot;
 }
 
-function greet(
-  projectRoot,
-  { gitName = "", random = () => 0, isSessionStart = false } = {},
-) {
+function greet(projectRoot, { gitName = "", random = () => 0 } = {}) {
   const greetingText = composeGreeting({
     startDirectory: projectRoot,
-    isSessionStart,
     readGitName: () => gitName,
     random,
   }).join("\n");
@@ -178,36 +174,6 @@ describe("Greeting", () => {
     const actual = [firstLines, secondLines].map((lines) =>
       lines.map((line) => line.match(/[^.!?]+\?$/)?.[0].trim()),
     );
-
-    assert.deepEqual(actual, expected);
-  });
-
-  it("repeats to the agent what the hook of the same conversation said, once", () => {
-    const projectRoot = makeProject();
-    const hook = { isSessionStart: true };
-
-    const [hookText, agentText, nextHookText, unreadHookText] = [
-      hook,
-      {},
-      hook,
-      { ...hook, random: () => 0.99 },
-    ].map((options) => greet(projectRoot, options));
-
-    const expected = {
-      agentText: hookText,
-      hookAsksName: true,
-      nextAsksName: false,
-      isNextFresh: true,
-      isUnreadFresh: true,
-    };
-
-    const actual = {
-      agentText,
-      hookAsksName: hookText.includes(NAME_REQUEST),
-      nextAsksName: nextHookText.includes(NAME_REQUEST),
-      isNextFresh: nextHookText !== agentText,
-      isUnreadFresh: unreadHookText !== nextHookText,
-    };
 
     assert.deepEqual(actual, expected);
   });

@@ -31,7 +31,7 @@ Before you show it, record it: one `- [IN_PROGRESS] fast lane: <change>. phase: 
 2. **Files**: every path the change touches, each one in full and decided, the test and the changelog included.
 3. **Check**: how it is verified, and the commit subject.
 
-A `#` heading names the change, with no emoji, and a blank line separates the three. Close with this line, or, where the app shows the question itself with buttons, say above it that the ok also commits: _"Reply ok to apply and commit it locally, or `spec` for the Spec Lane."_ Then stop. That ok approves this change and this commit message, never a push.
+A `#` heading names the change, with no emoji, and a blank line separates the three. Close with this line, or, where the app shows the question itself with buttons, say above it that the ok also commits: _"Reply ok to apply and commit it locally, or `spec` for the Spec Lane."_ Then stop. That ok approves this change and this commit message; a push has its own.
 
 </rule>
 

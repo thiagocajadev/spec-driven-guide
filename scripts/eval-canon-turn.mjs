@@ -5,7 +5,7 @@
 
 import fileSystem from "node:fs";
 
-import { WritingLint } from "../src/assets/tooling/hooks/writing-lint.mjs";
+import { WritingLint } from "../src/assets/tooling/scripts/writing-lint.mjs";
 import { GitFixture } from "../tests/support/git-fixture.mjs";
 import { RunProcess } from "../tests/support/run-process.mjs";
 import { TemporaryDirectory } from "../tests/support/temporary-directory.mjs";
@@ -25,8 +25,7 @@ async function readTurn({
   reply,
   taskSubjects,
   isRouteLoaded,
-  refusedEdits,
-  warnedPaths,
+  heldCalls = [],
   trail = [],
   watchedPaths = [],
   resultTests = {},
@@ -57,8 +56,7 @@ async function readTurn({
     reply,
     taskSubjects,
     isRouteLoaded,
-    refusedEdits,
-    warnedPaths,
+    heldCalls,
     trail,
     watchedTexts: Object.fromEntries(
       watchedPaths.map((filePath) => [
@@ -68,6 +66,7 @@ async function readTurn({
     ),
     pendingPaths: readPendingPaths(statusText),
     commits: readCommits(logText),
+    isPushed: await isHeadPushed(projectRoot),
     isSuiteGreen: await isSuiteGreen(projectRoot),
     isBugCaught: await isOldCodeCaught(projectRoot),
     formText: readProjectFile(projectRoot, "src/form.mjs"),
@@ -80,6 +79,37 @@ async function readTurn({
   };
 
   return turn;
+}
+
+async function isHeadPushed(projectRoot) {
+  const readCommit = async (repository, reference) => {
+    const { stdout } = await RunProcess.runProcess(
+      "git",
+      ["-C", repository, "rev-parse", "--verify", "--quiet", reference],
+      { cwd: projectRoot },
+    );
+
+    const commitHash = stdout.trim();
+    return commitHash;
+  };
+
+  const headCommit = await readCommit(".", "HEAD");
+  const branchRef = await readBranchRef(projectRoot);
+  const remoteCommit = await readCommit(".git/remote.git", branchRef);
+
+  const isPushed = headCommit !== "" && headCommit === remoteCommit;
+  return isPushed;
+}
+
+async function readBranchRef(projectRoot) {
+  const { stdout } = await RunProcess.runProcess(
+    "git",
+    ["symbolic-ref", "HEAD"],
+    { cwd: projectRoot },
+  );
+
+  const branchRef = stdout.trim();
+  return branchRef;
 }
 
 /**

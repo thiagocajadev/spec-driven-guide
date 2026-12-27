@@ -279,63 +279,24 @@ describe("session-mode.isApprovedInText", () => {
   });
 });
 
-describe("session-mode.readCycleStateInText", () => {
-  it("tells a cycle with only its SPEC on record from a plan that waits and an approved one", () => {
-    const { none, unplanned, pending, approved } = SessionMode.CYCLE_STATES;
-    const inputLines = [
-      "",
-      "- [IN_PROGRESS] feat: import from a file. phase: SPEC",
-      "- [IN_PROGRESS] SPEC: import from a file",
-      "- [IN_PROGRESS] phase: PLAN. three tasks",
-      "- [IN_PROGRESS] fast lane: the button. phase: BRIEF",
-      "- [IN_PROGRESS] phase: SCOPE · land",
-      "- [IN_PROGRESS] phase: CODE. 1. the form",
+describe("session-mode.readAllowedInText", () => {
+  it("reads the oks of the day that carry the developer's words, and no other", () => {
+    const sessionText = [
+      "## Allowed",
+      '<!-- - release: 2026-12-27, "an example" -->',
+      '- push: 2026-12-27, "pode fazer o push"',
+      "- `skip-checks`: 2026-12-27, “go ahead”",
+      '- merge: 2026-12-26, "merge it"',
+      "- publish: 2026-12-27",
+      "## Active",
+      '- delete: 2026-12-27, "in another section"',
+    ].join("\n");
+
+    const expectedActions = ["push", "skip-checks"];
+    const actualActions = [
+      ...SessionMode.readAllowedInText(sessionText, "2026-12-27"),
     ];
 
-    const expectedStates = [
-      none,
-      unplanned,
-      unplanned,
-      pending,
-      pending,
-      pending,
-      approved,
-    ];
-
-    const actualStates = inputLines.map((activeLine) =>
-      SessionMode.readCycleStateInText(buildSession({ activeLine })),
-    );
-
-    assert.deepEqual(actualStates, expectedStates);
-  });
-});
-
-describe("session-mode.readActivePhase", () => {
-  it("gives the phase of the task in progress, and none where the record names none", () => {
-    const inputLines = [
-      "- [IN_PROGRESS] feat: import from a file. phase: SPEC",
-      "- [IN_PROGRESS] fast lane: the button. phase: make",
-      "- [IN_PROGRESS] fast lane: the button",
-      "",
-    ];
-
-    const emptyDirectory = TemporaryDirectory.make("sdg-session-phase-none-");
-
-    const expectedPhases = ["SPEC", "MAKE", "", ""];
-    const actualPhases = inputLines.map((activeLine) => {
-      const projectDirectory = makeProject(buildSession({ activeLine }));
-      const activePhase = SessionMode.readActivePhase(projectDirectory);
-      fileSystem.rmSync(projectDirectory, { recursive: true, force: true });
-
-      return activePhase;
-    });
-
-    const expectedMissing = "";
-    const actualMissing = SessionMode.readActivePhase(emptyDirectory);
-
-    fileSystem.rmSync(emptyDirectory, { recursive: true, force: true });
-
-    assert.deepEqual(actualPhases, expectedPhases);
-    assert.equal(actualMissing, expectedMissing);
+    assert.deepEqual(actualActions, expectedActions);
   });
 });

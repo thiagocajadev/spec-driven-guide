@@ -7,7 +7,7 @@ import fileSystem from "node:fs";
 import path from "node:path";
 
 import { AuditFileScanner } from "./audit-file-scanner.mjs";
-import { WritingLint } from "../../../assets/tooling/hooks/writing-lint.mjs";
+import { WritingLint } from "../../../assets/tooling/scripts/writing-lint.mjs";
 import { CheckCitations } from "../../../assets/tooling/scripts/check-citations.mjs";
 import { FsUtils } from "../../lib/core/fs-utils.mjs";
 import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
@@ -70,10 +70,10 @@ function describeCitations(verdict, sourceCount) {
 }
 
 /**
- * why: the voice check is `writing-lint.mjs`, the hook an agent meets on each
- * write; run here over every file in its scope, it catches what was written
- * without the hook. A project may not keep a lexicon or wire the hook, so the
- * audit runs it on this repository and says so elsewhere.
+ * why: the voice check is `writing-lint.mjs`, which an agent runs on what it
+ * wrote; run here over every file in its scope, it catches what was written
+ * without it. A project may not keep a lexicon, so the audit runs it on this
+ * repository and says so elsewhere.
  */
 function checkWritingVoice() {
   if (!isMaintainerMode()) {
@@ -81,7 +81,7 @@ function checkWritingVoice() {
       isFailure: false,
       isSkipped: true,
       reason:
-        "skipped: runs on spec-driven-guide itself; a project wires writing-lint as a hook",
+        "skipped: runs on spec-driven-guide itself; a project runs writing-lint.mjs on its own files",
     };
 
     return projectVoice;

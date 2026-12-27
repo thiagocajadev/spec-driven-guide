@@ -90,7 +90,7 @@ function printMissingLines(missingLines, targetDirectory) {
 
 function printRemovedClaudePointer() {
   console.log("  🧹 Removed the CLAUDE.md pointer an earlier release wrote.");
-  console.log("      Claude Code reads AGENTS.md natively.\n");
+  console.log("      AGENTS.md is the one file every agent reads.\n");
 }
 
 /**
@@ -108,7 +108,7 @@ function printOffCanonRemovals(removedFiles) {
   );
 
   for (const relativePath of removedFiles) {
-    console.log(`      .ai/kit/${relativePath}`);
+    console.log(`      .ai/kit/${relativePath.replaceAll("\\", "/")}`);
   }
 }
 
@@ -131,26 +131,19 @@ function printDeadKitScripts({ removedNames, keptNames }) {
 }
 
 /**
- * Says that the agent now stops for the developer's approval, or why the hooks
- * that hold it could not be turned on. Silence means they were on already.
+ * Says which settings lost the hooks an older release wired. Silence means there
+ * were none.
  */
-function printGuardrails({ isTurnedOn, problem }, targetDirectory) {
-  if (isTurnedOn) {
-    console.log(
-      "  🛡️  Guardrails on in Claude Code, in .claude/settings.json: the agent waits for your ok before it edits a file, and is warned when a command writes a file or a browser acts before it.",
-    );
-
-    console.log(
-      "      What the app remembers of the project moves into .ai/backlog/. To keep it where it is: memory-cleanup: off, under ## Developer in session.md.",
-    );
+function printRetiredHooks(retiredHooks) {
+  if (retiredHooks.length === 0) {
+    return;
   }
 
-  if (problem) {
-    console.log(`  ⚠️  Guardrails not all on in Claude Code: ${problem}.`);
-    console.log(
-      `      See the entries to add with: ${spellCommand({ command: "hooks", targetDirectory })}`,
-    );
-  }
+  const files = retiredHooks.map(({ file }) => file).join(", ");
+
+  console.log(
+    `  ✅ The hooks of an older release left ${files}. What waits for your ok is now in .ai/backlog/guardrails.md, for any agent, and your ok always opens it.`,
+  );
 }
 
 /**
@@ -337,8 +330,7 @@ function printHelp(version) {
     init         Install the guide with the defaults, or with the options below; asks nothing
     restore      Put back every file of the guide, at the release the manifest pins
     update       Plan the move to this release; --yes applies it
-    hooks        Plan the wiring of the guards, shell-watch, browser-watch, the greeting, guide-first, the plan reminder and the commit hooks not on yet; --yes applies it
-    permissions  List the permission rules of Claude Code in force and the ones your commands miss; writes nothing
+    hooks        Plan the wiring of the git commit hooks not on yet; --yes applies it. --for <app> turns the guardrails hook on in that app
     clear        List what the guide wrote; --yes removes it and keeps your backlog
     audit        Detect drift and governance gaps
     review       Same as update: print the plan and write nothing
@@ -370,6 +362,8 @@ function printHelp(version) {
 
   Hooks Options:
     --yes                Write the plan (without it, nothing is written); what the project already has stays
+    --for <app>          Turn on the hook that reads .ai/backlog/guardrails.md, in claude-code or codex. Off by default
+    --off                With --for, take that hook out
 
   Clear Options:
     --yes                Remove the listed files (without it, nothing is removed)
@@ -397,7 +391,7 @@ export const BundleUI = {
   printAgentConfigWarnings,
   printOffCanonRemovals,
   printDeadKitScripts,
-  printGuardrails,
+  printRetiredHooks,
   printVersionNotice,
   printLegacyMigration,
   printInstallPreview,

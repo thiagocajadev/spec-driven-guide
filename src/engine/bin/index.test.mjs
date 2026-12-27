@@ -175,11 +175,11 @@ describe("the CLI", () => {
     assert.deepEqual(actual, expected);
   });
 
-  it("names in the help the folder, shell-watch, the way back from --no-auto-update and the two old options", () => {
+  it("names in the help the folder, the guardrails hook, the way back from --no-auto-update and the two old options", () => {
     const { stdout } = callCli(["--help"]);
     const facts = [
       "[folder]",
-      "shell-watch",
+      "--for <app>",
       "set it to true",
       "--mode, --track",
     ];
@@ -505,30 +505,6 @@ describe("the CLI", () => {
       const refusal = { status: outcome.status, entries: listProject() };
       return refusal;
     });
-
-    assert.deepEqual(actual, expected);
-  });
-
-  it("prints the permissions, and writes nothing even with --yes", () => {
-    fileSystem.mkdirSync(path.join(projectRoot, ".ai", "backlog"), {
-      recursive: true,
-    });
-
-    fileSystem.writeFileSync(
-      path.join(projectRoot, ".ai", "backlog", "context.md"),
-      "test: `npm test`\n",
-    );
-
-    const { status, stdout } = callCli(["permissions", "--yes"], {
-      env: { ...process.env, CLAUDE_CONFIG_DIR: projectRoot },
-    });
-
-    const expected = { status: 0, isSuggested: true, entries: [".ai"] };
-    const actual = {
-      status,
-      isSuggested: stdout.includes('"Bash(npm test)"'),
-      entries: listProject(),
-    };
 
     assert.deepEqual(actual, expected);
   });

@@ -337,6 +337,7 @@ describe("clear", () => {
   });
 
   it("leaves no settings file, nor its folder, where only the kit's hooks were in it", () => {
+    callCli(["hooks", "--for", "claude-code"]);
     const presenceBefore = readPresence([SETTINGS_FILE]);
     const plan = callCli(["clear"]);
     callCli(["clear", "--yes"]);
@@ -352,6 +353,7 @@ describe("clear", () => {
   });
 
   it("takes the hooks out of a settings folder that is a link inside the project", () => {
+    callCli(["hooks", "--for", "claude-code"]);
     fileSystem.renameSync(
       path.join(projectRoot, ".claude"),
       path.join(projectRoot, "agent"),
@@ -392,6 +394,7 @@ describe("clear", () => {
     const settingsPath = path.join(projectRoot, ".claude", "settings.json");
     const settingsText = KIT_HOOK_SETTINGS.replace("{", '{"note":"Jo\u00e3o",');
     const settingsBytes = Buffer.from(settingsText, "latin1");
+    fileSystem.mkdirSync(path.dirname(settingsPath), { recursive: true });
     fileSystem.writeFileSync(settingsPath, settingsBytes);
 
     const { status } = callCli(["clear", "--yes"]);
@@ -418,7 +421,6 @@ describe("clear", () => {
 
     const outsidePath = path.join(outsideFolder, "settings.json");
     fileSystem.writeFileSync(outsidePath, KIT_HOOK_SETTINGS);
-    fileSystem.rmSync(path.join(projectRoot, ".claude"), { recursive: true });
     fileSystem.symlinkSync(
       outsideFolder,
       path.join(projectRoot, ".claude"),

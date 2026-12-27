@@ -56,9 +56,9 @@ The pull happens once per release, at the merge, never once per commit. Between 
 
 It reads git and never writes to it. Staging, committing and tagging stay where the approval is.
 
-**The approved release commit gets its tag.** Once the developer approves the release commit, the agent creates the annotated tag `v<version>` on it (`git tag -a v<version> -m "<subject>"`), locally; pushing the tag stays with the developer, beside the branch. `auto` counts the commits since the last tag, so an untagged release makes the next one count what it already shipped, and `bump.mjs` refuses `auto` when the last tag names another version than `package.json`.
+**The approved release commit gets its tag.** Once the developer approves the release commit, the agent creates the annotated tag `v<version>` on it (`git tag -a v<version> -m "<subject>"`), locally; it goes out with the branch. `auto` counts the commits since the last tag, so an untagged release makes the next one count what it already shipped, and `bump.mjs` refuses `auto` when the last tag names another version than `package.json`.
 
-**A release is whole: its tag and its publish, in one step.** The release closes with the commands the developer runs next, in order: push the branch with its tag (`git push --follow-tags`), then the project's publish command, such as `npm publish`, when it ships a package. Publishing needs the maintainer's credentials and often a second factor, so the agent names the command and never runs it.
+**A release is whole: its tag and its publish, in one step.** Once the developer's ok covers it, the agent runs both, in order: push the branch with its tag (`git push --follow-tags`), then the project's publish command, such as `npm publish`, when it ships a package. A login or a one-time code this machine lacks is the one part the developer types; the agent says so and goes on from there.
 
 ## Non-negotiables
 

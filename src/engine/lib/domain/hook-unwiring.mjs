@@ -1,6 +1,7 @@
 /**
- * Hook Unwiring: takes the Claude Code hooks of the kit back out of the
- * settings files, for the `clear` command, and leaves the project's own.
+ * Hook Unwiring: takes the hooks of the kit back out of the settings files of
+ * the apps, and leaves the project's own. `clear` takes them all, an install the
+ * ones of an older release, and `hooks --off` the one it names.
  */
 
 import fileSystem from "node:fs";
@@ -12,9 +13,10 @@ import { SettingsFile } from "./settings-file.mjs";
 
 const { safeReadJson, readTextOrEmpty } = FsUtils;
 const {
-  SETTINGS_FILE,
-  LOCAL_SETTINGS_FILE,
+  SETTINGS_FILES,
   KIT_FOLDER,
+  KIT_SCRIPTS_FOLDER,
+  GUARDRAIL_FOLDER,
   isPlainObject,
   isInsideProject,
   isOnDisk,
@@ -22,22 +24,57 @@ const {
   writeCheckedJson,
 } = SettingsFile;
 
+// why: up to v14 the install wired these by itself, and v15 ships none of them.
+const RETIRED_PATHS = [
+  `${KIT_FOLDER}tooling/hooks/`,
+  `${KIT_SCRIPTS_FOLDER}greet.mjs`,
+];
+
 /**
- * why: `onFailure` makes Claude Code refuse the call when a guard cannot run, so
+ * why: `onFailure` makes the app refuse the call when a guard cannot run, so
  * a kit removed under its hooks locks the agent.
  * Any hook that calls the kit counts, one wired by hand from a recipe too. The
  * git hooks stay: the ones the guide writes check for the kit and skip without
  * it, and `clear` stops at one that does not (`kit-bound-hooks.mjs`).
  */
 function planUnwiring(projectDirectory, folders = [""]) {
-  const settingsFiles = folders
-    .flatMap((folder) =>
-      [SETTINGS_FILE, LOCAL_SETTINGS_FILE].map((file) => `${folder}${file}`),
-    )
-    .filter((file) => isOnDisk(path.join(projectDirectory, file)));
+  const files = folders.flatMap((folder) =>
+    SETTINGS_FILES.map((file) => `${folder}${file}`),
+  );
+
+  const plans = planRemovals(projectDirectory, { files, paths: [KIT_FOLDER] });
+  return plans;
+}
+
+/** The hooks an older release wired, whose scripts this one no longer ships. */
+function planRetiredRemoval(projectDirectory) {
+  const plans = planRemovals(projectDirectory, {
+    files: SETTINGS_FILES,
+    paths: RETIRED_PATHS,
+  });
+
+  return plans;
+}
+
+function planGuardrailRemoval(
+  projectDirectory,
+  { settingsFile, personalFiles },
+) {
+  const plans = planRemovals(projectDirectory, {
+    files: [settingsFile, ...personalFiles],
+    paths: [GUARDRAIL_FOLDER],
+  });
+
+  return plans;
+}
+
+function planRemovals(projectDirectory, { files, paths }) {
+  const settingsFiles = files.filter((file) =>
+    isOnDisk(path.join(projectDirectory, file)),
+  );
 
   const plans = dropLinkedTwins(projectDirectory, settingsFiles)
-    .map((file) => planSettingsUnwiring(projectDirectory, file))
+    .map((file) => planSettingsUnwiring(projectDirectory, { file, paths }))
     .filter((plan) => plan !== null);
 
   return plans;
@@ -61,19 +98,19 @@ function dropLinkedTwins(projectDirectory, files) {
   return distinctFiles;
 }
 
-function planSettingsUnwiring(projectDirectory, file) {
+function planSettingsUnwiring(projectDirectory, { file, paths }) {
   const settingsPath = path.join(projectDirectory, file);
   const settings = safeReadJson(settingsPath);
 
   if (!hasReadableHooks(settings)) {
-    const unreadablePlan = namesKit(readTextOrEmpty(settingsPath))
+    const unreadablePlan = namesPath(readTextOrEmpty(settingsPath), paths)
       ? { file, commands: [], blockedBy: "is not JSON this command can edit" }
       : null;
 
     return unreadablePlan;
   }
 
-  const commands = listKitCommands(settings.hooks ?? {});
+  const commands = listKitCommands(settings.hooks ?? {}, paths);
 
   if (commands.length === 0) {
     return null;
@@ -83,10 +120,10 @@ function planSettingsUnwiring(projectDirectory, file) {
 
   const isFileRemoved =
     blockedBy === null &&
-    Object.keys(dropKitSettings(settings)).length === 0 &&
+    Object.keys(dropKitSettings(settings, paths)).length === 0 &&
     !isLinked(settingsPath);
 
-  const settingsPlan = { file, commands, blockedBy, isFileRemoved };
+  const settingsPlan = { file, commands, blockedBy, isFileRemoved, paths };
   return settingsPlan;
 }
 
@@ -115,11 +152,11 @@ function hasReadableHooks(settings) {
   return isReadable;
 }
 
-function listKitCommands(hooks) {
+function listKitCommands(hooks, paths) {
   const commands = Object.values(hooks)
     .flat()
     .flatMap(listEntryHooks)
-    .filter(isKitHook)
+    .filter((hook) => isKitHook(hook, paths))
     .map(spellCommand);
 
   return commands;
@@ -133,8 +170,8 @@ function listEntryHooks(entry) {
 
 // why: a prompt or a status message may name the kit and still be the
 // project's own, so only what the hook runs is read.
-function isKitHook(hook) {
-  const isKit = namesKit(spellCommand(hook));
+function isKitHook(hook, paths) {
+  const isKit = namesPath(spellCommand(hook), paths);
   return isKit;
 }
 
@@ -145,12 +182,13 @@ function spellCommand(hook) {
 }
 
 // why: a command typed on Windows may hold backslashes, doubled inside JSON.
-function namesKit(text) {
-  const isNamed = text.replace(/\\+/g, "/").includes(KIT_FOLDER);
+function namesPath(text, paths) {
+  const slashText = text.replace(/\\+/g, "/");
+  const isNamed = paths.some((kitPath) => slashText.includes(kitPath));
   return isNamed;
 }
 
-function applyUnwiring(projectDirectory, { file, isFileRemoved }) {
+function applyUnwiring(projectDirectory, { file, isFileRemoved, paths }) {
   const settingsPath = path.join(projectDirectory, file);
 
   if (isFileRemoved) {
@@ -159,13 +197,13 @@ function applyUnwiring(projectDirectory, { file, isFileRemoved }) {
   }
 
   const originalText = TextFile.read(settingsPath);
-  const keptSettings = dropKitSettings(JSON.parse(originalText));
+  const keptSettings = dropKitSettings(JSON.parse(originalText), paths);
   writeCheckedJson(settingsPath, keptSettings, originalText);
 }
 
-function dropKitSettings({ hooks, ...otherSettings }) {
+function dropKitSettings({ hooks, ...otherSettings }, paths) {
   const keptEvents = Object.entries(hooks)
-    .map(([event, entries]) => [event, dropKitHooks(entries)])
+    .map(([event, entries]) => [event, dropKitHooks(entries, paths)])
     .filter(([event, entries]) => entries.length > 0 || !hooks[event].length);
 
   const keptSettings =
@@ -198,10 +236,10 @@ function removeEmptySettings(settingsPath) {
 
 // why: an entry may hold a hook of the project beside one of the kit, and it
 // leaves whole only when nothing else is in it.
-function dropKitHooks(entries) {
+function dropKitHooks(entries, paths) {
   const keptEntries = entries.flatMap((entry) => {
     const entryHooks = listEntryHooks(entry);
-    const keptHooks = entryHooks.filter((hook) => !isKitHook(hook));
+    const keptHooks = entryHooks.filter((hook) => !isKitHook(hook, paths));
 
     if (keptHooks.length === entryHooks.length) {
       const untouchedEntry = [entry];
@@ -219,5 +257,7 @@ function dropKitHooks(entries) {
 
 export const HookUnwiring = {
   planUnwiring,
+  planRetiredRemoval,
+  planGuardrailRemoval,
   applyUnwiring,
 };

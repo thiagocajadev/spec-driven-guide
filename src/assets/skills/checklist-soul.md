@@ -16,11 +16,11 @@ A model writing prose falls back on its training default: polished sentences, ba
 
 ## Fundamental concepts
 
-| Concept          | What it is                                                                              |
-| :--------------- | :-------------------------------------------------------------------------------------- |
-| **Pass**         | One focused re-read of a draft hunting a single class of defect                         |
-| **Lexicon**      | `lexicon/<language>.md`, the concrete instances of each defect class in one language    |
-| **writing-lint** | The advisory hook that reads the lexicon, scans Markdown writes, and hands you the hits |
+| Concept          | What it is                                                                                                  |
+| :--------------- | :---------------------------------------------------------------------------------------------------------- |
+| **Pass**         | One focused re-read of a draft hunting a single class of defect                                             |
+| **Lexicon**      | `lexicon/<language>.md`, the concrete instances of each defect class in one language                        |
+| **writing-lint** | The script that checks Markdown against the lexicon and prints the hits: `tooling/scripts/writing-lint.mjs` |
 
 ---
 
@@ -65,13 +65,13 @@ Three process rules, each one earned by shipping the defect first.
 
 ### Automated
 
-- [ ] **writing-lint reported no hits** on the files written this cycle. The hook is advisory and exits zero, so a hit stops nothing: read each report.
+- [ ] **writing-lint reported no hits** on the files written this cycle. Run it on them; it exits zero, so a hit stops nothing: read each one.
 - [ ] **writing-lint read a lexicon at all.** A warning that no lexicon resolved means the run proved nothing.
 - [ ] **Project gates green**: whatever the repo runs for lint and tests. A prose cycle still touches files the build cares about.
 
 ### Manual: one pass per form class
 
-The hook matches instances. The classes below are shape, so they need eyes. One focused re-read each, and the first five are the ones that survived a banlist sweep that came back clean on the first pass.
+The script matches instances. The classes below are shape, so they need eyes. One focused re-read each, and the first five are the ones that survived a banlist sweep that came back clean on the first pass.
 
 - [ ] **Dramatic turn.** A sentence that exists to create a reversal. "Except that today there are two headers", "and it is the more interesting of the two". Test: does the fact it delivers fit in the previous sentence?
 - [ ] **Binary contrast.** "Not X. Because Y." Appeared three times in one cycle, two of them in prose written after the first was fixed.

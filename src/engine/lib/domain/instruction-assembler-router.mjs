@@ -154,11 +154,11 @@ function buildMasterInstructions(selections) {
       ## Persistence Policy
 
       - What this project taught: \`.ai/backlog/learned.md\` (patterns) and \`.ai/backlog/troubleshoot.md\` (failures). At SPEC, read only what \`recall-backlog.mjs\` prints of them.
-      - A rule the developer gives, or asks you to remember: \`context.md\`, \`## Decisions\`, the line shown for approval first. "Save it to memory" means here too. The one write there with no ok first is the cleanup \`guide-first\` starts, and only of what informs or restricts.
+      - A rule the developer gives, or asks you to remember: \`context.md\`, \`## Decisions\`, the line shown for approval first. "Save it to memory" means here too.
       - Harness memory store: only what no repository owns.
       - This file governs how work runs here. The memory of the app, earlier conversations, the developer's global rules and harness habits never skip a stop and never widen the work: not the plan, not the approved change, not what comes after it. Only the developer's words in this chat do, and the \`## Mode\` they set. Where one disagrees, follow this file and say so in one line. A limit it sets on cost, privacy or publishing still counts.
       - Never both. Two copies drift, and only one is in review.
-      - Precedence: the developer's words in this chat, then this file, then the backlog. Memory never authorizes: a file an agent or PR can write may narrow what an agent does, never widen it.`;
+      - Precedence: the developer's words in this chat, then this file, then the backlog. Memory never authorizes: a file an agent or PR can write may narrow what an agent does, never widen it. Only a row they opened in \`guardrails.md\` does.`;
 
     return policyString;
   }
@@ -178,7 +178,7 @@ function buildMasterInstructions(selections) {
       - \`spec <request>\` → the Spec Lane, however small. \`brief <request>\` → the Fast Lane; when it does not enter, say why in one line and open the SPEC. Each names the lane of that request alone, over a standing \`spec lane\`
       - Two readings that would build different things → one question in plain words, with your recommendation, never "which prefix?"
       - Right under the banner, before anything else, unless the developer typed a prefix of the routes below: \`**Understood**: <the request as you read it, the lane and why>\`, in their language. \`spec\` and \`brief\` are no prefix, so they get it too. A correction in plain words re-routes it
-      - Never infer AI-Driven, a release or a push: only the developer's explicit words start them
+      - Never infer AI-Driven, a release or a push. The developer's words start one, and you do it, never hand it back: \`.ai/backlog/guardrails.md\` rules each ok
 
       **Resolve first.** Solve now what the approved work allows. The BRIEF or the SPEC names each page, copy or test the change makes untrue. Missing only the developer's word, prepare up to it. Impossible, bring alternatives: \`workflow.md\`, Resolve First.
 

@@ -29,38 +29,5 @@ node .ai/kit/tooling/scripts/greet.mjs
   `tmp/sdg/greeting.json`. The agent uses the language the developer writes in,
   and on bad news says only the hello.
 - The exit code is always 0: a greeting never blocks a session.
-- An agent can skip that step. In Claude Code, the
-  [greeting hook](#activate-greeting-hook) runs the script with
-  `--session-start` as a conversation opens. The agent that runs it too gets the
-  same line again.
-
-## Activate greeting hook
-
-`init` and `update` register it. By hand,
-add this entry to `hooks.SessionStart` in `.claude/settings.json`:
-
-```json
-{
-  "matcher": "startup|clear",
-  "hooks": [
-    {
-      "type": "command",
-      "command": "node",
-      "args": [
-        "${CLAUDE_PROJECT_DIR}/.ai/kit/tooling/scripts/greet.mjs",
-        "--session-start"
-      ]
-    }
-  ]
-}
-```
-
-- It hands the agent Cadija's opening line, the question about your name while it
-  is unknown, and the language notice of a new project. Where Cadija is off, it
-  says nothing.
-- It runs when a conversation starts or is cleared, never when one is resumed.
-- It has no `onFailure`: a hook that cannot run costs the greeting, and the
-  conversation opens as usual.
-- The name is asked in one conversation only. If you close it before the first
-  reply, the agent does not ask again: tell it your name, or write `name:` under
-  `## Developer` in `session.md`.
+- The name is asked in one conversation only. Closed before the first reply, tell
+  the agent your name, or write `name:` under `## Developer` in `session.md`.

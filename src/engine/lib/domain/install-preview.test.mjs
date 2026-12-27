@@ -129,7 +129,7 @@ describe("init --dry-run", () => {
   }
 
   // why: a junction links a folder on Windows with no privilege.
-  it("names no settings file where a link leads outside the project", () => {
+  it("names no settings file, and writes none, where a link leads outside the project", () => {
     const projectRoot = makeProject({});
     const outsideFolder = makeProject({ "settings.json": "{}\n" });
     const linkPath = path.join(projectRoot, ".claude");
@@ -137,17 +137,15 @@ describe("init --dry-run", () => {
 
     try {
       const previewText = callInit(projectRoot, ["--dry-run"]);
-      const installText = callInit(projectRoot);
+      callInit(projectRoot);
 
       const expected = {
         isPreviewed: false,
-        isToldSo: true,
         outsideText: "{}\n",
       };
 
       const actual = {
         isPreviewed: previewText.includes(".claude/settings.json"),
-        isToldSo: installText.includes("leads outside the project"),
         outsideText: fileSystem.readFileSync(
           path.join(outsideFolder, "settings.json"),
           "utf8",

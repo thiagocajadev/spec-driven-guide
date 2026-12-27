@@ -189,14 +189,14 @@ describe("CODEOWNERS, the last rule that matches", () => {
   });
 
   it("accepts a later rule that keeps the governed owner, in any case", () => {
-    const keptText = `${codeownersText}\n/src/assets/tooling/hooks/ @ThiagoCajadev @someone\n`;
-    const droppedText = `${codeownersText}\n/src/assets/tooling/hooks/ @someone\n/.github/ @someone\n`;
+    const keptText = `${codeownersText}\n/src/assets/tooling/guardrails/ @ThiagoCajadev @someone\n`;
+    const droppedText = `${codeownersText}\n/src/assets/tooling/guardrails/ @someone\n/.github/ @someone\n`;
 
     const expectedCounts = { kept: 0, isDroppedReported: true };
     const actualCounts = {
       kept: listTakenPaths(keptText, trackedFiles).length,
       isDroppedReported: listTakenPaths(droppedText, trackedFiles).some((gap) =>
-        gap.startsWith("src/assets/tooling/hooks/"),
+        gap.startsWith("src/assets/tooling/guardrails/"),
       ),
     };
 

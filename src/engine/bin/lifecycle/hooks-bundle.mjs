@@ -1,37 +1,17 @@
 /**
- * Hooks Bundle: shows what wiring the hooks of Claude Code and the commit hooks
- * would change, and changes it only when asked.
+ * Hooks Bundle: shows what wiring the commit hooks of git would change, and
+ * changes it only when asked. They answer any agent and any person.
  */
 
 import { HookWiring } from "../../lib/domain/hook-wiring.mjs";
 import { ResultUtils } from "../../lib/core/result-utils.mjs";
 import { CommandText } from "../../lib/core/command-text.mjs";
+import { GuardrailSwitch } from "./guardrail-switch.mjs";
 
 const { spellCommand } = CommandText;
 const { planWiring, applyWiring } = HookWiring;
 const { success, fail } = ResultUtils;
-
-const HOOK_PURPOSES = {
-  "git-guard": "refuses a push, a publish and the commands with no undo",
-  "approval-guard": "refuses an edit while no approved cycle is open",
-  "approval-guard (turn start)":
-    "notes each message of yours, which the guard waits for",
-  "approval-guard (turn end)": "notes a plan the agent showed you",
-  "approval-guard (answer by button)":
-    "counts an ok you gave with a button as your message",
-  "shell-watch (before a command)":
-    "notes which files are already changed, while no approved cycle is open",
-  "shell-watch (after a command)":
-    "warns the agent when a command changed a file before your ok",
-  "shell-watch (after a failed one)": "does the same when the command failed",
-  "browser-watch": "warns the agent when it acts in a browser before your ok",
-  greeting:
-    "hands the agent Cadija's opening line in a new conversation, where the project has her on",
-  "guide-first":
-    "sends the agent to the guide before what the app remembers, and moves that memory into the backlog",
-  "plan-reminder":
-    "reminds the agent that a task list ends at your approval, and to title the conversation",
-};
+const { listAppNames } = GuardrailSwitch;
 
 function wire(targetDirectory = process.cwd(), options = {}) {
   const wiringOutcome = orchestrateWiring(targetDirectory, options);
@@ -68,16 +48,14 @@ function reportFailure(reason, code) {
   return failedWiring;
 }
 
-function countChanges({ agentHooks, commitHooks }) {
+function countChanges({ commitHooks }) {
   const missingHooks = (commitHooks.hooks ?? []).filter(
     ({ status }) => status === "add",
   );
 
-  const changes = [
-    agentHooks.some(({ status }) => status === "add"),
-    commitHooks.setsHooksPath,
-    missingHooks.length > 0,
-  ].filter(Boolean);
+  const changes = [commitHooks.setsHooksPath, missingHooks.length > 0].filter(
+    Boolean,
+  );
 
   return changes.length;
 }
@@ -87,43 +65,16 @@ function describePlan(plan, { isApproved, hasChanges, targetDirectory }) {
     "",
     "  🪝 Hooks plan",
     "",
-    ...plan.agentHooks.flatMap((agentHook) => [
-      ...describeAgentHook(agentHook),
-      "",
-    ]),
     ...describeCommitHooks(plan.commitHooks),
     "",
     describeNextStep({ isApproved, hasChanges, targetDirectory }),
     "",
+    `  The guardrails hook is apart, and off until you ask: ${spellCommand({ command: "hooks", targetDirectory, flags: ["--for", "<app>"] })}`,
+    `  Apps it was tried in: ${listAppNames()}.`,
+    "",
   ];
 
   return lines;
-}
-
-function describeAgentHook(agentHook) {
-  const DESCRIPTIONS = {
-    add: () => [
-      `  ${agentHook.name}, in Claude Code: ${HOOK_PURPOSES[agentHook.name]}.`,
-      `      + ${agentHook.file}: one ${agentHook.event} entry; the rest of the file stays`,
-    ],
-    wired: () => [`  ✅ ${agentHook.name} is already registered.`],
-    blocked: () => [
-      `  ⚠️  ${agentHook.name} not wired: ${agentHook.reason}.`,
-      `      Add this under hooks.${agentHook.event} yourself:`,
-      ...indentJson(agentHook.entry),
-    ],
-  };
-
-  const hookLines = DESCRIPTIONS[agentHook.status]();
-  return hookLines;
-}
-
-function indentJson(entry) {
-  const jsonLines = JSON.stringify(entry, null, 2)
-    .split("\n")
-    .map((line) => `        ${line}`);
-
-  return jsonLines;
 }
 
 function describeCommitHooks(commitHooks) {

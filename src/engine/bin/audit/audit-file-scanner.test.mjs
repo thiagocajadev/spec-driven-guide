@@ -65,8 +65,8 @@ describe("AuditFileScanner, the tooling and the scripts", () => {
       "src",
       "assets",
       "tooling",
-      "hooks",
-      "git-guard.mjs",
+      "guardrails",
+      "guardrails.mjs",
     );
 
     const scriptFile = path.join("scripts", "check-links.mjs");
@@ -93,7 +93,7 @@ describe("AuditFileScanner.MAINTAINER_SCAN_EXEMPTIONS", () => {
 
   it("reports an exemption whose reason is empty", () => {
     const unexplained = {
-      file: "src/assets/tooling/hooks/git-guard.mjs",
+      file: "src/assets/tooling/guardrails/guardrails.mjs",
       heuristic: "Vertical Density",
       reason: "  ",
     };
@@ -126,7 +126,9 @@ describe("AuditFileScanner.MAINTAINER_SCAN_EXEMPTIONS", () => {
   it("lifts the exemption only for its own file and heuristic", () => {
     const exemption = AuditFileScanner.MAINTAINER_SCAN_EXEMPTIONS[0];
     const exemptPath = path.resolve(exemption.file);
-    const otherPath = path.resolve("src/assets/tooling/hooks/git-guard.mjs");
+    const otherPath = path.resolve(
+      "src/assets/tooling/guardrails/guardrails.mjs",
+    );
 
     const expectedVerdicts = [true, false, false];
     const actualVerdicts = [

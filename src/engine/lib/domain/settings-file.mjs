@@ -1,5 +1,5 @@
 /**
- * Settings File: where the settings of Claude Code and the kit they call are,
+ * Settings File: where the settings of each app and the kit they call are,
  * and what the wiring modules share to touch them safely: whether a path is on
  * disk and inside the project, and a write of JSON that says when it failed.
  */
@@ -8,13 +8,16 @@ import fileSystem from "node:fs";
 import path from "node:path";
 
 import { FsUtils } from "../core/fs-utils.mjs";
+import { AdapterCatalog } from "../../../assets/tooling/guardrails/adapters/adapter-catalog.mjs";
 
 const { writeJson } = FsUtils;
 
-const SETTINGS_FILE = ".claude/settings.json";
-const LOCAL_SETTINGS_FILE = ".claude/settings.local.json";
+const SETTINGS_FILES = AdapterCatalog.ADAPTERS.flatMap(
+  ({ settingsFile, personalFiles }) => [settingsFile, ...personalFiles],
+);
 const KIT_FOLDER = ".ai/kit/";
 const KIT_SCRIPTS_FOLDER = `${KIT_FOLDER}tooling/scripts/`;
+const GUARDRAIL_FOLDER = `${KIT_FOLDER}tooling/guardrails/`;
 
 function isPlainObject(value) {
   const isPlain =
@@ -24,7 +27,7 @@ function isPlainObject(value) {
 }
 
 /**
- * why: a link at `.claude` or at the hooks folder would send the write out of
+ * why: a link at the folder of an app or at the hooks folder would send the write out of
  * the repository. The nearest part of the path that exists is resolved, and a
  * link that resolves to nothing counts as outside.
  */
@@ -81,10 +84,10 @@ function writeCheckedJson(filePath, content, originalText) {
 }
 
 export const SettingsFile = {
-  SETTINGS_FILE,
-  LOCAL_SETTINGS_FILE,
+  SETTINGS_FILES,
   KIT_FOLDER,
   KIT_SCRIPTS_FOLDER,
+  GUARDRAIL_FOLDER,
   isPlainObject,
   isInsideProject,
   isOnDisk,

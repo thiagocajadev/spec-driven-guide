@@ -77,9 +77,8 @@ cycle's. Run from a git `pre-commit` hook at the project root:
   progress or an idle map it says it skipped and exits 0.
 - It cannot tell an approved map from one edited later; it holds the commit to
   the map as written. With `--message <file>`, run from the `commit-msg` hook,
-  it records which map that was: during a run it adds
-  `Scope-Map: sha256:<12 hex>`, a digest of `## Changed`, to the message's
-  trailers. Two values across a run's commits mean the map changed mid-run; a
+  it records which map that was: during a run it adds the `Scope-Map` trailer to
+  each run commit, `Scope-Map: sha256:<12 hex>`, a digest of `## Changed`. Two values across a run's commits mean the map changed mid-run; a
   run commit without the trailer was made with the hooks off. Outside a run it
   writes nothing.
 
@@ -94,7 +93,7 @@ in a project without the kit, and the order of the two checks.
 
 ## Activate the commit hooks
 
-One command wires them, together with `git-guard`:
+One command wires them:
 
 ```
 npx spec-driven-guide hooks         # prints the plan and writes nothing
@@ -108,11 +107,10 @@ npx spec-driven-guide hooks --yes   # writes it
   `.githooks/`, the command adds a `prepare` script to `package.json`, which
   npm runs on install. With no `package.json`, each clone runs
   `git config core.hooksPath .githooks` once.
-- **What you already have stays**: a hook file, a `prepare` script or a
-  settings file it cannot parse is left as it is, and the command prints the
+- **What you already have stays**: a hook file or a `prepare` script is left as it is, and the command prints the
   line to add. The line for a hook file runs the kit only when it is there. It wires no commit hook when `.git/hooks` already runs one, or
   when the kit sits below the root of the repository.
-- **To undo it**: delete the files it wrote, the `git-guard` entry and the
+- **To undo it**: delete the files it wrote and the
   `prepare` script it added. Only where it created `.githooks/`, also run
   `git config --unset core.hooksPath`: with husky or a folder of your own, that
   key turns on the hooks you had before.

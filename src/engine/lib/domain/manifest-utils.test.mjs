@@ -58,8 +58,7 @@ describe("ManifestUtils", () => {
       const hashes = computeHashes();
 
       const actualPackageOnlyKeys = Object.keys(hashes).filter(
-        (entry) =>
-          entry.endsWith(".test.mjs") || entry.includes("hooks/fixtures"),
+        (entry) => entry.endsWith(".test.mjs") || entry.includes("/fixtures"),
       );
 
       const expectedPackageOnlyKeys = [];
@@ -84,12 +83,12 @@ describe("ManifestUtils", () => {
   });
 
   describe("isPackageOnlyAsset()", () => {
-    it("marks test files and hook fixtures, on either separator", () => {
+    it("marks test files and fixtures, on either separator", () => {
       const inputPaths = [
         "tooling/scripts/bump.test.mjs",
-        "tooling\\hooks\\fixtures\\padded-text.en.md",
-        "tooling/hooks/fixtures",
-        "tooling/hooks/git-guard.mjs",
+        "tooling\\scripts\\fixtures\\padded-text.en.md",
+        "tooling/scripts/fixtures",
+        "tooling/guardrails/guardrails.mjs",
         "skills/testing.md",
       ];
 

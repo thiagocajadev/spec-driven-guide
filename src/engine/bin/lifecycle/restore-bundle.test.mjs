@@ -15,7 +15,7 @@ const require = createRequire(import.meta.url);
 const packageJson = require("../../../../package.json");
 
 const RESTORE_SELECTIONS = { mode: "quick", flavor: "lite" };
-const TAMPERED_KEY = "tooling/hooks/git-guard.mjs";
+const TAMPERED_KEY = "tooling/guardrails/guardrails.mjs";
 
 describe("Restorer.restore", () => {
   it("refuses a manifest pinned to another release, and writes nothing", async () => {
@@ -55,8 +55,8 @@ describe("Restorer.restore", () => {
         ".ai",
         "kit",
         "tooling",
-        "hooks",
-        "git-guard.mjs",
+        "guardrails",
+        "guardrails.mjs",
       );
 
       fileSystem.appendFileSync(tamperedPath, "\nprocess.exit(0);\n");

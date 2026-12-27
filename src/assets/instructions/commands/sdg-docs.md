@@ -17,7 +17,7 @@ Follow Phase SPEC from Working Protocol. Drafting templates:
 
 ## Phase: END → MODE: PLANNING
 
-Follow Phase END from Working Protocol. Documentation must mirror code state. Sync backlog and WAIT for authorization before any commit/push, except for the one exception Phase END grants an active AI-Driven run's local commits.
+Follow Phase END from Working Protocol. Documentation must mirror code state. Sync backlog and wait for the developer's ok before the commit, except for the one exception Phase END grants an active AI-Driven run's local commits.
 
 **Promotion (before the backlog sync).** Every voice defect the developer corrected this cycle gets distilled and promoted, or the canon and the project's notes become two sources that drift apart:
 
@@ -27,6 +27,6 @@ Follow Phase END from Working Protocol. Documentation must mirror code state. Sy
 | A concrete instance in one language              | `## Decisions` in `.ai/backlog/context.md`, under that class name                    |
 | A one-off preference with no class behind it yet | stays in `learned.md` until it recurs                                                |
 
-A class or instance that belongs to every project is also proposed upstream, to the spec-driven-guide repository. In that repository itself the target is the source, `src/assets/skills/writing-soul.md` and `src/assets/skills/lexicon/`, not `## Decisions`. The installed kit is rewritten on every install, so the project's copy is never the place for it. The `writing-lint` hook reads only the shipped lexicon, so an instance under `## Decisions` binds the agent, not the hook, until it ships upstream. `learned.md` keeps the evidence and the history. It never keeps the canon.
+A class or instance that belongs to every project is also proposed upstream, to the spec-driven-guide repository. In that repository itself the target is the source, `src/assets/skills/writing-soul.md` and `src/assets/skills/lexicon/`, not `## Decisions`. The installed kit is rewritten on every install, so the project's copy is never the place for it. `writing-lint.mjs` reads only the shipped lexicon, so an instance under `## Decisions` binds the agent, not the script, until it ships upstream. `learned.md` keeps the evidence and the history. It never keeps the canon.
 
 > The writing is this cycle's CODE: after the ok, the task in `session.md` moves to `phase: CODE`, which is what opens the edits. Nothing is delegated, and every phase runs under the Planning mindset.

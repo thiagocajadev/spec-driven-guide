@@ -43,7 +43,7 @@ Phase SPEC and Phase PLAN run as `workflow.md` defines them, in more depth, beca
 
 The package also writes down the four things `workflow.md`, Guardrails, asks of an unattended run: the done condition, the scope, a cap on turns or spend, and the developer as the one who signs off. On a harness with `/goal`, the package ends with the goal condition ready to paste, for example: every epic in `session.md` delivered or parked and the `test` command exits 0, or stop after 40 turns. Auto mode removes the per-tool prompts and `/goal` removes the per-turn ones; the protocol reimplements neither.
 
-**One approval covers the whole package.** That approval is also the developer's sign-off for the local commits below. It never covers a push.
+**One approval covers the whole package.** That approval is also the developer's sign-off for the local commits below. A push, a publish or a release enters it when the package names it; otherwise it waits for its own ok.
 
 </rule>
 
@@ -56,7 +56,7 @@ The package also writes down the four things `workflow.md`, Guardrails, asks of 
 - **CODE and TEST run without the stops.** The fresh-context review of `review.md` runs on every epic, whatever its size, because no developer reads between epics. The agent answers each finding inside the approved SPEC: fixed, or declined with a reason.
 - **The checks run green before each commit**: the `test` and `lint` commands from `context.md`, and its `gate` command where it declares one.
 - **The worktree of a run gets its git hooks before the first commit.** Run `git config core.hooksPath` in it. When the folder it names is missing there, as husky's `.husky/_` is, since git ignores it, copy it from the main checkout: without it git runs no hook and says nothing.
-- **END runs per epic, lighter.** Changelog, backlog sync, and one local commit on the branch `ai-driven/<slug>`, in its own worktree where the harness offers one (`session.md` and the impact map stay in the main checkout, where the checks read them from the worktree), never on the default branch and never pushed; only the run's closing merge moves the default branch. The version bump waits for the developer to ask for a release, as in every cycle. The session reset runs once, after the final report, and clears `## Decision Log` with `## Active`, since the report and the commit bodies carry both.
+- **END runs per epic, lighter.** Changelog, backlog sync, and one local commit on the branch `ai-driven/<slug>`, in its own worktree where the harness offers one (`session.md` and the impact map stay in the main checkout, where the checks read them from the worktree), never on the default branch; only the run's closing merge moves it, and a push waits as `.ai/backlog/guardrails.md` says. The version bump waits for the developer to ask for a release, as in every cycle. The session reset runs once, after the final report, and clears `## Decision Log` with `## Active`, since the report and the commit bodies carry both.
 - **A choice inside the plan that is not obvious goes into `## Decision Log`** in `session.md`: what was chosen, the alternatives, why, and how to revert it. The epic's commit body repeats its entries, because the commit is what survives the run.
 - **A later epic's tasks may change** when an earlier epic changed something they rely on, as long as its SPEC and checklist stay the same. The change goes into the Decision Log. A change to the SPEC or the checklist parks the epic for the developer to approve again.
 
@@ -74,11 +74,11 @@ The package also writes down the four things `workflow.md`, Guardrails, asks of 
   - a destructive or irreversible operation: a migration that drops data, a history rewrite, a hard reset;
   - a change outside the repository (a dashboard, DNS, a form sent) that the package did not name as a task, with how to undo it or that nothing does;
   - a new dependency, or a major version upgrade;
-  - a change to governance the developer did not approve by name: any file that defines or enforces a gate, which means hooks, CI, permissions, `AGENTS.md` and a developer-written `CLAUDE.md`, the kit under `.ai/kit/` and the source it is built from, the commands in `context.md` and the scripts they run, the manifest, the managed `.gitignore` block, the reviewer adapters a project copied, the lint and format configs, and the tests and ceilings that guard the rules. The package may list such a file only when the developer approves that file explicitly in chat, as with a threat model. A change that loosens a gate parks even then: the agent never loosens its own gates. A byte or count ceiling may rise for measured growth when the developer approves that raise by name, and the commit carries `Ceiling-Approved: <CONSTANT>`, which the ratchet test enforces;
+  - a change to governance the developer did not approve by name: any file that defines or enforces a gate, which means hooks, CI, permissions, `AGENTS.md` and a developer-written `CLAUDE.md`, the kit under `.ai/kit/` and the source it is built from, the commands in `context.md` and the scripts they run, the manifest, the managed `.gitignore` block, the reviewer text a project copied, the lint and format configs, and the tests and ceilings that guard the rules. A row of `guardrails.md` is not one of these: the developer's words open it. The package may list such a file only when the developer approves that file explicitly in chat, as with a threat model. A change that loosens a gate parks even then: the agent never loosens its own gates. A byte or count ceiling may rise for measured growth when the developer approves that raise by name, and the commit carries `Ceiling-Approved: <CONSTANT>`, which the ratchet test enforces;
   - a file outside the epic's impact map, unless a finding opens an epic for it (Findings, below);
   - a public contract broken;
-  - a deliberate blocker: a denied permission, a hook refusal.
-- **Push, publish and release** belong to the developer in every mode, and so does a merge outside a run. A run ends with one merge: after the final report, with the checks green, the agent checks out the default branch in the checkout whose `session.md` holds the run and fast-forwards it to the run's branch (`git merge --ff-only ai-driven/<slug>`, with no global option) while the last task is still in progress, then runs the session reset. A merge that cannot fast-forward stops the run for the developer: no merge commit, no rebase. Where the `git-guard` hook is wired (`tooling/recipes/git-guard.md`), it refuses every other merge and the rest, and the history rewrites above while a run is in progress; `check-scope` refuses a commit that stages a file outside the impact map.
+  - a deliberate blocker: a denied permission, a refused check. The guardrails hook is a reminder: it says how to record an ok already given.
+- **Push, publish, release and a merge outside a run** wait for the developer's ok, as `.ai/backlog/guardrails.md` says. Given before, in the package or on the way, the agent does them itself and reports them. A run ends with one merge: after the final report, with the checks green, the agent checks out the default branch in the checkout whose `session.md` holds the run and fast-forwards it to the run's branch (`git merge --ff-only ai-driven/<slug>`, with no global option) while the last task is still in progress, then runs the session reset. A merge that cannot fast-forward stops the run for the developer: no merge commit, no rebase. `check-scope` refuses a commit that stages a file outside the impact map.
 
 </rule>
 
@@ -95,7 +95,7 @@ The run solves what it finds, and calls the developer once, at the end.
 - **The run always ends.** What a finding epic meets outside its map waits for the next pass, and the cap of the package covers the whole run, these epics included.
 - **A finding that comes back after its fix** counts as a failed attempt of the Circuit Breaker.
 - **An ok that decides nothing is not asked for.** After the package is approved, the agent answers each stop whose only answer is "go on". Where it was a choice, it goes into the Decision Log.
-- **What still needs the developer parks**, and the run goes on with the rest: everything under Always an impediment, spending money, the push, the release, and a choice only they can make, such as what the product should do. The report brings them all at once.
+- **What still needs the developer parks**, and the run goes on with the rest: everything under Always an impediment, spending money, a push or a release with no ok yet, and a choice only they can make, such as what the product should do. The report brings them all at once.
 
 </rule>
 
@@ -108,7 +108,7 @@ When every epic is delivered or parked and the last pass is done, the run stops 
 1. Each delivered epic: its commit, its checklist with the evidence, its review findings and the answer to each. An epic a finding opened also says what was wrong.
 2. Each parked epic: why it parked, what it needs, and where it sits in `tasks.md`.
 3. The Decision Log.
-4. The branch, the range its closing merge will move the default branch over (`<old tip>..<new tip>`), and the command the developer runs to push it. The release is a request of its own (`sdg-end.md`, Release).
+4. The branch, the range its closing merge will move the default branch over (`<old tip>..<new tip>`), and one question: whether to push it now. On a yes, the agent pushes. The release is a request of its own (`sdg-end.md`, Release).
 5. The distinct `Scope-Map` values the run's commits carry, and any run commit that carries none. A value that changed mid-run names the finding that opened an epic, or the developer's approval of the map edit.
 6. One next step, with a question to start it, as `workflow.md`, Resolve First, says.
 

@@ -17,13 +17,13 @@ const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const ENTRY_POINT = path.join(currentDirectory, "..", "index.mjs");
 const AUDIT_ARGUMENTS = ["--skip-hygiene", "--require", "kit,router"];
 const MANIFEST_PATH = path.join(".ai", ".sdg-manifest.json");
-const TAMPERED_KEY = "tooling/hooks/git-guard.mjs";
+const TAMPERED_KEY = "tooling/guardrails/guardrails.mjs";
 const TAMPERED_PATH = path.join(
   ".ai",
   "kit",
   "tooling",
-  "hooks",
-  "git-guard.mjs",
+  "guardrails",
+  "guardrails.mjs",
 );
 const CITATIONS_SCRIPT = path.join(
   ".ai",

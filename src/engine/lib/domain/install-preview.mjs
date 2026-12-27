@@ -10,7 +10,7 @@ import path from "node:path";
 import { TextFile } from "../../../assets/tooling/scripts/text-file.mjs";
 import { SettingsFile } from "./settings-file.mjs";
 
-const { SETTINGS_FILE, isInsideProject } = SettingsFile;
+const { SETTINGS_FILES, isInsideProject } = SettingsFile;
 
 const KIT_DIRECTORY = ".ai/kit/";
 const HUSKY_DIRECTORY = ".husky";
@@ -24,8 +24,7 @@ const INSTALL_INPUTS = [
   "CLAUDE.md",
   "CLAUDE.local.md",
   ".claude/CLAUDE.md",
-  ".claude/settings.json",
-  ".claude/settings.local.json",
+  ...SETTINGS_FILES,
   ".gitignore",
   ".gitattributes",
   ".editorconfig",
@@ -60,14 +59,14 @@ function previewInstall(targetDirectory, writeInstall) {
 // why: the scratch copy holds what a link reaches, and the install writes no
 // settings through a link that leads outside the project.
 function dropRefusedSettings(targetDirectory, changes) {
-  if (isInsideProject(targetDirectory, SETTINGS_FILE)) {
-    return changes;
-  }
+  const outerFiles = SETTINGS_FILES.filter(
+    (file) => !isInsideProject(targetDirectory, file),
+  );
 
   const keptChanges = Object.fromEntries(
     Object.entries(changes).map(([kind, filePaths]) => [
       kind,
-      filePaths.filter((filePath) => filePath !== SETTINGS_FILE),
+      filePaths.filter((filePath) => !outerFiles.includes(filePath)),
     ]),
   );
 

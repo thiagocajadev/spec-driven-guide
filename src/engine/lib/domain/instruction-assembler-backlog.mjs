@@ -15,7 +15,7 @@ const PARTNER_LANGUAGE =
   "Write to each developer in the language they write in.";
 
 /**
- * Writes `.ai/backlog/{context,stack,tasks,learned,troubleshoot}.md` at the project root.
+ * Writes `.ai/backlog/{context,stack,tasks,learned,troubleshoot,guardrails}.md` at the project root.
  * Only writes each file if it does not already exist, and never overwrites user content.
  */
 function writeBacklogFiles(targetDirectory) {
@@ -28,6 +28,7 @@ function writeBacklogFiles(targetDirectory) {
   writeSessionFile(backlogDirectory);
   writeLearnedFile(backlogDirectory);
   writeTroubleshootFile(backlogDirectory);
+  writeGuardrailsFile(backlogDirectory);
 
   /**
    * why: only a new `context.md` turns Cadija on, through its template. An
@@ -153,6 +154,22 @@ function writeBacklogFiles(targetDirectory) {
     );
 
     fileSystem.copyFileSync(templatePath, troubleshootPath);
+  }
+
+  function writeGuardrailsFile(backlogDirectoryPath) {
+    const guardrailsPath = path.join(backlogDirectoryPath, "guardrails.md");
+    if (fileSystem.existsSync(guardrailsPath)) {
+      return;
+    }
+
+    const templatePath = path.join(
+      SOURCE_INSTRUCTIONS,
+      "templates",
+      "backlog",
+      "guardrails.md",
+    );
+
+    fileSystem.copyFileSync(templatePath, guardrailsPath);
   }
 }
 

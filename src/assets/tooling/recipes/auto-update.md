@@ -31,9 +31,6 @@ node .ai/kit/tooling/scripts/check-update.mjs --json   # one object
   `selections.autoUpdate: false` in the manifest keeps the reports and stops
   the apply.
 - `sdg-update.md`, At session start, says what the agent does with each line.
-- The suggestion comes from `context-guard-suggestion.mjs`
-  ([context-guard](context-guard.md)), and never
-  appears in `--json`.
 
 **Threat model** (STRIDE, approved with the feature on 2026-12-13). Assets:
 the governance of every project that installs the kit, the developer's

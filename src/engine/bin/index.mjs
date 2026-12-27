@@ -234,19 +234,20 @@ async function dispatchSubcommand(args) {
       return updateResult;
     }
     case "hooks": {
+      if (args.appName !== null) {
+        const { GuardrailSwitch } =
+          await import("./lifecycle/guardrail-switch.mjs");
+
+        const switchResult = GuardrailSwitch.flip(args.targetDirectory, args);
+        return switchResult;
+      }
+
       const { HooksRunner } = await import("./lifecycle/hooks-bundle.mjs");
       const hooksResult = HooksRunner.wire(args.targetDirectory, {
         isApproved: args.isApproved,
       });
 
       return hooksResult;
-    }
-    case "permissions": {
-      const { PermissionsRunner } =
-        await import("./lifecycle/permissions-bundle.mjs");
-
-      const permissionsResult = PermissionsRunner.show(args.targetDirectory);
-      return permissionsResult;
     }
     case "audit": {
       if (!isSamePath(args.targetDirectory, process.cwd())) {

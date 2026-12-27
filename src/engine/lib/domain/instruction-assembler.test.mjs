@@ -981,7 +981,7 @@ describe("InstructionAssembler", () => {
         '- Two readings that would build different things → one question in plain words, with your recommendation, never "which prefix?"',
         "- Right under the banner, before anything else, unless the developer typed a prefix of the routes below: `**Understood**:",
         "`spec` and `brief` are no prefix, so they get it too.",
-        "- Never infer AI-Driven, a release or a push: only the developer's explicit words start them",
+        "- Never infer AI-Driven, a release or a push. The developer's words start one, and you do it, never hand it back: `.ai/backlog/guardrails.md` rules each ok",
       ];
 
       const routerText = buildMasterInstructions(baseSelections);

@@ -5,7 +5,7 @@
 
 ## How this file is read
 
-Every list item is one term. An item may carry the accepted replacement after an arrow, and the hook prints it with the hit:
+Every list item is one term. An item may carry the accepted replacement after an arrow, and the script prints it with the hit:
 
 ```
 - navigate → handle
@@ -13,7 +13,7 @@ Every list item is one term. An item may carry the accepted replacement after an
 
 Matching is case-insensitive. A term that starts or ends with a letter or digit is matched on a word boundary, so `just` never fires inside `adjust`. A term that starts or ends with punctuation is matched as a plain substring, which is what phrases like `Here's the thing:` need.
 
-A class earns a place here only when its instances are precise enough to fire without noise. Classes that need judgment, such as an absolute stated without data, stay in `checklist-soul.md` Part 2 as a human pass. An advisory hook that cries wolf gets ignored, and then it protects nothing.
+A class earns a place here only when its instances are precise enough to fire without noise. Classes that need judgment, such as an absolute stated without data, stay in `checklist-soul.md` Part 2 as a human pass. A check that cries wolf gets ignored, and then it protects nothing.
 
 ## Banned adverbs
 

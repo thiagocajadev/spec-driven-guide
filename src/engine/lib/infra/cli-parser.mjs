@@ -1,7 +1,13 @@
 // why: `--mode` and `--track` choose nothing since the menu left. They stay, so
 // an older script runs, and the word after each is not read as the folder.
 const RETIRED_FLAGS = ["--mode", "--track"];
-const VALUE_FLAGS = ["--flavor", "--require", "--each", ...RETIRED_FLAGS];
+const VALUE_FLAGS = [
+  "--flavor",
+  "--require",
+  "--each",
+  "--for",
+  ...RETIRED_FLAGS,
+];
 const SWITCHES = [
   "--help",
   "-h",
@@ -16,6 +22,7 @@ const SWITCHES = [
   "--yes",
   "--auto",
   "--with-backlog",
+  "--off",
 ];
 
 const COMMANDS = new Set([
@@ -25,7 +32,6 @@ const COMMANDS = new Set([
   "clear",
   "update",
   "hooks",
-  "permissions",
   "audit",
   "narrative",
 ]);
@@ -35,7 +41,10 @@ const COMMANDS = new Set([
 const BARE_SWITCH = "--new-only";
 // why: beside another command it would vanish, and the command would act on
 // the current folder instead of the one named.
-const UPDATE_FLAG = "--each";
+const COMMAND_BY_FLAG = new Map([
+  ["--each", "update"],
+  ["--for", "hooks"],
+]);
 
 function parseCliArgs(argv) {
   const isDryRun = argv.some(isDryRunFlag);
@@ -65,6 +74,8 @@ function parseCliArgs(argv) {
     isBacklogIncluded: argv.includes("--with-backlog"),
     isAuto: argv.includes("--auto") && !isDryRun,
     parentDirectory: getArgValue(argv, "--each"),
+    appName: getArgValue(argv, "--for"),
+    isOff: argv.includes("--off"),
   };
 
   return parsedArgs;
@@ -104,7 +115,7 @@ function listUnknownFlags(argv, subcommand) {
 function isValueFlag(flag, subcommand) {
   const isKnown =
     VALUE_FLAGS.includes(flag) &&
-    (flag !== UPDATE_FLAG || subcommand === "update");
+    (!COMMAND_BY_FLAG.has(flag) || COMMAND_BY_FLAG.get(flag) === subcommand);
 
   return isKnown;
 }

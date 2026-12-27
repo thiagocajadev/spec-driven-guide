@@ -1,10 +1,7 @@
 /**
- * Hook Wiring: plans and applies the hooks of Claude Code (two guards, the
- * greeting, `guide-first` and the plan reminder) and the git commit hooks. The
- * install turns on the ones that keep the cycle, and the `hooks` command the
- * rest.
- * It also takes the Claude Code hooks back out, for the `clear` command, and
- * finds the git hooks that would fail without the kit.
+ * Hook Wiring: plans and applies the git commit hooks, which any agent and any
+ * person meets. It also takes the hooks of the kit out of the settings of an
+ * app, and finds the git hooks that would fail without the kit.
  *
  * The plan reads and never writes, and names everything the apply will touch.
  * What the project already has is left as it is: a hook file, a `prepare`
@@ -15,36 +12,30 @@ import fileSystem from "node:fs";
 import path from "node:path";
 
 import { CommandText } from "../core/command-text.mjs";
-import { AgentHookWiring } from "./agent-hook-wiring.mjs";
 import { CommitHookWiring } from "./commit-hook-wiring.mjs";
 import { HookUnwiring } from "./hook-unwiring.mjs";
 import { KitBoundHooks } from "./kit-bound-hooks.mjs";
 
 const { spellCommand } = CommandText;
-const { AGENT_HOOKS, planAgentHook, turnOnDefaultHooks, writeAgentHooks } =
-  AgentHookWiring;
 const {
   COMMIT_HOOK_SCRIPTS,
   readRepositoryRoot,
   planCommitHooks,
   writeCommitHooks,
 } = CommitHookWiring;
-const { planUnwiring, applyUnwiring } = HookUnwiring;
+const { planUnwiring, planRetiredRemoval, applyUnwiring } = HookUnwiring;
 const { findKitBoundHooks } = KitBoundHooks;
 
 function planWiring(projectDirectory) {
   const refusal = findRefusal(projectDirectory);
 
   if (refusal) {
-    const refusedPlan = { refusal, agentHooks: [], commitHooks: null };
+    const refusedPlan = { refusal, commitHooks: null };
     return refusedPlan;
   }
 
   const plan = {
     refusal: null,
-    agentHooks: AGENT_HOOKS.map((agentHook) =>
-      planAgentHook(projectDirectory, agentHook),
-    ),
     commitHooks: planCommitHooks(projectDirectory),
   };
 
@@ -52,12 +43,7 @@ function planWiring(projectDirectory) {
 }
 
 function findRefusal(projectDirectory) {
-  const requiredFiles = [
-    ...AGENT_HOOKS.map(({ script }) => script),
-    ...COMMIT_HOOK_SCRIPTS,
-  ];
-
-  const isKitInstalled = requiredFiles.every((relativePath) =>
+  const isKitInstalled = COMMIT_HOOK_SCRIPTS.every((relativePath) =>
     fileSystem.existsSync(path.join(projectDirectory, relativePath)),
   );
 
@@ -77,12 +63,6 @@ function findRefusal(projectDirectory) {
 }
 
 function applyWiring(projectDirectory, plan) {
-  const newHooks = plan.agentHooks.filter(({ status }) => status === "add");
-
-  if (newHooks.length > 0) {
-    writeAgentHooks(projectDirectory, newHooks);
-  }
-
   if (plan.commitHooks.status === "ready") {
     writeCommitHooks(projectDirectory, plan.commitHooks);
   }
@@ -91,8 +71,8 @@ function applyWiring(projectDirectory, plan) {
 export const HookWiring = {
   planWiring,
   applyWiring,
-  turnOnDefaultHooks,
   planUnwiring,
+  planRetiredRemoval,
   applyUnwiring,
   findKitBoundHooks,
 };

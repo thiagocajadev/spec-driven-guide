@@ -13,11 +13,15 @@
 
 ## Developer
 
-<!-- name: <what the agent calls you, kept on this machine; absent, it uses your Git name>. `greeting: off` turns Cadija off for you alone. `memory-cleanup: off` leaves the memory of the app where it is. The Session Reset leaves this section alone. -->
+<!-- name: <what the agent calls you, kept on this machine; absent, it uses your Git name>. `greeting: off` turns Cadija off for you alone. The Session Reset leaves this section alone. -->
 
 ## Mode
 
-<!-- ai-driven, <this run | until turned off>, <date>, "<the developer's words>". Written only on a developer message, and removed on one or with the final report of a `this run` line; absent means guided. A `spec lane, until turned off, <date>, "<words>"` line turns the fast lane off for this developer. A `context-guard: declined, <date>` line keeps the agent from offering that hook again. The Session Reset leaves this section alone. -->
+<!-- ai-driven, <this run | until turned off>, <date>, "<the developer's words>". Written only on a developer message, and removed on one or with the final report of a `this run` line; absent means guided. A `spec lane, until turned off, <date>, "<words>"` line turns the fast lane off for this developer. The Session Reset leaves this section alone. -->
+
+## Allowed
+
+<!-- - <action>: <YYYY-MM-DD>, "<the developer's words>". An ok they gave for an action of guardrails.md, valid that day. What they open for good goes in guardrails.md. Cleared with the Session Reset. -->
 
 ## Active
 

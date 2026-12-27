@@ -56,7 +56,7 @@ function hashFileAsLf(filePath) {
  */
 const PACKAGE_ONLY_PATTERNS = [
   /\.test\.mjs$/,
-  /(?:^|\/)tooling\/hooks\/fixtures(?:\/|$)/,
+  /(?:^|\/)tooling\/scripts\/fixtures(?:\/|$)/,
 ];
 
 function isPackageOnlyAsset(assetPath) {

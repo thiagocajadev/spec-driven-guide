@@ -24,7 +24,7 @@ const { prepareProjectStructure, injectRulesets } = RulesetInjector;
 const { clearKit, migrateLegacyTree } = KitEmission;
 const { loadManifest, findManifestProblem } = ManifestUtils;
 const { writeLineEndings } = LineEndings;
-const { turnOnDefaultHooks } = HookWiring;
+const { planRetiredRemoval, applyUnwiring } = HookWiring;
 const {
   buildMasterInstructions,
   writeAgentConfig,
@@ -46,7 +46,7 @@ const {
   printAgentConfigWarnings,
   printDeadKitScripts,
   printForeignKitRefusal,
-  printGuardrails,
+  printRetiredHooks,
 } = BundleUI;
 
 const require = createRequire(import.meta.url);
@@ -88,6 +88,15 @@ async function orchestrateBuild(
   }
 
   const selections = resolution.value;
+  const lockedSettings = planRetiredRemoval(targetDirectory).find(
+    ({ blockedBy }) => blockedBy,
+  );
+
+  if (lockedSettings) {
+    refuseInstall(
+      `${lockedSettings.file} ${lockedSettings.blockedBy}, and it calls hooks this release no longer has. No file was written.\n      Take its .ai/kit/tooling/hooks/ entries out by hand and run this again.`,
+    );
+  }
 
   if (isDryRun) {
     const changes = previewInstall(targetDirectory, (scratchDirectory) =>
@@ -135,7 +144,14 @@ function printVersionDivergence(pinnedVersion, targetDirectory) {
   });
 }
 
+/**
+ * why: an app told to refuse a call whose hook cannot run would refuse every
+ * call once the script is gone, so the entries leave before the kit does.
+ */
 function writeInstall(targetDirectory, selections) {
+  const retiredHooks = planRetiredRemoval(targetDirectory);
+  retiredHooks.forEach((plan) => applyUnwiring(targetDirectory, plan));
+
   const migrationReport = migrateLegacyTree(targetDirectory);
   const removedFiles = clearKit(targetDirectory);
 
@@ -151,7 +167,6 @@ function writeInstall(targetDirectory, selections) {
   writeAutomationScripts(targetDirectory, selections);
   writeToolingAssets(targetDirectory);
 
-  const guardrails = turnOnDefaultHooks(targetDirectory);
   const deadKitScripts = removeDeadKitScripts(targetDirectory);
   writeManifest(targetDirectory, selections, packageJson.version);
 
@@ -160,7 +175,7 @@ function writeInstall(targetDirectory, selections) {
     removedFiles,
     configOutcome,
     deadKitScripts,
-    guardrails,
+    retiredHooks,
   };
 
   return report;
@@ -174,7 +189,7 @@ function reportInstall({ targetDirectory, report, isUpdate }) {
   }
 
   printDeadKitScripts(report.deadKitScripts);
-  printGuardrails(report.guardrails, targetDirectory);
+  printRetiredHooks(report.retiredHooks);
 
   // why: the update says itself how it went, to a project that knows the kit.
   if (!isUpdate) {

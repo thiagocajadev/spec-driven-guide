@@ -80,7 +80,7 @@ function orchestrateCleanup(
 
 /**
  * why: with the kit gone, a hook left in a file this command cannot edit makes
- * Claude Code refuse every command, so nothing is removed until it is out.
+ * an app refuse every command, so nothing is removed until it is out.
  */
 function refuseCleanup(blockedSettings) {
   for (const { file, blockedBy } of blockedSettings) {
