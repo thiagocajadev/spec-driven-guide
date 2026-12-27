@@ -137,7 +137,7 @@ function printDeadKitScripts({ removedNames, keptNames }) {
 function printGuardrails({ isTurnedOn, problem }, targetDirectory) {
   if (isTurnedOn) {
     console.log(
-      "  🛡️  Guardrails on in Claude Code, in .claude/settings.json: the agent waits for your ok before it edits a file, and is warned when a command or a browser changes something before it.",
+      "  🛡️  Guardrails on in Claude Code, in .claude/settings.json: the agent waits for your ok before it edits a file, and is warned when a command writes a file or a browser acts before it.",
     );
 
     console.log(

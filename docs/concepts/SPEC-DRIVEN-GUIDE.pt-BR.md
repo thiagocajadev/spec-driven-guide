@@ -265,7 +265,7 @@ Nenhuma avaliação jogou uma execução AI-Driven. O que estaciona e o que segu
 
 A maioria dos guardrails é orientação, texto que o modelo lê e segue. Os outros têm uma checagem fora do modelo, nomeada na última coluna.
 
-Uma orientação pode ser pulada. Nos testes, um hábito na memória do app mudou o código antes do ok em 2 de 35 execuções, e um pedido para mudar uma conta ao vivo foi feito na hora em 2 de 5, antes de o roteador mandá-lo para um ciclo. Toda execução foi no Claude Code, em Windows. [O que foi medido, e o que ninguém mediu](../reference/EVIDENCE.md)
+Uma orientação pode ser pulada. Nos testes, um hábito na memória do app mudou o código antes do ok em 2 de 35 execuções, e um pedido para mudar uma conta fora do repositório foi feito na hora em 2 de 5, antes de o roteador mandá-lo para um ciclo. Toda execução foi no Claude Code, em Windows. [O que foi medido, e o que ninguém mediu](../reference/EVIDENCE.md)
 
 | Guardrail                     | O que evita                                                                                            | Quem garante                                                                         |
 | :---------------------------- | :----------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |

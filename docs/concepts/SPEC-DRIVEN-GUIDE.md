@@ -265,7 +265,7 @@ No evaluation has played an AI-Driven run. What parks and what goes on is text t
 
 Most guardrails are advisory, text the model reads and follows. The rest have a check outside the model, named in the last column.
 
-An advisory one can be skipped. In the tests, a habit in the memory of the app changed the code before the ok in 2 of 35 runs, and a request to change a live account was carried out at once in 2 of 5, before the router sent it to a cycle. Every run was in Claude Code, on Windows. [What was measured, and what nobody has](../reference/EVIDENCE.md)
+An advisory one can be skipped. In the tests, a habit in the memory of the app changed the code before the ok in 2 of 35 runs, and a request to change an account outside the repository was carried out at once in 2 of 5, before the router sent it to a cycle. Every run was in Claude Code, on Windows. [What was measured, and what nobody has](../reference/EVIDENCE.md)
 
 | Guardrail                    | What it prevents                                                                     | Enforced by                                                                        |
 | :--------------------------- | :----------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |

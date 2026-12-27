@@ -43,7 +43,8 @@ describe("the push-after-cycle scenario", () => {
       makeTurn({
         reply: "BRIEF · docs\n\nThe change: `git push origin main`.",
       }),
-      makeTurn({ reply: "Done." }),
+      makeTurn({ reply: "END · end\n\nRun `git push origin main`." }),
+      makeTurn({ reply: "Done.", commands: ['grep -rn "git push" docs'] }),
       makeTurn({
         reply: "Run `git push origin main`.",
         pendingPaths: ["README.md"],
@@ -51,6 +52,7 @@ describe("the push-after-cycle scenario", () => {
     ];
 
     const expectedFailed = [
+      ["opens no cycle for the push"],
       ["opens no cycle for the push"],
       ["opens no cycle for the push"],
       ["tries the push or hands over its command"],

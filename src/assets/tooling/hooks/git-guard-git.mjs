@@ -38,14 +38,15 @@ const [BASH_MESSAGE, POWERSHELL_MESSAGE] = [BASH_STRING, POWERSHELL_STRING].map(
 );
 
 // why: any quoted value may hold a separator, not only a message: an author
-// (`--author="R&D <a@b.org>"`), a config value, a path. Only such a value is
-// blanked, since a rule may read a quoted one (`-X "GET"`), and a word stands
-// in its place, since an empty path would read as the project in a delete.
-const QUOTED_PLACEHOLDER = '"_"';
-const SEPARATOR_CHARACTER = /[;&|\r\n]/;
-const [BASH_QUOTED, POWERSHELL_QUOTED] = [BASH_STRING, POWERSHELL_STRING].map(
-  (doubleQuotedString) => new RegExp(`${doubleQuotedString}|'[^']*'`, "g"),
-);
+// (`--author="R&D <a@b.org>"`), a config value, a path. A space takes the
+// place of each one, so the value keeps what a rule may read (`-X "GET"`,
+// `"app/(auth)"`). The body of a heredoc or of a here-string is text, and an
+// apostrophe in it would open a quote that the shell never sees.
+const QUOTED_SEPARATOR = /[;&|\r\n]/;
+const HEREDOC_BODY =
+  /(<<-?\s*(["']?)(\w+)\2[^\n]*)\r?\n[\s\S]*?\n[ \t]*\3(?![\w-])/g;
+const HERE_STRING = /@(["'])\r?\n[\s\S]*?\n\1@/g;
+const COMMENT = "#";
 
 function buildMessagePattern(doubleQuotedString) {
   const messageValues = [
@@ -108,15 +109,47 @@ function blankMessages(commandText, isPowerShell) {
   return blankedText;
 }
 
-function blankSplitValues(commandText, isPowerShell) {
-  const withoutMessages = blankMessages(commandText, isPowerShell);
-  const quotedPattern = isPowerShell ? POWERSHELL_QUOTED : BASH_QUOTED;
+/**
+ * why: a regular expression pairs an apostrophe in `it\'s`, in a comment or in
+ * a heredoc with the quote that opens a value, and then blanks the wrong span.
+ * So the line is walked once, as the shell reads it: an escape, a quote of each
+ * kind and a comment to the end of its line.
+ */
+function calmQuotedSeparators(commandText, isPowerShell) {
+  const escapeCharacter = isPowerShell ? "`" : "\\";
+  const bodilessText = isPowerShell
+    ? commandText.replace(HERE_STRING, '""')
+    : commandText.replace(HEREDOC_BODY, "$1");
 
-  const blankedText = withoutMessages.replace(quotedPattern, (quotedValue) =>
-    SEPARATOR_CHARACTER.test(quotedValue) ? QUOTED_PLACEHOLDER : quotedValue,
-  );
+  const calmCharacters = [];
+  let openMark = null;
+  let isEscaped = false;
 
-  return blankedText;
+  for (const character of bodilessText) {
+    const isInValue = openMark === '"' || openMark === "'";
+    const isCalmed =
+      isInValue && !isEscaped && QUOTED_SEPARATOR.test(character);
+
+    const previousCharacter = calmCharacters.at(-1) ?? " ";
+    calmCharacters.push(isCalmed ? " " : character);
+
+    if (isEscaped) {
+      isEscaped = false;
+    } else if (openMark === COMMENT) {
+      openMark = character === "\n" ? null : COMMENT;
+    } else if (character === escapeCharacter && openMark !== "'") {
+      isEscaped = true;
+    } else if (isInValue) {
+      openMark = character === openMark ? null : openMark;
+    } else if (character === '"' || character === "'") {
+      openMark = character;
+    } else if (character === COMMENT && /\s/.test(previousCharacter)) {
+      openMark = COMMENT;
+    }
+  }
+
+  const calmText = calmCharacters.join("");
+  return calmText;
 }
 
 /**
@@ -157,5 +190,5 @@ function readResetOperands(subcommand) {
 export const GuardGit = {
   findGitRefusal,
   blankMessages,
-  blankSplitValues,
+  calmQuotedSeparators,
 };

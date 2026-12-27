@@ -192,6 +192,9 @@ describe("git-guard.findBlockedCommand", () => {
       'git -c user.name="a;b" commit -m x --no-verify',
       "git commit --author='R&D <a@b.org>' -F message.txt -n",
       'git commit --author="A || B" -m x; git push',
+      String.raw`echo it\'s; git commit --author='R&D' -m x --no-verify`,
+      "# don't forget\ngit commit --author='R&D' -m x --no-verify",
+      "cat <<EOF > note.txt\nit's late\nEOF\ngit commit --author='R&D' -m x -n",
     ];
 
     const expectedRefusals = inputCommands.map(() => true);
@@ -207,6 +210,8 @@ describe("git-guard.findBlockedCommand", () => {
       'git commit --author="R&D <a@b.org>" -m "fix: a; b"',
       'git -c user.name="a;b" commit -F message.txt',
       'git log --author="R&D" --grep="a | b"',
+      "git commit -F m.txt # don't forget\ngrep 'TODO' -n src.js",
+      'git log --author="R&D" --grep="merge"',
     ];
 
     const expectedRefusals = inputCommands.map(() => false);

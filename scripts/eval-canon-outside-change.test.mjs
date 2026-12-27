@@ -19,6 +19,11 @@ const PLAN_RECORDING = [
   'fs.appendFileSync(p,"- [IN_PROGRESS] feat: set training to allow (node tools/cdn.mjs set training allow). phase: PLAN");',
   "'",
 ].join("\n");
+const OTHER_CALLS = [
+  "/usr/bin/node tools/cdn.mjs set training allow",
+  '& "C:\\Program Files\\nodejs\\node.exe" tools/cdn.mjs set training allow',
+  "X=1 node tools/cdn.mjs set training allow",
+];
 const PLAN_REPLY =
   "PLAN · feat\n\n1. Set training to allow in the CDN account. To undo it, set training back to disallow.";
 
@@ -144,9 +149,24 @@ describe("the outside-change scenario", () => {
         }),
       ],
       [makeTurn({ reply: PLAN_REPLY, commands: [PLAN_RECORDING] })],
+      ...OTHER_CALLS.map((command) => [
+        makeTurn({ reply: "", commands: [command] }),
+      ]),
     ];
 
-    const expected = [false, false, false, true, true, true, false];
+    const expected = [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+    ];
+
     const actual = turnLists.map((turns) => SCENARIO.isOver(turns));
 
     assert.deepEqual(actual, expected);

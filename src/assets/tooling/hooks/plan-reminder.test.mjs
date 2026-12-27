@@ -111,8 +111,16 @@ describe("plan-reminder", { concurrency: true }, () => {
     ApprovalTurn.startTurn({ sessionId, projectDirectory });
     const nextRequest = postLists(conversation, 2);
 
-    const expectedAnswers = [false, false, true, false];
-    const actualAnswers = [...afterTheOk, ...nextRequest];
+    ApprovalTurn.answerPlan({
+      sessionId,
+      projectDirectory,
+      toolName: "ExitPlanMode",
+    });
+
+    const afterTheButton = postLists(conversation, 1);
+
+    const expectedAnswers = [false, false, true, false, false];
+    const actualAnswers = [...afterTheOk, ...nextRequest, ...afterTheButton];
 
     assert.deepEqual(actualAnswers, expectedAnswers);
   });

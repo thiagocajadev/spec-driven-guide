@@ -157,7 +157,7 @@ You approve **one package** at the start, and the agent delivers the epics witho
 
 The guide asks for the **file and line** behind each claim.
 
-Guardrails are instructions; only in Claude Code does a hook refuse edits before your ok. [What enforces each guardrail](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
+Most guardrails are instructions; a hook refuses edits before your ok in Claude Code only. [What enforces each guardrail](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
 
 > [!IMPORTANT]
 > The agent commits only what you approved. **By default, push and release are yours.**

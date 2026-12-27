@@ -133,8 +133,12 @@ function isOpenForEdits(sessionId) {
  * before the record moves.
  */
 function isAnsweringPlan(sessionId) {
+  const currentTurn = readTurn(sessionId);
+
+  // why: a button or the plan tool may answer the plan in the turn that showed it.
   const isAnswering =
-    readTurn(sessionId)?.cycleAtStart === CYCLE_STATES.pending;
+    currentTurn?.cycleAtStart === CYCLE_STATES.pending ||
+    Boolean(currentTurn?.isPlanAnswered);
 
   return isAnswering;
 }
