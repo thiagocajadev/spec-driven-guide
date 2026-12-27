@@ -78,6 +78,7 @@ const BLOCK_LINES = MANAGED_BLOCKS.flatMap((block) => [
   ...block.entries,
 ]);
 const RECLAIMED_LINES = [...BLOCK_LINES, ...LEGACY_GITIGNORE_LINES];
+const GUIDE_HEADERS = RECLAIMED_LINES.filter((line) => line.startsWith("#"));
 
 const BLOCK_NOTE =
   "# Rewritten whole on every init. Lines outside the markers are yours.";
@@ -85,8 +86,9 @@ const BLOCK_NOTE =
 /**
  * Writes the SDG-managed block into .gitignore. Everything outside the two
  * markers belongs to the developer and survives untouched. What the CLI once
- * emitted loose is reclaimed only while the file has no block yet: from then
- * on, a line outside it is one the developer wrote.
+ * emitted loose is reclaimed only while the file has no block yet and still
+ * carries a header the CLI wrote: from then on, a line outside the block is one
+ * the developer wrote.
  */
 function writeGitignore(targetDirectory) {
   const gitignorePath = path.join(targetDirectory, ".gitignore");
@@ -119,10 +121,24 @@ function extractDeveloperBody(existingContent) {
   return developerBody;
 }
 
+/**
+ * why: `.claude/` and `.ai/backlog/` are lines a developer writes too, and a
+ * project that never had the guide lost them with no message. A header of the
+ * guide is the proof that it wrote there; with none, the file stays whole.
+ */
 function dropLooseLines(existingContent) {
-  const keptLines = existingContent
-    .split("\n")
-    .filter((line) => !RECLAIMED_LINES.includes(line.trim()));
+  const lines = existingContent.split("\n");
+  const isGuideWritten = lines.some((line) =>
+    GUIDE_HEADERS.includes(line.trim()),
+  );
+
+  if (!isGuideWritten) {
+    return existingContent;
+  }
+
+  const keptLines = lines.filter(
+    (line) => !RECLAIMED_LINES.includes(line.trim()),
+  );
 
   const keptContent = keptLines.join("\n");
   return keptContent;

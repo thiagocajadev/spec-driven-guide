@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **`git-guard` refuses a commit that skips the hooks behind a quoted `&` or `;`.** `git commit --author="R&D <a@b.org>" -m x --no-verify` passed: only the message was blanked before the command was split, so the flag landed in a piece that no longer named git. Every quoted value that holds a separator is now blanked too.
+- **A first install keeps your `.gitignore` whole.** In a project that never had the guide, your own `.claude/` or `.ai/backlog/` line was taken out with no message. A line an old release wrote now leaves only while a header of the guide is still in the file.
 
 ## [14.8.0] - 2026-12-26
 

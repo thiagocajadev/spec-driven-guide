@@ -2128,6 +2128,34 @@ describe("InstructionAssembler", () => {
       }
     });
 
+    it("keeps a line the guide once wrote when no header of the guide is in the file", () => {
+      const tmpDir = makeTempDir();
+      const developerLines = [
+        "node_modules/",
+        ".claude/",
+        ".ai/backlog/",
+        ".env",
+      ];
+
+      try {
+        fileSystem.writeFileSync(
+          gitignorePathOf(tmpDir),
+          `${developerLines.join("\n")}\n`,
+        );
+
+        writeGitignore(tmpDir);
+
+        const blockStart = "# >>> spec-driven-guide";
+        const actualBody = readGitignore(tmpDir).split(blockStart)[0];
+        const actualLines = actualBody.trim().split("\n");
+        const expectedLines = developerLines;
+
+        assert.deepEqual(actualLines, expectedLines);
+      } finally {
+        cleanup(tmpDir);
+      }
+    });
+
     it("preserves lines the developer wrote outside the block", () => {
       const tmpDir = makeTempDir();
       const developerLines = ["node_modules/", "coverage/", "*.tsbuildinfo"];
