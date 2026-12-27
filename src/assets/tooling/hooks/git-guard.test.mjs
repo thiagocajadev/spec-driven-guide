@@ -199,6 +199,10 @@ describe("git-guard.findBlockedCommand", () => {
       "cat <<'END-OF' > n.txt\nit's late\nEND-OF\ngit commit --author='R&D' -m x -n",
       "echo a;# don't\ngit commit --author='R&D' -m x --no-verify",
       String.raw`echo $'it\'s'; git commit --author='R&D' -m x --no-verify`,
+      String.raw`echo \$'C:\'; git commit --author='R&D' -m x --no-verify`,
+      String.raw`echo $$'C:\'; git commit --author='R&D' -m x --no-verify`,
+      "echo $(cat <<EOF\nit's late\nEOF)\ngit commit --author='R&D' -m x -n",
+      "(echo a)# don't\ngit commit --author='R&D' -m x --no-verify",
     ];
 
     const expectedRefusals = inputCommands.map(() => true);
@@ -212,6 +216,19 @@ describe("git-guard.findBlockedCommand", () => {
   it("refuses the same flag after a block comment of PowerShell", () => {
     const inputCommand =
       "<# don't #>\ngit commit --author='R&D' -m x --no-verify";
+
+    const actualRefusal = findBlockedCommand(inputCommand, {
+      shell: "powershell",
+    });
+
+    const expectedFragment = /skips the hooks/;
+
+    assert.match(actualRefusal, expectedFragment);
+  });
+
+  it("keeps a PowerShell block comment open after `<#>`", () => {
+    const inputCommand =
+      "<#> don't #>\ngit commit --author='R&D' -m x --no-verify";
 
     const actualRefusal = findBlockedCommand(inputCommand, {
       shell: "powershell",

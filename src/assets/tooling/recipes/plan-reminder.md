@@ -14,8 +14,9 @@ the BRIEF or the SPEC.
   posts a list with work left to do. A call that only moves the list along gets
   no answer.
 - **When it stays quiet**: in the turn that answers a plan, on record or shown
-  in the reply before, by a message, a button or the plan tool. It does not read what your message says,
-  so one that asks for more while a plan waits gets no reminder either. The app
+  in the reply before, by a message, a button or the plan tool. It does not
+  read what your message says, so one that asks for more while a plan waits
+  gets no reminder either. The app
   wants the list in the first call, before the record moves to the approved
   phase, and that list is the one of the change you just approved. It knows how
   the turn began from the note of [approval-guard](approval-guard.md); with that

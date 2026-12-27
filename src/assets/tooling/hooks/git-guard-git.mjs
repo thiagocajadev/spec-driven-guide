@@ -43,17 +43,20 @@ const [BASH_MESSAGE, POWERSHELL_MESSAGE] = [BASH_STRING, POWERSHELL_STRING].map(
 // `"app/(auth)"`). The body of a heredoc or of a here-string is text, and an
 // apostrophe in it would open a quote that the shell never sees.
 const QUOTED_SEPARATOR = /[;&|\r\n]/;
-// why: a heredoc marker may be quoted or escaped, and hold a dash or a dot.
+// why: a heredoc marker may be quoted or escaped, and hold a dash or a dot. Its
+// last line may close a substitution: `EOF)`.
 const HEREDOC_BODY =
-  /(<<-?\s*\\?(["']?)([^\s"'<>|;&()]+)\2[^\n]*)\r?\n[\s\S]*?\n[ \t]*\3(?=\s|$)/g;
+  /(<<-?\s*\\?(["']?)([^\s"'<>|;&()]+)\2[^\n]*)\r?\n[\s\S]*?\n[ \t]*\3(?=[\s)]|$)/g;
 const HERE_STRING = /@(["'])\r?\n[\s\S]*?\n\1@/g;
 const LINE_COMMENT = "#";
-const BLOCK_COMMENT = "<#";
+// why: the `#` that opens a block comment never closes it, so `<#>` stays open.
+const BLOCK_OPENING = "<#";
+const BLOCK_COMMENT = "<#.";
 // why: in bash, `$'it\'s'` takes an escape, which a plain single quote does not.
 const ANSI_STRING = "$'";
 const VALUE_MARKS = new Set(['"', "'", ANSI_STRING]);
-// why: a comment opens where a word begins, and a separator begins one too.
-const WORD_START = /[\s;&|(]/;
+// why: a comment opens where a word begins, and an operator begins one too.
+const WORD_START = /[\s;&|()<>]/;
 
 function buildMessagePattern(doubleQuotedString) {
   const messageValues = [
@@ -131,6 +134,9 @@ function calmQuotedSeparators(commandText, isPowerShell) {
   const calmCharacters = [];
   let openMark = null;
   let isEscaped = false;
+  // why: `$$` is a variable and `\$` is text, so only an odd run of plain
+  // dollars leaves one to open `$'...'`.
+  let dollarRun = 0;
 
   for (const character of bodilessText) {
     const isInValue = VALUE_MARKS.has(openMark);
@@ -138,12 +144,16 @@ function calmQuotedSeparators(commandText, isPowerShell) {
       isInValue && !isEscaped && QUOTED_SEPARATOR.test(character);
 
     const previousCharacter = calmCharacters.at(-1) ?? " ";
+    const isAfterDollar = dollarRun % 2 === 1;
     calmCharacters.push(isCalmed ? " " : character);
+    dollarRun = character === "$" && !isEscaped ? dollarRun + 1 : 0;
 
     if (isEscaped) {
       isEscaped = false;
     } else if (openMark === LINE_COMMENT) {
       openMark = character === "\n" ? null : LINE_COMMENT;
+    } else if (openMark === BLOCK_OPENING) {
+      openMark = BLOCK_COMMENT;
     } else if (openMark === BLOCK_COMMENT) {
       const isClosed = character === ">" && previousCharacter === "#";
       openMark = isClosed ? null : BLOCK_COMMENT;
@@ -155,6 +165,7 @@ function calmQuotedSeparators(commandText, isPowerShell) {
       openMark = readOpenedMark({
         character,
         previousCharacter,
+        isAnsiString: !isPowerShell && isAfterDollar,
         isPowerShell,
       });
     }
@@ -164,14 +175,17 @@ function calmQuotedSeparators(commandText, isPowerShell) {
   return calmText;
 }
 
-function readOpenedMark({ character, previousCharacter, isPowerShell }) {
+function readOpenedMark({
+  character,
+  previousCharacter,
+  isAnsiString,
+  isPowerShell,
+}) {
   if (character === '"') {
     return character;
   }
 
   if (character === "'") {
-    const isAnsiString = !isPowerShell && previousCharacter === "$";
-
     const quoteMark = isAnsiString ? ANSI_STRING : character;
     return quoteMark;
   }
@@ -180,7 +194,7 @@ function readOpenedMark({ character, previousCharacter, isPowerShell }) {
     isPowerShell && character === LINE_COMMENT && previousCharacter === "<";
 
   if (isBlockComment) {
-    return BLOCK_COMMENT;
+    return BLOCK_OPENING;
   }
 
   const isLineComment =
