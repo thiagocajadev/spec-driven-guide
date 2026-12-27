@@ -49,6 +49,8 @@ Cadija   TEST   checklist, testes e lint passam        ⏸  você revisa, depois
 Cadija   END    changelog, backlog e commit            ⏸  você aprova
 ```
 
+SPEC e PLAN vêm em uma parada quando só detalhes estão abertos, e em duas quando o resultado está aberto ou a mudança é crítica.
+
 [Cada fase e suas regras](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#fase-spec-o-contrato)
 
 </details>
@@ -59,7 +61,7 @@ Cadija   END    changelog, backlog e commit            ⏸  você aprova
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-fast.gif" alt="Cadija leva um kart mais rápido por BRIEF, MAKE e END, e o Thiago aprova uma vez" width="600">
 </p>
 
-Para mudanças de rotina, como botão, texto ou cor. Você aprova uma vez, num resumo de três linhas.
+Para mudanças de rotina, como botão, texto ou cor. Você aprova uma vez, num resumo de três linhas, e esse ok também faz o commit, local.
 
 <details>
 <summary><strong>Veja no chat</strong></summary>
@@ -88,6 +90,8 @@ Rode npx spec-driven-guide aqui, depois leia o AGENTS.md e siga.
 ```
 
 Depois diga o que você quer, **com suas palavras**. Ela conta como entendeu e para antes de mudar o código. [Formas de pedir](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#como-abrir-um-ciclo)
+
+Em um projeto sem stack declarada, isso abre o `land:`, que define a visão, a stack e o escopo antes de qualquer código. [Como ele roda](reference/CHEATSHEET.md#stack-declaration-land)
 
 Um `AGENTS.md` seu fica como está, e o guia vai para `AGENTS.sdg.md`, que nenhum agente lê sem a linha que o instalador mostra.
 
@@ -120,7 +124,7 @@ claude plugin update spec-driven-guide@spec-driven-guide
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-building.webp" alt="Cadija, de terno escuro e óculos de sol, digita em um teclado luminoso" width="220">
 </p>
 
-Em uma instalação nova, a **Cadija** chega chegando e cuida do processo! Sua agente "secreta" mostra o plano e espera seu sim. No Claude Code, [o guia vem antes da memória do app](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails).
+Em uma instalação nova, a **Cadija** chega chegando e cuida do processo! Sua agente "secreta" mostra o plano e espera seu sim. No Claude Code, [o guia vem antes da memória do app](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails), e o que ela guarda do projeto vai para `.ai/backlog/`.
 
 Diga "desliga a Cadija" quando quiser. [Mais sobre ela](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
@@ -158,6 +162,8 @@ Você aprova **um pacote** no começo, e a agente entrega os épicos sem parar. 
 O guia pede **arquivo e linha** de cada afirmação.
 
 Quase tudo orienta; só no Claude Code um hook recusa edições antes do seu ok. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
+
+Todos os testes rodaram no Claude Code, no Windows. Quando o pedido já diz todas as regras, o código sai igual, e o guia custa 3 vezes mais. [O que foi medido, e o que ninguém mediu](reference/EVIDENCE.md)
 
 > [!IMPORTANT]
 > A agente só faz o commit do que você aprovou. **Por padrão, push e release são seus.**
