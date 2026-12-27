@@ -27,7 +27,7 @@ const {
 // why: an app reads its settings again some seconds after they change, and until
 // then it still calls the old hooks. Measured in an open conversation.
 const RELOAD_WAIT_MS = 5000;
-const CHAIN = /&&|\|\||[;|\n]/;
+const CHAIN = /&&|\|\||(?<!>)&|[;|\n]/;
 const SHELL_FILLER = /^\s*(?:(?:cd|exit|true|test|fi)\b|[:[]\s)/;
 // why: up to v14 the install wired these by itself, and v15 ships none of them.
 const RETIRED_PATHS = [

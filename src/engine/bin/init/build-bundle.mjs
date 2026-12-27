@@ -100,7 +100,7 @@ async function orchestrateBuild(
 
   if (isDryRun) {
     const changes = previewInstall(targetDirectory, (scratchDirectory) =>
-      writeInstall(scratchDirectory, selections),
+      writeInstall(scratchDirectory, selections, { isPreview: true }),
     );
 
     printInstallPreview(targetDirectory, changes);
@@ -148,10 +148,14 @@ function printVersionDivergence(pinnedVersion, targetDirectory) {
  * why: an app told to refuse a call whose hook cannot run would refuse every
  * call once the script is gone, so the entries leave before the kit does.
  */
-function writeInstall(targetDirectory, selections) {
+function writeInstall(targetDirectory, selections, { isPreview = false } = {}) {
   const retiredHooks = planRetiredRemoval(targetDirectory);
   retiredHooks.forEach((plan) => applyUnwiring(targetDirectory, plan));
-  waitForReload(retiredHooks);
+
+  // why: a preview writes in a copy, which no app has open.
+  if (!isPreview) {
+    waitForReload(retiredHooks);
+  }
 
   const migrationReport = migrateLegacyTree(targetDirectory);
   const removedFiles = clearKit(targetDirectory);

@@ -94,10 +94,12 @@ describe("an install", { concurrency: true }, () => {
       }),
     );
 
+    const preview = await runCli(projectDirectory, ["init", "--dry-run"]);
     const outcome = await runCli(projectDirectory, ["init"]);
 
     const expected = {
       status: 0,
+      isPreviewWaited: false,
       isToldSo: true,
       isWaited: true,
       settings: {
@@ -108,6 +110,7 @@ describe("an install", { concurrency: true }, () => {
 
     const actual = {
       status: outcome.status,
+      isPreviewWaited: preview.stdout.includes("Waiting for the app"),
       isToldSo: outcome.stdout.includes(`left ${settingsFile}`),
       isWaited: outcome.stdout.includes("Waiting for the app"),
       settings: JSON.parse(readText(projectDirectory, settingsFile)),
@@ -122,7 +125,7 @@ describe("an install", { concurrency: true }, () => {
     "runs a script of the developer in the same line": JSON.stringify({
       hooks: {
         PreToolUse: [
-          { hooks: [{ type: "command", command: `${oldCall}; ./mine.sh` }] },
+          { hooks: [{ type: "command", command: `${oldCall} & mine.cmd` }] },
         ],
       },
     }),

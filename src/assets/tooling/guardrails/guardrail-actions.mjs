@@ -18,7 +18,7 @@ const REDIRECTION = /\d*>{1,2}\s*\S*/g;
 const CHANGE_FOLDER = /^\s*(?:cd|pushd|Set-Location)\s+(?:\/d\s+)?(\S+)\s*$/i;
 const COMMAND_BREAK = /&&|\|\||[;&|\r\n]|\$\(|`/;
 const LEADING_WORDS = String.raw`^\s*(?:[({]\s*)*(?:(?:sudo|then|do|else|env|time)\s+)*(?:(?:\$env:)?\w+\s*=\s*\S*\s+)*(?:&\s*)?`;
-const GIT = String.raw`${LEADING_WORDS}(?:\S*[\\/])?git(?:\.exe)?(?:\s+-{1,2}[\w-]+(?:=\S+)?(?:\s+(?!-)\S+)??)*?\s+`;
+const GIT = String.raw`${LEADING_WORDS}(?:\S*[\\/])?git(?:\.exe)?(?:\s+--?\w[\w-]*(?:=\S+)?(?:\s+(?!-)\S+)??)*?\s+`;
 const GITHUB = String.raw`${LEADING_WORDS}gh(?:\.exe)?\s+(?:(?:-R|--repo)[\s=]\S+\s+)?`;
 const NO_WRITE = String.raw`(?!.*\s--dry-run\b)`;
 const STEP_OUT = String.raw`(?!.*\s--(?:abort|quit)\b)`;
@@ -155,7 +155,10 @@ function placePieces(pieces, workingDirectory) {
     const placedPiece = { ...piece, folder };
     const [, target] = piece.spelledText.match(CHANGE_FOLDER) ?? [];
 
-    if (target !== undefined && !target.startsWith("$")) {
+    if (
+      target !== undefined &&
+      !/^\$(?!(?:env:)?(?:TEMP|TMP|TMPDIR|HOME|USERPROFILE)\b)/i.test(target)
+    ) {
       folder = path.resolve(folder, spellPath(target, piece.quotedValues));
     }
 
@@ -193,15 +196,6 @@ function restoreQuotes(target, quotedValues) {
 }
 
 function isOuterFolder(target, { projectRoot, folder }) {
-  const isTemporary = /^\/tmp\/.|^\$(?:env:)?(?:TEMP|TMP|TMPDIR)[\\/]./i.test(
-    target,
-  );
-
-  if (isTemporary) {
-    const isOwnWork = false;
-    return isOwnWork;
-  }
-
   // why: only the shell knows what another variable holds, and most name a
   // folder of the project, so only the home folder counts by its name.
   const driveTarget = spellPath(target, []);
@@ -212,10 +206,8 @@ function isOuterFolder(target, { projectRoot, folder }) {
   }
 
   const plainTarget = driveTarget.replace(/(?:^|[\\/])\*$/, "");
-  const relativePath = path.relative(
-    projectRoot,
-    path.resolve(folder, plainTarget),
-  );
+  const fullTarget = path.resolve(folder, plainTarget);
+  const relativePath = path.relative(projectRoot, fullTarget);
 
   const isOuter =
     relativePath === "" ||
@@ -223,16 +215,20 @@ function isOuterFolder(target, { projectRoot, folder }) {
     relativePath.split(path.sep)[0] === ".." ||
     path.isAbsolute(relativePath);
 
-  const isInTemporaryFolder = isWithin(os.tmpdir(), driveTarget);
+  const isInTemporaryFolder = isWithin(os.tmpdir(), fullTarget);
   const needsOk = isOuter && !isInTemporaryFolder;
   return needsOk;
 }
 
-/** The path as Node reads it: quotes back, the home folder and the drive named. */
+/** The path as Node reads it: quotes back, and the home, the temporary folder and the drive named. */
 function spellPath(target, quotedValues) {
   const homeTarget = restoreQuotes(target, quotedValues)
     .replace(/^~(?=$|[\\/])/, os.homedir())
-    .replace(/^\$(?:env:)?(?:HOME|USERPROFILE)\b/i, os.homedir());
+    .replace(/^\$(?:env:)?(?:HOME|USERPROFILE)\b/i, os.homedir())
+    .replace(
+      /^(?:\/tmp|\$(?:env:)?(?:TEMP|TMP|TMPDIR))(?=$|[\\/])/i,
+      os.tmpdir(),
+    );
 
   const spelledPath =
     process.platform === "win32"
@@ -243,7 +239,7 @@ function spellPath(target, quotedValues) {
 }
 
 function isWithin(folder, target) {
-  const relativePath = path.relative(folder, path.resolve(target));
+  const relativePath = path.relative(folder, target);
 
   const isInside =
     relativePath !== "" &&

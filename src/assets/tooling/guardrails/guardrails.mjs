@@ -69,16 +69,17 @@ async function readPayload() {
 }
 
 function listWaitingActions({ directory, appDirectory, command, files }) {
-  const startDirectory = findStart([directory, appDirectory]);
-  const projectRoot = findProjectRoot(startDirectory);
+  const starts = findStarts([directory, appDirectory]);
 
-  if (projectRoot === null) {
+  if (starts.length === 0) {
     const noGuide = [];
     return noGuide;
   }
 
-  const isApproved = SessionMode.isCycleApproved(startDirectory);
-  const isRunApproved = isApproved && SessionMode.isAiDrivenRun(startDirectory);
+  const [startDirectory] = starts;
+  const projectRoot = findProjectRoot(startDirectory);
+  const isApproved = starts.some(SessionMode.isCycleApproved);
+  const isRunApproved = isApproved && starts.some(SessionMode.isAiDrivenRun);
 
   const commandActions =
     typeof command === "string"
@@ -94,45 +95,56 @@ function listWaitingActions({ directory, appDirectory, command, files }) {
     files.some((file) => isProjectFile(file, { startDirectory, projectRoot }));
 
   const actions = hasGuardedEdit ? [EDIT, ...commandActions] : commandActions;
-  const allowedActions = SessionMode.readAllowedActions(startDirectory);
-  const ruleRoots = listRuleRoots(startDirectory, projectRoot);
-
   const waitingActions = actions.filter(
-    (action) =>
-      !allowedActions.has(action) &&
-      !ruleRoots.some((ruleRoot) => isFree(ruleRoot, action)),
+    (action) => !starts.some((start) => isOpen(start, action)),
   );
 
   return waitingActions;
 }
 
+function isOpen(startDirectory, action) {
+  const isAllowed = SessionMode.readAllowedActions(startDirectory).has(action);
+
+  const isOpenHere =
+    isAllowed ||
+    listRuleRoots(startDirectory).some((ruleRoot) => isFree(ruleRoot, action));
+
+  return isOpenHere;
+}
+
 /**
- * why: the shell may be in another folder than the conversation, such as the
- * worktree of a run, and the guide nearest to it answers. Outside any project
- * with the guide, the folder of the conversation does.
+ * why: the shell may be in another folder than the conversation, such as a
+ * package with a guide of its own or the worktree of a run. The nearest guide
+ * places the call, and an ok on record in either one opens it.
  */
-function findStart(directories) {
-  const [firstDirectory, ...otherDirectories] = directories
-    .filter((directory) => typeof directory === "string")
-    .map((directory) => path.resolve(directory));
+function findStarts(directories) {
+  const givenDirectories = directories.filter(
+    (directory) => typeof directory === "string",
+  );
 
-  const start =
-    [firstDirectory, ...otherDirectories].find(
-      (directory) => findProjectRoot(directory) !== null,
-    ) ??
-    firstDirectory ??
-    process.cwd();
+  const candidates =
+    givenDirectories.length === 0 ? [process.cwd()] : givenDirectories;
 
-  return start;
+  const starts = candidates
+    .map((directory) => path.resolve(directory))
+    .filter((directory) => findProjectRoot(directory) !== null);
+
+  return starts;
 }
 
 // why: a run works in a worktree and keeps its records in the main checkout, so
 // a row the agent opened in either one is open.
-function listRuleRoots(startDirectory, projectRoot) {
-  const runCheckout = SessionMode.findRunCheckout(startDirectory);
-  const runRoot = runCheckout === null ? null : findProjectRoot(runCheckout);
+function listRuleRoots(startDirectory) {
+  const checkouts = [
+    startDirectory,
+    SessionMode.findRunCheckout(startDirectory),
+  ];
 
-  const ruleRoots = runRoot === null ? [projectRoot] : [projectRoot, runRoot];
+  const ruleRoots = checkouts
+    .filter((checkout) => checkout !== null)
+    .map(findProjectRoot)
+    .filter((ruleRoot) => ruleRoot !== null);
+
   return ruleRoots;
 }
 

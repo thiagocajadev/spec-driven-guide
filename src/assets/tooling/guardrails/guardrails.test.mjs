@@ -25,6 +25,8 @@ const TODAY = SessionMode.spellToday();
 const APPROVED_TASK = "- [IN_PROGRESS] fix: a title. phase: CODE";
 const WAITING_TASK = "- [IN_PROGRESS] fix: a title. phase: PLAN";
 
+const SLOW_MS = 1000;
+
 describe("listCommandActions", () => {
   const listActions = (command, options = {}) =>
     listCommandActions(command, { projectRoot: PROJECT, ...options });
@@ -94,6 +96,9 @@ describe("listCommandActions", () => {
       "git restore -S .",
       "rm -rf dist > /dev/null 2>&1",
       "rm -rf dist # clears /old",
+      "cd /tmp/work && rm -rf build",
+      "cd /tmp/work && rm -rf *",
+      "cd $TEMP/work && rm -rf build",
       "cd packages/a && rm -rf ../dist",
       "cd packages/a && rm -rf *",
       "npm run publish-docs",
@@ -114,6 +119,22 @@ describe("listCommandActions", () => {
     const expectedActions = [];
 
     assert.deepEqual(actualActions, expectedActions);
+  });
+
+  it("reads a command with many options in no time", () => {
+    const manyOptions = Array.from(
+      { length: 60 },
+      (_, position) => `--option-${position}-long-name`,
+    ).join(" ");
+
+    const startedAt = performance.now();
+    const actualActions = listActions(`git ${manyOptions} log`);
+    const isActuallyFast = performance.now() - startedAt < SLOW_MS;
+
+    const expectedActions = [];
+
+    assert.deepEqual(actualActions, expectedActions);
+    assert.ok(isActuallyFast);
   });
 
   it("lets the closing merge of an approved run through, and no other", () => {
@@ -350,6 +371,40 @@ describe("guardrails hook", () => {
     assert.deepEqual(actualStatuses, expectedStatuses);
   });
 
+  it("reads the ok of the conversation from a package with a guide of its own", () => {
+    const packageRoot = path.join(projectRoot, "packages", "web");
+    const packageBacklog = path.join(packageRoot, ".ai", "backlog");
+    fileSystem.mkdirSync(packageBacklog, { recursive: true });
+    fileSystem.copyFileSync(
+      TEMPLATE_PATH,
+      path.join(packageBacklog, "guardrails.md"),
+    );
+
+    const packageCall = {
+      ...shellCall("git push"),
+      cwd: packageRoot,
+    };
+
+    fileSystem.writeFileSync(
+      path.join(packageBacklog, "session.md"),
+      "## Allowed\n",
+    );
+
+    const readStatus = (appDirectory) =>
+      callHook("claude-code", packageCall, appDirectory).status;
+
+    writeSession({});
+    const waitingStatus = readStatus(projectRoot);
+    writeSession({ allowed: [`- push: ${TODAY}, "push it"`] });
+    const packageAloneStatus = readStatus(packageRoot);
+    const allowedStatus = readStatus(projectRoot);
+
+    const actualStatuses = [waitingStatus, packageAloneStatus, allowedStatus];
+    const expectedStatuses = ["deny", "deny", "silent"];
+
+    assert.deepEqual(actualStatuses, expectedStatuses);
+  });
+
   it("holds nothing where it cannot tell: no guide, no payload, no adapter", () => {
     const outerFolder = fileSystem.mkdtempSync(
       path.join(os.tmpdir(), "no-guide-"),
@@ -360,12 +415,13 @@ describe("guardrails hook", () => {
     const actualStatuses = [
       callHook("codex", { ...shellCall("git push"), cwd: outerFolder }).status,
       callHook("codex", "not json").status,
+      callHook("codex", {}).status,
       callHook("unknown-app", shellCall("git push")).status,
     ];
 
     fileSystem.rmSync(outerFolder, { recursive: true, force: true });
 
-    const expectedStatuses = ["silent", "silent", "silent"];
+    const expectedStatuses = ["silent", "silent", "silent", "silent"];
 
     assert.deepEqual(actualStatuses, expectedStatuses);
   });
@@ -418,10 +474,10 @@ describe("guardrails hook", () => {
     return payload;
   }
 
-  function callHook(appName, payload) {
+  function callHook(appName, payload, appDirectory) {
     // why: the suite may run inside an app that fills in the folder of its own
     // project.
-    const environment = { ...process.env, CLAUDE_PROJECT_DIR: undefined };
+    const environment = { ...process.env, CLAUDE_PROJECT_DIR: appDirectory };
     const input =
       typeof payload === "string" ? payload : JSON.stringify(payload);
 
