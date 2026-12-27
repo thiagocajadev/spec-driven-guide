@@ -32,7 +32,7 @@ npx spec-driven-guide
 ## Spec Lane
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-spec.gif" alt="Cadija leva o kart da SPEC ao END, e o Thiago aprova em quatro portais" width="600">
+  <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/lane-spec.gif" alt="Cadija leva o kart da SPEC ao END, e o Thiago aprova em quatro dos cinco portais" width="600">
 </p>
 
 Para funcionalidades novas e qualquer mudança em segurança, performance, dados guardados ou dinheiro. A agente espera você em cada aprovação.
@@ -87,11 +87,11 @@ Peça à sua agente, no chat do projeto:
 Rode npx spec-driven-guide aqui, depois leia o AGENTS.md e siga.
 ```
 
-Depois diga o que você quer, **com as suas palavras**. Ela conta como entendeu e para antes de mudar o código. [Formas de pedir](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#como-abrir-um-ciclo)
+Depois diga o que você quer, **com suas palavras**. Ela conta como entendeu e para antes de mudar o código. [Formas de pedir](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#como-abrir-um-ciclo)
 
-Um `AGENTS.md` seu fica como está, e o guia vai para `AGENTS.sdg.md`. Nenhum agente o lê sem a linha que o instalador mostra.
+Um `AGENTS.md` seu fica como está, e o guia vai para `AGENTS.sdg.md`, que nenhum agente lê sem a linha que o instalador mostra.
 
-**Você precisa** do **Node.js LTS** atual e de um agente que leia `AGENTS.md`, como Claude Code ou Codex.
+**Você precisa** de git, **Node.js LTS** atual e um agente que leia `AGENTS.md`, como Claude Code ou Codex.
 
 [Opções de instalação](reference/CHEATSHEET.md#quick-setup), [agentes confirmados](reference/HARNESSES.md) e [modelos](reference/HARNESSES.md#which-model-to-start-with)
 
@@ -120,7 +120,7 @@ claude plugin update spec-driven-guide@spec-driven-guide
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-building.webp" alt="Cadija, de terno escuro e óculos de sol, digita em um teclado luminoso" width="220">
 </p>
 
-Em um projeto novo, a **Cadija** chega chegando e cuida do processo! Sua agente "secreta" mostra o plano e espera o seu sim. No Claude Code, [o guia vem antes da memória do app](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails).
+Em uma instalação nova, a **Cadija** chega chegando e cuida do processo! Sua agente "secreta" mostra o plano e espera seu sim. No Claude Code, [o guia vem antes da memória do app](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails).
 
 Diga "desliga a Cadija" quando quiser. [Mais sobre ela](reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
@@ -157,7 +157,7 @@ Você aprova **um pacote** no começo, e a agente entrega os épicos sem parar. 
 
 O guia pede **arquivo e linha** de cada afirmação.
 
-Quase tudo orienta; no Claude Code, um hook recusa edições antes do seu ok. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
+Guardrails são instruções; só no Claude Code um hook recusa edições antes do seu ok. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
 
 > [!IMPORTANT]
 > A agente só faz o commit do que você aprovou. **Por padrão, push e release são seus.**
@@ -166,24 +166,25 @@ Quase tudo orienta; no Claude Code, um hook recusa edições antes do seu ok. [O
 
 ```text
 seu-projeto/
-├── AGENTS.md       o roteador, lido em toda sessão
+├── AGENTS.md               o roteador
+├── .claude/settings.json   os hooks, no Claude Code
 └── .ai/
-    ├── kit/        as instruções, reescritas a cada instalação
-    └── backlog/    o que você e a agente escrevem sobre o projeto
+    ├── kit/        as instruções, reescritas na instalação
+    └── backlog/    o que você e a agente escrevem
 ```
 
-Faça o commit, e um clone já funciona. [Cada arquivo, e no que mais a instalação mexe](reference/PROJECT-STRUCTURE.md)
+Faça o commit: um clone já funciona. [Cada arquivo, e no que mais a instalação mexe](reference/PROJECT-STRUCTURE.md)
 
 > [!WARNING]
 > `init` e `update` apagam edições em `.ai/kit/` e no roteador. Suas regras ficam em `## Decisions`, no `.ai/backlog/context.md`.
 
 ## Manutenção
 
-Peça à agente para atualizar o spec-driven-guide. Ela mostra o plano e espera por você.
+Peça à agente para atualizar o spec-driven-guide. Ela mostra o plano e espera você.
 
 Ao abrir a sessão, uma **patch** ou **minor** com 7 dias entra sozinha, e você aprova o commit (`SDG_AUTO_UPDATE=off` desliga). Uma **major** espera uma mensagem que a nomeie.
 
-[Todos os comandos](reference/CHEATSHEET.md#maintenance-commands)
+[Todos os comandos, até desinstalar](reference/CHEATSHEET.md#maintenance-commands)
 
 <details>
 <summary><strong>Índice completo da documentação</strong></summary>

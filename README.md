@@ -89,9 +89,9 @@ Run npx spec-driven-guide here, then read AGENTS.md and follow it.
 
 Then say what you want, **in your own words**. The agent says how it read you, and stops before changing your code. [Ways to ask](docs/concepts/SPEC-DRIVEN-GUIDE.md#starting-a-cycle)
 
-An `AGENTS.md` of your own stays, and the guide goes to `AGENTS.sdg.md`. No agent reads it without the line the installer prints.
+An `AGENTS.md` of your own stays, and the guide goes to `AGENTS.sdg.md`, which no agent reads without the line the installer prints.
 
-**You need** a current **Node.js LTS** and an agent that reads `AGENTS.md`, such as Claude Code or Codex.
+**You need** git, a current **Node.js LTS** and an agent that reads `AGENTS.md`, such as Claude Code or Codex.
 
 [Install options](docs/reference/CHEATSHEET.md#quick-setup), [confirmed agents](docs/reference/HARNESSES.md) and [models](docs/reference/HARNESSES.md#which-model-to-start-with)
 
@@ -120,7 +120,7 @@ claude plugin update spec-driven-guide@spec-driven-guide
   <img src="https://raw.githubusercontent.com/thiagocajadev/spec-driven-guide/main/docs/img/characters/cadija-screen-building.webp" alt="Cadija, in a dark suit and sunglasses, types on a glowing keyboard" width="220">
 </p>
 
-In a new project, **Cadija** makes an entrance and runs the process! Your "secret" agent shows the plan and waits for your yes. In Claude Code, [the guide comes before the memory of the app](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails).
+After a new install, **Cadija** makes an entrance and runs the process! Your "secret" agent shows the plan and waits for your yes. In Claude Code, [the guide comes before the memory of the app](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails).
 
 Say "turn Cadija off" anytime. [More on her](docs/reference/CHEATSHEET.md#instruction-triggers-ai-agent)
 
@@ -157,7 +157,7 @@ You approve **one package** at the start, and the agent delivers the epics witho
 
 The guide asks for the **file and line** behind each claim.
 
-Most guardrails are instructions; in Claude Code, a hook refuses edits before your ok. [What enforces each guardrail](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
+Guardrails are instructions; only in Claude Code does a hook refuse edits before your ok. [What enforces each guardrail](docs/concepts/SPEC-DRIVEN-GUIDE.md#guardrails)
 
 > [!IMPORTANT]
 > The agent commits only what you approved. **By default, push and release are yours.**
@@ -166,13 +166,14 @@ Most guardrails are instructions; in Claude Code, a hook refuses edits before yo
 
 ```text
 your-project/
-├── AGENTS.md       the router, read in every session
+├── AGENTS.md               the router
+├── .claude/settings.json   the Claude Code hooks
 └── .ai/
-    ├── kit/        the instructions, rewritten on every install
-    └── backlog/    what you and the agent write about the project
+    ├── kit/        the instructions, rewritten on install
+    └── backlog/    what you and the agent write
 ```
 
-Commit it, and a clone works at once. [Each file, and what else the install touches](docs/reference/PROJECT-STRUCTURE.md)
+Commit it: a clone works at once. [Each file, and what else the install touches](docs/reference/PROJECT-STRUCTURE.md)
 
 > [!WARNING]
 > `init` and `update` erase edits in `.ai/kit/` and in the router. Your rules go under `## Decisions` in `.ai/backlog/context.md`.
@@ -183,7 +184,7 @@ Ask the agent to update spec-driven-guide. It shows the plan and waits for you.
 
 At session start, a **patch** or **minor** out for 7 days applies alone, and you approve the commit (`SDG_AUTO_UPDATE=off` stops it). A **major** waits for a message that names it.
 
-[Every command](docs/reference/CHEATSHEET.md#maintenance-commands)
+[Every command, uninstall too](docs/reference/CHEATSHEET.md#maintenance-commands)
 
 <details>
 <summary><strong>Full documentation index</strong></summary>
