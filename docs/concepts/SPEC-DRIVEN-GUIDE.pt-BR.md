@@ -105,7 +105,7 @@ A agente confere o resultado contra a SPEC.
 - **Testes, lint e Form**: os comandos `test` e `lint` declarados em `context.md`, e os itens Form de `code-style.md` em cada arquivo de código alterado.
 - **Circuit Breaker**: a terceira tentativa que falha termina num relatório de falha, e também três erros idênticos ou três turnos sem progresso.
   - Um obstáculo comum, como um teste que falha ou um caminho errado, é diagnosticado e corrigido.
-  - Um bloqueio proposital, como uma permissão negada, a recusa de um hook ou uma decisão que a SPEC deixou aberta, é uma parada. A agente pergunta, porque contornar o bloqueio desfaz o motivo de ele existir.
+  - Um bloqueio proposital, como uma permissão negada, a recusa de um hook de commit ou uma decisão que a SPEC deixou aberta, é uma parada. A agente pergunta, porque contornar o bloqueio desfaz o motivo de ele existir. O hook dos guardrails não é uma parada dessas: se você já deu o ok, a agente anota e segue, e se não deu, pergunta uma vez.
 - **Parada para revisão**: a agente para. O desenvolvedor lê o relatório e manda o ciclo de volta ao CODE ou manda fechar, com as palavras dele ou com `end:`.
   - Uma revisão de contexto limpo roda antes em três casos: a mudança é `[M]` ou `[L]`, mexe com autenticação, dados ou dinheiro, ou deixa o autor em dúvida.
   - Esse segundo leitor recebe a SPEC e o diff, mas não a conversa, e relata em separado a fidelidade à SPEC e a qualidade do código.
@@ -279,7 +279,7 @@ Uma orientação pode ser pulada. Nos testes, um hábito na memória do app mudo
 | **Bloqueio avisado**          | Um contorno inventado em silêncio                                                                      | orientação                                                            |
 | **Resolver primeiro**         | Um problema deixado para depois quando dava para resolver agora                                        | orientação                                                            |
 | **Circuit Breaker**           | A repetição sem fim: 3 TESTs que falham, 3 erros idênticos ou 3 turnos sem progresso, e a agente para  | orientação                                                            |
-| **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                         | orientação; o hook dos guardrails, onde você ligar                    |
+| **Parada no commit**          | Um commit que você não aprovou, ou um push que ninguém revisou                                         | orientação; para o push, o hook dos guardrails, onde você ligar       |
 | **Evidência**                 | Uma afirmação sobre o seu código feita de memória, e não de um arquivo que ela leu                     | orientação; `check-citations` confere se um `file:line` citado existe |
 
 **Um arquivo diz o que espera por você.** O `.ai/backlog/guardrails.md` lista cada ação, como um push ou uma release, como `ask` (pede o seu ok) ou `free` (livre). Toda agente lê esse arquivo, em qualquer app, e nenhuma atualização mexe nele. Um projeto novo começa com todas as linhas em `ask`.
@@ -292,7 +292,7 @@ Uma orientação pode ser pulada. Nos testes, um hábito na memória do app mudo
 
 A agente faz o que você liberou e nunca devolve o comando para você. O que não tem volta ganha uma linha antes, dizendo o que se perde. Uma senha ou um código de uso único é você quem digita.
 
-**Um hook, se você quiser.** `npx spec-driven-guide hooks --for <app>` liga um hook que lê o mesmo arquivo antes de um comando ou de uma edição, no Claude Code ou no Codex. Ele deixa passar o que você liberou e lembra a agente que esqueceu de anotar ou de perguntar. Vem desligado na instalação. Ele não vê um clique no navegador, nem um script que faz o push por dentro.
+**Um hook, se você quiser.** `npx spec-driven-guide hooks --for <app>` liga um hook que lê o mesmo arquivo antes de um comando ou de uma edição, no Claude Code ou no Codex. Ele deixa passar o que você liberou. Uma chamada sem ok anotado para até a agente anotar o ok que você deu, ou perguntar uma vez. Vem desligado na instalação. Ele não vê um commit comum, um arquivo escrito por um comando do terminal, um clique no navegador nem um script que faz o push por dentro.
 
 **Nada disso prende você a um app.** A instalação não escreve na pasta de nenhum app, e uma regra do guia fica no `AGENTS.md` ou em `.ai/`. Os hooks de commit, de `npx spec-driven-guide hooks --yes`, são do git e rodam com qualquer agente. O `check-scope` e as regras do ESLint são ligados à mão.
 
@@ -313,4 +313,4 @@ Outro problema que ela encontra no caminho fica como está e vai para a fila, no
 - Quando não dá, ela conta o que tentou e o que impede, e traz até três caminhos, com o que recomenda.
 - As aprovações, o escopo e o Circuit Breaker continuam valendo. Um extra que você não pediu é oferecido, não construído.
 
-**O que nada disso faz.** Nenhuma instrução impede um modelo de ter confiança no que diz. As checagens que se sustentam sozinhas são mecânicas: os testes, o linter, o comando `audit` e os hooks.
+**O que nada disso faz.** Nenhuma instrução impede um modelo de ter confiança no que diz. As checagens que se sustentam sozinhas são mecânicas: os testes, o linter, o comando `audit` e os hooks de commit.

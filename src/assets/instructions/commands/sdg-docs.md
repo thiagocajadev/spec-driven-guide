@@ -17,7 +17,7 @@ Follow Phase SPEC from Working Protocol. Drafting templates:
 
 ## Phase: END → MODE: PLANNING
 
-Follow Phase END from Working Protocol. Documentation must mirror code state. Sync backlog and wait for the developer's ok before the commit, except for the one exception Phase END grants an active AI-Driven run's local commits.
+Follow Phase END from Working Protocol. Documentation must mirror code state. Sync backlog and wait for the developer's ok before the commit, but for the two exceptions of Phase END.
 
 **Promotion (before the backlog sync).** Every voice defect the developer corrected this cycle gets distilled and promoted, or the canon and the project's notes become two sources that drift apart:
 

@@ -56,7 +56,7 @@ const ESLINT_SNIPPET = "tooling/eslint-config/snippet.mjs";
 const TOOLING_LINTER_TABLE = "  sdgTestConfig,\n];";
 const FORMATTER_ROW = "prettier";
 const COMMIT_EXCEPTION =
-  "The one exception is `workflow.md`, Phase END: the local commits of an active AI-Driven run, which its approved package signs off.";
+  "Two exceptions: `edit` on `free` in `.ai/backlog/guardrails.md`, and the local commits of an active AI-Driven run, which its approved package signs off (`workflow.md`, Phase END).";
 
 const NUMBER_WORDS = {
   one: 1,
@@ -102,7 +102,7 @@ const REPOSITORY_DOCS = [
  */
 const CANON_COPIES = [
   {
-    rule: "the commit gate and its one AI-Driven exception",
+    rule: "the commit gate and its two exceptions",
     contains: [
       [WORKFLOW, "Then stop until the developer approves that message."],
       [
@@ -112,12 +112,18 @@ const CANON_COPIES = [
       [AGENT_ROLES, COMMIT_EXCEPTION],
       [AGENT_ROLES, "- Every SPEC checklist item passed, each with the output"],
       [VERSIONING, COMMIT_EXCEPTION],
+      [SDG_DOCS, "but for the two exceptions of Phase END."],
+      [SDG_END, "unless `release` is `free` in `.ai/backlog/guardrails.md`."],
       [
-        SDG_DOCS,
-        "except for the one exception Phase END grants an active AI-Driven run's local commits",
+        WORKFLOW,
+        "Two exceptions: `edit` on `free` in `.ai/backlog/guardrails.md`, and an AI-Driven run",
+      ],
+      [
+        FAST_LANE,
+        "Look at the `edit` row of `.ai/backlog/guardrails.md`: on `free`, show the BRIEF and go on",
       ],
     ],
-    plant: [VERSIONING, "The one exception is", "There is no exception, not"],
+    plant: [VERSIONING, "Two exceptions:", "One exception, not"],
   },
   {
     rule: "the fast lane's one stop, which approves the change and its commit message",
@@ -192,7 +198,7 @@ const CANON_COPIES = [
     rule: "the developer's choice of the Spec Lane",
     contains: [
       [ROUTER, "unless `## Mode` says `spec lane`"],
-      [FAST_LANE, "Write `spec lane, until turned off, <date>,"],
+      [FAST_LANE, "write `spec lane, until turned off, <date>,"],
       [SESSION_TEMPLATE, "A `spec lane, until turned off, <date>,"],
     ],
     plant: [SESSION_TEMPLATE, "spec lane, until", "no lane, until"],

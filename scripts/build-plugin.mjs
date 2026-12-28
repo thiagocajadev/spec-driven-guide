@@ -43,7 +43,7 @@ const GENERATED_NOTICE = `<!-- Written from ${LANE_SOURCE}. Edit the source, not
 const STANDALONE_PASSAGES = [
   // why: the record is a file only the kit brings.
   [
-    "Before you show it, record it: one `- [IN_PROGRESS] fast lane: <change>. phase: BRIEF` line under `## Active` in `.ai/backlog/session.md`.\n\n",
+    "Before you show it, record it: one `- [IN_PROGRESS] fast lane: <change>. phase: BRIEF` line under `## Active` in `.ai/backlog/session.md`. Look at the `edit` row of `.ai/backlog/guardrails.md`: on `free`, show the BRIEF and go on, with no ok to wait for.\n\n",
     "",
   ],
   ["a simple form field, a setting,", "a simple form field, an option,"],
@@ -56,16 +56,13 @@ const STANDALONE_PASSAGES = [
     "takes one approval and this file, in place of `workflow.md`, the command file and the END skills. Three steps",
     "takes one approval. Three steps",
   ],
-  [
-    "it takes the Spec Lane, the five phases of `workflow.md`.",
-    "it takes the Spec Lane above.",
-  ],
+  ["it takes the Spec Lane, `workflow.md`.", "it takes the Spec Lane above."],
   [
     " `land:` and `audit:` never enter. A stricter rule in `AGENTS.md` or `context.md` wins over this lane.",
     " A stricter rule in the project's own instructions wins over this lane.",
   ],
   [
-    "every path the change touches, each one in full and decided, the test and the changelog included.",
+    "every path the change touches, each in full and decided, the test and changelog included.",
     "every path the change touches.",
   ],
   [
@@ -81,7 +78,7 @@ const STANDALONE_PASSAGES = [
     "run the project's own lint and tests, where it has them.",
   ],
   [
-    "look once more at the files you opened. A problem outside this change stays unfixed and goes to `## Backlog` in `.ai/backlog/tasks.md`, with its `file:line`, its cause and the fix. A security hole or a loss of data is said at the next stop, the BRIEF included. Then stage only the named files, the changelog and the backlog, as `<type>: <description>`. When `release` in `context.md` is `manual`, or absent, any type but `chore:` and `test:` adds one line under `## [Unreleased]` in `CHANGELOG.md`; on `derived`, none does. The version waits",
+    "look once more at the files you opened. A problem outside this change stays unfixed and goes to `## Backlog` in `.ai/backlog/tasks.md`, with its `file:line`, its cause and the fix. A security hole or a loss of data is said at the next stop, the BRIEF included. Stage only the named files, the changelog and the backlog, as `<type>: <description>`. When `release` in `context.md` is `manual`, or absent, any type but `chore:` and `test:` adds one line under `## [Unreleased]` in `CHANGELOG.md`; on `derived`, none does. The version waits",
     "stage only the named files, as `<type>: <description>`. Where the project writes `CHANGELOG.md` by hand, add one line under `## [Unreleased]` and stage it too. The version waits",
   ],
   [

@@ -234,7 +234,7 @@ If the command created `.githooks/`, also run `git config --unset core.hooksPath
 | Blocker surface          | Phase CODE, Blocker Surface                                                                            |
 | Resolve first            | Every lane, by the `AGENTS.md` router; `workflow.md`, Resolve First                                    |
 | Circuit Breaker          | Phase TEST, Circuit Breaker                                                                            |
-| Commit gate              | Phase END, Commit; the `push` row of `guardrails.md`                                                   |
+| Commit gate              | Phase END, Commit; the `edit` and `push` rows of `guardrails.md`                                       |
 | Evidence                 | SPEC research, TEST and END; `check-citations` on the commit message and in the audit                  |
 
 </details>

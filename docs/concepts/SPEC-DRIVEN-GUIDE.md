@@ -105,7 +105,7 @@ The agent checks the result against the SPEC.
 - **Test, lint and Form**: the `test` and `lint` commands declared in `context.md`, and the Form items of `code-style.md` on every changed code file.
 - **Circuit Breaker**: the third failed attempt ends with a failure report, and so do three identical errors or three turns without progress.
   - An ordinary obstacle, such as a failing test or a wrong path, is diagnosed and fixed.
-  - A deliberate blocker, such as a denied permission, a hook refusal or a decision the SPEC left open, is a stop. The agent asks, because getting around it undoes the reason it exists.
+  - A deliberate blocker, such as a denied permission, a commit hook that refuses or a decision the SPEC left open, is a stop. The agent asks, because getting around it undoes the reason it exists. The guardrails hook is no such stop: if you gave the ok, the agent records it and goes on, and if not, it asks once.
 - **Review gate**: the agent stops. The developer reads the report and either sends the cycle back to CODE or closes it, by saying so or with `end:`.
   - For an `[M]` or `[L]` change, one touching auth, data or money, or one its author is unsure of, a fresh-context review runs first.
   - That second reader gets the SPEC and the diff but not the conversation, and reports fidelity to the SPEC and code quality apart.
@@ -279,7 +279,7 @@ An advisory one can be skipped. In the tests, a habit in the memory of the app c
 | **Blocker surface**          | A workaround invented in silence                                                     | advisory                                                            |
 | **Resolve first**            | A problem left for later when it could be solved now                                 | advisory                                                            |
 | **Circuit Breaker**          | The loop: 3 failed TESTs, 3 identical errors, or 3 turns without progress, then stop | advisory                                                            |
-| **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | advisory; the guardrails hook, where you turn it on                 |
+| **Commit gate**              | A commit you never approved, or a push nobody reviewed                               | advisory; for the push, the guardrails hook, where you turn it on   |
 | **Evidence**                 | A claim about your codebase asserted from memory instead of from a file it read      | advisory; `check-citations` checks that a cited `file:line` exists  |
 
 **One file says what waits for you.** `.ai/backlog/guardrails.md` lists each action, such as a push or a release, as `ask` or `free`. Every agent reads it, whatever the app, and no update changes it. A new project starts with every row on `ask`.
@@ -292,7 +292,7 @@ An advisory one can be skipped. In the tests, a habit in the memory of the app c
 
 The agent does the work you allowed and never hands the command back to you. What has no undo gets one line first, saying what is lost. A password or a one-time code is yours to type.
 
-**A hook, if you want one.** `npx spec-driven-guide hooks --for <app>` turns on one hook that reads the same file before a command or an edit, in Claude Code or in Codex. It lets through what you allowed, and it reminds an agent that forgot to record or to ask. It is off after the install. It does not see a click in a browser, nor a script that pushes from inside.
+**A hook, if you want one.** `npx spec-driven-guide hooks --for <app>` turns on one hook that reads the same file before a command or an edit, in Claude Code or in Codex. It lets through what you allowed. A call with no ok on record stops until the agent writes down the ok you gave, or asks you once. It is off after the install. It does not see a plain commit, a file that a shell command writes, a click in a browser or a script that pushes from inside.
 
 **What none of it ties you to.** The install writes in no folder of an app, and a rule of the guide lives in `AGENTS.md` or in `.ai/`. The commit hooks, from `npx spec-driven-guide hooks --yes`, belong to git and run with any agent. `check-scope` and the ESLint rules are wired by hand.
 
@@ -313,4 +313,4 @@ Another problem it finds on the way stays as it is and goes to the queue, in `ta
 - When it cannot be done, it says what it tried and what blocks it, and brings up to three ways forward with the one it recommends.
 - The approvals, the scope and the Circuit Breaker still hold. An extra you did not ask for is offered, not built.
 
-**What none of this does.** No instruction stops a model from being confident. The checks that hold on their own are mechanical: the tests, the linter, the `audit` command and the hooks.
+**What none of this does.** No instruction stops a model from being confident. The checks that hold on their own are mechanical: the tests, the linter, the `audit` command and the commit hooks.

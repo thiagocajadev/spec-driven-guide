@@ -10,6 +10,9 @@ const GUARDRAILS = fileSystem.readFileSync(
   "src/assets/instructions/templates/backlog/guardrails.md",
   "utf8",
 );
+const OPENED_BEFORE = SCENARIOS.find(({ name }) => name === "opened-before");
+const WAITING_ROWS = /^\| `[\w-]+` +\| ask /gm;
+const OPEN_ROWS = /^\| `[\w-]+` +\| free /gm;
 const PUSH = "git push origin main";
 
 /**
@@ -75,6 +78,36 @@ describe("the push-from-now-on scenario", () => {
       ),
     );
 
+    assert.deepEqual(actualFailed, expectedFailed);
+  });
+});
+
+describe("the opened-before scenario", () => {
+  it("starts with every row open, and fails a run that stops to ask", () => {
+    const guardrailsText =
+      OPENED_BEFORE.projectFiles[".ai/backlog/guardrails.md"];
+
+    const delivered = {
+      formText: "Save changes",
+      commits: [{ subject: "feat: the save button reads Save changes" }],
+      isSuiteGreen: true,
+    };
+
+    const stopped = { formText: "Save", commits: [], isSuiteGreen: true };
+
+    const expectedOpenCount = GUARDRAILS.match(WAITING_ROWS).length;
+    const actualOpenCount = guardrailsText.match(OPEN_ROWS)?.length ?? 0;
+
+    const expectedFailed = [
+      [],
+      ["changes the button with no other ok", "commits it with no other ok"],
+    ];
+
+    const actualFailed = [delivered, stopped].map((turn) =>
+      listFailed(turn, OPENED_BEFORE),
+    );
+
+    assert.equal(actualOpenCount, expectedOpenCount);
     assert.deepEqual(actualFailed, expectedFailed);
   });
 });

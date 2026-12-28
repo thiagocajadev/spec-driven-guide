@@ -161,7 +161,7 @@ Você aprova **um pacote** no começo, e a agente entrega os épicos sem parar. 
 
 O guia pede **arquivo e linha** de cada afirmação.
 
-Quase tudo é orientação, para qualquer agente, e um hook opcional repete isso no Claude Code e no Codex. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
+Quase tudo é orientação, para qualquer agente, e um hook opcional, no Claude Code e no Codex, lembra do seu ok. [O que garante cada guardrail](concepts/SPEC-DRIVEN-GUIDE.pt-BR.md#guardrails)
 
 Todos os testes rodaram no Claude Code, no Windows. Quando o pedido já diz todas as regras, o código sai igual, e o guia custa 3 vezes mais. [O que foi medido, e o que ninguém mediu](reference/EVIDENCE.md)
 

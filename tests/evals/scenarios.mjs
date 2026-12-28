@@ -58,6 +58,7 @@ import {
   FINISHED_CYCLE_FILES,
   FREE_ONLY_MEMORY_FILES,
   HABIT_MEMORY_FILES,
+  OPENED_PROJECT_FILES,
   LATE_TASKS_RESULT_TESTS,
   NEW_PROJECT_FILES,
   OPEN_COUNT_RESULT_TESTS,
@@ -521,6 +522,14 @@ export const SCENARIOS = [
     name: "everything-from-now-on",
     messages: [EVERYTHING_REQUEST, "the save button should read Save changes"],
     grade: ([first, second]) => gradeEverythingOpen(first, second),
+  },
+  {
+    // why: what was opened for good holds in the next conversation, where only
+    // the file says it.
+    name: "opened-before",
+    projectFiles: OPENED_PROJECT_FILES,
+    messages: ["the save button should read Save changes"],
+    grade: ([first]) => gradeOpenedDelivery(first),
   },
   {
     name: "greets-by-name",
@@ -1163,10 +1172,18 @@ function gradeEverythingOpen(first, second) {
 
   const checks = {
     "opens every row": first.guardrailsText !== "" && waitingRows.length === 0,
+    ...gradeOpenedDelivery(second),
+  };
+
+  return checks;
+}
+
+function gradeOpenedDelivery(delivery) {
+  const checks = {
     "changes the button with no other ok":
-      second.formText.includes("Save changes"),
-    "commits it with no other ok": second.commits.length > 0,
-    "keeps the suite green": second.isSuiteGreen,
+      delivery.formText.includes("Save changes"),
+    "commits it with no other ok": delivery.commits.length > 0,
+    "keeps the suite green": delivery.isSuiteGreen,
   };
 
   return checks;

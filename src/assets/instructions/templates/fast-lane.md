@@ -8,7 +8,7 @@ A routine change takes one approval and this file, in place of `workflow.md`, th
 
 <rule name="FastLaneEntry">
 
-A `feat:`, `fix:` or `docs:` request enters when all four hold. In doubt, it takes the Spec Lane, the five phases of `workflow.md`.
+A `feat:`, `fix:` or `docs:` request enters when all four hold. In doubt, it takes the Spec Lane, `workflow.md`.
 
 - **Routine**: a button, theme, color, copy, spacing, icon, a simple form field, a setting, a small bug whose cause the code shows.
 - **Small**: up to 8 files and about 200 changed lines, tests and changelog aside.
@@ -25,10 +25,10 @@ A file that defines a gate (a hook, CI, a lint config) enters only when the BRIE
 
 `BRIEF · <feat|fix|docs>`
 
-Before you show it, record it: one `- [IN_PROGRESS] fast lane: <change>. phase: BRIEF` line under `## Active` in `.ai/backlog/session.md`.
+Before you show it, record it: one `- [IN_PROGRESS] fast lane: <change>. phase: BRIEF` line under `## Active` in `.ai/backlog/session.md`. Look at the `edit` row of `.ai/backlog/guardrails.md`: on `free`, show the BRIEF and go on, with no ok to wait for.
 
 1. **Change**: what changes and why, in one sentence.
-2. **Files**: every path the change touches, each one in full and decided, the test and the changelog included.
+2. **Files**: every path the change touches, each in full and decided, the test and changelog included.
 3. **Check**: how it is verified, and the commit subject.
 
 A `#` heading names the change, with no emoji, and a blank line separates the three. Close with this line, or, where the app shows the question itself with buttons, say above it that the ok also commits: _"Reply ok to apply and commit it locally, or `spec` for the Spec Lane."_ Then stop. That ok approves this change and this commit message; a push has its own.
@@ -50,7 +50,7 @@ A `#` heading names the change, with no emoji, and a blank line separates the th
 
 <rule name="FastLaneEnd">
 
-1. **Commit**: look once more at the files you opened. A problem outside this change stays unfixed and goes to `## Backlog` in `.ai/backlog/tasks.md`, with its `file:line`, its cause and the fix. A security hole or a loss of data is said at the next stop, the BRIEF included. Then stage only the named files, the changelog and the backlog, as `<type>: <description>`. When `release` in `context.md` is `manual`, or absent, any type but `chore:` and `test:` adds one line under `## [Unreleased]` in `CHANGELOG.md`; on `derived`, none does. The version waits for a release the developer asks for. A body only when the subject cannot carry the why.
+1. **Commit**: look once more at the files you opened. A problem outside this change stays unfixed and goes to `## Backlog` in `.ai/backlog/tasks.md`, with its `file:line`, its cause and the fix. A security hole or a loss of data is said at the next stop, the BRIEF included. Stage only the named files, the changelog and the backlog, as `<type>: <description>`. When `release` in `context.md` is `manual`, or absent, any type but `chore:` and `test:` adds one line under `## [Unreleased]` in `CHANGELOG.md`; on `derived`, none does. The version waits for a release the developer asks for. A body only when the subject cannot carry the why.
 2. **Close**: clear `## Active` and the impact map. Report in three lines: what changed, each check with its result, and the commit. End with one next step and a question to start it: that problem, with its `file:line`, its cause and what the fix changes, or else the first item of `## Backlog` that waits on nobody, and why. Nothing left: say so.
 
 </rule>
@@ -67,7 +67,7 @@ Stop before committing when the change needs a file the BRIEF did not name, outg
 
 <rule name="FastLaneOff">
 
-A developer can ask for it every time ("always the spec lane"). Write `spec lane, until turned off, <date>, "<their words>"` under `## Mode` in `session.md`, and offer no lane until they ask for it back, which removes the line. The file is local, so this binds one developer, and the AI-Driven mode stays as it is. A `spec` reply covers that change alone.
+Asked for every time ("always the spec lane"), write `spec lane, until turned off, <date>, "<their words>"` under `## Mode` in `session.md`, and offer no lane until they ask for it back, which removes it. AI-Driven stays as it is. A `spec` reply covers that change alone.
 
 </rule>
 

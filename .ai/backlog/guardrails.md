@@ -45,4 +45,4 @@ This file is text the agent reads and follows. One hook can also check it before
 npx spec-driven-guide hooks --for <app>
 ```
 
-It reads this table and `## Allowed`, lets through what you allowed, and tells the agent how to record an ok it forgot. `outside` has no check: no command tells a click that saves from one that only opens a menu.
+It reads this table and `## Allowed`, and lets through what you allowed. A call with no ok on record stops until the agent writes down the ok you gave, or asks you once. These pass unseen: a plain commit, a file that a shell command writes, a script that pushes from inside, and `outside`, since no command tells a click that saves from one that only opens a menu.

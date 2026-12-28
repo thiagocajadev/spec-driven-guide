@@ -9,14 +9,15 @@ or an edit, it reads that table and answers when the action still waits.
 - **Your ok always opens the action.** A row on `free`, or a line under
   `## Allowed` in `session.md` with today's date and your words, and the hook is
   silent. No rule in it refuses an action you allowed.
-- **It tells the agent what to do**: record the ok you gave and run the same call
+- **It stops the call and tells the agent what to do**: record the ok you gave and run the same call
   again, or ask you once. It never tells the agent to hand you the command.
 - **A line under `## Allowed` opens its action for the day.** The hook cannot tell
   the first push from the second. The agent still asks for what you did not name.
 - **It reminds and does not police.** The agent writes the ok down, so a wrong one
   stays on the page for you to see.
-- **It reads commands and edits.** A click in a browser, and a script that pushes
-  from inside, pass unseen: the table still speaks of them to the agent.
+- **It reads commands and edits.** A plain `git commit`, a file that a shell command
+  writes, a click in a browser and a script that pushes from inside pass unseen: the
+  table still speaks of them to the agent. A commit that skips the checks, or rewrites the last one, is seen.
 - **What it cannot read, it lets through**: a project without the guide, or a
   payload in another shape.
 

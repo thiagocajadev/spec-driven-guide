@@ -23,6 +23,8 @@ const PORTUGUESE_CONTENT = {
   "src/engine/lib/domain/canon-copies.test.mjs":
     "quotes of the translated README",
   "src/engine/lib/domain/canon-language.test.mjs": "the words this test finds",
+  "src/engine/lib/domain/guardrail-texts.test.mjs":
+    "quotes of the translated concept guide",
   "tests/evals/scenarios.mjs": "requests written in Portuguese",
   "scripts/eval-canon.test.mjs": "replies written in Portuguese",
 };
