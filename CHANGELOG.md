@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+## [15.0.1] - 2026-12-27
+
+### Fixed
+
 - **What you open for good stays open in the next conversation.** After "you can do everything on your own", a small change in a new conversation still stopped to ask: the Fast Lane never looked at `.ai/backlog/guardrails.md`. Four texts also said that only an AI-Driven run commits without a new ok.
 - **The pages say what the guardrails hook sees.** It stops a push or an edit with no ok on record. A plain commit, and a file that a shell command writes, pass unseen. The concept guide said it covered the commit.
 
